@@ -10,9 +10,9 @@
 **QA Reviewer:** Beyzanur Alpay  
 **API Reviewer:** Ayşe  
 **Scope Reviewer:** Tuğçe  
-**Version:** 3.0 — Proposed Sprint 3 refinement  
-**Date:** 25 November 2026  
-**Tracking:** [S3-02 — Issue #125](https://github.com/seng321-7th-team/PantryChef/issues/125)  
+**Version:** 3.1 — Sprint 3 Scope and Backlog Refinement  
+**Date:** 1 December 2026  
+**Tracking:** [S3-02 — Issue #125](https://github.com/seng321-7th-team/PantryChef/issues/125); [S3-01 — Issue #124](https://github.com/seng321-7th-team/PantryChef/issues/124)  
 **Status:** Draft — Pending QA, API, scope, and team review
 
 ---
@@ -21,7 +21,7 @@
 
 This document refines the Sprint 2 product backlog for Sprint 3 (MVP & CI/CD). It retains the agreed Epics, Features, User Stories, implementation Tasks, Acceptance Criteria, priorities, Story Points, dependencies, and proposed responsible roles, while improving testability and traceability. It is a requirements-planning artifact, not evidence that the features have been implemented.
 
-The Sprint 1 Project Proposal and System Vision & Boundary are the scope baseline. The Sprint 2 SRS (`docs/srs.md`) and OpenAPI draft (`api/openapi.yaml`) are cross-check references; discrepancies must be resolved through team review rather than silently changing the approved behavior.
+The Sprint 1 Project Proposal and System Vision & Boundary are the scope baseline. The Sprint 3 SRS refinement (`docs/srs.md`, PR #130) and OpenAPI draft (`api/openapi.yaml`) are cross-check references; discrepancies must be resolved through team review rather than silently changing the approved behavior.
 
 The backlog represents product requirements and planned implementation work. Story Points and proposed owners are preliminary and may be revised by the development team. No team approval or implementation completion is implied by this draft.
 
@@ -34,15 +34,16 @@ PantryChef is a restaurant order and ingredient inventory management system desi
 - **Waiter:** Creates orders, views order status, and cancels eligible orders.
 - **Chef / Kitchen Staff:** Views incoming orders, starts preparation, and marks orders as ready.
 - **Restaurant Manager:** Manages ingredients, recipes, inventory, alerts, and authorized cancellations.
-- **Supplier:** External stakeholder for future purchasing and goods receipt workflows.
+
+Suppliers are external stakeholders for future purchasing and goods receipt workflows, not authenticated MVP actors.
 
 ### 2.2 MVP Scope
 
 The MVP includes:
 
-1. Role-based access to essential operations.
-2. Ingredient inventory and recipe management.
-3. Waiter order creation and validation.
+1. Staff login (`POST /auth/login`), identity retrieval (`GET /auth/me`), and server-side role-based access. Staff accounts and `ORDER_LATE_CANCEL` permission are provisioned through seed data (S3-11).
+2. Ingredient inventory, menu item and versioned recipe management.
+3. Order creation and validation restricted to authenticated `WAITER` users, without a separate order-creation permission.
 4. Atomic ingredient reservation when an order is created.
 5. Kitchen order queue and preparation status updates.
 6. Physical stock deduction exactly once when preparation begins.
@@ -63,7 +64,7 @@ The following features are deferred:
 - Advanced analytics and demand forecasting.
 - Table reservations (ingredient reservations remain in scope).
 
-Staff account administration remains pending the S3-01 decision (#124); authentication and role authorization remain in scope.
+Staff account administration (listing, creation, editing, deactivation, management APIs/screens and dynamic permission grants or revocations) is outside the Sprint 3 MVP under the Option A decision recorded in S3-01 (#124). It may be reconsidered during Final, subject to team agreement. Authentication and server-side authorization remain in scope. API alignment is tracked under S3-14 (#142).
 
 The `Delivered` order status is not part of the MVP. The Supplier is an external stakeholder, not an MVP application actor.
 
@@ -101,7 +102,7 @@ A waiter or restaurant manager may cancel a `Pending` order. Its reservations ar
 
 **BR-08 — Cancellation After Preparation Starts**
 
-Only a restaurant manager or a specifically authorized waiter may cancel a `Preparing` or `Ready` order. A cancellation reason and audit record are required. Consumed physical stock is not automatically restored.
+Only a restaurant manager or a waiter with the `ORDER_LATE_CANCEL` permission may cancel a `Preparing` or `Ready` order. A cancellation reason and audit record are required. Consumed physical stock is not automatically restored.
 
 **BR-09 — Inventory Consistency**
 
@@ -141,12 +142,12 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 ### EP-01 — Access Control and Roles
 
-**Feature:** Role-based operation permissions.
+**Feature:** Staff authentication and server-side role-based operation permissions.
 
 #### US-01 — Role-Based Authorization
 
 **As a** restaurant manager,  
-**I want** system operations to be restricted according to staff roles,  
+**I want** staff to authenticate and system operations to be restricted according to staff roles,  
 **so that** only authorized employees can perform sensitive actions.
 
 - **Priority:** P0
@@ -164,11 +165,15 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 3. **Then:** Chefs can view kitchen orders and update preparation states.
 4. **Then:** Restaurant Managers can manage inventory and recipes.
 5. **Then:** Unauthorized operations are rejected without changing data.
-6. **Then:** Authorized cancellation after preparation begins requires the appropriate permission.
+6. **Then:** Late cancellation is restricted to managers and Waiters with `ORDER_LATE_CANCEL`, subject to US-12.
+7. **Given** a valid seeded staff account, **when** login is requested, **then** authentication succeeds and `GET /auth/me` returns the authenticated identity and authorization information.
+8. **Given** invalid credentials or an unauthenticated request to a protected operation, **when** the request is submitted, **then** it is rejected without protected data changes.
+9. **Given** the Sprint 3 scope, **when** staff accounts and special permissions are provisioned, **then** seed data is used; no staff administration API or screen is required.
 
 **Implementation Tasks**
 
-- Define role identifiers and permissions.
+- Define role identifiers and permissions; implement login and current-user retrieval.
+- Coordinate seed-based staff accounts and special permissions with S3-11.
 - Implement authorization checks.
 - Protect order and inventory operations.
 - Write positive and negative authorization tests.
@@ -194,7 +199,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 **When** the request is submitted or the resulting record is inspected, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A manager can create an ingredient with a name, unit, and low-stock threshold.
-2. **Then:** Newly created ingredients have onHand = 0 and reserved = 0.
+2. **Then:** Newly created ingredients have `onHand = 0` and `reserved = 0`; nonzero opening stock in the creation request is rejected.
 3. **Then:** Initial physical stock is recorded separately through an authorized INITIAL_STOCK inventory adjustment.
 4. **Then:** The initial stock adjustment records the responsible actor, timestamp, and reason.
 5. **Then:** Required fields are validated.
@@ -290,14 +295,18 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 1. **Then:** A manager can create and update recipes.
 2. **Then:** Each recipe contains ingredient references and quantities per portion.
 3. **Then:** Ingredient quantities must be positive.
-4. **Then:** A recipe cannot reference an unavailable or invalid ingredient.
+4. **Then:** A recipe cannot reference an invalid ingredient; inactive ingredient handling shall follow the reviewed API and recipe rules. A recipe containing an inactive ingredient yields zero available portions.
 5. **Then:** Only authorized users can modify recipes.
 6. **Then:** Existing orders retain their original ingredient requirements when recipes are updated.
+7. **Given** an authorized Manager and valid menu item data, **when** a menu item is created, edited or archived, **then** the corresponding catalogue record is updated according to the reviewed API; existing orders retain their snapshots.
+8. **Given** a menu item with a current recipe, **when** the catalogue is retrieved, **then** the available portion count reflects the current recipe and available inventory.
+
+Menu catalogue acceptance coverage is included here for review with the SRS/API owners under S3-14; the existing US-05 identifier and estimate are retained pending team agreement.
 
 **Implementation Tasks**
 
 - Define recipe and recipe-ingredient models.
-- Implement recipe management.
+- Implement recipe management and coordinate menu catalogue operations and available-portion calculation with S3-37A/B.
 - Validate recipe quantities.
 - Preserve order ingredient snapshots.
 - Test recipe updates and invalid references.
@@ -322,7 +331,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 **Given** an order creation request with an actor and menu items,  
 **When** the request is submitted, the following expected outcomes apply to the relevant positive or negative scenario:
 
-1. **Then:** Only an authorized Waiter can create an order by selecting valid menu items and positive portion quantities. Managers and Chefs are not permitted to create orders.
+1. **Then:** Only authenticated users with the `WAITER` role can create orders with valid menu items and positive portion quantities; no separate order-creation permission is required. Manager, Chef and unauthenticated requests are rejected without creating orders, reservations or stock changes.
 2. **Then:** Invalid or empty orders are rejected.
 3. **Then:** A successfully created order receives a unique identifier.
 4. **Then:** Its initial state is `Pending`.
@@ -514,7 +523,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 **When** late cancellation is requested or retried, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A restaurant manager may cancel an order in `Preparing` or `Ready`.
-2. **Then:** A waiter may perform this action only with specific authorization.
+2. **Then:** A Waiter may perform this action only with the seed-provisioned `ORDER_LATE_CANCEL` permission.
 3. **Then:** A cancellation reason is mandatory.
 4. **Then:** The system records the actor, timestamp, order, previous status, and reason.
 5. **Then:** The order changes to `Cancelled`.
@@ -580,7 +589,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 **When** stock changes or alerts are retrieved, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Each ingredient has a configurable low-stock threshold.
-2. **Then:** An ingredient is flagged when its available quantity is less than or equal to its threshold.
+2. **Then:** An active ingredient is flagged when its available quantity is less than or equal to its threshold; deactivated ingredients do not raise alerts.
 3. **Then:** Alerts reflect reservations, consumption, cancellation, and inventory adjustments.
 4. **Then:** Authorized managers can view current low-stock items.
 5. **Then:** The system does not automatically create purchase orders in the MVP.
@@ -686,7 +695,7 @@ These estimates are preliminary and require team review. They represent the plan
 
 The recommended order of implementation is:
 
-1. Establish role permissions and ingredient models.
+1. Confirm scope, backend skeleton, database schema, authentication and CI foundations before dependent features; coordinate seed data.
 2. Implement inventory availability and recipe management.
 3. Implement order creation and atomic reservations.
 4. Implement kitchen order retrieval.
@@ -723,7 +732,7 @@ Sprint 2 backlog refinement deliverables for Issue #46 are:
 
 ## 10. Sprint 3 Review and Validation Checklist
 
-- [ ] Product scope verified with Tuğçe.
+- [ ] Product scope and S3-01 decision cross-checked with Tuğçe and the SRS/API owners.
 - [ ] Acceptance Criteria reviewed with Beyzanur (QA).
 - [ ] API-related requirements reviewed with Ayşe.
 - [ ] Story Points and priorities reviewed by the development team.
@@ -749,7 +758,7 @@ A User Story is ready for implementation when:
 
 ## 12. Sprint 3 Traceability and Review Matrix
 
-The following is a **proposed topic-level mapping**, not a verified mapping to specific SRS requirement IDs or OpenAPI operation IDs. Exact identifiers must be checked in the latest SRS and API draft before the related acceptance criteria are marked complete.
+The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The backlog and SRS/FR-NFR business-rule numbering differs for some rules (especially BR-09 and BR-10); do not assume identical IDs imply identical meanings. Cross-document reconciliation remains pending under S3-01/S3-03 and S3-14.
 
 | Story IDs | Business Rules / Scope | SRS / API Verification Topic | Review Focus |
 |---|---|---|---|
@@ -765,36 +774,36 @@ The following is a **proposed topic-level mapping**, not a verified mapping to s
 
 ### 12.1 Open Questions for Team Review
 
-- **API alignment — order creation:** The supplied Sprint 3 baseline OpenAPI `createOrder` description specifies `WAITER` only. Preserve US-06 AC1 and verify rejection of Manager and Chef requests in tests.
+- **API alignment — scope decision (#124):** Option A and authenticated `WAITER`-only order creation are confirmed by the Product Owner. Verify login/current-user operations, exclusion of staff administration and rejection of Manager, Chef and unauthenticated order creation under S3-14 (#142).
 - Confirm exact SRS requirement IDs and API paths/operation IDs for each applicable story; do not invent missing identifiers.
 - Confirm whether the API draft supports idempotency for order creation and preparation transitions as required by US-07 and US-09.
-- Confirm how authorized waiter cancellation after preparation starts is represented and audited.
+- Confirm implementation and audit handling of the seed-provisioned `ORDER_LATE_CANCEL` permission with the API owner.
 - Confirm how recipe snapshots/versioning and low-stock thresholds are represented in the data model.
 - Confirm story points, proposed owners, priorities, and dependencies with the development team.
 - Keep P1 procurement explicitly outside the MVP unless a formally approved scope change is recorded.
 
 ### 12.2 Sprint 3 implementation and test traceability (working mapping)
 
-Task IDs follow the Sprint 3 team plan v2.4. GitHub issue numbers are included only where visible in the supplied issue list; #119 and #120 mappings are provisional pending issue-body review. API operation IDs are present in the supplied OpenAPI baseline; this is not evidence of implementation. QA task S3-24 will supply criterion-level test links. PR and test evidence remain pending for every row.
+Task IDs follow the Sprint 3 team plan v2.4. GitHub issue numbers below are based on the supplied GitHub screenshots; issue-body validation remains pending. API operation IDs are present in the supplied OpenAPI baseline; this is not evidence of implementation. QA task S3-24 will supply criterion-level test links. PR and test evidence remain pending for every row.
 
 | Story | SRS | Planned tasks / known issues | API operations (examples) | PR / test evidence |
 |---|---|---|---|---|
-| US-01 | FR-01 | S3-40, S3-31 | login, getCurrentUser | Pending |
-| US-02 | FR-02 | S3-37A, S3-34 | createIngredient, listIngredients, updateIngredient, deactivateIngredient | Pending |
-| US-03 | FR-03 | S3-37A, S3-34 | listInventory, getInventoryItem | Pending |
-| US-04 | FR-04 | S3-37B (#119), S3-34, S3-05 | createStockAdjustment | Pending |
-| US-05 | FR-05 | S3-37B (#119), S3-37A, S3-34, S3-05 | replaceRecipe, listRecipeVersions, getRecipe | Pending |
-| US-06 | FR-06 | S3-16, S3-32 | createOrder | Pending |
-| US-07 | FR-07 | S3-16, S3-32 | createOrder, listReservations | Pending |
+| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 | login, getCurrentUser | Pending |
+| US-02 | FR-02 | S3-37A (#140), S3-34 (#135) | createIngredient, listIngredients, updateIngredient, deactivateIngredient | Pending |
+| US-03 | FR-03 | S3-37A (#140), S3-34 (#135) | listInventory, getInventoryItem | Pending |
+| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 | createStockAdjustment | Pending |
+| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 | replaceRecipe, listRecipeVersions, getRecipe | Pending |
+| US-06 | FR-06 | S3-16 (#145), S3-32, S3-40 (#144) | createOrder | Pending |
+| US-07 | FR-07 | S3-16 (#145), S3-32 | createOrder, listReservations | Pending |
 | US-08 | FR-08 | S3-33 | listOrders, getOrder | Pending |
-| US-09 | FR-09 | S3-17, S3-33 | updateOrderStatus | Pending |
-| US-10 | FR-10 | S3-17, S3-33 | updateOrderStatus | Pending |
-| US-11 | FR-11 | S3-18, S3-32 | updateOrderStatus | Pending |
-| US-12 | FR-12 | S3-18, S3-32 | updateOrderStatus | Pending |
-| US-13 | FR-13 | S3-38 (#120), S3-34 | listAuditLogs, listStockMovements | Pending |
-| US-14 | FR-14 | S3-38 (#120), S3-34 | listLowStockAlerts | Pending |
+| US-09 | FR-09 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-10 | FR-10 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-11 | FR-11 | S3-18 (#147), S3-32 | updateOrderStatus | Pending |
+| US-12 | FR-12 | S3-18 (#147), S3-32, S3-34 (#135), S3-40 (#144) | updateOrderStatus | Pending |
+| US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
+| US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Pending |
 
-US-15 and US-16 remain post-MVP. Menu item management and authentication details require a final story-coverage check with SRS/API owners; do not treat the existing recipe and authorization stories as complete coverage without review. Staff administration is pending #124. QA coordination: S3-20 through S3-25; CI: S3-26 and S3-27. No test or PR completion is claimed.
+US-15 and US-16 remain post-MVP. Authentication and menu item acceptance coverage is included in US-01 and US-05 respectively, subject to SRS/API owner review. Staff administration is excluded by #124; corresponding API alignment is tracked under S3-14 (#142). QA coordination: S3-20 through S3-25; CI: S3-26 and S3-27. No test or PR completion is claimed.
 
 ## 13. Final Scope Confirmation
 
@@ -807,7 +816,7 @@ The agreed MVP order workflow is:
 
 `Delivered` is explicitly excluded from the MVP.
 
-Purchase orders and goods receipt are included in the initial backlog for future development but are not MVP commitments.
+Purchase orders and goods receipt are included in the initial backlog for future development but are not MVP commitments. Staff administration and table reservations are excluded. Sprint 3 delivery requires a working MVP, automated GitHub Actions CI and at least 50% unit-test code coverage; coverage scope and metric remain subject to S3-23 and enforcement under S3-27. No successful verification is claimed.
 
 **Document Owner:** Burcu Ücük  
 **Deliverable:** `docs/product-backlog.md`  
