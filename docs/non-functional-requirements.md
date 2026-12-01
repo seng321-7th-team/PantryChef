@@ -102,6 +102,8 @@ The system shall allow authorized managers to maintain recipes containing ingred
 
 Existing orders shall preserve their original ingredient requirements after recipe changes.
 
+The Sprint 3 task plan (S3-37A/B) also requires authorized managers to create, list, edit and archive menu items, and to maintain versioned recipes. The menu catalogue shall report available portions derived from the current recipe and available stock. A recipe containing an inactive ingredient shall yield zero available portions. Existing orders shall retain their original ingredient requirements after recipe or catalogue changes. The detailed API contract and US-05 coverage shall be reviewed under S3-14 (#142); no new requirement identifier or estimate is assigned here.
+
 **Related Story:** US-05
 
 ### 3.3 Order Creation and Reservation
@@ -379,7 +381,7 @@ The following rules are mandatory for MVP consistency:
 
 ### Sprint 3 Implementation and Verification Traceability
 
-Existing FR, NFR, and US identifiers are preserved.
+Existing FR, NFR, and US identifiers are preserved. For historical backlog business-rule labels, use the document-qualified crosswalk in Section 12 of `docs/product-backlog.md`; its review under S3-14 and S3-24 remains pending.
 
 - S3-01 — MVP scope definition (#124).
 - S3-02 — Refined product backlog (#125).
