@@ -180,7 +180,7 @@ Staff accounts and the `ORDER_LATE_CANCEL` permission shall be provisioned throu
 
 The system shall allow authorized Restaurant Managers to create, view, update, and deactivate ingredient records.
 
-Each ingredient shall have a name, measurement unit, and low-stock threshold. Upon creation, its physical stock shall be initialized to zero. Initial stock shall be recorded through a separate authorized inventory adjustment.
+Each ingredient shall have a name, measurement unit, physical quantity, and low-stock threshold. Newly created ingredients shall start with zero physical and reserved stock. Ingredient creation shall not accept an opening stock quantity; initial stock shall be entered through a separate, authorized inventory adjustment with type `INITIAL_STOCK`. A nonzero opening quantity in a creation request shall be rejected.
 
 **Related Story:** US-02
 
@@ -198,7 +198,7 @@ Available stock shall not become negative through valid order operations.
 
 The system shall allow authorized managers to adjust physical inventory with a recorded reason, actor, and timestamp.
 
-Adjustments that would reduce physical stock below reserved stock shall be rejected.
+Adjustments that would reduce physical stock below reserved stock shall be rejected. An `INITIAL_STOCK` adjustment is a separate authorized operation from ingredient creation and shall be auditable, recording the actor, timestamp, quantity, and reason/type. A successful initial-stock adjustment shall apply its stock change exactly once.
 
 **Related Story:** US-04
 
@@ -208,13 +208,15 @@ The system shall allow authorized managers to maintain recipes containing ingred
 
 Existing orders shall preserve their original ingredient requirements after recipe changes.
 
+The Sprint 3 task plan (S3-37A/B) also requires authorized managers to create, list, edit and archive menu items, and to maintain versioned recipes. The menu catalogue shall report available portions derived from the current recipe and available stock. A recipe containing an inactive ingredient shall yield zero available portions. Existing orders shall retain their original ingredient requirements after recipe or catalogue changes. The detailed API contract and US-05 coverage shall be reviewed under S3-14 (#142); no new requirement identifier or estimate is assigned here.
+
 **Related Story:** US-05
 
 #### 4.1.3 Order Creation and Reservation
 
 **FR-06 — Order Creation**
 
-The system shall allow only authenticated users with the `WAITER` role to create orders. No separate order-creation permission is required. Order creation shall include stock availability validation and atomic, all-or-nothing ingredient reservation.
+The system shall allow only authenticated users with the `WAITER` role to create orders containing valid menu items and positive portion quantities. No separate order-creation permission is required. Invalid or empty orders shall be rejected. Successfully created orders shall receive unique identifiers and enter the `Pending` state. Order creation shall include stock availability validation and atomic, all-or-nothing ingredient reservation.
 
 **Acceptance Criteria:**
 - Authenticated users with the `WAITER` role can create orders, subject to valid input and sufficient stock.
@@ -226,7 +228,7 @@ The system shall allow only authenticated users with the `WAITER` role to create
 
 **Scope Decision:** S3-01 (#124).
 
-**Related Implementation:** S3-16 — Order Creation & Stock Reservation; S3-40 (#144) — Authentication & Role Guard.
+**Related Implementation:** S3-16 (#145) — Order Creation & Stock Reservation; S3-40 (#144) — Authentication & Role Guard.
 
 **FR-07 — Atomic Ingredient Reservation**
 
@@ -276,7 +278,7 @@ This transition shall not change physical or reserved inventory quantities.
 
 The system shall allow a Waiter or Restaurant Manager to cancel a `Pending` order.
 
-Cancellation shall release its ingredient reservations atomically without changing physical stock.
+Cancellation shall atomically transition active ingredient reservations to `RELEASED` and decrease reserved quantities without changing physical stock.
 
 Repeated cancellation requests shall not release the same reservation more than once.
 
@@ -308,7 +310,7 @@ The system shall identify an ingredient as low-stock when:
 
 `Available Stock <= Low-Stock Threshold`
 
-Deactivated ingredients shall not raise low-stock alerts. This rule is also specified in the Sprint 3 task plan (S3-38); the companion requirements document shall be aligned with it.
+Deactivated ingredients shall not raise low-stock alerts, as specified in the Sprint 3 task plan (S3-38).
 
 Alerts shall reflect relevant reservations, consumption, cancellations, and inventory adjustments.
 
@@ -508,6 +510,7 @@ The following rules are mandatory for MVP consistency:
 | BR-10 | Unauthorized operations and invalid transitions are rejected. |
 | BR-11 | Duplicate requests must not create duplicate inventory effects. |
 | BR-12 | Significant order and inventory operations must be traceable. |
+| BR-13 | New ingredients start with zero stock; opening stock is recorded only through a separate authorized `INITIAL_STOCK` adjustment. |
 
 ### 6.2 Requirements Traceability Matrix
 
@@ -530,24 +533,24 @@ The following rules are mandatory for MVP consistency:
 
 ### 6.2.1 Sprint 3 Implementation and Verification Traceability
 
-The following task mappings are carried forward from the proposed Sprint 3 backlog refinement (#125). Task IDs are not GitHub issue numbers. The #119 and #120 mappings remain provisional pending issue-body review. All implementation and test evidence remains pending.
+The following task mappings are carried forward from the proposed Sprint 3 backlog refinement (#125). Task IDs are not GitHub issue numbers. Issue numbers shown are based on the available GitHub issue-list screenshots; issue-body validation remains pending. All implementation and test evidence remains pending.
 
 | User Story | Functional Requirement | Sprint 3 task references | Draft API operation IDs | Evidence |
 |---|---|---|---|---|
-| US-01 | FR-01 | S3-40 (#144), S3-31, S3-11 | login, getCurrentUser | Pending |
-| US-02 | FR-02 | S3-37A, S3-34 | createIngredient, listIngredients, updateIngredient, deactivateIngredient | Pending |
-| US-03 | FR-03 | S3-37A, S3-34 | listInventory, getInventoryItem | Pending |
-| US-04 | FR-04 | S3-37B (#119), S3-34, S3-05 | createStockAdjustment | Pending |
-| US-05 | FR-05 | S3-37B (#119), S3-37A, S3-34, S3-05 | replaceRecipe, listRecipeVersions, getRecipe | Pending |
-| US-06 | FR-06 | S3-16, S3-32, S3-40 (#144) | createOrder | Pending |
-| US-07 | FR-07 | S3-16, S3-32 | createOrder, listReservations | Pending |
+| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 | login, getCurrentUser | Pending |
+| US-02 | FR-02 | S3-37A (#140), S3-34 (#135) | createIngredient, listIngredients, updateIngredient, deactivateIngredient | Pending |
+| US-03 | FR-03 | S3-37A (#140), S3-34 (#135) | listInventory, getInventoryItem | Pending |
+| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 | createStockAdjustment | Pending |
+| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 | replaceRecipe, listRecipeVersions, getRecipe | Pending |
+| US-06 | FR-06 | S3-16 (#145), S3-32, S3-40 (#144) | createOrder | Pending |
+| US-07 | FR-07 | S3-16 (#145), S3-32 | createOrder, listReservations | Pending |
 | US-08 | FR-08 | S3-33 | listOrders, getOrder | Pending |
-| US-09 | FR-09 | S3-17, S3-33 | updateOrderStatus | Pending |
-| US-10 | FR-10 | S3-17, S3-33 | updateOrderStatus | Pending |
-| US-11 | FR-11 | S3-18, S3-32 | updateOrderStatus | Pending |
-| US-12 | FR-12 | S3-18, S3-32 | updateOrderStatus | Pending |
-| US-13 | FR-13 | S3-38 (#120), S3-34 | listAuditLogs, listStockMovements | Pending |
-| US-14 | FR-14 | S3-38 (#120), S3-34 | listLowStockAlerts | Pending |
+| US-09 | FR-09 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-10 | FR-10 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-11 | FR-11 | S3-18 (#147), S3-32 | updateOrderStatus | Pending |
+| US-12 | FR-12 | S3-18 (#147), S3-32 | updateOrderStatus | Pending |
+| US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
+| US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Pending |
 
 Coordination: S3-01 (#124), S3-02 (#125), S3-14 (#142; architecture/SRS/API consistency), S3-23 (quality metrics), and S3-24 (requirements/test traceability). Missing GitHub issue numbers and test IDs shall be added once confirmed. Menu item management and authentication story coverage require review with the backlog and API owners. Staff administration is outside the Sprint 3 MVP under the Product Owner decision recorded in #124; API alignment remains a follow-up under S3-14 (#142).
 
@@ -584,6 +587,7 @@ The following scenarios shall guide requirements validation:
 ## 7. Cross-Document Traceability and Review
 
 - **FR ↔ US:** FR-01–FR-14 map to US-01–US-14 in the Sprint 2 requirements baseline.
+- **BR ↔ Backlog:** Use the document-qualified crosswalk in Section 12 of `docs/product-backlog.md`; historical backlog rule IDs are preserved. Review the crosswalk under S3-14 and S3-24.
 - **FR ↔ NFR:** The requirements traceability matrix in Section 6.2 identifies associated quality constraints.
 - **FR ↔ API:** Section 5.2 maps major capabilities to current draft API paths; Ayşe must verify operation-level details.
 - **FR ↔ tests:** Beyzanur should link test-case IDs when `docs/testing/test-cases.md` is available. No test IDs or test passes are invented here.
