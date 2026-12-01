@@ -1,0 +1,29 @@
+/**
+ * Machine-readable error codes. Mirrors `components.schemas.ErrorCode` in
+ * api/openapi.yaml; add a code there first, then here.
+ */
+export const ErrorCode = {
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  FORBIDDEN: 'FORBIDDEN',
+  LATE_CANCEL_NOT_PERMITTED: 'LATE_CANCEL_NOT_PERMITTED',
+  RESOURCE_NOT_FOUND: 'RESOURCE_NOT_FOUND',
+  DUPLICATE_RESOURCE: 'DUPLICATE_RESOURCE',
+  RESOURCE_IN_USE: 'RESOURCE_IN_USE',
+  INSUFFICIENT_STOCK: 'INSUFFICIENT_STOCK',
+  NEGATIVE_AVAILABLE_STOCK: 'NEGATIVE_AVAILABLE_STOCK',
+  INVALID_STATUS_TRANSITION: 'INVALID_STATUS_TRANSITION',
+  CANCELLATION_REASON_REQUIRED: 'CANCELLATION_REASON_REQUIRED',
+  MENU_ITEM_UNAVAILABLE: 'MENU_ITEM_UNAVAILABLE',
+  INGREDIENT_INACTIVE: 'INGREDIENT_INACTIVE',
+  IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/** `INSUFFICIENT_STOCK` → `/problems/insufficient-stock`, as in the contract examples. */
+export function problemTypeFor(code: ErrorCode): string {
+  return `/problems/${code.toLowerCase().replace(/_/g, '-')}`;
+}
