@@ -15,7 +15,7 @@ info:
     | (new) → `PENDING` | Waiter | `POST /orders` | One `ACTIVE` reservation per order item and required ingredient. `onHand` unchanged. |
     | `PENDING` → `PREPARING` | Chef | `PATCH /orders/{orderId}/status` with `PREPARING` | Reservations become `CONSUMED`; `onHand` is deducted **exactly once**, atomically. |
     | `PREPARING` → `READY` | Chef | `PATCH /orders/{orderId}/status` with `READY` | None. |
-    | `PENDING` → `CANCELLED` | Waiter, Manager | `PATCH /orders/{orderId}/status` with `CANCELLED` | Reservations become `RELEASED`. `onHand` unchanged. |
+    | `PENDING` → `CANCELLED` | Waiter, Manager | `PATCH /orders/{orderId}/status` with `CANCELLED` | Reservations become `RELEASED`. `onHand` unchanged. An `ORDER_CANCELLED` audit entry is written. |
     | `PREPARING` / `READY` → `CANCELLED` | Manager, or Waiter with `ORDER_LATE_CANCEL` | `PATCH /orders/{orderId}/status` with `CANCELLED` and a `reason` | None. Consumed stock is **not** restored and reservations are not released again. An audit entry records who, when, why and the previous status. |
 
     `READY` ends the normal workflow and `CANCELLED` is terminal. A separate `DELIVERED`
@@ -52,19 +52,30 @@ info:
 
     `POST /orders` requires an `Idempotency-Key` header. Repeating a request with the same
     key and the same body returns the original response (with `Idempotent-Replayed: true`)
-    and does not create a second order. `PATCH /orders/{orderId}/status` accepts the same
+    and does not create a second order. Only successful (`2xx`) responses are stored and
+    replayed: after an error response (for example `409 INSUFFICIENT_STOCK`) nothing is kept
+    for the key, and a later request with the same key is processed again as a new request. `PATCH /orders/{orderId}/status` accepts the same
     header; a repeated `PREPARING` request never deducts stock twice.
 
     Keys are scoped to the authenticated user and the operation (for a status change, the
     order). A request whose key is still being processed waits until the first request
     finishes and then receives its saved response (`Idempotent-Replayed: true`); if the
     first request failed, the waiting request is processed normally. There is no separate
-    "in progress" error. A `POST /orders` without the header returns `400`.
+    "in progress" error. A `POST /orders` without the header returns `400 BAD_REQUEST`.
 
     ## Errors
 
     All errors use RFC 9457 Problem Details (`application/problem+json`) with an
-    additional machine-readable `code` field.
+    additional machine-readable `code` field (`ErrorCode` lists the general codes and their
+    HTTP status).
+
+    - Request bodies accept only the documented fields; an unknown field returns
+      `422 VALIDATION_FAILED`.
+    - Operations that read or write the database return `503 SERVICE_UNAVAILABLE` with
+      `Retry-After` when the database is unreachable, or when a transaction still fails after
+      its bounded deadlock or serialization retries (ADR-004). Nothing is committed in that
+      case, so the client may retry (with the same `Idempotency-Key`).
+    - Unexpected server errors return `500 INTERNAL_ERROR`.
   contact:
     name: PantryChef Team 7
   license:
@@ -113,17 +124,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
         '429':
-          description: Too many health checks from the same client; retry after the `Retry-After` delay.
-          headers:
-            Retry-After:
-              description: Seconds to wait before retrying.
-              schema:
-                type: integer
-                minimum: 1
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          $ref: '#/components/responses/TooManyRequests'
         '503':
           description: The service or one of its dependencies is unavailable.
           content:
@@ -180,6 +181,16 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /auth/me:
     get:
@@ -196,6 +207,10 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users:
     get:
@@ -346,6 +361,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Ingredients]
       operationId: createIngredient
@@ -392,8 +411,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /ingredients/{ingredientId}:
     parameters:
@@ -414,6 +441,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Ingredients]
       operationId: updateIngredient
@@ -450,8 +481,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags: [Ingredients]
       operationId: deactivateIngredient
@@ -499,6 +538,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory:
     get:
@@ -536,6 +579,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /ingredients/{ingredientId}/stock:
     parameters:
@@ -556,6 +603,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/adjustments:
     post:
@@ -600,8 +651,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/movements:
     get:
@@ -649,6 +708,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/low-stock-alerts:
     get:
@@ -669,6 +732,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /menu-items:
     get:
@@ -700,6 +767,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Menu Items]
       operationId: createMenuItem
@@ -732,8 +803,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /menu-items/{menuItemId}:
     parameters:
@@ -754,11 +833,21 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Menu Items]
       operationId: updateMenuItem
       summary: Replace a menu item's name, price and active flag
-      description: 'Roles: MANAGER. The recipe is managed with `PUT /recipes/{menuItemId}`.'
+      description: |
+        Roles: MANAGER. The recipe is managed with `PUT /recipes/{menuItemId}`.
+
+        `active: false` archives the menu item, exactly like `DELETE /menu-items/{menuItemId}`,
+        and follows the same rule: it fails with `409 RESOURCE_IN_USE` while the item is in a
+        `PENDING` or `PREPARING` order. `active: true` restores an archived item so it can be
+        ordered again.
       requestBody:
         required: true
         content:
@@ -782,16 +871,26 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags: [Menu Items]
       operationId: deleteMenuItem
       summary: Archive a menu item
       description: |
-        Roles: MANAGER. The menu item is archived and can no longer be ordered; historical
-        orders keep their references. Fails with `409 RESOURCE_IN_USE` while the item is in
-        a `PENDING` or `PREPARING` order.
+        Roles: MANAGER. Archives the menu item: sets `active` to `false`, the same as
+        `PUT /menu-items/{menuItemId}` with `active: false`. An archived item is not removed;
+        it can no longer be ordered, and historical orders keep their references. Fails with
+        `409 RESOURCE_IN_USE` while the item is in a `PENDING` or `PREPARING` order.
+        Restore it with `PUT` and `active: true`.
       responses:
         '204':
           description: The menu item was archived.
@@ -803,6 +902,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes:
     get:
@@ -833,6 +936,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes/{menuItemId}/versions:
     parameters:
@@ -860,6 +967,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes/{menuItemId}:
     parameters:
@@ -880,6 +991,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Recipes]
       operationId: replaceRecipe
@@ -911,8 +1026,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders:
     get:
@@ -920,17 +1043,27 @@ paths:
       operationId: listOrders
       summary: List orders
       description: |
-        Roles: MANAGER, CHEF, WAITER. The kitchen screen uses `status=PENDING&sort=createdAt`
-        (oldest first).
+        Roles: MANAGER, CHEF, WAITER. The kitchen screen uses
+        `status=PENDING&status=PREPARING&sort=createdAt` (oldest first), so cancelled and
+        ready orders never appear as preparation tasks.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
         - name: status
           in: query
-          description: Filter by order status.
+          description: |
+            Filter by one or more order statuses; repeat the parameter for several values
+            (`status=PENDING&status=PREPARING`). A single value works as before. Without the
+            parameter, orders of every status are returned.
           required: false
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/OrderStatus'
+            type: array
+            uniqueItems: true
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/OrderStatus'
         - name: sort
           in: query
           description: Sort by creation time. `createdAt` is oldest first; `-createdAt` is newest first.
@@ -952,6 +1085,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Orders]
       operationId: createOrder
@@ -1062,15 +1199,23 @@ paths:
                         unit: g
                         required: 500
                         available: 320
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           description: |
-            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (archived or inactive menu item, or
+            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (archived menu item, `active: false`, or
             its current recipe uses an inactive ingredient) or `IDEMPOTENCY_KEY_REUSED` (same
             key sent with a different body).
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders/{orderId}:
     parameters:
@@ -1091,6 +1236,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders/{orderId}/status:
     parameters:
@@ -1106,7 +1255,7 @@ paths:
         |---|---|---|---|
         | `PREPARING` | `PENDING` | CHEF | One atomic transaction: `ACTIVE` reservations become `CONSUMED` and the same quantities are deducted from `onHand`. `available` does not decrease a second time. |
         | `READY` | `PREPARING` | CHEF | No stock movement. |
-        | `CANCELLED` | `PENDING` | WAITER, MANAGER | `ACTIVE` reservations become `RELEASED`; `onHand` unchanged. `reason` optional. |
+        | `CANCELLED` | `PENDING` | WAITER, MANAGER | `ACTIVE` reservations become `RELEASED`; `onHand` unchanged. `reason` optional. An `ORDER_CANCELLED` audit entry records the user, time, reason (if given) and previous status. |
         | `CANCELLED` | `PREPARING`, `READY` | MANAGER, or WAITER with `ORDER_LATE_CANCEL` | Late cancellation. `reason` is **required**. Consumed stock is **not** restored and reservations are not released again; corrections use `POST /inventory/adjustments`. An `ORDER_LATE_CANCELLED` audit entry records the user, time, reason and previous status. |
 
         **Exactly-once deduction:** repeating a `PREPARING` request with the same
@@ -1117,6 +1266,25 @@ paths:
         A chef trying to cancel, or a waiter cancelling without the permission, gets `403`
         (`FORBIDDEN` or `LATE_CANCEL_NOT_PERMITTED`). A late cancellation without a reason
         returns `422 CANCELLATION_REASON_REQUIRED`.
+
+        **Error precedence:** when several checks fail, the first one in this order decides
+        the response:
+
+        1. `401` – missing, invalid or expired token.
+        2. `400 BAD_REQUEST` / `422 VALIDATION_FAILED` – malformed request or body that does
+           not match `OrderStatusUpdate` (including a `reason` shorter than 3 characters).
+        3. `404 RESOURCE_NOT_FOUND` – the order does not exist.
+        4. `403 FORBIDDEN` – the role may never request this target status (a CHEF requesting
+           `CANCELLED`, a WAITER or MANAGER requesting `PREPARING` or `READY`).
+        5. `409 INVALID_STATUS_TRANSITION` – the order's current status does not allow the
+           transition (also for a repeated request without a matching `Idempotency-Key`).
+        6. `403 LATE_CANCEL_NOT_PERMITTED` – late cancellation by a WAITER without
+           `ORDER_LATE_CANCEL`.
+        7. `422 CANCELLATION_REASON_REQUIRED` – late cancellation without a `reason`.
+
+        A replay with the same `Idempotency-Key` and body is answered before step 3 with the
+        saved response. A reused key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`
+        at the same point.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyOptional'
       requestBody:
@@ -1177,6 +1345,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/InvalidTransition'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           description: '`VALIDATION_FAILED`, `CANCELLATION_REASON_REQUIRED` or `IDEMPOTENCY_KEY_REUSED`.'
           content:
@@ -1193,6 +1365,10 @@ paths:
                     code: CANCELLATION_REASON_REQUIRED
                     detail: A reason is required to cancel an order in PREPARING or READY.
                     instance: /v1/orders/7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11/status
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /reservations:
     get:
@@ -1236,6 +1412,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /reservations/{reservationId}:
     parameters:
@@ -1258,6 +1438,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /audit-logs:
     get:
@@ -1296,6 +1480,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
   securitySchemes:
@@ -1393,7 +1581,7 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: Client-generated unique key (UUID recommended). Keys are kept for 24 hours. A missing key returns `400`.
+      description: Client-generated unique key (UUID recommended). Keys are kept for 24 hours; only successful (`2xx`) responses are stored and replayed. A missing key returns `400 BAD_REQUEST`.
       schema:
         type: string
         minLength: 8
@@ -1402,7 +1590,10 @@ components:
       name: Idempotency-Key
       in: header
       required: false
-      description: Optional client-generated unique key that makes retries safe.
+      description: |
+        Optional client-generated unique key (UUID recommended) that makes retries safe. Keys
+        are scoped to the user and the order and kept for 24 hours; only successful (`2xx`)
+        responses are stored and replayed.
       schema:
         type: string
         minLength: 8
@@ -1418,10 +1609,15 @@ components:
       description: '`true` when the response is a replay of an earlier request with the same `Idempotency-Key`.'
       schema:
         type: boolean
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 1
 
   responses:
     BadRequest:
-      description: The request is malformed (invalid JSON, wrong parameter type or format, or a missing required header such as `Idempotency-Key`).
+      description: '`BAD_REQUEST`: the request is malformed (invalid JSON, wrong parameter type or format, or a missing required header such as `Idempotency-Key`).'
       content:
         application/problem+json:
           schema:
@@ -1467,7 +1663,46 @@ components:
                 detail: Order 1042 is already PREPARING; stock was not deducted again.
                 instance: /v1/orders/7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11/status
     UnprocessableContent:
-      description: The request is well-formed but fails validation or a business rule.
+      description: The request is well-formed but fails validation (`VALIDATION_FAILED`, also for unknown request fields) or a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE`: the request body is larger than the server limit.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: '`UNSUPPORTED_MEDIA_TYPE`: the request body is not `application/json`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: '`RATE_LIMITED`: too many requests from the same client; retry after the `Retry-After` delay.'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: '`INTERNAL_ERROR`: unexpected server error. Nothing was committed.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE`: the database is unreachable, or the transaction still failed
+        (deadlock or serialization failure) after its bounded retries (ADR-004). Nothing was
+        committed; retry after the `Retry-After` delay.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
       content:
         application/problem+json:
           schema:
@@ -1516,8 +1751,21 @@ components:
             $ref: '#/components/schemas/StockShortage'
     ErrorCode:
       type: string
-      description: Machine-readable error code.
+      description: |
+        Machine-readable error code. General codes and their HTTP status:
+
+        | Code | Status | Meaning |
+        |---|---|---|
+        | `BAD_REQUEST` | 400 | Malformed request: invalid JSON, wrong parameter type or format, or a missing required header such as `Idempotency-Key`. |
+        | `VALIDATION_FAILED` | 422 | Well-formed request that fails schema or field validation, including unknown request fields. |
+        | `PAYLOAD_TOO_LARGE` | 413 | Request body larger than the server limit. |
+        | `UNSUPPORTED_MEDIA_TYPE` | 415 | Request body is not `application/json`. |
+        | `RATE_LIMITED` | 429 | Too many requests from the same client; see `Retry-After`. |
+        | `CLIENT_ERROR` | 4xx | Any other client error without a more specific code (for example `405` or an unknown route). |
+        | `INTERNAL_ERROR` | 500 | Unexpected server error. |
+        | `SERVICE_UNAVAILABLE` | 503 | The database is unreachable, or a transaction still fails after its bounded retries (ADR-004); see `Retry-After`. |
       enum:
+        - BAD_REQUEST
         - VALIDATION_FAILED
         - UNAUTHENTICATED
         - INVALID_CREDENTIALS
@@ -1533,7 +1781,12 @@ components:
         - MENU_ITEM_UNAVAILABLE
         - INGREDIENT_INACTIVE
         - IDEMPOTENCY_KEY_REUSED
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - RATE_LIMITED
+        - CLIENT_ERROR
         - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
     FieldError:
       type: object
       required: [field, message]
@@ -1606,6 +1859,7 @@ components:
       enum: [ORDER_LATE_CANCEL]
     LoginRequest:
       type: object
+      additionalProperties: false
       required: [username, password]
       properties:
         username:
@@ -1629,8 +1883,9 @@ components:
           enum: [Bearer]
         expiresIn:
           type: integer
-          description: Lifetime of the token in seconds.
+          description: Lifetime of the token in seconds; at most one hour (NFR-17).
           minimum: 1
+          maximum: 3600
         user:
           $ref: '#/components/schemas/User'
     UserSummary:
@@ -1731,6 +1986,7 @@ components:
       enum: [g, ml, piece]
     IngredientCreate:
       type: object
+      additionalProperties: false
       required: [name, unit, lowStockThreshold]
       properties:
         name:
@@ -1745,6 +2001,7 @@ components:
           description: An alert is raised when `available` is at or below this value.
     IngredientUpdate:
       type: object
+      additionalProperties: false
       required: [name, unit, lowStockThreshold, active]
       properties:
         name:
@@ -1848,7 +2105,12 @@ components:
       enum: [INITIAL_STOCK, PURCHASE_RECEIVED, PHYSICAL_COUNT_CORRECTION, WASTE, LATE_CANCELLATION_CORRECTION, OTHER]
     StockAdjustmentInput:
       type: object
+      additionalProperties: false
       required: [ingredientId, quantityDelta, reason]
+      description: |
+        A stock adjustment. With reason `INITIAL_STOCK`, `quantityDelta` must be positive
+        (`422 VALIDATION_FAILED` otherwise); the other reasons accept a positive or negative
+        `quantityDelta`.
       properties:
         ingredientId:
           type: string
@@ -1857,12 +2119,24 @@ components:
           type: number
           not:
             const: 0
-          description: Positive to add stock, negative to remove stock.
+          description: Positive to add stock, negative to remove stock. Must be positive for `INITIAL_STOCK`.
         reason:
           $ref: '#/components/schemas/StockAdjustmentReason'
         note:
           type: string
           maxLength: 500
+      if:
+        properties:
+          reason:
+            const: INITIAL_STOCK
+        required: [reason]
+      then:
+        properties:
+          ingredientId: true
+          quantityDelta:
+            exclusiveMinimum: 0
+          reason: true
+          note: true
     StockMovementType:
       type: string
       description: |
@@ -1883,7 +2157,16 @@ components:
           $ref: '#/components/schemas/StockMovementType'
         quantity:
           type: number
-          description: Signed change of `onHand` (CONSUME, ADJUSTMENT) or of `reserved` (RESERVE, RELEASE).
+          not:
+            const: 0
+          description: |
+            Signed quantity of the movement:
+
+            - `RESERVE`: positive; `reserved` increases by it, `onHand` unchanged.
+            - `RELEASE`: negative; `reserved` decreases by its absolute value, `onHand` unchanged.
+            - `CONSUME`: negative; **both** `onHand` and `reserved` decrease by its absolute value,
+              so `available` does not change.
+            - `ADJUSTMENT`: non-zero; `onHand` changes by it, `reserved` unchanged.
         onHandAfter:
           type: number
           minimum: 0
@@ -1899,9 +2182,11 @@ components:
           format: uuid
           description: Set for RESERVE, RELEASE and CONSUME.
         reason:
+          description: Set only for `ADJUSTMENT` movements, where it is required.
           $ref: '#/components/schemas/StockAdjustmentReason'
         note:
           type: string
+          description: Optional note of an `ADJUSTMENT` movement.
         performedBy:
           $ref: '#/components/schemas/UserSummary'
         createdAt:
@@ -1932,6 +2217,7 @@ components:
     # ---------- Menu Items & Recipes ----------
     RecipeLineInput:
       type: object
+      additionalProperties: false
       required: [ingredientId, quantity]
       properties:
         ingredientId:
@@ -1943,6 +2229,7 @@ components:
           description: Quantity per single portion, in the ingredient's unit.
     RecipeInput:
       type: object
+      additionalProperties: false
       required: [lines]
       properties:
         lines:
@@ -2003,6 +2290,7 @@ components:
           $ref: '#/components/schemas/PageMeta'
     MenuItemUpdate:
       type: object
+      additionalProperties: false
       required: [name, price, active]
       properties:
         name:
@@ -2019,8 +2307,10 @@ components:
           description: Price in Turkish lira (TRY).
         active:
           type: boolean
+          description: '`false` archives the menu item (same as `DELETE`, `409 RESOURCE_IN_USE` while it is in a `PENDING` or `PREPARING` order); `true` restores it.'
     MenuItemCreate:
       type: object
+      additionalProperties: false
       required: [name, price, recipe]
       properties:
         name:
@@ -2056,6 +2346,7 @@ components:
           minimum: 0
         active:
           type: boolean
+          description: '`false` means archived: the item cannot be ordered, and historical orders keep their references. Archived and inactive are the same state.'
         availablePortions:
           type: integer
           minimum: 0
@@ -2083,6 +2374,7 @@ components:
       enum: [PENDING, PREPARING, READY, CANCELLED]
     OrderItemInput:
       type: object
+      additionalProperties: false
       required: [menuItemId, quantity]
       properties:
         menuItemId:
@@ -2098,6 +2390,7 @@ components:
           description: Free-text note for the kitchen. Does not change the recipe.
     OrderCreate:
       type: object
+      additionalProperties: false
       required: [items]
       properties:
         tableLabel:
@@ -2227,6 +2520,7 @@ components:
           $ref: '#/components/schemas/PageMeta'
     OrderStatusUpdate:
       type: object
+      additionalProperties: false
       required: [status]
       properties:
         status:
