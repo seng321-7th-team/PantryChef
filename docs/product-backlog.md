@@ -758,7 +758,15 @@ A User Story is ready for implementation when:
 
 ## 12. Sprint 3 Traceability and Review Matrix
 
-The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The backlog and SRS/FR-NFR business-rule numbering differs for some rules (especially BR-09 and BR-10); do not assume identical IDs imply identical meanings. Cross-document reconciliation remains pending under S3-01/S3-03 and S3-14.
+The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The following crosswalk preserves historical identifiers and distinguishes backlog labels from SRS/FR-NFR labels. Use the document-qualified IDs when linking tests and issues; review the mapping under S3-14 (#142) and S3-24 before treating it as approved.
+
+| Backlog rule | Corresponding SRS / FR-NFR rule or requirement |
+|---|---|
+| BR-01 through BR-07 | BR-01 through BR-07 respectively |
+| BR-08 | BR-08 (authorization and reason), BR-09 (no stock restoration) |
+| BR-09 | BR-03 and BR-11; FR-07, NFR-04, NFR-05 (inventory consistency and duplicate protection) |
+| BR-10 | BR-10 and BR-12 (authorization and traceability) |
+| US-02 / US-04 opening-stock criteria (no separate historical backlog BR ID) | BR-13; FR-02 and FR-04 |
 
 | Story IDs | Business Rules / Scope | SRS / API Verification Topic | Review Focus |
 |---|---|---|---|
