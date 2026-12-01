@@ -21,7 +21,9 @@ npm ci
 ```
 
 Configuration comes from environment variables. For local runs, put them in `backend/.env`
-(ignored by git) or export them in your shell:
+(ignored by git) or export them in your shell. The API reads `backend/.env` first and then the
+repository root `.env` (the one `docker-compose.yml` uses); a variable already set in the shell or
+in `backend/.env` wins.
 
 | Variable | Required | Default | Example |
 |---|---|---|---|
@@ -63,7 +65,7 @@ src/
   app.setup.ts          /v1 prefix, validation pipe, Problem Details filter
   config/               environment variable validation
   common/problem/       ErrorCode, ProblemException, global exception filter
-  common/validation/    global ValidationPipe (422 VALIDATION_FAILED)
+  common/validation/    global ContractValidationPipe (body 422, query/path 400)
   database/             DatabaseModule, DatabaseService, Kysely table types,
                         migrator.ts (loads and runs migrations)
   database/migrations/  migration files only (none yet; the schema arrives with S3-15)
@@ -83,8 +85,10 @@ tables (ADR-002).
 - Framework errors get a default code: 400 → `VALIDATION_FAILED`, 401 → `UNAUTHENTICATED`,
   403 → `FORBIDDEN`, 404 → `RESOURCE_NOT_FOUND`, 5xx → `INTERNAL_ERROR` (message hidden, logged
   with the `traceId` from the response).
-- Request bodies are validated with `class-validator` DTOs. Undeclared properties are removed
-  (`whitelist`); a failed DTO returns `422 VALIDATION_FAILED` with `errors[]` (`field`, `message`).
+- Request bodies, query strings and path parameters are validated with `class-validator` DTOs.
+  Undeclared properties are removed (`whitelist`). Failures return `errors[]` (`field`, `message`):
+  - body DTO errors: `422 VALIDATION_FAILED`;
+  - query and path DTO errors: `400 VALIDATION_FAILED`.
 
 ## Data access with Kysely
 

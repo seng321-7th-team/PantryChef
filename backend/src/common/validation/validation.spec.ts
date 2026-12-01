@@ -1,6 +1,8 @@
-import type { ValidationError } from '@nestjs/common';
+import type { ArgumentMetadata, ValidationError } from '@nestjs/common';
+import { IsInt } from 'class-validator';
 import { ErrorCode } from '../problem/error-code';
-import { toFieldErrors, validationProblem } from './validation';
+import { ProblemException } from '../problem/problem-details';
+import { ContractValidationPipe, createValidationPipe, toFieldErrors, validationProblem } from './validation';
 
 function error(property: string, constraints?: Record<string, string>, children: ValidationError[] = []): ValidationError {
   return { property, constraints, children };
@@ -43,4 +45,46 @@ describe('validationProblem', () => {
   });
 });
 
-// createValidationPipe() (whitelist, 422 response) is tested over HTTP in test/http-pipeline.spec.ts.
+class CountDto {
+  @IsInt()
+  count!: number;
+}
+
+async function problemFor(type: ArgumentMetadata['type']): Promise<ProblemException> {
+  const pipe = createValidationPipe();
+  const error: unknown = await pipe.transform({ count: 'x' }, { type, metatype: CountDto }).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ProblemException);
+  return error as ProblemException;
+}
+
+describe('ContractValidationPipe', () => {
+  it('is what createValidationPipe() returns', () => {
+    expect(createValidationPipe()).toBeInstanceOf(ContractValidationPipe);
+  });
+
+  it('keeps 422 for a body DTO', async () => {
+    const problem = (await problemFor('body')).toProblem();
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED, title: 'Validation failed' });
+    expect(problem.errors).toEqual([{ field: 'count', message: expect.any(String) }]);
+  });
+
+  it.each(['query', 'param'] as const)('turns a %s DTO failure into 400 with the same field errors', async (type) => {
+    const problem = (await problemFor(type)).toProblem();
+    expect(problem).toEqual({
+      type: '/problems/validation-failed',
+      title: 'Bad request',
+      status: 400,
+      code: ErrorCode.VALIDATION_FAILED,
+      detail: 'One or more parameters are invalid.',
+      errors: [{ field: 'count', message: expect.any(String) }],
+    });
+  });
+
+  it('passes valid values through', async () => {
+    await expect(createValidationPipe().transform({ count: 3 }, { type: 'query', metatype: CountDto })).resolves.toEqual({
+      count: 3,
+    });
+  });
+});
+
+// Whitelisting and the HTTP status codes are also tested end to end in test/http-pipeline.spec.ts.

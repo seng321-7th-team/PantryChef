@@ -465,7 +465,7 @@ unit tests replace with a fake.
 - The migrator adds two bookkeeping tables, `kysely_migration` and `kysely_migration_lock`. The lock
   table keeps two `api` containers from migrating at the same time.
 - The versions table in `docs/devops/sprint3-readiness.md` §5, the root `.nvmrc`, the CI Node.js
-  version (currently 24) and the PostgreSQL image tag are filled in by S3-27 and S3-29 (Emre Boz).
+  version (currently 24) and the PostgreSQL image tag are filled in by S3-26 and S3-29 (Emre Boz).
 
 ---
 

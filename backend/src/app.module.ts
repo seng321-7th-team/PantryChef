@@ -16,7 +16,13 @@ import { UsersModule } from './users/users.module';
  */
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, cache: true, validate: validateEnvironment }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      // backend/.env first, then the repository root .env that docker-compose also reads.
+      envFilePath: ['.env', '../.env'],
+      validate: validateEnvironment,
+    }),
     DatabaseModule,
     HealthModule,
     AuthModule,

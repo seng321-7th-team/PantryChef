@@ -3,10 +3,11 @@
  * database driver. No PostgreSQL server is needed; real database behaviour is
  * covered by the integration test job planned in sprint3-readiness §3.
  */
-import { Body, Controller, Module, Post } from '@nestjs/common';
+import { Body, Controller, Get, Module, Param, Post, Query } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { IsInt, IsString, Max, MaxLength, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import type { Kysely } from 'kysely';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -37,7 +38,21 @@ class CreateThingDto {
   quantity!: number;
 }
 
+/** Query DTO in the style of `GET /ingredients?active=true`. */
+class ListThingsQueryDto {
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean()
+  active?: boolean;
+}
+
+class ThingParamsDto {
+  @IsUUID('4')
+  id!: string;
+}
+
 let lastBody: unknown;
+let lastQuery: unknown;
 
 /** Test-only endpoint to exercise DTO validation; not part of the API. */
 @Controller('test-things')
@@ -46,6 +61,17 @@ class TestThingsController {
   create(@Body() body: CreateThingDto): CreateThingDto {
     lastBody = body;
     return body;
+  }
+
+  @Get()
+  list(@Query() query: ListThingsQueryDto): ListThingsQueryDto {
+    lastQuery = query;
+    return query;
+  }
+
+  @Get(':id')
+  get(@Param() params: ThingParamsDto): ThingParamsDto {
+    return params;
   }
 }
 
@@ -140,6 +166,43 @@ describe('HTTP pipeline', () => {
           { field: 'quantity', message: expect.any(String) },
         ]),
       );
+    });
+
+    it('returns 400 VALIDATION_FAILED with field errors for an invalid query parameter', async () => {
+      const response = await request(server).get('/v1/test-things?active=maybe').expect(400);
+
+      expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
+      expect(response.body).toMatchObject({
+        type: '/problems/validation-failed',
+        title: 'Bad request',
+        status: 400,
+        code: 'VALIDATION_FAILED',
+        instance: '/v1/test-things',
+      });
+      expect((response.body as { errors: unknown }).errors).toEqual([
+        { field: 'active', message: expect.any(String) },
+      ]);
+    });
+
+    it('converts a valid query parameter', async () => {
+      await request(server).get('/v1/test-things?active=false').expect(200);
+      expect(lastQuery).toEqual({ active: false });
+    });
+
+    it('returns 400 VALIDATION_FAILED with field errors for an invalid path parameter', async () => {
+      const response = await request(server).get('/v1/test-things/not-a-uuid').expect(400);
+
+      expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
+      expect(response.body).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+      expect((response.body as { errors: unknown }).errors).toEqual([
+        { field: 'id', message: expect.any(String) },
+      ]);
+    });
+
+    it('accepts a valid path parameter', async () => {
+      const id = '3f0b7f8e-2c1a-4d5e-9b6a-0c1d2e3f4a5b';
+      const response = await request(server).get(`/v1/test-things/${id}`).expect(200);
+      expect(response.body).toEqual({ id });
     });
 
     it('strips properties that the DTO does not declare (whitelist)', async () => {
