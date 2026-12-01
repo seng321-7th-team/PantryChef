@@ -28,7 +28,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 |---|---|---|---|
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
-| Backend build and unit tests | Every PR | `npm ci`, `npm run build` and Jest unit tests in `backend/` | Yes, after its first green run on `develop` |
+| Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest unit tests in `backend/`, then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes, after its first green run on `develop` (job added in S3-26) |
 | Coverage gate | Every PR | Jest `--coverage`; fails if backend line coverage is under 50% | Yes, together with the job above |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Integration tests | PRs to `develop` | Runs API tests against a real PostgreSQL service container | Later in Sprint 3 |
@@ -70,8 +70,8 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 
 | What | Rule (ADR-011) | Pinned in | Version |
 |---|---|---|---|
-| Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | Sprint 3 |
-| PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | Sprint 3 |
+| Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | 26.14.0 (ADR-012, `.nvmrc`) |
+| PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | 18 (`postgres:18`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
 
 Keeping the Node.js version in one file means CI and Docker cannot drift apart.
