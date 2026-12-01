@@ -32,6 +32,38 @@ jobs:
           fi
           npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml
 
+  frontend:
+    # Required status check in the main and develop rulesets since S3-28.
+    # Renaming it requires updating those rulesets.
+    name: Frontend build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        # Switch to .nvmrc once the backend skeleton pins the Node version (S3-29, ADR-011).
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Typecheck and build
+        run: npm run build
+
   docs-links:
     # Not a required check yet. It only reports broken links between repo files.
     name: Docs link check
