@@ -177,17 +177,42 @@ describe('sample-data screens', () => {
     expect(toggle).toHaveAccessibleName('Show order (2 dishes)');
   });
 
-  it('keeps the waiter draft on the page and does not offer sending', async () => {
+  it('sends the waiter draft to the mock service and shows the new order on the kitchen board', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
     const currentOrder = screen.getByRole('complementary', { name: 'Current order' });
     expect(within(currentOrder).queryByText('Lentil Soup')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+    expect(screen.getByText(/Send to kitchen goes to the in-memory mock service/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
     expect(within(currentOrder).getByText('Lentil Soup')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
-    expect(screen.getByText(/Send to kitchen and Cancel are not connected/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    // The mock answers after its simulated latency (900 ms).
+    expect(await within(currentOrder).findByRole('status', {}, { timeout: 3000 })).toHaveTextContent(
+      'Order #1044 sent to the kitchen',
+    );
+
+    window.location.hash = '#/chef/kitchen';
+    expect(await screen.findByText('#1044 · Table 4', {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it('keeps a running send when the waiter opens Orders and comes back', async () => {
+    const user = userEvent.setup();
+    renderAt('#/waiter/new-order');
+    await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+
+    window.location.hash = '#/waiter/orders';
+    await screen.findByRole('heading', { name: 'Orders', level: 1 });
+    window.location.hash = '#/waiter/new-order';
+    const currentOrder = await screen.findByRole('complementary', { name: 'Current order' });
+    // Either still running or already answered, but never a fresh sample draft that could be sent again.
+    expect(await within(currentOrder).findByRole('status', {}, { timeout: 3000 })).toHaveTextContent(
+      'Order #1044 sent to the kitchen',
+    );
+    expect(within(currentOrder).queryByText('Lentil Soup')).toBeNull();
+    expect(within(currentOrder).getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
   });
 
   it('filters the inventory to low-stock rows and keeps stock changes disabled', async () => {
@@ -292,6 +317,16 @@ describe('sample-data screens', () => {
     expect(toggle).not.toBeChecked();
     expect(screen.getByText(/saving the late-cancel permission is not connected/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute('href', '#/manager/orders');
+  });
+
+  it('shows the waiter screen without a menu or Send to kitchen in http mode', () => {
+    const fetchSpy = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchSpy);
+    renderAt('#/waiter/new-order', { VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' });
+    expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+    expect(screen.queryByText('Menemen')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send to kitchen' })).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('does not fall back to sample data in http mode', () => {

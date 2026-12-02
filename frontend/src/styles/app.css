@@ -1654,3 +1654,87 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Waiter New order: table field and the result of Send to kitchen (scr-02b, scr-02c, #156). */
+.table-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.table-field__label {
+  font-weight: 600;
+}
+
+.table-field__input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.table-field__input[readonly] {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+.table-field__input[aria-invalid='true'] {
+  border-color: var(--color-error-text);
+}
+
+.table-field__error {
+  color: var(--color-error-text);
+  font-size: 13px;
+}
+
+.send-result {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: var(--radius-control);
+}
+
+.send-result--sent {
+  border-color: var(--color-ready-accent);
+  background: var(--color-ready-badge-bg);
+  color: var(--color-ready-text);
+}
+
+.send-result--problem {
+  border-color: var(--color-alert-border);
+  background: var(--color-alert-bg);
+  color: var(--color-alert-text);
+}
+
+.send-result__lines {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.send-result__code {
+  font-size: 12px;
+}
+
+.send-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.send-result__confirm {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.send-result__warning {
+  margin: 8px 0;
+  color: var(--color-warning-text);
+  font-size: 13px;
+}

@@ -3,7 +3,7 @@
 **Task:** S2-32 – Frontend UI Skeleton (stretch goal) · **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Merged into develop via PR #101; issue #100 closed.
 
-React + TypeScript skeleton with a demo role preview, the role menus of the Figma page "03 Screens v2" and one screen per menu entry. The Chef kitchen board works against an orders service (in-memory mock by default, or the API). The waiter and manager screens show read-only Figma sample data. There is no backend, database, sign-in or production security in this build.
+React + TypeScript skeleton with a demo role preview, the role menus of the Figma page "03 Screens v2" and one screen per menu entry. The Chef kitchen board works against an orders service (in-memory mock by default, or the API). The waiter's New order screen sends orders through the same service (in mock mode only, see below); the other waiter and manager screens show read-only Figma sample data. There is no backend, database, sign-in or production security in this build.
 
 ## Setup and commands
 
@@ -26,7 +26,7 @@ Open `http://127.0.0.1:5173/` and choose a role. The address keeps the screen (f
 | Role | Menu entry | Address | Figma frame | What works in this build |
 |---|---|---|---|---|
 | – | Demo role preview | `#/` | prototype role buttons of `scr-01-login` | Choose Waiter, Chef or Manager. No sign-in form. |
-| Waiter | New order | `#/waiter/new-order` | `scr-02a` | Menu with portions available, current order (add, −, +) kept on the page only, My open orders. Send to kitchen and Cancel are disabled. |
+| Waiter | New order | `#/waiter/new-order` | `scr-02a`–`scr-02c` | Menu with portions available, current order (add, −, +) with an optional table (at most 20 characters), My open orders. Send to kitchen calls `createOrder` (#156): see "Sending an order" below. My open orders and Cancel are sample data and disabled. |
 | Waiter | Orders | `#/waiter/orders` | `scr-05c` (without its 403 banner) | Today's orders. Cancel and Late cancel are disabled. |
 | Chef | Kitchen | `#/chef/kitchen` | `scr-03a` – `scr-03e` | Kitchen board with the orders service (see "Kitchen board behavior"). |
 | Manager | Inventory | `#/manager/inventory` | `scr-04a` | Stock table, low-stock banner, Low stock only filter. History, New ingredient, Edit and Adjust are disabled. |
@@ -48,12 +48,21 @@ An unknown address shows "Page not found" with a link to the role choice. Dialog
 
 | Mode | Setting | Kitchen board | Waiter and manager screens |
 |---|---|---|---|
-| `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). |
-| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Calls the API. The bearer token comes from `getDemoAccessToken()`, which returns no token in this build, so a real API is expected to answer `401`. This was not tested: no API runs yet. | "This screen is not connected to the API yet." No fallback to sample data. |
+| `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New order sends to the mock service; the order then appears on the kitchen board. |
+| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Calls the API. The bearer token comes from `getDemoAccessToken()`, which returns no token in this build, so a real API is expected to answer `401`. This was not tested: no API runs yet. | "This screen is not connected to the API yet." No fallback to sample data. New order shows no menu: the menu has no API source in the frontend yet (`GET /menu-items`), so nothing can be sent although the HTTP `createOrder` exists. |
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
 
-The sample screens are independent, like the Figma scenarios: a change on the kitchen board does not change the order lists of the waiter or manager screens.
+The sample screens are independent, like the Figma scenarios: a change on the kitchen board does not change the order lists of the waiter or manager screens. An order sent from New order is the exception: it is added to the mock orders, so the kitchen board shows it.
+
+**Sending an order (#156).** Send to kitchen builds the `POST /orders` body from the draft (dishes in menu order, the table without surrounding spaces, left out when empty) and a new `Idempotency-Key`.
+
+- While the request runs, the draft is locked and further clicks send nothing.
+- A `4xx` answer to a first send means that request was rejected and created nothing. `409 INSUFFICIENT_STOCK` lists the `shortages`, `422 MENU_ITEM_UNAVAILABLE` and other errors show the Problem text. The draft stays and can be changed; the next send gets a new key.
+- No answer, a `5xx` answer, an unreadable `2xx` answer or an error the app can't classify leave the result unclear: the order may exist. The draft stays locked. Retry sends the same body with the same key. Nothing is sent again by itself. Only a successful Retry settles the order: a rejected Retry (for example `401`, `403` or `409`) doesn't show whether the first send created the order, because the contract doesn't say for `POST /orders` whether those checks come before the key lookup, and keys expire after 24 hours. The order then stays locked as it was sent, with Retry and the duplicate warning still in place. "Start a new order…" asks for confirmation with a duplicate warning before the draft is unlocked; a send after that uses a new key.
+- A running or unclear send is kept outside the screen, in an in-memory store (`orderSubmissionStore.ts`) that `App` creates next to the orders service. Leaving New order and coming back shows the same locked draft, or the answer that arrived meanwhile. On narrow screens the order panel opens when an answer arrives, and the order bar shows "Sending…", "Not confirmed", "Sent as #…" or "Not sent". Focus moves to Retry, or to the message, unless the user has moved to something outside the order.
+
+The mock (`createOrder` in `mockOrdersService.ts`) checks the `OrderCreate` limits, replays a key with the same body and returns `422 IDEMPOTENCY_KEY_REUSED` for a different one. Tests make it fail on purpose (`failNextCreate`). It does not model recipes or stock: `409 INSUFFICIENT_STOCK` only comes from an injected failure. The HTTP adapter is tested with controlled `fetch` answers only; no API was called.
 
 The mock service follows the status transitions and error shapes of the API contract. It does not model stock, reservations, transactions or concurrency. Passing tests in mock mode are not evidence for backend stock, transaction, concurrency or exactly-once behavior.
 
@@ -111,7 +120,10 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 
 ## Limits of this delivery
 
-- Only the kitchen board sends requests. Waiter and manager screens are read-only sample data; their actions are disabled and say so.
+- Only the kitchen board and Send to kitchen send requests, and Send to kitchen only in mock mode. The other waiter and manager screens are read-only sample data; their actions are disabled and say so.
+- A running or unclear send survives leaving New order, but not a reload or closing the tab: the store is in memory only. While a send is running or unclear, the browser asks before the page is left (best effort: browsers show their own text and may skip the question). After a reload, a new send gets a new key without the duplicate warning.
+- The submission store is not tied to a user. This build has no sign-in, so nothing clears it. With sessions (#133) the session owner must call `clear()` on sign-out and when the user changes, because the services are created once at app start and outlive sign-out; answers to requests sent before `clear()` are ignored. It does not bring an attempt back after signing in again. Keeping drafts and unclear sends per signed-in user is a later S3-32 step.
+- An edited draft that was not sent is still kept in the screen only; leaving New order resets it to the sample draft.
 - Only the first page of each kitchen column is loaded; there is no paging.
 - The Ready column shows all READY orders from the first page, newest created first. Which Ready orders the board should show is an open product question.
 - No sign-in, sign-out, session or token storage (demo role preview only). Real authentication (`POST /auth/login`, bearer token) and the backend do not exist yet; in http mode the kitchen board sends no token, so a real API is expected to answer `401` (not tested).

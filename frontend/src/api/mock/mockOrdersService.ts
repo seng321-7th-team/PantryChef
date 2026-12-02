@@ -1,12 +1,14 @@
 import { ApiProblemError, NetworkError, RequestAbortedError, UnexpectedResponseError } from '../errors';
 import type { OrdersService, RequestOptions } from '../ordersService';
-import type { ListOrdersQuery, Order, OrderPage, OrderStatus, OrderStatusUpdate, Problem } from '../types';
+import type { ListOrdersQuery, MenuItem, Order, OrderCreate, OrderPage, OrderStatus, OrderStatusUpdate, Problem } from '../types';
+import { buildMockOrder, type CreateOrderFault, SAMPLE_SHORTAGES, validateOrderCreate } from './mockOrderCreation';
 import { sampleChef } from './sampleOrders';
 
 // In-memory stand-in for the orders API. It follows the status transitions and error
 // shapes of api/openapi.yaml so the screen can be exercised without a backend.
 // It does not model stock, reservations, transactions or concurrency, and its results
-// are not evidence for backend behaviour.
+// are not evidence for backend behaviour. Created orders (POST /orders) join the same list, so
+// they show up on the kitchen board.
 
 export type MockFault =
   | 'network' // request fails before the server applies it
@@ -19,20 +21,27 @@ export interface MockOrdersServiceOptions {
   orders: Order[];
   /** Simulated response time for list requests, in ms. */
   listLatencyMs?: number;
-  /** Simulated response time for status changes, in ms. */
+  /** Simulated response time for status changes and new orders, in ms. */
   updateLatencyMs?: number;
+  /** Menu items that new orders may use. Without them every new order is MENU_ITEM_UNAVAILABLE. */
+  menuItems?: MenuItem[];
   now?: () => Date;
+  /** Ids of created orders and their lines. */
+  createId?: () => string;
 }
 
 export interface MockOrdersService extends OrdersService {
   /** Makes the next call of the given operation fail once. */
   failNext(operation: 'list' | 'update', fault: MockFault): void;
+  /** Makes the next POST /orders fail once in the given way. */
+  failNextCreate(fault: CreateOrderFault): void;
   /** Changes an order's status directly, as if another user had done it. */
   setStatusExternally(orderNumber: number, status: OrderStatus): void;
   snapshot(): Order[];
   readonly calls: {
     list: ListOrdersQuery[];
     update: Array<{ orderId: string; update: OrderStatusUpdate; idempotencyKey: string }>;
+    create: Array<{ body: OrderCreate; idempotencyKey: string }>;
   };
 }
 
@@ -43,8 +52,8 @@ const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
-function problem(status: number, code: string, title: string, detail?: string): ApiProblemError {
-  const body: Problem = { type: `about:blank`, title, status, code, ...(detail ? { detail } : {}) };
+function problem(status: number, code: string, title: string, detail?: string, extra: Partial<Problem> = {}): ApiProblemError {
+  const body: Problem = { type: `about:blank`, title, status, code, ...(detail ? { detail } : {}), ...extra };
   return new ApiProblemError(status, body);
 }
 
@@ -74,8 +83,15 @@ export function createMockOrdersService(options: MockOrdersServiceOptions): Mock
   const updateLatency = options.updateLatencyMs ?? 0;
   const now = options.now ?? (() => new Date());
   const faults: Record<'list' | 'update', MockFault[]> = { list: [], update: [] };
+  const createFaults: CreateOrderFault[] = [];
   const replays = new Map<string, { body: string; result: Order }>();
-  const calls: MockOrdersService['calls'] = { list: [], update: [] };
+  // POST /orders keys are kept apart from status-change keys (the contract scopes keys per operation).
+  // Only successful answers are kept (contract 0.3.0 in #158): after an error the key is processed again.
+  const createReplays = new Map<string, { body: string; result: Order }>();
+  const menu = new Map((options.menuItems ?? []).map((item) => [item.id, clone(item)]));
+  const createId = options.createId ?? (() => crypto.randomUUID());
+  let nextOrderNumber = Math.max(0, ...options.orders.map((order) => order.orderNumber)) + 1;
+  const calls: MockOrdersService['calls'] = { list: [], update: [], create: [] };
 
   function applyTransition(order: Order, target: OrderStatus): Order {
     const changedAt = now().toISOString();
@@ -90,6 +106,10 @@ export function createMockOrdersService(options: MockOrdersServiceOptions): Mock
 
     failNext(operation, fault) {
       faults[operation].push(fault);
+    },
+
+    failNextCreate(fault) {
+      createFaults.push(fault);
     },
 
     setStatusExternally(orderNumber, status) {
@@ -123,6 +143,48 @@ export function createMockOrdersService(options: MockOrdersServiceOptions): Mock
           totalPages: Math.ceil(matching.length / query.size),
         },
       };
+    },
+
+    async createOrder(body, idempotencyKey, requestOptions): Promise<Order> {
+      calls.create.push({ body: clone(body), idempotencyKey });
+      await wait(updateLatency, requestOptions?.signal);
+      const fault = createFaults.shift();
+      if (fault === 'network') throw new NetworkError();
+      if (fault === 'server-error') throw problem(500, 'INTERNAL_ERROR', 'Internal server error');
+      if (fault === 'service-unavailable') {
+        throw problem(503, 'SERVICE_UNAVAILABLE', 'Service unavailable', 'The database is not reachable.');
+      }
+
+      const serialized = JSON.stringify(body);
+      const replay = createReplays.get(idempotencyKey);
+      if (replay) {
+        if (replay.body !== serialized) {
+          throw problem(422, 'IDEMPOTENCY_KEY_REUSED', 'Idempotency key reused with a different request');
+        }
+        return clone(replay.result);
+      }
+
+      const errors = validateOrderCreate(body);
+      if (errors.length > 0) throw problem(422, 'VALIDATION_FAILED', 'Validation failed', undefined, { errors });
+      if (fault === 'menu-item-unavailable' || body.items.some((line) => !menu.get(line.menuItemId)?.active)) {
+        throw problem(422, 'MENU_ITEM_UNAVAILABLE', 'Menu item unavailable', 'A dish in this order is no longer on the menu.');
+      }
+      if (fault === 'insufficient-stock') {
+        throw problem(
+          409,
+          'INSUFFICIENT_STOCK',
+          'Insufficient stock',
+          `The order needs more of ${SAMPLE_SHORTAGES.length} ingredient than is currently available.`,
+          { shortages: clone(SAMPLE_SHORTAGES) },
+        );
+      }
+
+      const order = buildMockOrder(body, menu, nextOrderNumber++, now().toISOString(), createId);
+      orders.set(order.id, order);
+      createReplays.set(idempotencyKey, { body: serialized, result: clone(order) });
+      if (fault === 'network-after-apply') throw new NetworkError();
+      if (fault === 'unreadable-after-apply') throw new UnexpectedResponseError(201, 'Response body is not valid JSON');
+      return clone(order);
     },
 
     async updateOrderStatus(orderId, update, idempotencyKey, requestOptions): Promise<Order> {

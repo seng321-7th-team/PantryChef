@@ -108,3 +108,67 @@ describe('createHttpOrdersService', () => {
     ).rejects.toBeInstanceOf(RequestAbortedError);
   });
 });
+
+describe('createHttpOrdersService createOrder (POST /orders)', () => {
+  const body = {
+    tableLabel: 'T12',
+    items: [
+      { menuItemId: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c01', quantity: 2, note: 'Extra crispy' },
+      { menuItemId: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c02', quantity: 1 },
+    ],
+  };
+  const created = { id: 'o-9', orderNumber: 1043, status: 'PENDING', items: [] };
+
+  it('posts the body as JSON with the Idempotency-Key and the bearer token', async () => {
+    const { service, fetchImpl } = setup('token-123', async () => jsonResponse(created, 201));
+    const result = await service.createOrder(body, 'key-1');
+
+    const { url, init, headers } = requestOf(fetchImpl);
+    expect(url).toBe('/v1/orders');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(JSON.stringify(body));
+    expect(JSON.parse(init.body as string)).toEqual(body);
+    expect(headers.get('Idempotency-Key')).toBe('key-1');
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(headers.get('Authorization')).toBe('Bearer token-123');
+    expect(result).toEqual(created);
+  });
+
+  it('sends the same body and key again when the caller retries', async () => {
+    const { service, fetchImpl } = setup('t', async () => jsonResponse(created, 201));
+    await service.createOrder(body, 'key-1');
+    await service.createOrder(body, 'key-1');
+
+    const [first, second] = fetchImpl.mock.calls.map(([, init]) => ({ body: init!.body, key: new Headers(init!.headers).get('Idempotency-Key') }));
+    expect(second).toEqual(first);
+  });
+
+  it('passes 409 INSUFFICIENT_STOCK on with its shortages', async () => {
+    const problem = {
+      type: '/problems/insufficient-stock',
+      title: 'Insufficient stock',
+      status: 409,
+      code: 'INSUFFICIENT_STOCK',
+      shortages: [{ ingredientId: 'i-1', ingredientName: 'Mozzarella', unit: 'g', required: 500, available: 320 }],
+    };
+    const { service } = setup('t', async () => jsonResponse(problem, 409, 'application/problem+json'));
+
+    const error = await service.createOrder(body, 'key-1').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiProblemError);
+    expect((error as ApiProblemError).code).toBe('INSUFFICIENT_STOCK');
+    expect((error as ApiProblemError).problem?.shortages).toEqual(problem.shortages);
+    expect(isUncertainOutcome(error)).toBe(false);
+  });
+
+  it.each([
+    ['no answer', NetworkError, true, async (): Promise<Response> => { throw new TypeError('Failed to fetch'); }],
+    ['503 SERVICE_UNAVAILABLE', ApiProblemError, true, async () => jsonResponse({ type: 'about:blank', title: 'Service unavailable', status: 503, code: 'SERVICE_UNAVAILABLE' }, 503, 'application/problem+json')],
+    ['201 with a body that is not JSON', UnexpectedResponseError, true, async () => new Response('{"id":', { status: 201, headers: { 'Content-Type': 'application/json' } })],
+    ['422 MENU_ITEM_UNAVAILABLE', ApiProblemError, false, async () => jsonResponse({ type: 'about:blank', title: 'Menu item unavailable', status: 422, code: 'MENU_ITEM_UNAVAILABLE' }, 422, 'application/problem+json')],
+  ])('throws on %s, with uncertain set as in the table', async (_name, type, uncertain, response) => {
+    const { service } = setup('t', response);
+    const error = await service.createOrder(body, 'key-1').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(type);
+    expect(isUncertainOutcome(error)).toBe(uncertain);
+  });
+});
