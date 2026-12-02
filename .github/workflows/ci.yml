@@ -179,6 +179,15 @@ jobs:
       - name: Connect to the database
         run: docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version();"'
 
+      - name: Check that the API applied every migration
+        # The API runs pending migrations before it listens (ADR-012), so each file in
+        # backend/src/database/migrations must have a row in kysely_migration.
+        run: |
+          expected=$(find backend/src/database/migrations -name '*.ts' -exec basename {} .ts \; | sort)
+          applied=$(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select name from kysely_migration;"' | sort)
+          echo "$applied"
+          diff <(echo "$expected") <(echo "$applied")
+
       - name: Call the API through nginx
         run: curl -fsS http://localhost/v1/health | jq -e '.status == "UP"'
 
