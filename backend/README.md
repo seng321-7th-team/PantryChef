@@ -191,15 +191,15 @@ on the database.
 
 ```bash
 # bash
-TEST_DATABASE_URL=postgresql://pantrychef:change-me@localhost:5432/pantrychef_test npm test -- integration
+TEST_DATABASE_URL=postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef npm test -- integration
 ```
 
 ```powershell
 # PowerShell
-$env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me@localhost:5432/pantrychef_test'; npm test -- integration
+$env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef'; npm test -- integration
 ```
 
-CI (S3-27/S3-29) and the integration tests of S3-22 can run the same file against a PostgreSQL
+CI (S3-26, #159) and the integration tests of S3-22 can run the same file against a PostgreSQL
 service container by setting `TEST_DATABASE_URL`.
 
 For a new database suite, use `test/support/test-database.ts`: `describeWithDatabase` skips the

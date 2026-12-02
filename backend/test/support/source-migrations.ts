@@ -12,7 +12,7 @@ export const sourceMigrationFileSystem: MigrationFileSystem = {
     (await nodeFileSystem.readdir(path)).map((fileName) =>
       fileName.endsWith('.d.ts') ? fileName : fileName.replace(/\.ts$/, '.js'),
     ),
-  importModule: (path) => Promise.resolve(jest.requireActual<unknown>(path.replace(/\.js$/, '.ts'))),
+  importModule: (path) => Promise.resolve(jest.requireActual<object>(path.replace(/\.js$/, '.ts'))),
 };
 
 /** Provider over the migration sources in src/database/migrations (MIGRATIONS_FOLDER under Jest). */
