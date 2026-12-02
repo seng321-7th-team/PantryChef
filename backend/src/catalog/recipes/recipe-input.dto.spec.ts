@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ValidateNested } from 'class-validator';
+import { IsDefined, ValidateNested } from 'class-validator';
 import { ProblemException, type ProblemDetails } from '../../common/problem/problem-details';
 import { createValidationPipe } from '../../common/validation/validation';
 import { RecipeInputDto, repeatedIngredientLines } from './recipe-input.dto';
@@ -7,8 +7,12 @@ import { RecipeInputDto, repeatedIngredientLines } from './recipe-input.dto';
 const A = '3f2b8c1e-6a4d-4e7f-9b2c-1d0e5f6a7b8c';
 const B = '7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
 
-/** Like `POST /menu-items`, which nests RecipeInput under `recipe` (S3-37A). */
+/**
+ * Like `POST /menu-items`, which nests RecipeInput under `recipe` (S3-37A). ValidateNested
+ * alone skips a missing `recipe`, so the required field also needs IsDefined.
+ */
 class WithNestedRecipe {
+  @IsDefined()
   @ValidateNested()
   @Type(() => RecipeInputDto)
   recipe!: RecipeInputDto;
@@ -85,6 +89,16 @@ describe('RecipeInputDto', () => {
     const problem = await problemOf({ recipe: { lines: [] } }, WithNestedRecipe);
 
     expect(problem.errors?.map((error) => error.field)).toEqual(['recipe.lines']);
+  });
+
+  it('rejects a missing or null nested recipe with 422 on the field recipe', async () => {
+    for (const body of [{}, { recipe: null }]) {
+      const problem = await problemOf(body, WithNestedRecipe);
+
+      expect(problem).toMatchObject({ status: 422, code: 'VALIDATION_FAILED' });
+      expect([...new Set(problem.errors?.map((error) => error.field))]).toEqual(['recipe']);
+      expect(problem.errors).toContainEqual({ field: 'recipe', message: 'recipe should not be null or undefined' });
+    }
   });
 });
 

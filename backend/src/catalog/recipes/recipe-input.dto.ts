@@ -69,6 +69,9 @@ function UniqueIngredientIds(): PropertyDecorator {
  * `RecipeInput` in api/openapi.yaml: the body of `PUT /recipes/{menuItemId}` and the `recipe`
  * of `POST /menu-items`. An empty `lines` or a repeated `ingredientId` is
  * `422 VALIDATION_FAILED` with `field: lines` (`recipe.lines` when nested).
+ *
+ * When nested, mark the field with `@IsDefined()` next to `@ValidateNested()` and
+ * `@Type(() => RecipeInputDto)`: ValidateNested alone lets a missing `recipe` through.
  */
 export class RecipeInputDto {
   @IsArray()
