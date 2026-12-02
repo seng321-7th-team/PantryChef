@@ -51,3 +51,12 @@ export interface StockMovement {
   performedBy: UserSummary;
   createdAt: string;
 }
+
+/** `StockMovementPage` in api/openapi.yaml. */
+export type StockMovementPage = Page<StockMovement>;
+
+/** `LowStockAlertList` in api/openapi.yaml: every current alert, not paged. */
+export interface LowStockAlertList {
+  items: InventoryItem[];
+  generatedAt: string;
+}

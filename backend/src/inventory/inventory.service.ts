@@ -1,16 +1,18 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { sql, type Transaction } from 'kysely';
+import { sql, type Kysely, type Transaction } from 'kysely';
 import { AuditService } from '../audit/audit.service';
 import { pageOf, pageOffset, type PageRequest } from '../common/pagination/page';
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
 import { DatabaseService } from '../database/database.service';
-import type { Database } from '../database/database.types';
+import type { Database, StockAdjustmentReason, StockMovementType } from '../database/database.types';
 import type {
   InventoryItem,
   InventoryItemPage,
+  LowStockAlertList,
   StockAdjustmentInput,
   StockMovement,
+  StockMovementPage,
   StockRow,
 } from './inventory.types';
 
@@ -21,6 +23,17 @@ export interface InventoryListRequest extends PageRequest {
   active?: boolean;
   /** `true`: only active ingredients with `available <= low_stock_threshold`. */
   lowStock?: boolean;
+}
+
+/** Filters of `GET /inventory/movements`; all optional and combined with AND. */
+export interface StockMovementListRequest extends PageRequest {
+  ingredientId?: string;
+  orderId?: string;
+  type?: StockMovementType;
+  /** Movements created at or after this time. */
+  from?: Date;
+  /** Movements created before this time. */
+  to?: Date;
 }
 
 /**
@@ -191,47 +204,123 @@ export class InventoryService {
     return pageOf(rows.map(toInventoryItem), request, Number(count.total));
   }
 
+  /**
+   * `GET /inventory/movements` (MANAGER, S3-38): the stock history, newest first. Movements are
+   * only ever inserted, by adjustments here and by reservations in S3-16 to S3-18; nothing in the
+   * API updates or deletes them. Filters for an unknown ingredient or order give an empty page.
+   */
+  async listStockMovements(request: StockMovementListRequest): Promise<StockMovementPage> {
+    let query = movements(this.database.db);
+    if (request.ingredientId !== undefined) {
+      query = query.where('sm.ingredient_id', '=', request.ingredientId);
+    }
+    if (request.orderId !== undefined) {
+      query = query.where('sm.order_id', '=', request.orderId);
+    }
+    if (request.type !== undefined) {
+      query = query.where('sm.type', '=', request.type);
+    }
+    if (request.from !== undefined) {
+      query = query.where('sm.created_at', '>=', request.from);
+    }
+    if (request.to !== undefined) {
+      query = query.where('sm.created_at', '<', request.to);
+    }
+
+    const [count, rows] = await Promise.all([
+      query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
+      query
+        .select(MOVEMENT_COLUMNS)
+        // Movements of one transaction share created_at; the id keeps the pages stable.
+        .orderBy('sm.created_at', 'desc')
+        .orderBy('sm.id', 'desc')
+        .limit(request.size)
+        .offset(pageOffset(request))
+        .execute(),
+    ]);
+    return pageOf(rows.map(toStockMovement), request, Number(count.total));
+  }
+
+  /**
+   * `GET /inventory/low-stock-alerts` (MANAGER, S3-38, FR-14): every active ingredient with
+   * `available <= low_stock_threshold`, lowest `available` first, then by name. Inactive
+   * ingredients give no alert. Computed on each call, so an alert goes away as soon as stock
+   * is added.
+   */
+  async listLowStockAlerts(): Promise<LowStockAlertList> {
+    const generatedAt = new Date().toISOString();
+    const rows = await this.stockLevels()
+      .select(STOCK_LEVEL_COLUMNS)
+      .where(LOW_STOCK)
+      .orderBy('inv.available')
+      .orderBy(sql`lower(i.name)`)
+      .orderBy('i.name')
+      .orderBy('inv.ingredient_id')
+      .execute();
+    return { items: rows.map(toInventoryItem), generatedAt };
+  }
+
   private stockLevels() {
     return this.database.db.selectFrom('inventory as inv').innerJoin('ingredients as i', 'i.id', 'inv.ingredient_id');
   }
 
   private async loadMovement(tx: Transaction<Database>, id: string): Promise<StockMovement> {
-    const row = await tx
-      .selectFrom('stock_movements as sm')
-      .innerJoin('users as u', 'u.id', 'sm.performed_by')
-      .select([
-        'sm.id',
-        'sm.ingredient_id',
-        'sm.type',
-        'sm.quantity',
-        'sm.on_hand_after',
-        'sm.reserved_after',
-        'sm.order_id',
-        'sm.reservation_id',
-        'sm.reason',
-        'sm.note',
-        'sm.created_at',
-        'u.id as user_id',
-        'u.username',
-        'u.full_name',
-      ])
-      .where('sm.id', '=', id)
-      .executeTakeFirstOrThrow();
-    return {
-      id: row.id,
-      ingredientId: row.ingredient_id,
-      type: row.type,
-      quantity: Number(row.quantity),
-      onHandAfter: Number(row.on_hand_after),
-      reservedAfter: Number(row.reserved_after),
-      ...(row.order_id !== null && { orderId: row.order_id }),
-      ...(row.reservation_id !== null && { reservationId: row.reservation_id }),
-      ...(row.reason !== null && { reason: row.reason }),
-      ...(row.note !== null && { note: row.note }),
-      performedBy: { id: row.user_id, username: row.username, fullName: row.full_name },
-      createdAt: row.created_at.toISOString(),
-    };
+    const row = await movements(tx).select(MOVEMENT_COLUMNS).where('sm.id', '=', id).executeTakeFirstOrThrow();
+    return toStockMovement(row);
   }
+}
+
+function movements(db: Kysely<Database>) {
+  return db.selectFrom('stock_movements as sm').innerJoin('users as u', 'u.id', 'sm.performed_by');
+}
+
+const MOVEMENT_COLUMNS = [
+  'sm.id',
+  'sm.ingredient_id',
+  'sm.type',
+  'sm.quantity',
+  'sm.on_hand_after',
+  'sm.reserved_after',
+  'sm.order_id',
+  'sm.reservation_id',
+  'sm.reason',
+  'sm.note',
+  'sm.created_at',
+  'u.id as user_id',
+  'u.username',
+  'u.full_name',
+] as const;
+
+function toStockMovement(row: {
+  id: string;
+  ingredient_id: string;
+  type: StockMovementType;
+  quantity: string;
+  on_hand_after: string;
+  reserved_after: string;
+  order_id: string | null;
+  reservation_id: string | null;
+  reason: StockAdjustmentReason | null;
+  note: string | null;
+  created_at: Date;
+  user_id: string;
+  username: string;
+  full_name: string;
+}): StockMovement {
+  return {
+    id: row.id,
+    ingredientId: row.ingredient_id,
+    type: row.type,
+    quantity: Number(row.quantity),
+    onHandAfter: Number(row.on_hand_after),
+    reservedAfter: Number(row.reserved_after),
+    ...(row.order_id !== null && { orderId: row.order_id }),
+    ...(row.reservation_id !== null && { reservationId: row.reservation_id }),
+    ...(row.reason !== null && { reason: row.reason }),
+    ...(row.note !== null && { note: row.note }),
+    performedBy: { id: row.user_id, username: row.username, fullName: row.full_name },
+    createdAt: row.created_at.toISOString(),
+  };
 }
 
 /** `InventoryItem.lowStock`: the ingredient is active and `available <= low_stock_threshold` (database-schema.md §9). */
