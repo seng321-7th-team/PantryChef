@@ -28,7 +28,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 |---|---|---|---|
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
-| Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest unit tests in `backend/`, then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes, after its first green run on `develop` (job added in S3-26) |
+| Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes, after its first green run on `develop` (job added in S3-26) |
 | Coverage gate | Every PR | Jest `--coverage`; fails if backend line coverage is under 50% | Yes, together with the job above |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Integration tests | PRs to `develop` | Runs API tests against a real PostgreSQL service container | Later in Sprint 3 |
