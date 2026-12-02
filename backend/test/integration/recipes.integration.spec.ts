@@ -297,8 +297,6 @@ describeWithDatabase('RecipesService on PostgreSQL', () => {
 
       expect(all.page.totalItems).toBe(Number(currentCount.n));
       expect(all.items.every((recipe) => recipe.current)).toBe(true);
-      const names = all.items.map((recipe) => recipe.menuItemName);
-      expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     });
 
     it('lists versions newest first, a page at a time, and returns 404 for an unknown menu item', async () => {

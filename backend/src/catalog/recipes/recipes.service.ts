@@ -131,6 +131,8 @@ export class RecipesService {
       query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
       query
         .select(['r.menu_item_id', 'r.version'])
+        // lower() so the order ignores letter case under any database collation
+        .orderBy(sql`lower(m.name)`)
         .orderBy('m.name')
         .orderBy('r.menu_item_id')
         .limit(request.size)
