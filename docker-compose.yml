@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
 
   db:
-    # Major version pinned by ADR-011. CI uses the same version.
+    # Major version chosen in ADR-012 (rule: ADR-011). CI uses the same version.
     image: postgres:18
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
