@@ -1,0 +1,31 @@
+import type { Page, PageRequest } from '../../common/pagination/page';
+import type { Unit } from '../../database/database.types';
+
+/** `Ingredient` in api/openapi.yaml. */
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `IngredientPage` in api/openapi.yaml. */
+export type IngredientPage = Page<Ingredient>;
+
+/** Input of `IngredientsService.createIngredient()`; `CreateIngredientDto` after validation. */
+export interface IngredientCreateInput {
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+}
+
+/** Query of `GET /ingredients` after validation (`page` from 1, `size` 1–100). */
+export interface IngredientListRequest extends PageRequest {
+  /** Case-insensitive part of the name. Empty means no filter. */
+  search?: string;
+  /** Only ingredients with this `active` flag. */
+  active?: boolean;
+}
