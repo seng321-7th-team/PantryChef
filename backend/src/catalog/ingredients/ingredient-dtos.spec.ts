@@ -26,6 +26,11 @@ const fields = (problem: ProblemDetails) => [...new Set((problem.errors ?? []).m
 
 const validCreate = { name: 'Bulgur', unit: 'g', lowStockThreshold: 2000 };
 
+// Whitespace characters built from their code points, so the test source stays plain ASCII.
+const TAB = String.fromCharCode(0x09);
+const NEWLINE = String.fromCharCode(0x0a);
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+
 describe('CreateIngredientDto (body of POST /ingredients)', () => {
   it('accepts a valid body and strips undeclared properties', async () => {
     const dto = await accept('body', CreateIngredientDto, { ...validCreate, onHand: 50, active: false });
@@ -69,9 +74,42 @@ describe('CreateIngredientDto (body of POST /ingredients)', () => {
     });
   });
 
-  it('keeps the name as sent: no trimming or case change (rule open in #135)', async () => {
-    await expect(accept('body', CreateIngredientDto, { ...validCreate, name: '  bulgur ' })).resolves.toMatchObject({
-      name: '  bulgur ',
+  describe('name trimming (#135): JS trim() before validation, case kept (CR3-17 open)', () => {
+    it('trims surrounding whitespace and keeps the case', async () => {
+      await expect(
+        accept('body', CreateIngredientDto, { ...validCreate, name: `  Bulgur ${TAB}${NEWLINE}` }),
+      ).resolves.toMatchObject({ name: 'Bulgur' });
+      await expect(accept('body', CreateIngredientDto, { ...validCreate, name: ' bulgur ' })).resolves.toMatchObject({
+        name: 'bulgur',
+      });
+    });
+
+    it('applies the 1–100 length to the trimmed name', async () => {
+      await expect(
+        accept('body', CreateIngredientDto, { ...validCreate, name: `  ${'x'.repeat(100)}  ` }),
+      ).resolves.toMatchObject({ name: 'x'.repeat(100) });
+      expect(fields(await reject('body', CreateIngredientDto, { ...validCreate, name: ` ${'x'.repeat(101)} ` }))).toEqual([
+        'name',
+      ]);
+      await expect(
+        accept('body', CreateIngredientDto, { ...validCreate, name: ` ${'\u{1D11E}'.repeat(100)} ` }),
+      ).resolves.toMatchObject({ name: '\u{1D11E}'.repeat(100) });
+    });
+
+    it.each([
+      ['spaces', '   '],
+      ['a tab and a newline', `${TAB}${NEWLINE}`],
+      ['a no-break space', NO_BREAK_SPACE],
+    ])('rejects a name of only %s with 422 VALIDATION_FAILED on name', async (_label, name) => {
+      const problem = await reject('body', CreateIngredientDto, { ...validCreate, name });
+      expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+      expect(fields(problem)).toEqual(['name']);
+    });
+
+    it('leaves a non-string name unchanged, so it is still rejected', async () => {
+      for (const name of [42, null, ['  Bulgur  ']]) {
+        expect(fields(await reject('body', CreateIngredientDto, { ...validCreate, name }))).toEqual(['name']);
+      }
     });
   });
 
@@ -110,6 +148,15 @@ describe('UpdateIngredientDto (body of PUT /ingredients/{ingredientId})', () => 
       ...validCreate,
       active: false,
     });
+  });
+
+  it('inherits the name trim: a padded name comes back trimmed and a spaces-only name fails', async () => {
+    await expect(
+      accept('body', UpdateIngredientDto, { ...validCreate, name: `  Bulgur${TAB}`, active: true }),
+    ).resolves.toEqual({ ...validCreate, name: 'Bulgur', active: true });
+    const problem = await reject('body', UpdateIngredientDto, { ...validCreate, name: '    ', active: true });
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(fields(problem)).toEqual(['name']);
   });
 
   it('keeps the create rules and accepts only a real boolean for active', async () => {
