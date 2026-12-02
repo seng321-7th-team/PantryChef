@@ -30,7 +30,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
 | Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes (S3-26 PR #159, required in S3-28) |
-| Coverage gate | Every PR | Jest `--coverage`; fails if backend line coverage is under 50% | Yes, together with the job above |
+| Coverage gate | Every PR | Jest `--coverage`; fails if backend line coverage is under 50% | Not active yet: the 50% threshold comes with S3-27 (PR #137). Until then `Backend build and test` does not check coverage |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
