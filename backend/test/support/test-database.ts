@@ -1,5 +1,4 @@
 import { Kysely, PostgresDialect, sql } from 'kysely';
-import { Migrator } from 'kysely/migration';
 import { Pool } from 'pg';
 import type { Database } from '../../src/database/database.types';
 import { sourceMigrationProvider } from './source-migrations';
@@ -30,23 +29,27 @@ export async function createTestDatabase(label: string): Promise<TestDatabase> {
   const schema = `pantrychef_it_${label}_${process.pid}_${Date.now()}`;
   const pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 4, options: `-c search_path=${schema}` });
   const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
-  await sql`CREATE SCHEMA ${sql.id(schema)}`.execute(db);
-
-  // migrationTableSchema: without it Kysely sees the kysely_migration tables of any schema and
-  // skips creating its own, so suites running at the same time break each other.
-  const migrator = new Migrator({ db, provider: sourceMigrationProvider(), migrationTableSchema: schema });
-  const { error } = await migrator.migrateToLatest();
-  if (error !== undefined) {
+  const destroy = async () => {
     await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
     await db.destroy();
-    throw error instanceof Error ? error : new Error('Migration failed', { cause: error });
+  };
+
+  // The `up()` functions run directly, in name order, in one transaction. The Kysely Migrator is
+  // not used here: it reads the table list of the whole database, which can fail while another
+  // suite drops its schema at the same time. The Migrator itself is tested in
+  // initial-schema.integration.spec.ts.
+  try {
+    await sql`CREATE SCHEMA ${sql.id(schema)}`.execute(db);
+    const migrations = await sourceMigrationProvider().getMigrations();
+    await db.transaction().execute(async (tx) => {
+      for (const name of Object.keys(migrations).sort()) {
+        await migrations[name].up(tx);
+      }
+    });
+  } catch (error) {
+    await destroy();
+    throw error;
   }
 
-  return {
-    db,
-    destroy: async () => {
-      await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
-      await db.destroy();
-    },
-  };
+  return { db, destroy };
 }
