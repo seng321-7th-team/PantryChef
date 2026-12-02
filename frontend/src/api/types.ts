@@ -120,7 +120,10 @@ export interface Problem {
 
 /** `IngredientCreate`: request body of `POST /ingredients`. */
 export interface IngredientCreate {
-  /** 1–100 characters in the contract. */
+  /**
+   * 1–100 characters in the contract. The server trims it first and the length applies to the
+   * trimmed name (#135; contract text proposed for 0.3.0 in #158). Case is kept (CR3-17 open).
+   */
   name: string;
   unit: Unit;
   /** At least 0 in the contract. An alert is raised when `available` is at or below this value. */

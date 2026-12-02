@@ -5,10 +5,11 @@ import type { Ingredient, IngredientCreate, Problem } from '../types';
 import { wait } from './wait';
 
 // In-memory stand-in for POST /ingredients, so the New ingredient form can be used without a backend.
-// It does not check the field values: input validation is S3-05 (client) and the API (server).
-// The only rule it applies is the unique name from api/openapi.yaml (409 DUPLICATE_RESOURCE), and it
-// compares names exactly as typed, because the contract does not say whether case or surrounding
-// spaces count. A success here is not evidence of server-side validation or of the real API.
+// Field values are not checked: input validation is S3-05 (client) and the API (server). It applies
+// only the name rule decided in #135 (contract text proposed for 0.3.0 in #158): the name is trimmed
+// with JS trim(), a blank name is 422 VALIDATION_FAILED (field: name), and the trimmed name must be
+// unique (409 DUPLICATE_RESOURCE). Case is kept as typed, because case sensitivity is still open
+// (CR3-17). A success here is not evidence of server-side validation or of the real API.
 
 export type MockIngredientsFault =
   | 'network' // request fails before the server applies it
@@ -64,14 +65,27 @@ export function createMockIngredientsService(options: MockIngredientsServiceOpti
         throw problem(403, 'FORBIDDEN', 'Forbidden', 'Only managers can create ingredients.');
       }
 
-      if (ingredients.some((ingredient) => ingredient.name === input.name)) {
-        throw problem(409, 'DUPLICATE_RESOURCE', 'Duplicate resource', `An ingredient named "${input.name}" already exists.`);
+      // #135: trimmed before the blank and unique checks; case is kept (CR3-17 open).
+      const name = input.name.trim();
+      if (name === '') {
+        throw new ApiProblemError(422, {
+          type: 'about:blank',
+          title: 'Validation failed',
+          status: 422,
+          code: 'VALIDATION_FAILED',
+          detail: 'One or more fields are invalid.',
+          errors: [{ field: 'name', message: 'Enter a name.' }],
+        });
+      }
+
+      if (ingredients.some((ingredient) => ingredient.name === name)) {
+        throw problem(409, 'DUPLICATE_RESOURCE', 'Duplicate resource', `An ingredient named "${name}" already exists.`);
       }
 
       const timestamp = now().toISOString();
       const created: Ingredient = {
         id: newId(),
-        name: input.name,
+        name,
         unit: input.unit,
         lowStockThreshold: input.lowStockThreshold,
         active: true,

@@ -48,11 +48,41 @@ describe('mock ingredients service', () => {
     expect(service.snapshot().filter((ingredient) => ingredient.name === 'Bulgur')).toHaveLength(1);
   });
 
-  it('compares names exactly, because the contract does not define case or space handling', async () => {
+  it('trims the name, returns it trimmed and checks duplicates on the trimmed name (#135)', async () => {
     const service = mock();
-    await expect(service.createIngredient({ name: 'rice', unit: 'g', lowStockThreshold: 1 })).resolves.toMatchObject({
+    await expect(service.createIngredient({ name: '  Bulgur \t', unit: 'g', lowStockThreshold: 1 })).resolves.toMatchObject({
+      name: 'Bulgur',
+    });
+    await expect(service.createIngredient({ name: 'Bulgur ', unit: 'g', lowStockThreshold: 1 })).rejects.toMatchObject({
+      status: 409,
+      code: 'DUPLICATE_RESOURCE',
+    });
+    await expect(service.createIngredient({ name: ' Rice', unit: 'g', lowStockThreshold: 1 })).rejects.toMatchObject({
+      status: 409,
+      code: 'DUPLICATE_RESOURCE',
+    });
+    expect(service.snapshot().filter((ingredient) => ingredient.name.trim() === 'Bulgur')).toEqual([
+      expect.objectContaining({ name: 'Bulgur' }),
+    ]);
+  });
+
+  it.each(['', '   ', '\t\n'])('answers 422 VALIDATION_FAILED on name for the blank name %j and creates nothing', async (name) => {
+    const service = mock();
+    const before = service.snapshot();
+    await expect(service.createIngredient({ name, unit: 'g', lowStockThreshold: 1 })).rejects.toMatchObject({
+      status: 422,
+      code: 'VALIDATION_FAILED',
+      problem: { errors: [{ field: 'name' }] },
+    });
+    expect(service.snapshot()).toEqual(before);
+  });
+
+  it('keeps case as typed, because case sensitivity is still open (CR3-17)', async () => {
+    const service = mock();
+    await expect(service.createIngredient({ name: ' rice ', unit: 'g', lowStockThreshold: 1 })).resolves.toMatchObject({
       name: 'rice',
     });
+    expect(service.snapshot().map((ingredient) => ingredient.name)).toEqual(expect.arrayContaining(['Rice', 'rice']));
   });
 
   it('fails the next call once with the chosen fault and creates nothing', async () => {
