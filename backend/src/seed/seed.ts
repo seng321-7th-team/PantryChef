@@ -20,6 +20,16 @@ await db
   })
   .onConflict((conflict) => conflict.column('name').doNothing())
   .execute();
+  await db
+  .insertInto('menu_items')
+  .values({
+    id: 'a0b948fb-ace0-4c62-9879-1d4ebf55ed8b',
+    name: 'Tomato Soup',
+    description: null,
+    price: '80.00',
+  })
+  .onConflict((conflict) => conflict.column('id').doNothing())
+  .execute();
   } finally {
     await app.close();
   }
