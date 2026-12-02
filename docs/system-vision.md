@@ -328,7 +328,7 @@ When the Chef moves an order from Pending to Preparing, the system atomically:
 
 1. Verifies that the order is eligible for the transition.
 2. Reduces Physical Stock by the quantities reserved for the order.
-3. Releases the corresponding Reserved Stock allocations.
+3. Marks the corresponding reservations as consumed (`CONSUMED`), reducing Reserved Stock by the same quantities.
 4. Records the successful state transition and inventory operation.
 
 The transition must not cause duplicate consumption.
@@ -490,6 +490,8 @@ Cancellation operations must not:
 | FR-20 | The system shall support authorized inventory adjustments. |
 
 These are high-level Sprint 1 requirements. Detailed SRS specifications and measurable non-functional requirements will be refined in later sprints.
+
+This table uses the Sprint 1 numbering (FR-01 to FR-20). From Sprint 2 on, the SRS (`docs/srs.md` §4.1, FR-01 to FR-14) is the requirements baseline; the same FR number may refer to a different requirement in the two documents.
 
 ## 14. Constraints and Assumptions
 
