@@ -49,7 +49,7 @@ info:
     Ingredients are never hard-deleted. `POST /ingredients` creates an ingredient together
     with its stock record, which starts at `onHand = 0`. The opening stock, like every
     later stock change, is entered with `POST /inventory/adjustments` (reason
-    `INITIAL_STOCK` for the opening stock).
+    `INITIAL_STOCK` for the opening stock, at most once per ingredient).
 
     `DELETE /ingredients/{ingredientId}` is a **soft delete**: it sets `active` to `false`
     (Restaurant Manager only). Recipes, orders, reservations, stock movements and audit
@@ -86,8 +86,12 @@ info:
       JSON and a missing `Idempotency-Key` return `400 BAD_REQUEST`.
     - Operations that read or write the database return `503 SERVICE_UNAVAILABLE` with
       `Retry-After` when the database is unreachable, or when a transaction still fails after
-      its bounded deadlock or serialization retries (ADR-004). Nothing is committed in that
-      case, so the client may retry (with the same `Idempotency-Key`).
+      its bounded deadlock or serialization retries (ADR-004). In these cases the transaction
+      is not committed. If the connection to the database is lost while the transaction is
+      being committed, however, the server cannot tell whether it was committed. An order
+      request can be retried safely with the same `Idempotency-Key` (see Duplicate-request
+      protection); for other writes the client first reads the current state (for example
+      `GET /inventory`) and retries only if the change is missing.
     - Unexpected server errors return `500 INTERNAL_ERROR`.
   contact:
     name: PantryChef Team 7
@@ -415,10 +419,11 @@ paths:
         opening stock is entered afterwards with `POST /inventory/adjustments` and reason
         `INITIAL_STOCK`, so every stock change has an `ADJUSTMENT` movement and an audit entry.
 
-        Ingredient names are unique, including inactive ingredients (`409 DUPLICATE_RESOURCE`);
-        reactivate an inactive ingredient with `PUT /ingredients/{ingredientId}` instead of
-        creating it again. The name is trimmed before validation and the uniqueness check
-        (see `IngredientCreate.name`).
+        Ingredient names are unique, including inactive ingredients. Names are compared after
+        removing leading and trailing whitespace and ignoring letter case, so "tomato" conflicts
+        with an existing "Tomato" (`409 DUPLICATE_RESOURCE`; see `IngredientCreate.name`).
+        Reactivate an inactive ingredient with `PUT /ingredients/{ingredientId}` instead of
+        creating it again.
       requestBody:
         required: true
         content:
@@ -449,7 +454,23 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: |
+            `DUPLICATE_RESOURCE`: another ingredient, active or inactive, has the same name after
+            trimming and ignoring letter case. Nothing was created.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                duplicateName:
+                  summary: '"tomato" is sent while "Tomato" exists'
+                  value:
+                    type: /problems/duplicate-resource
+                    title: Duplicate resource
+                    status: 409
+                    code: DUPLICATE_RESOURCE
+                    detail: An ingredient named "Tomato" already exists.
+                    instance: /v1/ingredients
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
@@ -665,6 +686,12 @@ paths:
         corrections after a late cancellation. Adjustments are also allowed for inactive
         ingredients. Rejected with
         `409 NEGATIVE_AVAILABLE_STOCK` if the result would make `onHand` lower than `reserved`.
+
+        **Opening stock once:** at most one `INITIAL_STOCK` adjustment is recorded per
+        ingredient. A second one returns `409 DUPLICATE_RESOURCE`, the stock does not change and
+        nothing is recorded, so a retried opening-stock request cannot add the stock twice.
+        Later changes, including the correction of a wrong opening stock, use the other reasons
+        (for example `PHYSICAL_COUNT_CORRECTION`).
       requestBody:
         required: true
         content:
@@ -695,7 +722,24 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: |
+            `NEGATIVE_AVAILABLE_STOCK`: the adjustment would make `onHand` lower than
+            `reserved`; or `DUPLICATE_RESOURCE`: reason `INITIAL_STOCK` was sent for an
+            ingredient that already has an `INITIAL_STOCK` adjustment. Nothing was changed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                initialStockAlreadyRecorded:
+                  summary: Second INITIAL_STOCK for the same ingredient
+                  value:
+                    type: /problems/duplicate-resource
+                    title: Duplicate resource
+                    status: 409
+                    code: DUPLICATE_RESOURCE
+                    detail: The opening stock of this ingredient is already recorded; use another reason, for example PHYSICAL_COUNT_CORRECTION.
+                    instance: /v1/inventory/adjustments
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
@@ -1799,8 +1843,11 @@ components:
     ServiceUnavailable:
       description: |
         `SERVICE_UNAVAILABLE`: the database is unreachable, or the transaction still failed
-        (deadlock or serialization failure) after its bounded retries (ADR-004). Nothing was
-        committed; retry after the `Retry-After` delay.
+        (deadlock or serialization failure) after its bounded retries (ADR-004). In these cases
+        the transaction was not committed. If the connection was lost while the transaction was
+        being committed, the server cannot tell whether it was committed. Retry after the
+        `Retry-After` delay: an order request with the same `Idempotency-Key`; for other
+        writes, first read the current state (for example `GET /inventory`).
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
@@ -2098,10 +2145,11 @@ components:
           pattern: '\S'
           description: |
             Leading and trailing whitespace is removed before validation. The length limits
-            and the uniqueness check (`409 DUPLICATE_RESOURCE`, inactive ingredients included)
-            apply to the trimmed name. A blank or spaces-only name returns
-            `422 VALIDATION_FAILED` (`errors[].field`: `name`). Responses return the trimmed
-            name.
+            apply to the trimmed name. The name must be unique among all ingredients, inactive
+            ones included, compared after trimming and ignoring letter case: "tomato" when
+            "Tomato" exists returns `409 DUPLICATE_RESOURCE`. A blank or spaces-only name
+            returns `422 VALIDATION_FAILED` (`errors[].field`: `name`). Responses return the
+            trimmed name.
         unit:
           $ref: '#/components/schemas/Unit'
         lowStockThreshold:
@@ -2120,10 +2168,12 @@ components:
           pattern: '\S'
           description: |
             Leading and trailing whitespace is removed before validation. The length limits
-            and the uniqueness check (`409 DUPLICATE_RESOURCE`, inactive ingredients included)
-            apply to the trimmed name; keeping the ingredient's own name is not a conflict. A
-            blank or spaces-only name returns `422 VALIDATION_FAILED` (`errors[].field`:
-            `name`). Responses return the trimmed name.
+            apply to the trimmed name. The name must be unique among the other ingredients,
+            inactive ones included, compared after trimming and ignoring letter case
+            (`409 DUPLICATE_RESOURCE`); keeping the ingredient's own name, or changing only its
+            letter case, is not a conflict. A blank or spaces-only name returns
+            `422 VALIDATION_FAILED` (`errors[].field`: `name`). Responses return the trimmed
+            name.
         unit:
           $ref: '#/components/schemas/Unit'
         lowStockThreshold:
@@ -2218,6 +2268,10 @@ components:
           $ref: '#/components/schemas/PageMeta'
     StockAdjustmentReason:
       type: string
+      description: |
+        Why stock is adjusted. `INITIAL_STOCK` records the opening stock of an ingredient and
+        is accepted at most once per ingredient (a second one returns `409 DUPLICATE_RESOURCE`);
+        later changes use the other reasons.
       enum: [INITIAL_STOCK, PURCHASE_RECEIVED, PHYSICAL_COUNT_CORRECTION, WASTE, LATE_CANCELLATION_CORRECTION, OTHER]
     StockAdjustmentInput:
       type: object
