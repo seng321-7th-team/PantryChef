@@ -3,6 +3,7 @@
 # Usage: copy .env.example to .env, then
 #   docker compose up -d --build     the whole system on http://localhost (WEB_PORT)
 #   docker compose up -d db          only the database, to run the API with npm (README)
+# Every compose command needs POSTGRES_PASSWORD and JWT_SECRET in .env, also when only db is started.
 
 name: pantrychef
 
@@ -11,6 +12,8 @@ services:
     build:
       context: ./frontend
       args:
+        # The default is also in frontend/Dockerfile and .env.example. When the order endpoints
+        # exist (S3-16) and the default becomes "http", change all three together.
         VITE_ORDERS_MODE: ${VITE_ORDERS_MODE:-mock}
     depends_on:
       api:
@@ -28,6 +31,8 @@ services:
       # from DATABASE_URL in .env, which is for running the API on the host.
       DATABASE_URL: postgresql://${POSTGRES_USER:-pantrychef}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}@db:5432/${POSTGRES_DB:-pantrychef}
       PORT: 8080
+      # Required by the API from S3-40 (#144). No default; set it in .env.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
     depends_on:
       db:
         condition: service_healthy

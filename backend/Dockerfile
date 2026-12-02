@@ -17,9 +17,10 @@ ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
 # package.json is read at runtime for the version in GET /v1/health.
-COPY --from=build --chown=node:node /app/package.json ./
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
+# The files stay owned by root, so the node user can read but not change them.
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 8080
 # Ready only after the migrations ran and the database answers (IR-07): main.ts migrates before
