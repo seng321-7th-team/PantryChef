@@ -73,6 +73,8 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 | Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | Sprint 3 |
 | PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | 18 (`postgres:18`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
+| nginx | A current stable release | `frontend/Dockerfile` (web container) | 1.30.8 (`nginx:1.30.8-alpine3.24`, S3-29) |
+| Base images | Exact tags, the same Alpine release for all | `backend/Dockerfile`, `frontend/Dockerfile` | `node:26.14.0-alpine3.24` (build and api), `nginx:1.30.8-alpine3.24` (web) |
 
 Keeping the Node.js version in one file means CI and Docker cannot drift apart.
 
