@@ -122,21 +122,21 @@ describe('HTTP pipeline', () => {
       await request(server).get('/v1/health').expect(200);
     });
 
-    it('returns 404 Problem Details for an unknown route', async () => {
+    it('returns 404 CLIENT_ERROR for an unknown route', async () => {
       const response = await request(server).get('/v1/no-such-route').expect(404);
 
       expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
       expect(response.body).toMatchObject({
-        type: '/problems/resource-not-found',
-        title: 'Resource not found',
+        type: '/problems/client-error',
+        title: 'Not found',
         status: 404,
-        code: 'RESOURCE_NOT_FOUND',
+        code: 'CLIENT_ERROR',
         instance: '/v1/no-such-route',
         traceId: expect.any(String),
       });
     });
 
-    it('returns 400 Problem Details for malformed JSON', async () => {
+    it('returns 400 BAD_REQUEST for malformed JSON', async () => {
       const response = await request(server)
         .post('/v1/test-things')
         .set('Content-Type', 'application/json')
@@ -144,7 +144,23 @@ describe('HTTP pipeline', () => {
         .expect(400);
 
       expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
-      expect(response.body).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+      expect(response.body).toMatchObject({
+        type: '/problems/bad-request',
+        title: 'Bad request',
+        status: 400,
+        code: 'BAD_REQUEST',
+      });
+    });
+
+    it('returns 413 PAYLOAD_TOO_LARGE for a body over the parser limit', async () => {
+      const response = await request(server)
+        .post('/v1/test-things')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ name: 'x'.repeat(200 * 1024), quantity: 1 }))
+        .expect(413);
+
+      expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
+      expect(response.body).toMatchObject({ status: 413, code: 'PAYLOAD_TOO_LARGE' });
     });
 
     it('returns 422 VALIDATION_FAILED with field errors for an invalid DTO', async () => {
@@ -205,11 +221,31 @@ describe('HTTP pipeline', () => {
       expect(response.body).toEqual({ id });
     });
 
-    it('strips properties that the DTO does not declare (whitelist)', async () => {
-      await request(server).post('/v1/test-things').send({ name: 'soup', quantity: 2, role: 'MANAGER' }).expect(201);
+    it('rejects a body property that the DTO does not declare with 422 VALIDATION_FAILED', async () => {
+      lastBody = undefined;
+      const response = await request(server)
+        .post('/v1/test-things')
+        .send({ name: 'soup', quantity: 2, role: 'MANAGER' })
+        .expect(422);
+
+      expect(response.body).toMatchObject({ status: 422, code: 'VALIDATION_FAILED' });
+      expect((response.body as { errors: unknown }).errors).toEqual([
+        { field: 'role', message: expect.any(String) },
+      ]);
+      expect(lastBody).toBeUndefined();
+    });
+
+    it('accepts a body with only declared properties', async () => {
+      await request(server).post('/v1/test-things').send({ name: 'soup', quantity: 2 }).expect(201);
 
       expect(lastBody).toBeInstanceOf(CreateThingDto);
       expect(lastBody).toEqual({ name: 'soup', quantity: 2 });
+    });
+
+    it('ignores a query parameter that the DTO does not declare', async () => {
+      await request(server).get('/v1/test-things?active=true&sort=name').expect(200);
+
+      expect(lastQuery).toEqual({ active: true });
     });
 
     it('does not advertise the framework', async () => {
