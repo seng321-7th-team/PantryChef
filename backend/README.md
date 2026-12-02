@@ -70,7 +70,8 @@ src/
                         migrator.ts (loads and runs migrations)
   database/migrations/  migration files only (202612011200_initial_schema.ts: S3-15 schema)
   health/               GET /v1/health
-  auth/ users/ catalog/ orders/ inventory/ audit/   ADR-002 modules (empty for now)
+  audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
+  auth/ users/ catalog/ orders/ inventory/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline tests and test helpers
 ```
 
@@ -200,3 +201,8 @@ $env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me@localhost:5432/pantr
 
 CI (S3-27/S3-29) and the integration tests of S3-22 can run the same file against a PostgreSQL
 service container by setting `TEST_DATABASE_URL`.
+
+For a new database suite, use `test/support/test-database.ts`: `describeWithDatabase` skips the
+suite without `TEST_DATABASE_URL`, and `createTestDatabase(label)` gives it its own migrated schema
+that `destroy()` drops again. `test/support/fixtures.ts` has small insert helpers for test data.
+`test/integration/audit.integration.spec.ts` is an example.
