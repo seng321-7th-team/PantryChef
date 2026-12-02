@@ -66,7 +66,7 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
     pool = new Pool({ connectionString: TEST_DATABASE_URL, max: 2, options: `-c search_path=${schema}` });
     db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
     await sql`CREATE SCHEMA ${sql.id(schema)}`.execute(db);
-    migrator = new Migrator({ db, provider: sourceMigrationProvider() });
+    migrator = new Migrator({ db, provider: sourceMigrationProvider(), migrationTableSchema: schema });
   });
 
   afterAll(async () => {
