@@ -76,7 +76,23 @@ docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2)
 docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
 frontend/           React + TypeScript UI skeleton (Sprint 2, see frontend/README.md)
 .github/            Issue and pull request templates, CI workflows
+docker-compose.yml  Local PostgreSQL for development (Sprint 3)
+.env.example        Environment variables with dummy values, copy to .env
 ```
+
+## Local development
+
+The full steps to run the MVP come later in Sprint 3 (S3-29). For now you can run the database and the API:
+
+1. Install Docker Desktop and Node.js 26.
+2. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (also in `DATABASE_URL`).
+3. Start the database: `docker compose up -d db`
+4. Check that it is healthy: `docker compose ps`
+5. Start the API: `cd backend`, `npm ci`, then `npm run start:dev`. It reads the root `.env`, applies the migrations and listens on `PORT` (8080).
+6. Check it: `http://localhost:8080/v1/health` should return `"status": "UP"`.
+7. Stop the database with `docker compose down`. The data stays in the `pgdata` volume. `docker compose down -v` deletes it.
+
+More about the API is in [`backend/README.md`](backend/README.md). The frontend runs on its own, see [`frontend/README.md`](frontend/README.md).
 
 ## How to contribute
 
