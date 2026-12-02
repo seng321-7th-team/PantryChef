@@ -214,7 +214,7 @@ has one requirements document on `develop`.
 | SRS question | Status |
 |---|---|
 | 1. Performance targets (20 users, p95 2 s / 3 s) | Open. Architecturally feasible (ADR-002, ADR-004), but only measurable once the backend exists; Beyzanur and Emre to agree the test environment (S2-19, S2-25). |
-| 2. Are all `/users` operations needed? | The API keeps them because the late-cancel permission must be assignable; whether the UI shows them is UI review D-6 (Burcu). |
+| 2. Are all `/users` operations needed? | Resolved by S3-01 (#124, option A): not in the Sprint 3 MVP. The operations stay in the contract with `x-mvp-scope: final`; accounts and `ORDER_LATE_CANCEL` come from seed data (section 8, CR3-09). |
 | 3. Recipe versioning | Resolved (R-06). |
 | 4. Idempotency behaviour | Resolved (R-07). |
 | 5–7. UI validation, testing, document status | Not architecture questions; no change. |
@@ -232,15 +232,17 @@ has one requirements document on `develop`.
 
 Each fix is recorded here with its PR number when it is made.
 
-## 8. Sprint 3 review – S3-14, phase 1 (Issue #142)
+## 8. Sprint 3 review – S3-14, phases 1 and 2 (Issue #142)
 
 | Field | Value |
 |---|---|
-| Task | S3-14 Architecture–SRS–OpenAPI Consistency Review, phase 1 |
+| Task | S3-14 Architecture–SRS–OpenAPI Consistency Review |
 | Reviewer | Burcu Ücük |
 | Baseline | `develop` `bbc5579`; API contract v0.2.1 |
-| Branch | `feature/142-openapi-consistency` |
-| Phase 2 | Everything that depends on the S3-01 decision (#124): staff management scope (question 1) and the meaning of "authorized Waiters" for order creation (question 2), plus the API version bump and change log |
+| Branch | `feature/142-openapi-consistency` (phase 1: `a85e74e`) |
+| Result | API contract v0.3.0 (released once, at the end of phase 2) |
+| Phase 1 (2026-12-01) | Findings CR3-01 to CR3-26; every fix that did not depend on the S3-01 decision |
+| Phase 2 (2026-12-02) | S3-01 decisions (#124), the validation status rule (#149), name trimming (#135), the `createdBy` filter (#156), version bump and change log; statuses of all findings re-checked |
 
 ### 8.1 Sources and checks
 
@@ -260,70 +262,102 @@ The lifecycle, the stock model, Pending and late cancellation, recipe versioning
 idempotency replay rules still agree across SRS, ADR-004 to ADR-006, the schema, the state diagram
 and the contract (section 3).
 
+**Phase 2 sources.** Decisions recorded as issue comments:
+
+| Issue | Decision | Decided by | Findings |
+|---|---|---|---|
+| #124 (S3-01) | Question 1: option A, login only (`POST /auth/login`, `GET /auth/me`); accounts and `ORDER_LATE_CANCEL` from seed data (S3-11). Question 2: every authenticated `WAITER` creates orders; CHEF and MANAGER cannot; no separate permission | Burcu, 2026-12-01 | CR3-07, CR3-09 |
+| #149 (S3-39) | Body DTO errors `422 VALIDATION_FAILED` with `errors[]`; query and path errors `400 VALIDATION_FAILED` with `errors[]`; malformed JSON and a missing `Idempotency-Key` `400 BAD_REQUEST` | Ayşe | CR3-27 |
+| #135 | Ingredient and menu item names are trimmed on the server; length and ingredient uniqueness use the trimmed name; spaces-only → `422`; responses return the trimmed name | Ayşe | CR3-28 |
+| #156 | Optional `createdBy` (uuid) on `GET /orders`, combinable with `status`, `from`, `to` | Ayşe | CR3-29 |
+| #120, #140, #125 | Audit helper, module interfaces and read-endpoint owners; `USER` / `USER_PERMISSIONS_CHANGED` have no writer in the MVP (#120); no other contract change | Ayşe, Emre | CR3-09 |
+| #119, #140 | Empty recipe `lines` and a repeated `ingredientId` → `422 VALIDATION_FAILED` with `errors[]`; `availablePortions` is `0` for an archived menu item (proposed by Emre in #119, confirmed by Ayşe for S3-14); menu item names are not unique (#140) | Emre, Ayşe | CR3-31 |
+| S3-14 review | An `Idempotency-Key` outside 8–64 characters → `400 VALIDATION_FAILED` with `errors[]` (`field`: `Idempotency-Key`) | Ayşe | CR3-30 |
+
+Burcu's documents were checked read-only against the open PRs: #130 (SRS and requirements,
+head `6837c31`) and #128 (backlog, head `2b3eed5`), both open on 2026-12-02.
+
 ### 8.2 Findings
 
 Owner of each file: `api/` and this document – Ayşe (fixed in this task); SRS, requirements and
 backlog – Burcu (reported only); `database-schema.md` and the ADRs – Ayşe, in S3-15 and S3-19.
+
+Status values: **Fixed** (in this task, contract v0.3.0); **Handled in #… (pending merge)** (the
+owner's open PR already contains the fix); **Open – raised in the #130 review** (not fixed
+in the owner's PR; raised in its review,
+[review 6148052515](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6148052515)); **Waiting for Burcu** (decision needed); **Follow-up: <person>**
+(code or another document, outside this task).
 
 | ID | Finding | Decision / fix | Status |
 |---|---|---|---|
 | CR3-01 | `GET /health` returns 429 with a Problem body, but `ErrorCode` has no code for 429; none for 413 or 415 either | `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`; shared `TooManyRequests`, `PayloadTooLarge`, `UnsupportedMediaType` responses; 413 and 415 on every operation with a request body | Fixed |
 | CR3-02 | No code for `400` (malformed JSON, missing `Idempotency-Key`) and none for other undefined 4xx | `BAD_REQUEST` (400), `CLIENT_ERROR` (any other 4xx); `ErrorCode` documents the status of each general code | Fixed |
 | CR3-03 | Error precedence of `PATCH /orders/{orderId}/status` undefined (for example CHEF cancelling a cancelled order: 403 or 409?) | Order written in the operation and in `api/README.md` §3: 401 → 400/422 → 404 → 403 `FORBIDDEN` → 409 → 403 `LATE_CANCEL_NOT_PERMITTED` → 422 `CANCELLATION_REASON_REQUIRED` | Fixed |
-| CR3-04 | SRS §3.2 and scenario 4, requirements FR-09 and scenario 4, System Vision BR-04 say reservations are "released" at preparation start; the contract, ADR-004 and US-09 say `CONSUMED` (`RELEASED` is only for Pending cancellation) | Replace "release" with "consume (`CONSUMED`)" | Open – Burcu |
+| CR3-04 | SRS §3.2 and scenario 4, requirements FR-09 and scenario 4, System Vision BR-04 say reservations are "released" at preparation start; the contract, ADR-004 and US-09 say `CONSUMED` (`RELEASED` is only for Pending cancellation) | Replace "release" with "consume (`CONSUMED`)" | Open – raised in the [#130 review](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6148052515): FR-09 is fixed in both documents, but SRS §3.2 ("consumed/released"), scenario 4 in both documents and System Vision BR-04 still say "release" |
 | CR3-05 | Schema §7 writes an `ORDER_CANCELLED` audit entry on Pending cancellation; the contract mentioned audit only for late cancellation | Contract and README state the `ORDER_CANCELLED` entry | Fixed |
-| CR3-06 | `GET /orders` accepts one `status`; the kitchen board needs `PENDING` and `PREPARING` (FR-08) | `status` is an array (`style: form`, `explode: true`); a single value works as before | Fixed (ADR-010 text: S3-19) |
-| CR3-07 | SRS FR-06 "only authorized Waiters" vs requirements FR-06 (no sentence excluding Managers and Chefs); role or permission is unclear | Align both documents after the decision | Waiting for S3-01 (#124), question 2 – Burcu |
-| CR3-08 | Backlog §12.1 says the contract allows `WAITER, MANAGER` on `POST /orders`; WAITER-only since v0.2.0 (PR #62) | Close the item as resolved | Open – Burcu |
-| CR3-09 | `/users` operations, `User*` schemas, `USER_PERMISSIONS_CHANGED`, `entityType: USER`, SRS §5.2 and §8 question 2, section 6 question 2 above, ADR-002 and ADR-006, Figma `scr-08a` | Keep, remove or mark out of scope according to the decision. Untouched in phase 1: no new error responses or `additionalProperties: false` on `/users` and `UserCreate`/`UserUpdate` yet | Waiting for S3-01 (#124), question 1 |
+| CR3-06 | `GET /orders` accepts one `status`; the kitchen board needs `PENDING` and `PREPARING` (FR-08) | `status` is an array (`style: form`, `explode: true`); a single value works as before | Fixed; Follow-up: Ayşe (ADR-010 text, S3-19) |
+| CR3-07 | SRS FR-06 "only authorized Waiters" vs requirements FR-06 (no sentence excluding Managers and Chefs); role or permission is unclear | #124 question 2: the `WAITER` role, no separate permission. `createOrder` says so (CHEF and MANAGER → `403 FORBIDDEN`); README §4.1 FR-06 filled in | Fixed (contract); both requirements documents: Handled in #130 (pending merge) |
+| CR3-08 | Backlog §12.1 says the contract allows `WAITER, MANAGER` on `POST /orders`; WAITER-only since v0.2.0 (PR #62) | Close the item as resolved | Handled in #128 (pending merge): the item is removed from §12.1 (backlog file, not part of #130) |
+| CR3-09 | `/users` operations, `User*` schemas, `USER_PERMISSIONS_CHANGED`, `entityType: USER`, SRS §5.2 and §8 question 2, section 6 question 2 above, ADR-002 and ADR-006, Figma `scr-08a` | #124 option A. Nothing is deleted: `/users`, `/users/{userId}`, `UserCreate` and `UserUpdate` are marked "Not implemented in the Sprint 3 MVP; planned for the Final stage" (operation and tag descriptions, `x-mvp-scope: final`). `USER_PERMISSIONS_CHANGED` and `entityType: USER` stay (also in the database `CHECK`), described as "no writer in the MVP". `User` and `permissions` stay for `GET /auth/me`. README §2 Deletion and A-9 updated; section 6 question 2 closed. The `/users` responses stay as in v0.2.1 until the Final stage | Fixed; SRS §5.2 and §8 question 2: Handled in #130 (pending merge); Follow-up: Ayşe (ADR-002, ADR-006 in S3-19), Bilgesu (seed accounts and permission, S3-11), Tuğçe (no staff screen `scr-08a` in the MVP) |
 | CR3-10 | The contract said a repeated key returns "the original response", but ADR-005 stores only successful responses and a rollback removes the claim | "Only `2xx` responses are stored and replayed; after an error the same key is processed again"; scope and 24 hours also on the optional header | Fixed |
-| CR3-11 | SRS §3.3 and §8 question 4 still leave key reuse with a different body open; the contract resolved it (`422 IDEMPOTENCY_KEY_REUSED`, R-07) | Reference the code and close question 4 | Open – Burcu |
+| CR3-11 | SRS §3.3 and §8 question 4 still leave key reuse with a different body open; the contract resolved it (`422 IDEMPOTENCY_KEY_REUSED`, R-07) | Reference the code and close question 4 | Open – raised in the [#130 review](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6148052515): SRS §3.3 now defers to the API contract, but §8 question 4 is still open and `IDEMPOTENCY_KEY_REUSED` is not referenced |
 | CR3-12 | `StockMovement.quantity` said CONSUME changes only `onHand`; sign rules and "reason only for `ADJUSTMENT`" existed only in the schema | Sign and effect per movement type; `quantity` is non-zero; `reason` and `note` described | Fixed |
-| CR3-13 | Requirements FR-02 AC 2 wants an opening quantity at creation rejected, but unknown fields were silently ignored | `additionalProperties: false` on every request body schema except `UserCreate`/`UserUpdate` (CR3-09); unknown field → `422 VALIDATION_FAILED`; `POST /auth/login` lists `422` | Fixed (backend: follow-up 1) |
-| CR3-14 | Requirements FR-14 lacks the CR-03 sentence on deactivated ingredients (only the SRS has it) | Add the sentence | Open – Burcu |
-| CR3-15 | Menu items: the contract read as if "archived" and "inactive" were two states; the schema has one flag; `PUT active:false` skipped the `409 RESOURCE_IN_USE` check of `DELETE` | One concept: archived = `active: false`; `PUT active:false` applies the same rule; `DELETE` stays `204`; no new audit action | Fixed (backend: follow-up 3) |
-| CR3-16 | `api/README.md` A-7, ADR-008 and section 3 #12 cite US-02 AC 6; deactivation is AC 8 since the backlog refinement | README and section 3 corrected | Fixed; ADR-008 – S3-19 |
-| CR3-17 | Ingredient name uniqueness: case-sensitive or not (schema §10 open point) | Question for Burcu (8.3) | Open – Burcu decides |
-| CR3-18 | `api/README.md` §4.1 still used the System Vision FR-01 to FR-20 (CR-02) | Re-mapped to SRS FR-01 to FR-14, with a System Vision column; FR-01 and FR-06 marked "Waiting for S3-01 (#124)" | Fixed (CR-02 `api/README.md` part closed) |
-| CR3-19 | System Vision §13 has no note that FR-01 to FR-20 is the Sprint 1 numbering (CR-02) | Add the note | Open – Burcu |
-| CR3-20 | SRS §1.3, §4.2 and §6.2 list NFR-01 to NFR-15; the requirements document has NFR-16/17 and BR-13 | Align the SRS | Open – Burcu |
+| CR3-13 | Requirements FR-02 AC 2 wants an opening quantity at creation rejected, but unknown fields were silently ignored | `additionalProperties: false` on every request body schema except `UserCreate`/`UserUpdate` (CR3-09); unknown field → `422 VALIDATION_FAILED`; `POST /auth/login` lists `422` | Fixed; Follow-up: Ayşe (`forbidNonWhitelisted`, S3-40 #144), Tuğçe (#140) |
+| CR3-14 | Requirements FR-14 lacks the CR-03 sentence on deactivated ingredients (only the SRS has it) | Add the sentence | Handled in #130 (pending merge) |
+| CR3-15 | Menu items: the contract read as if "archived" and "inactive" were two states; the schema has one flag; `PUT active:false` skipped the `409 RESOURCE_IN_USE` check of `DELETE` | One concept: archived = `active: false`; `PUT active:false` applies the same rule; `DELETE` stays `204`; no new audit action | Fixed; Follow-up: Tuğçe (#140, lock protocol agreed there) |
+| CR3-16 | `api/README.md` A-7, ADR-008 and section 3 #12 cite US-02 AC 6; deactivation is AC 8 since the backlog refinement | README and section 3 corrected | Fixed; Follow-up: Ayşe (ADR-008, S3-19) |
+| CR3-17 | Ingredient name uniqueness: case-sensitive or not (schema §10 open point) | Question for Burcu (8.3); trimming is decided separately (CR3-28) | Waiting for Burcu |
+| CR3-18 | `api/README.md` §4.1 still used the System Vision FR-01 to FR-20 (CR-02) | Re-mapped to SRS FR-01 to FR-14, with a System Vision column; FR-01 and FR-06 filled in after #124 in phase 2 | Fixed (CR-02 `api/README.md` part closed) |
+| CR3-19 | System Vision §13 has no note that FR-01 to FR-20 is the Sprint 1 numbering (CR-02) | Add the note | Open – raised in the [#130 review](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6148052515) (the System Vision is not part of #130) |
+| CR3-20 | SRS §1.3, §4.2 and §6.2 list NFR-01 to NFR-15; the requirements document has NFR-16/17 and BR-13 | Align the SRS | Handled in #130 (pending merge): §1.3 lists NFR-17, §4.2.7 adds NFR-16/17, §6.1 BR-13, §6.2 maps NFR-16/17 |
 | CR3-21 | NFR-17 limits tokens to one hour; `TokenResponse.expiresIn` had no maximum | `maximum: 3600` | Fixed |
-| CR3-22 | Contract description still says "Sprint 1 draft"; README status, lint result and counts are outdated | Version bump and change log in phase 2 | Phase 2 |
-| CR3-23 | `database-schema.md` says "Draft – pending review" and API v0.2.0; section 1 above showed #66 as open | Section 1 row updated (#66 merged as `93dbbe0`); schema header in S3-15 | Fixed here; schema – S3-15 |
-| CR3-24 | ADR-004 and ADR-007 still Proposed; D-01 to D-11 still "Pending confirmation" (CR-06) | Record the confirmation, then Accepted | Open – Bilgesu, then S3-19 |
-| CR3-25 | Requirements FR-02 AC 4: an `INITIAL_STOCK` adjustment changes stock "exactly once"; the contract allowed a negative `INITIAL_STOCK` and has no `Idempotency-Key` on adjustments | Split: `quantityDelta > 0` for `INITIAL_STOCK` added now (other reasons may stay negative); idempotency is a question for Burcu (8.3) | Partly fixed; rest – phase 2 |
-| CR3-26 | No 5xx responses; no code for exhausted deadlock/serialization retries (ADR-004) or an unreachable database | `SERVICE_UNAVAILABLE` (503 with `Retry-After`); shared `InternalError` and `ServiceUnavailable` responses on every operation that reads or writes the database (not `/health`, which has its own 503, and not `/users`, CR3-09) | Fixed |
+| CR3-22 | Contract description still says "Sprint 1 draft"; README status, lint result and counts are outdated | `info.version` 0.3.0; description, README title, status, lint result, counts (§1), code count (§4.3) and change log updated | Fixed |
+| CR3-23 | `database-schema.md` says "Draft – pending review" and API v0.2.0; section 1 above showed #66 as open | Section 1 row updated (#66 merged as `93dbbe0`); schema header in S3-15 | Fixed here; Follow-up: Ayşe (schema header, S3-15 #143) |
+| CR3-24 | ADR-004 and ADR-007 still Proposed; D-01 to D-11 still "Pending confirmation" (CR-06) | Record the confirmation, then Accepted | Follow-up: Bilgesu, then Ayşe (S3-19) |
+| CR3-25 | Requirements FR-02 AC 4: an `INITIAL_STOCK` adjustment changes stock "exactly once"; the contract allowed a negative `INITIAL_STOCK` and has no `Idempotency-Key` on adjustments | Split. CR3-25a: `quantityDelta > 0` for `INITIAL_STOCK` (other reasons may stay negative). CR3-25b: optional `Idempotency-Key` on `POST /inventory/adjustments`, question for Burcu (8.3) | CR3-25a Fixed; Follow-up: Emre (#119). CR3-25b Waiting for Burcu |
+| CR3-26 | No 5xx responses; no code for exhausted deadlock/serialization retries (ADR-004) or an unreachable database | `SERVICE_UNAVAILABLE` (503 with `Retry-After`); shared `InternalError` and `ServiceUnavailable` responses on every operation that reads or writes the database (not `/health`, which has its own 503, and not `/users`, CR3-09) | Fixed; Follow-up: Ayşe (503 mapping, S3-40 #144) |
+| CR3-27 | The contract sent every validation error to `422` and wrong parameter types to `400 BAD_REQUEST`; read operations listed no `422`; eight operations with a path parameter (`getIngredient`, `deactivateIngredient`, `getInventoryItem`, `getMenuItem`, `deleteMenuItem`, `getRecipe`, `getOrder`, `getReservation`) listed no `400` (raised in #149) | #149 rule in `BadRequest`, `UnprocessableContent`, `ErrorCode`, `Problem.errors`, `FieldError.field`, the error precedence of `updateOrderStatus` and README §2; `400` added to the eight operations | Fixed; Follow-up: Ayşe (`BAD_REQUEST` for malformed JSON and missing `Idempotency-Key`, S3-40 #144) |
+| CR3-28 | `"bulgur "` and `"bulgur"` were two ingredients; trimming, length and uniqueness on the trimmed name were not defined (#135) | `name` in `IngredientCreate`, `IngredientUpdate`, `MenuItemCreate`, `MenuItemUpdate`: trimmed before validation, `pattern: '\S'`, spaces-only → `422`, uniqueness (ingredients only) on the trimmed name, trimmed name returned; README §2 | Fixed; Follow-up: Tuğçe (#140 DTOs) |
+| CR3-29 | The waiter's "my open orders" screen (S3-32) had no way to filter by creator (#156) | Optional `createdBy` (uuid) on `GET /orders`, combinable with `status`, `from`, `to`; example in the operation | Fixed; Follow-up: Ayşe (S3-16 #145), Tuğçe (S3-32 #156, mock until then) |
+| CR3-30 | A missing `Idempotency-Key` returned `400 BAD_REQUEST`, but a key that is sent and breaks the 8–64 character rule had no defined status | `400 VALIDATION_FAILED` with `errors[]` (`field`: `Idempotency-Key`) in both `Idempotency-Key` parameters, `BadRequest`, `ErrorCode`, `FieldError.field`, the `updateOrderStatus` precedence and README §2 and §3 | Fixed; Follow-up: Ayşe (S3-40 #144) |
+| CR3-31 | Menu item and recipe rules discussed in #119 and #140 were not in the contract: an empty `lines` had only `minItems: 1` and a repeated `ingredientId` only "may appear only once", with no error code; `availablePortions` was not `0` for an archived menu item; `POST /menu-items` listed a `409` with no case (menu item names are not unique) and `PUT` used the generic `Conflict` | `RecipeInput.lines`, `createMenuItem` and `replaceRecipe`: `422 VALIDATION_FAILED` with `errors[]` (`lines`, `lines[1].ingredientId`). `MenuItem.availablePortions` and `listMenuItems`: `0` when archived. `409` removed from `POST /menu-items`; on `PUT` it is described as `RESOURCE_IN_USE` only, with no `DUPLICATE_RESOURCE` for menu items; README §2 | Fixed; Follow-up: Emre (`getAvailablePortions`, #119), Tuğçe (#140 DTOs) |
 
 ### 8.3 Questions for Burcu
 
-| # | Question | Finding |
-|---|---|---|
-| 1 | S3-01 question 1: staff management scope A, B or C (proposal: A) | CR3-09 |
-| 2 | S3-01 question 2: does "authorized Waiters" mean the `WAITER` role or a separate permission (proposal: role)? | CR3-07 |
-| 3 | Should ingredient names be unique regardless of case (`UNIQUE (lower(name))`)? Proposal: yes | CR3-17 |
-| 4 | Does "exactly once" in requirements FR-02 AC 4 mean that a retried `INITIAL_STOCK` request must not add stock twice? If yes, `POST /inventory/adjustments` gets an optional `Idempotency-Key` with the `POST /orders` rules (phase 2) | CR3-25 |
-| 5 | Please update the SRS, requirements, backlog and System Vision for CR3-04, CR3-08, CR3-11, CR3-14, CR3-19 and CR3-20 | — |
+| # | Question | Finding | Status (2026-12-02) |
+|---|---|---|---|
+| 1 | S3-01 question 1: staff management scope A, B or C (proposal: A) | CR3-09 | Answered in #124: A |
+| 2 | S3-01 question 2: does "authorized Waiters" mean the `WAITER` role or a separate permission (proposal: role)? | CR3-07 | Answered in #124: the role |
+| 3 | Should ingredient names be unique regardless of case (`UNIQUE (lower(name))`)? Proposal: yes | CR3-17 | Waiting for Burcu |
+| 4 | Does "exactly once" in requirements FR-02 AC 4 mean that a retried `INITIAL_STOCK` request must not add stock twice? If yes, `POST /inventory/adjustments` gets an optional `Idempotency-Key` with the `POST /orders` rules (a later contract version) | CR3-25b | Waiting for Burcu |
+| 5 | Please update the SRS, requirements, backlog and System Vision for CR3-04, CR3-08, CR3-11, CR3-14, CR3-19 and CR3-20 | — | CR3-08 in #128, CR3-14 and CR3-20 in #130; CR3-04, CR3-11 and CR3-19 raised in the [#130 review](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6148052515) |
 
 ### 8.4 Follow-ups for other owners
 
 | # | Owner | Action | Finding |
 |---|---|---|---|
-| 1 | Ayşe, in S3-40 (#144) | Skeleton from S3-39 (#149): the exception filter maps undefined 4xx to `VALIDATION_FAILED`; map them to `BAD_REQUEST` / `CLIENT_ERROR`, and return `503 SERVICE_UNAVAILABLE` when the database is unreachable. Add `forbidNonWhitelisted: true` to the `ValidationPipe` | CR3-02, CR3-13, CR3-26 |
-| 2 | Emre, S3-37B (#119) | Stock adjustments: reject `INITIAL_STOCK` with `quantityDelta <= 0` (`422 VALIDATION_FAILED`) | CR3-25 |
-| 3 | Tuğçe (#140) | Ingredient and menu item API: unknown request fields → `422`; `PUT /menu-items/{menuItemId}` with `active: false` applies the same `409 RESOURCE_IN_USE` rule as `DELETE` | CR3-13, CR3-15 |
-| 4 | Emre (for information) | New error codes do not change the audit or log design | CR3-01, CR3-02 |
-| 5 | Ayşe, in S3-15 (#143) | Schema header (status, API version) | CR3-23 |
-| 6 | Ayşe, in S3-19 | ADR-008 AC 8 citation; ADR-010 kitchen query with `PENDING` and `PREPARING`; ADR-004 note on `503 SERVICE_UNAVAILABLE` after exhausted retries; ADR-002 and ADR-006 after S3-01 | CR3-06, CR3-16, CR3-26, CR3-09 |
-| 7 | Bilgesu | Record the confirmation of D-01 to D-11; seed data according to S3-01 | CR3-24, CR3-09 |
+| 1 | Ayşe, in S3-40 (#144) | The exception filter from S3-39 (#149) maps undefined 4xx to `VALIDATION_FAILED`: return `400 BAD_REQUEST` for malformed JSON and a missing `Idempotency-Key`, `CLIENT_ERROR` for other 4xx, and `503 SERVICE_UNAVAILABLE` when the database is unreachable. Add `forbidNonWhitelisted: true` so unknown body fields return `422`. Validate a sent `Idempotency-Key` (8–64 characters → otherwise `400 VALIDATION_FAILED`, `field`: `Idempotency-Key`). (`ContractValidationPipe` already returns body `422` / query and path `400 VALIDATION_FAILED`, #149) | CR3-02, CR3-13, CR3-26, CR3-27, CR3-30 |
+| 2 | Emre, S3-37B (#119) | Stock adjustments: reject `INITIAL_STOCK` with `quantityDelta <= 0` (`422 VALIDATION_FAILED`); `GET /inventory` and `GET /ingredients/{ingredientId}/stock` (owner confirmed in #125); `getAvailablePortions` returns `0` for an archived menu item; recipe validation (empty `lines`, repeated `ingredientId` → `422`) | CR3-25a, CR3-31 |
+| 3 | Emre, S3-38 (#120) | Audit helper: keep `USER` / `USER_PERMISSIONS_CHANGED` in the types while they are in the contract and the database `CHECK`; no MVP writer | CR3-09 |
+| 4 | Tuğçe (#140) | Ingredient and menu item API: unknown request fields → `422`; `PUT /menu-items/{menuItemId}` with `active: false` applies the same `409 RESOURCE_IN_USE` rule as `DELETE`; names trimmed as in #135 (spaces-only → `422`, uniqueness on the trimmed name, trimmed name returned); `POST /menu-items` never returns `409`; empty `recipe.lines` or a repeated `ingredientId` → `422` with `errors[]` | CR3-13, CR3-15, CR3-28, CR3-31 |
+| 5 | Tuğçe (S3-32, #156) | "My open orders" with `GET /orders?…&createdBy=<id from /auth/me>`; mock until S3-16 (#145) | CR3-29 |
+| 6 | Ayşe, in S3-16 (#145) | `createdBy` filter on `GET /orders` | CR3-29 |
+| 7 | Emre (for information) | New error codes do not change the audit or log design | CR3-01, CR3-02 |
+| 8 | Ayşe, in S3-15 (#143) | Schema header (status, API version 0.3.0) | CR3-23 |
+| 9 | Ayşe, in S3-19 | ADR-008 AC 8 citation; ADR-010 kitchen query with `PENDING` and `PREPARING`; ADR-004 note on `503 SERVICE_UNAVAILABLE` after exhausted retries; ADR-002 and ADR-006 after S3-01 (login only, seed-based permission) | CR3-06, CR3-16, CR3-26, CR3-09 |
+| 10 | Bilgesu | Record the confirmation of D-01 to D-11; seed accounts for all three roles and a waiter with `ORDER_LATE_CANCEL` (S3-11) | CR3-24, CR3-09 |
+| 11 | Burcu | Decide CR3-17 and CR3-25b; fix CR3-04, CR3-11 and CR3-19 | CR3-04, CR3-11, CR3-17, CR3-19, CR3-25b |
 
 ### 8.5 Validation
 
-| Check | Result |
-|---|---|
-| `npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml` | 0 errors, 0 warnings |
-| `npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml --extends recommended` | 0 errors, 0 warnings |
-| Strict example rules (8.1) | 0 errors, 0 warnings |
-| `INITIAL_STOCK` rule | A negative `INITIAL_STOCK` example is rejected; a negative `WASTE` example is accepted (checked on a temporary copy) |
+| Check | Phase 1 (v0.2.1 + fixes) | Phase 2 (v0.3.0) |
+|---|---|---|
+| `npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml` | 0 errors, 0 warnings | 0 errors, 0 warnings |
+| `npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml --extends recommended` | 0 errors, 0 warnings | 0 errors, 0 warnings |
+| Strict example rules (8.1) | 0 errors, 0 warnings | 0 errors, 0 warnings (includes the new `createdBy` parameter example) |
+| `INITIAL_STOCK` rule | A negative `INITIAL_STOCK` example is rejected; a negative `WASTE` example is accepted (checked on a temporary copy) | — |
+| Name rule (CR3-28) | — | A spaces-only ingredient name example is rejected by `pattern: '\S'` (checked on a temporary copy) |
+| `x-mvp-scope` extension | — | Accepted by both rulesets; `redocly stats`: 23 paths, 33 operations, 52 schemas, 20 parameters, 10 tags, `x-mvp-scope` 5 times (Users tag and 4 operations) |
 
 ## Change log
 
@@ -334,3 +368,4 @@ backlog – Burcu (reported only); `database-schema.md` and the ADRs – Ayşe, 
 | 0.3 | 2026-11-20 | Ayşe Dural | Statuses checked against `develop` `31ebb19`: CR-01 resolved with evidence; CR-02, CR-03, CR-06 and CR-07 updated with owners and next steps (requested by Bilgesu on PR #68) |
 | 0.4 | 2026-11-20 | Ayşe Dural | Checked against `develop` `6419c1d`: CR-03 resolved (#89), CR-07 resolved (#55 merged, #45 and #47 closed), CR-02 partly resolved (#51 merged, UI review renumbered in #50); action table has a status column |
 | 0.5 | 2026-12-01 | Ayşe Dural | S3-14 phase 1 (section 8): findings CR3-01 to CR3-26; #66 merge recorded in section 1; US-02 AC 8 citation in section 3 |
+| 0.6 | 2026-12-02 | Ayşe Dural | S3-14 phase 2: decisions #124, #149, #135, #156 (and #120, #140, #125) as sources; CR3-07, CR3-09 and CR3-22 fixed; new findings CR3-27 to CR3-31 (validation status, names, `createdBy`, `Idempotency-Key` format, recipe and menu item rules from #119 and #140); CR3-25 split into 25a and 25b; every status re-checked against PR #130 and #128; section 6 question 2 closed; API contract v0.3.0 |
