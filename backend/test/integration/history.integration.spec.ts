@@ -69,14 +69,9 @@ async function insertReserveMovement(
       reserved_after: quantity,
       performed_by: performedBy,
     })
-    .returning(['id', 'created_at'])
+    .returning('id')
     .executeTakeFirstOrThrow();
-  return {
-    orderId,
-    reservationId: reservation.id,
-    movementId: movement.id,
-    createdAt: movement.created_at,
-  };
+  return { orderId, reservationId: reservation.id, movementId: movement.id };
 }
 
 describeWithDatabase('History reads on PostgreSQL', () => {
