@@ -119,6 +119,18 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
       expect(await auditOf(ingredientId)).toHaveLength(1);
     });
 
+    it('accepts an ingredient ID in upper case and returns it in lower case', async () => {
+      const ingredientId = await insertIngredient(database.db, { onHand: 1 });
+
+      const movement = await inventory.adjustStock(
+        { ingredientId: ingredientId.toUpperCase(), quantityDelta: 2, reason: 'OTHER' },
+        manager,
+      );
+
+      expect(movement).toMatchObject({ ingredientId, onHandAfter: 3 });
+      expect(await auditOf(ingredientId)).toEqual([expect.objectContaining({ action: 'STOCK_ADJUSTED' })]);
+    });
+
     it('also adjusts an inactive ingredient', async () => {
       const ingredientId = await insertIngredient(database.db, { active: false, onHand: 2 });
 
@@ -174,15 +186,41 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
       expect(await stockOf(ingredientId)).toEqual({ on_hand: '0', reserved: '0', available: '0' });
     });
 
+    it('createStockRecord leaves no stock row when the caller rolls back', async () => {
+      const name = `Rolled back ${randomUUID()}`;
+      let ingredientId = '';
+
+      await expect(
+        database.db.transaction().execute(async (tx) => {
+          const row = await tx
+            .insertInto('ingredients')
+            .values({ name, unit: 'g', low_stock_threshold: 0 })
+            .returning('id')
+            .executeTakeFirstOrThrow();
+          ingredientId = row.id;
+          await inventory.createStockRecord(tx, row.id);
+          throw new Error('caller failed after createStockRecord');
+        }),
+      ).rejects.toThrow('caller failed after createStockRecord');
+
+      expect(ingredientId).not.toBe('');
+      expect(await database.db.selectFrom('inventory').select('ingredient_id').where('ingredient_id', '=', ingredientId).execute()).toEqual([]);
+      expect(await database.db.selectFrom('ingredients').select('id').where('name', '=', name).execute()).toEqual([]);
+    });
+
     it('isStockInUse is true only while there is stock, and 404 without a stock row', async () => {
       const empty = await insertIngredient(database.db);
       const stocked = await insertIngredient(database.db, { onHand: '0.5', reserved: '0.5' });
 
       const inUse = await database.db
         .transaction()
-        .execute(async (tx) => [await inventory.isStockInUse(tx, empty), await inventory.isStockInUse(tx, stocked)]);
+        .execute(async (tx) => [
+          await inventory.isStockInUse(tx, empty),
+          await inventory.isStockInUse(tx, stocked),
+          await inventory.isStockInUse(tx, stocked.toUpperCase()),
+        ]);
 
-      expect(inUse).toEqual([false, true]);
+      expect(inUse).toEqual([false, true, true]);
       expect(
         await problemOf(database.db.transaction().execute((tx) => inventory.isStockInUse(tx, randomUUID()))),
       ).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });

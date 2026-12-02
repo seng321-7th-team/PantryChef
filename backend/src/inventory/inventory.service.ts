@@ -77,6 +77,9 @@ export class InventoryService {
    * change (`409 RESOURCE_IN_USE` in `PUT /ingredients/{ingredientId}`, S3-37A). Locks the stock
    * row FOR UPDATE until the caller commits, so no reservation can start in between.
    * `404 RESOURCE_NOT_FOUND` if the ingredient has no stock row.
+   *
+   * Callers must call this before they `UPDATE ingredients`, so the `inventory` row is locked
+   * first, in the same order as order creation; the other order can deadlock (#140).
    */
   async isStockInUse(tx: Transaction<Database>, ingredientId: string): Promise<boolean> {
     const row = (await this.lockStockRows(tx, [ingredientId])).get(ingredientId.toLowerCase());
