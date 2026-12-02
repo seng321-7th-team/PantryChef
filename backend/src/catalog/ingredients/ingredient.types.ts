@@ -22,6 +22,12 @@ export interface IngredientCreateInput {
   lowStockThreshold: number;
 }
 
+/** Input of `IngredientsService.updateIngredient()`; `UpdateIngredientDto` after validation. */
+export interface IngredientUpdateInput extends IngredientCreateInput {
+  /** `false` deactivates the ingredient, `true` reactivates it. */
+  active: boolean;
+}
+
 /** Query of `GET /ingredients` after validation (`page` from 1, `size` 1–100). */
 export interface IngredientListRequest extends PageRequest {
   /** Case-insensitive part of the name. Empty means no filter. */
