@@ -51,6 +51,8 @@
     "roots": ["<rootDir>/src", "<rootDir>/test"],
     "testRegex": ".*\\.spec\\.ts$",
     "setupFiles": ["<rootDir>/test/setup-env.ts"],
+    "globalSetup": "<rootDir>/test/support/global-setup.ts",
+    "globalTeardown": "<rootDir>/test/support/global-teardown.ts",
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
