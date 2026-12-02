@@ -73,7 +73,9 @@ src/
   health/               GET /v1/health
   audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
   catalog/recipes/      RecipesService: versioned recipes and availablePortions (S3-37B)
-  auth/ users/ orders/ inventory/   ADR-002 modules (empty for now)
+  inventory/            InventoryService: stock adjustments, stock rows, stock levels (S3-37B)
+  users/                UserSummary type for now
+  auth/ orders/         ADR-002 modules (empty for now)
 test/                   HTTP pipeline tests and test helpers
 ```
 

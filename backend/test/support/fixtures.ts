@@ -26,6 +26,7 @@ export interface IngredientFixture {
   name?: string;
   unit?: Unit;
   active?: boolean;
+  lowStockThreshold?: number | string;
   onHand?: number | string;
   reserved?: number | string;
 }
@@ -37,7 +38,7 @@ export async function insertIngredient(db: Kysely<Database>, fixture: Ingredient
     .values({
       name: fixture.name ?? `Ingredient ${next()}`,
       unit: fixture.unit ?? 'g',
-      low_stock_threshold: 0,
+      low_stock_threshold: fixture.lowStockThreshold ?? 0,
       active: fixture.active ?? true,
     })
     .returning('id')
