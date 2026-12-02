@@ -419,7 +419,7 @@ The following scenarios shall guide requirements validation:
 1. **Successful order:** A valid order creates a Pending record and reserves all required ingredients.
 2. **Insufficient stock:** An order requiring an unavailable ingredient is rejected without partial changes.
 3. **Concurrent orders:** Competing orders cannot reserve more stock than is available.
-4. **Preparation:** Starting preparation deducts physical stock exactly once and releases the reservation.
+4. **Preparation:** Starting preparation deducts physical stock exactly once and marks the order's reservations as `CONSUMED`.
 5. **Repeated preparation:** Repeating a preparation request causes no additional stock deduction.
 6. **Ready transition:** Marking an order Ready does not change inventory quantities.
 7. **Pending cancellation:** Cancelling a Pending order releases reservations and preserves physical stock.
