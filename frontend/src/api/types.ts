@@ -115,6 +115,25 @@ export interface Problem {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Authentication (POST /auth/login, GET /auth/me), from api/openapi.yaml 0.2.1 on develop (bbc5579).
+// GET /auth/me returns `User` (below).
+
+/** `LoginRequest`: username 3–50 characters, password 8–128 characters in the contract. */
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+/** `TokenResponse`: answer of a successful `POST /auth/login`. */
+export interface TokenResponse {
+  accessToken: string;
+  tokenType: 'Bearer';
+  /** Lifetime of the token in seconds. */
+  expiresIn: number;
+  user: User;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Sample-data screens (waiter and manager). Same field names and required fields as API 0.2.1.
 
 export type Role = 'WAITER' | 'CHEF' | 'MANAGER';

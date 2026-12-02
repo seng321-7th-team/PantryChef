@@ -2,6 +2,7 @@ import { join, sep } from 'node:path';
 import { Logger } from '@nestjs/common';
 import type { Migration, MigrationResultSet, Migrator } from 'kysely/migration';
 import { reachableKysely } from '../../test/support/fake-kysely';
+import { sourceMigrationProvider } from '../../test/support/source-migrations';
 import {
   FolderMigrationProvider,
   MIGRATIONS_FOLDER,
@@ -90,8 +91,47 @@ describe('FolderMigrationProvider', () => {
     await expect(nodeFileSystem.isDirectory(__dirname)).resolves.toBe(true);
   });
 
-  it('finds no migrations in the real src/database/migrations folder yet', async () => {
-    await expect(new FolderMigrationProvider(MIGRATIONS_FOLDER).getMigrations()).resolves.toEqual({});
+});
+
+describe('migrations in src/database/migrations', () => {
+  const NAME = /^\d{12}_[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+  it('finds the initial schema migration with up and down', async () => {
+    const migrations = await sourceMigrationProvider().getMigrations();
+
+    expect(Object.keys(migrations)[0]).toBe('202612011200_initial_schema');
+    expect(typeof migrations['202612011200_initial_schema'].up).toBe('function');
+    expect(typeof migrations['202612011200_initial_schema'].down).toBe('function');
+  });
+
+  it('returns every migration in name order, named YYYYMMDDHHmm_snake_case_description', async () => {
+    const names = Object.keys(await sourceMigrationProvider().getMigrations());
+
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).toEqual([...names].sort());
+    for (const name of names) {
+      expect(name).toMatch(NAME);
+    }
+  });
+
+  it('holds only migration sources (and .gitkeep)', async () => {
+    const files = await nodeFileSystem.readdir(MIGRATIONS_FOLDER);
+    const others = files.filter((fileName) => fileName !== '.gitkeep' && !NAME.test(fileName.replace(/\.ts$/, '')));
+
+    expect(others).toEqual([]);
+  });
+
+  it('sorts a later migration after the initial schema', async () => {
+    const initial: Migration = { up };
+    const later: Migration = { up };
+    const fs = fakeFs(['202612151030_add_example.js', '202612011200_initial_schema.js'], {
+      [join(FOLDER, '202612011200_initial_schema.js')]: initial,
+      [join(FOLDER, '202612151030_add_example.js')]: later,
+    });
+
+    const migrations = await new FolderMigrationProvider(FOLDER, fs).getMigrations();
+
+    expect(Object.keys(migrations)).toEqual(['202612011200_initial_schema', '202612151030_add_example']);
   });
 });
 
