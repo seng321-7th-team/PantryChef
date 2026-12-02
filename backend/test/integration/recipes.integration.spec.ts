@@ -88,6 +88,18 @@ describeWithDatabase('RecipesService on PostgreSQL', () => {
       expect(await versionsOf(menuItemId)).toEqual([{ version: 1, is_current: true }]);
     });
 
+    it('accepts menu item and ingredient IDs in upper case and returns them in lower case', async () => {
+      const ingredient = await insertIngredient(database.db);
+      const menuItemId = await insertMenuItem(database.db);
+
+      const recipe = await createFirstVersion(menuItemId.toUpperCase(), {
+        lines: [{ ingredientId: ingredient.toUpperCase(), quantity: 1 }],
+      });
+
+      expect(recipe).toMatchObject({ menuItemId, version: 1, lines: [{ ingredientId: ingredient }] });
+      expect(await versionsOf(menuItemId)).toEqual([{ version: 1, is_current: true }]);
+    });
+
     it('rejects an inactive or unknown ingredient with 422 INGREDIENT_INACTIVE and saves nothing', async () => {
       const active = await insertIngredient(database.db);
       const inactive = await insertIngredient(database.db, { active: false });
@@ -198,6 +210,26 @@ describeWithDatabase('RecipesService on PostgreSQL', () => {
         { recipe_version: 1, quantity: '1' },
         { recipe_version: 2, quantity: '2' },
       ]);
+    });
+
+    it('accepts menu item and ingredient IDs in upper case and returns them in lower case', async () => {
+      const first = await insertIngredient(database.db);
+      const second = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({ lines: [{ ingredientId: first, quantity: 1 }] });
+
+      const recipe = await recipes.replaceRecipe(
+        menuItemId.toUpperCase(),
+        { lines: [{ ingredientId: second.toUpperCase(), quantity: 2 }] },
+        manager,
+      );
+
+      expect(recipe).toMatchObject({ menuItemId, version: 2, current: true, lines: [{ ingredientId: second }] });
+      expect(await versionsOf(menuItemId)).toEqual([
+        { version: 1, is_current: false },
+        { version: 2, is_current: true },
+      ]);
+      const audit = await database.db.selectFrom('audit_logs').select('action').where('entity_id', '=', menuItemId).execute();
+      expect(audit).toEqual([{ action: 'RECIPE_UPDATED' }]);
     });
 
     it('returns 404 for an unknown menu item', async () => {

@@ -21,6 +21,9 @@ interface RecipeKey {
  * Methods that take a `tx` run inside the caller's transaction and never commit or roll back;
  * a thrown ProblemException rolls the caller's whole operation back.
  *
+ * IDs may come in any letter case; results always carry them in lower case, as PostgreSQL
+ * returns them.
+ *
  * Lock order (ADR-004, #140): `menu_items` first, then `ingredients` (FOR SHARE, ascending id),
  * so a recipe change and an ingredient deactivation cannot interleave.
  */
@@ -378,6 +381,10 @@ function toKey(row: { menu_item_id: string; version: number }): RecipeKey {
   return { menuItemId: row.menu_item_id, version: row.version };
 }
 
+/**
+ * Map key of one recipe version. The ID is lower-cased because PostgreSQL returns UUIDs in lower
+ * case, while a caller may pass the same UUID in upper case.
+ */
 function keyId(menuItemId: string, version: number): string {
-  return `${menuItemId}#${version}`;
+  return `${menuItemId.toLowerCase()}#${version}`;
 }
