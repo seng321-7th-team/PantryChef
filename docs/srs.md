@@ -129,7 +129,7 @@ stateDiagram-v2
 `Available Stock = Physical Stock - Reserved Stock`
 
 - On accepted Pending creation, Reserved increases; Physical stays unchanged.
-- On Pending → Preparing, Physical decreases by the order's reserved amount and the matching reservation is consumed/released **in one atomic operation**. Available does not decrease a second time.
+- On Pending → Preparing, the order's active reservations become `CONSUMED`; Physical and Reserved both decrease by the reserved amount **in one atomic operation**. Available does not decrease a second time.
 - On Preparing → Ready, inventory does not change.
 - On Pending → Cancelled, the order's active reservations are released once; Physical remains unchanged.
 - On Preparing/Ready → Cancelled, consumed stock is not automatically returned; an authorized reason and audit record are mandatory.
@@ -138,8 +138,7 @@ stateDiagram-v2
 
 ### 3.3 Recipe versions and duplicate requests
 
-Each accepted order retains the recipe version and ingredient quantities used for its reservation; subsequent recipe edits must not retroactively change that order. The OpenAPI draft requires `Idempotency-Key` for `POST /orders`, with the same key and request body returning the original result. Status changes must also protect against duplicate physical consumption. The exact error behavior for key reuse with a different body must follow the reviewed API contract.
-
+Each accepted order retains the recipe version and ingredient quantities used for its reservation; subsequent recipe edits must not retroactively change that order. The API contract requires `Idempotency-Key` for `POST /orders`: the same key and request body return the original result (`Idempotent-Replayed: true`), and the same key with a different body is rejected with `422 IDEMPOTENCY_KEY_REUSED`. Status changes must also protect against duplicate physical consumption.
 ## 4. Detailed Functional and Quality Requirements
 
 The following requirement identifiers and definitions are preserved from the Sprint 2 functional/non-functional requirements deliverable so that cross-document traceability remains stable. The proposed numeric NFR targets remain **pending technical, DevOps and QA agreement**.
@@ -561,7 +560,7 @@ The following scenarios shall guide requirements validation:
 1. **Successful order:** A valid order creates a Pending record and reserves all required ingredients.
 2. **Insufficient stock:** An order requiring an unavailable ingredient is rejected without partial changes.
 3. **Concurrent orders:** Competing orders cannot reserve more stock than is available.
-4. **Preparation:** Starting preparation deducts physical stock exactly once and releases the reservation.
+4. **Preparation:** Starting preparation deducts physical stock exactly once and marks the order's reservations as `CONSUMED`.
 5. **Repeated preparation:** Repeating a preparation request causes no additional stock deduction.
 6. **Ready transition:** Marking an order Ready does not change inventory quantities.
 7. **Pending cancellation:** Cancelling a Pending order releases reservations and preserves physical stock.
@@ -598,7 +597,7 @@ The following scenarios shall guide requirements validation:
 1. **Performance targets:** Confirm the proposed 20-user workload and 2-second/3-second p95 targets with Ayşe, Emre, and Beyzanur.
 2. **Scope alignment:** The Product Owner selected Option A (login only) and confirmed that the authenticated `WAITER` role is sufficient for order creation in S3-01 (#124). Staff accounts and `ORDER_LATE_CANCEL` permission provisioning remain seed-based; staff administration and dynamic permission management are excluded. Coordinate API alignment with Ayşe under S3-14 (#142), and align schema and authentication work under S3-15 (#143) and S3-40 (#144). Confirm menu item management and authentication story coverage with the backlog and API owners. Reviewer approval and merge remain pending.
 3. **Recipe versioning:** Confirm API response details and persisted order-item recipe-version behavior with Ayşe.
-4. **Idempotency:** Confirm replay and mismatched-body behavior across order creation and status transitions.
+4. **Idempotency:** Resolved by the API contract (consistency review R-07, ADR-005): the same `Idempotency-Key` with the same body replays the saved response (`Idempotent-Replayed: true`); the same key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`, for both order creation and status transitions.
 5. **UI validation:** Review Figma screens and role-specific actions with Tuğçe.
 6. **Testing:** Add real test-case IDs and verification evidence when Beyzanur's test artifacts are ready.
 7. **Document status:** Update the SRS status only after required reviews and merge into `develop`.
