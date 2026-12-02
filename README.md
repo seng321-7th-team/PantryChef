@@ -98,7 +98,7 @@ The order screens use sample data until the order endpoints exist (`VITE_ORDERS_
 
 For backend work, start only the database in Docker and the API on your machine:
 
-1. Install Node.js 26.
+1. Install Node.js 26 (the version in `.nvmrc`).
 2. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (also in `DATABASE_URL`).
 3. Start the database: `docker compose up -d db`, and check that it is healthy with `docker compose ps`.
 4. Start the API: `cd backend`, `npm ci`, then `npm run start:dev`. It reads the root `.env`, applies the migrations and listens on `PORT` (8080). If the `api` container runs, stop it first with `docker compose stop api`, since both use port 8080.

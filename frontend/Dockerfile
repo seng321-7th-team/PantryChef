@@ -1,7 +1,7 @@
 # PantryChef web image (S3-29, ADR-011, sprint3-readiness §4): the React build served by nginx,
 # which also forwards /v1 to the api container. Built by docker compose: docker compose build web
 
-# Same Node.js version as .nvmrc (ADR-012). Change both together.
+# Same Node.js version as .nvmrc (ADR-012); CI fails if they differ.
 ARG NODE_VERSION=26.14.0
 
 FROM node:${NODE_VERSION}-alpine3.24 AS build

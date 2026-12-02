@@ -158,6 +158,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Dockerfiles use the Node.js version from .nvmrc
+        run: |
+          for file in backend/Dockerfile frontend/Dockerfile; do
+            grep -qx "ARG NODE_VERSION=$(cat .nvmrc)" "$file" \
+              || { echo "::error file=$file::ARG NODE_VERSION is not $(cat .nvmrc) (.nvmrc)"; exit 1; }
+          done
+
       - name: Build and start the containers
         run: |
           cp .env.example .env

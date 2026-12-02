@@ -1,7 +1,7 @@
 # PantryChef API image (S3-29, ADR-011, sprint3-readiness §4).
 # Built by docker compose from the backend folder: docker compose build api
 
-# Same Node.js version as .nvmrc (ADR-012). Change both together.
+# Same Node.js version as .nvmrc (ADR-012); CI fails if they differ.
 ARG NODE_VERSION=26.14.0
 
 FROM node:${NODE_VERSION}-alpine3.24 AS build
