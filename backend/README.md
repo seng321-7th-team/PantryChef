@@ -68,7 +68,7 @@ src/
   common/validation/    global ContractValidationPipe (body 422, query/path 400)
   database/             DatabaseModule, DatabaseService, Kysely table types,
                         migrator.ts (loads and runs migrations)
-  database/migrations/  migration files only (none yet; the schema arrives with S3-15)
+  database/migrations/  migration files only (202612011200_initial_schema.ts: S3-15 schema)
   health/               GET /v1/health
   auth/ users/ catalog/ orders/ inventory/ audit/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline tests and test helpers
@@ -124,8 +124,33 @@ await this.database.db.transaction().execute(async (trx) => {
 - For SQL that the builder cannot express, use the `sql` template tag:
   `` sql`select ... where id = ${id}` `` still sends `id` as a parameter. Never pass request data to
   `sql.raw()` or `sql.lit()`.
-- Table types live in `src/database/database.types.ts`. They are empty until S3-15 adds the
-  schema, so the example above compiles only after that.
+- Table types live in `src/database/database.types.ts`, one interface per table of
+  [`database-schema.md`](../docs/architecture/database-schema.md) §5. Update them in the same
+  pull request as the migration that changes the table.
+
+### Column names and value types
+
+- Column names stay in `snake_case` in Kysely, exactly as in the database. Repositories return
+  `snake_case` rows; each module's mapper turns a row into the API's `camelCase` shape
+  (`database-schema.md` §9 lists the names that are not a plain rename, such as
+  `is_current` → `current`).
+- Kysely's `CamelCasePlugin` is **not** used. It would also rename the keys inside `jsonb` values
+  (`audit_logs.details`, the stored responses in `idempotency_records`), so a replayed response
+  could differ from the original, and raw `sql` queries would mix both spellings.
+- `pg` returns these types as follows; the mapper converts them for the API:
+
+  | PostgreSQL | Returned as | Example columns |
+  |---|---|---|
+  | `numeric`, `numeric(12,2)` | `string` (exact; no float rounding) | `inventory.on_hand`, `reserved`, `available`, `orders.total_price` |
+  | `bigint` | `string` | `orders.order_number` |
+  | `integer`, `smallint` | `number` | `recipes.version`, `order_items.quantity` |
+  | `timestamptz` | `Date` | `created_at`, `updated_at` |
+  | `jsonb` | parsed value | `audit_logs.details` |
+  | `bytea` | `Buffer` | `idempotency_records.request_hash` |
+
+  Inserts and updates accept a `number` or a `string` for `numeric` columns.
+- `inventory.available` (stored generated column) and `orders.order_number` (identity) are
+  read-only: their types reject them in `insertInto` and `updateTable`.
 
 ## Migrations
 
@@ -134,10 +159,44 @@ await this.database.db.transaction().execute(async (trx) => {
   rolled back and stops the start-up. Applied migrations are recorded in the `kysely_migration`
   table.
 - Files go in `src/database/migrations/` (nothing else belongs there) and are named
-  `YYYYMMDDHHmm_short_description.ts`; Kysely runs them in name order. Each file exports
-  `up(db: Kysely<any>)` and, where possible, `down`.
+  `YYYYMMDDHHmm_snake_case_description.ts`, with the timestamp in **UTC**, for example
+  `202612011200_initial_schema.ts`. Kysely runs them in name order. Each file exports
+  `up(db: Kysely<unknown>)` and, where possible, `down`.
+- An applied migration is never edited, renamed or deleted; a correction is always a new
+  migration.
+- Kysely refuses a new migration whose name sorts before the last applied one. Before merging,
+  make sure your migration's timestamp is later than the newest file on `develop`; if it is not,
+  rename your (still unmerged) file.
+- `202612011200_initial_schema.ts` holds the DDL of `database-schema.md` §5 unchanged;
+  `src/database/initial-schema.migration.spec.ts` fails if the two drift apart.
 - With no migration files the API starts normally and logs that the schema is up to date.
 - Migrations are loaded from the compiled `dist/database/migrations/` folder, so run
   `npm run build` (or `npm run start:dev`) after adding one. Every build empties `dist/` first
   (`deleteOutDir` in `nest-cli.json`), so a migration file removed from `src/` cannot run from an
   old build.
+
+### Checking migrations on PostgreSQL (up and down)
+
+`test/integration/initial-schema.integration.spec.ts` applies every migration to a real
+PostgreSQL 18 server, checks the 14 tables, the 83 constraints and 36 indexes, the
+`ON DELETE RESTRICT` foreign keys and the critical rules (`inventory` checks and the read-only
+`available` column, one current recipe version, the `ADJUSTMENT` reason rule), then migrates
+everything down and checks that no table is left.
+
+It runs only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports it as skipped. The test
+creates its own schema (`pantrychef_it_<pid>_<time>`), works only inside it and drops it at the
+end, so it never touches other objects in that database. The user needs the `CREATE` privilege
+on the database.
+
+```bash
+# bash
+TEST_DATABASE_URL=postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef npm test -- integration
+```
+
+```powershell
+# PowerShell
+$env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef'; npm test -- integration
+```
+
+CI (S3-26, #159) and the integration tests of S3-22 can run the same file against a PostgreSQL
+service container by setting `TEST_DATABASE_URL`.
