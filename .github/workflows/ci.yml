@@ -22,7 +22,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       - name: Validate api/openapi.yaml
         run: |
@@ -45,10 +45,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node.js
-        # Switch to .nvmrc once the backend skeleton pins the Node version (S3-29, ADR-011).
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -82,6 +81,78 @@ jobs:
 
       - name: Typecheck and build
         run: npm run build
+
+  backend:
+    # Not a required check yet. S3-28 adds it to the rulesets after its first green run on develop.
+    name: Backend build and test
+    runs-on: ubuntu-latest
+    # A normal run takes about 2 minutes; this stops a hung test or API start early.
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        # Same major version as docker-compose.yml (ADR-011, ADR-012).
+        image: postgres:18
+        env:
+          # Throwaway values for this job's container only, not a real secret.
+          POSTGRES_USER: pantrychef
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: pantrychef
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pantrychef -d pantrychef"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
+      # Turns on the PostgreSQL integration tests (S3-15 #157). They work in their own schema.
+      TEST_DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
+      PORT: 8080
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Start the API against PostgreSQL
+        # The API applies pending migrations before it listens (ADR-012),
+        # so this also checks that the migrations run on a real database.
+        run: |
+          node dist/main.js > api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/v1/health; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error title=Backend start::GET /v1/health did not return 200 within 30 seconds."
+          exit 1
+
+      - name: Show API log
+        if: ${{ !cancelled() && hashFiles('backend/api.log') != '' }}
+        run: cat api.log
 
   docs-links:
     # Not a required check yet. It only reports broken links between repo files.
