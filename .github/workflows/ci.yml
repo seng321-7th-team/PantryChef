@@ -93,6 +93,9 @@ jobs:
       # Turns on the PostgreSQL integration tests (S3-15 #157). They work in their own schema.
       TEST_DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
       PORT: 8080
+      # S3-40 (#144): the API refuses to start without a signing key.
+      # Throwaway value for this job only, not a real secret.
+      JWT_SECRET: ci-only-jwt-signing-key-not-a-real-secret-0001
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
