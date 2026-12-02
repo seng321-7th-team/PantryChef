@@ -29,8 +29,9 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
 | Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes, after its first green run on `develop` (job added in S3-26) |
-| Coverage gate | Every PR | Jest `--coverage`; fails if backend line coverage is under 50% | Yes, together with the job above |
+| Backend coverage gate | Every PR | Step in `Backend build and test`: `npm run test:cov` (unit and PostgreSQL integration tests); fails if line coverage of `backend/src` is under 50% | Yes, as part of `Backend build and test` (S3-27) |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
+| Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
 | SonarQube analysis | Every PR | Code smells, duplication, technical debt | Final |
@@ -42,9 +43,11 @@ New jobs become required only after they pass once on `develop`. Otherwise every
 | Part | Build and test | Coverage | Lint |
 |---|---|---|---|
 | Backend (NestJS) | npm, Jest (the NestJS default test runner) | Jest coverage with `coverageThreshold` set to 50% lines | ESLint |
-| Frontend (React) | npm | Not in the gate for now (see section 7) | ESLint |
+| Frontend (React) | npm, Vitest | Vitest coverage (v8) with `coverage.thresholds.lines` set to 50% in `vite.config.ts` | ESLint |
 
-The coverage gate is the `coverageThreshold` setting in the backend Jest config, so `npm test` fails by itself when coverage drops. CI does not need a separate script for it.
+On both sides the gate is a threshold in the test config (`coverageThreshold` in the backend Jest config, `coverage.thresholds` in `frontend/vite.config.ts`), so the test command fails by itself when coverage drops. CI only adds a summary table to the job page and uploads the HTML report as an artifact.
+
+The frontend gate is active since S3-27. It counts every file under `frontend/src` except tests and `src/test/`, so the mock services and sample data are included for now. The backend gate is active since S3-27 too. It counts every file under `backend/src` except tests, including `main.ts` and the modules, and the PostgreSQL integration tests count towards it. The final scope and metric come from S3-23.
 
 **Why integration tests need a real database.** Order creation and "start preparation" use row locks and `CHECK` constraints (ADR-004). Mocks or an in-memory database cannot show that two parallel orders for the last portion behave correctly. These tests run against the same PostgreSQL major version as `docker-compose.yml`.
 
@@ -107,5 +110,5 @@ Keeping the Node.js version in one file means CI and Docker cannot drift apart.
 | Decision | Owner |
 |---|---|
 | ORM and migration tool | Ayşe, in the Sprint 3 skeleton |
-| Does the 50% coverage gate count only the backend, or the frontend too? | Beyzanur, Emre |
+| Coverage scope for the 50% gate: folders, metric, whether mock and sample files count. For now `frontend/src` and `backend/src` with line coverage (S3-27) | Beyzanur (S3-23), Emre |
 | SonarQube: SonarCloud (free for public repos) or a local SonarQube container | Emre |
