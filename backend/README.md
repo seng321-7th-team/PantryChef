@@ -86,7 +86,8 @@ src/
   auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
-  catalog/ orders/ inventory/ audit/   ADR-002 modules (empty for now)
+  orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
+  catalog/ inventory/ audit/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
