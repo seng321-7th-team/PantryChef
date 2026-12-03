@@ -64,7 +64,7 @@ reachable and `503` with `"status": "DOWN"` when it is not.
 | `npm run start:dev` | Compiles and restarts on change |
 | `npm run lint` | ESLint with type-aware `typescript-eslint` rules |
 | `npm test` | Jest unit tests (no database needed) |
-| `npm run test:cov` | Jest with a coverage report in `coverage/` (no threshold here; the CI gate is S3-27) |
+| `npm run test:cov` | Jest with a coverage report in `coverage/`; fails if line coverage is under 50% (`coverageThreshold`, the CI gate of S3-27) |
 
 Jest runs with `--experimental-vm-modules` because NestJS 12 and Kysely are published as ES
 modules, while this project compiles to CommonJS and loads them through Node's `require(esm)`.
