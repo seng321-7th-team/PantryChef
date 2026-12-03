@@ -73,6 +73,37 @@ info:
     first request failed, the waiting request is processed normally. There is no separate
     "in progress" error. A `POST /orders` without the header returns `400 BAD_REQUEST`.
 
+    Retrying `POST /orders` after an unclear result: the order transaction claims the key
+    first, before the menu, recipe and stock checks, and commits it together with the order
+    and the saved response. If an earlier attempt with the key is still running, the retry
+    waits for it. A retry by the same user with the same key and the same body therefore
+    settles every earlier attempt with that key that reached the server before the retry:
+
+    - `201` with `Idempotent-Replayed: true`: an earlier attempt created the order; this is
+      its saved response.
+    - `201` without `Idempotent-Replayed: true`: no earlier attempt created an order; the
+      retry created it.
+    - `409 INSUFFICIENT_STOCK` or `422 MENU_ITEM_UNAVAILABLE`: no order exists for the key.
+    - `422 IDEMPOTENCY_KEY_REUSED`: an order exists for the key, created with a different body.
+    - Every other response is inconclusive. `400`, `401`, `403`, `413`, `415`,
+      `422 VALIDATION_FAILED` and `429` are returned before the key is checked; after `500`,
+      `503` or no response, the outcome of the retry itself is unknown. Retry again with the
+      same key; after `401`, first sign in again as the same user (keys of another user are a
+      separate scope).
+
+    An attempt that reaches the server only after the retry was processed (for example one
+    the client had given up on) is not covered. While the order is unchanged, keep using the
+    same key, so that such an attempt is replayed instead of creating a second order.
+
+    Keys are kept for at least 24 hours, counted from the moment the server starts
+    processing the request that stored them (`created_at` of the key record, set by the
+    database). Failed requests store nothing. That moment is never earlier than the client's
+    first attempt with the key, so a retry sent less than 24 hours after the first attempt,
+    measured as elapsed time on the client, is always inside the period; no comparison with
+    the server clock is needed. Clients should stop retrying much earlier (for example after
+    10 minutes) and then look for the order in their open orders (`GET /orders?createdBy=`).
+    After the period, a request with the same key is processed as a new request.
+
     ## Errors
 
     All errors use RFC 9457 Problem Details (`application/problem+json`) with an
@@ -92,7 +123,10 @@ info:
       request can be retried safely with the same `Idempotency-Key` (see Duplicate-request
       protection); for other writes the client first reads the current state (for example
       `GET /inventory`) and retries only if the change is missing.
-    - Unexpected server errors return `500 INTERNAL_ERROR`.
+    - Unexpected server errors return `500 INTERNAL_ERROR`. As with a connection lost during
+      the commit, the transaction may or may not have been committed: an order request is
+      retried with the same `Idempotency-Key`; for other writes the client first reads the
+      current state.
   contact:
     name: PantryChef Team 7
   license:
@@ -1228,6 +1262,9 @@ paths:
 
         If any ingredient is short, nothing is reserved and `409 INSUFFICIENT_STOCK` is
         returned with the list of shortages.
+
+        After an error or no response, retry with the same `Idempotency-Key` and body; which
+        responses settle earlier attempts is listed under Duplicate-request protection.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
       requestBody:
@@ -1713,8 +1750,9 @@ components:
       in: header
       required: true
       description: |
-        Client-generated unique key (UUID recommended). Keys are kept for 24 hours; only
-        successful (`2xx`) responses are stored and replayed. A missing key returns
+        Client-generated unique key (UUID recommended). Keys are kept for at least 24 hours
+        from the start of the request that stored them (see Duplicate-request protection);
+        only successful (`2xx`) responses are stored and replayed. A missing key returns
         `400 BAD_REQUEST`. A key that does not match this schema (8–64 characters) returns
         `400 VALIDATION_FAILED` with `errors[]` (`field`: `Idempotency-Key`).
       schema:
@@ -1727,9 +1765,10 @@ components:
       required: false
       description: |
         Optional client-generated unique key (UUID recommended) that makes retries safe. Keys
-        are scoped to the user and the order and kept for 24 hours; only successful (`2xx`)
-        responses are stored and replayed. A key that is sent but does not match this schema
-        (8–64 characters) returns `400 VALIDATION_FAILED` with `errors[]` (`field`:
+        are scoped to the user and the order and kept for at least 24 hours from the start of
+        the request that stored them (see Duplicate-request protection); only successful
+        (`2xx`) responses are stored and replayed. A key that is sent but does not match this
+        schema (8–64 characters) returns `400 VALIDATION_FAILED` with `errors[]` (`field`:
         `Idempotency-Key`).
       schema:
         type: string
@@ -1835,7 +1874,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     InternalError:
-      description: '`INTERNAL_ERROR`: unexpected server error. Nothing was committed.'
+      description: '`INTERNAL_ERROR`: unexpected server error. The transaction may or may not have been committed; retry an order request with the same `Idempotency-Key`, and for other writes first read the current state.'
       content:
         application/problem+json:
           schema:
