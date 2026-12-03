@@ -45,8 +45,25 @@ describe('isDatabaseUnavailable', () => {
     expect(unavailableCodeOf(error)).toBeUndefined();
   });
 
-  it('never looks at the message text', () => {
-    expect(isDatabaseUnavailable(new Error('connect ECONNREFUSED 127.0.0.1:5432'))).toBe(false);
-    expect(isDatabaseUnavailable(new Error('Connection terminated unexpectedly'))).toBe(false);
+  it.each(['timeout exceeded when trying to connect', 'Connection terminated due to connection timeout'])(
+    'is true for the pg-pool timeout without a code: %s',
+    (message) => {
+      expect(isDatabaseUnavailable(new Error(message))).toBe(true);
+      expect(unavailableCodeOf(new Error(message))).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ['another driver message', new Error('connect ECONNREFUSED 127.0.0.1:5432')],
+    ['an unexpected disconnect', new Error('Connection terminated unexpectedly')],
+    ['pg ending a client', new Error('Connection terminated')],
+    ['different case', new Error('Timeout exceeded when trying to connect')],
+    ['extra text', new Error('timeout exceeded when trying to connect.')],
+    ['part of the message', new Error('Connection terminated due to connection')],
+    ['the message as a string', 'timeout exceeded when trying to connect'],
+    ['a plain object with the message', { message: 'timeout exceeded when trying to connect' }],
+  ])('looks at no other message text: false for %s', (_name, error) => {
+    expect(isDatabaseUnavailable(error)).toBe(false);
+    expect(unavailableCodeOf(error)).toBeUndefined();
   });
 });
