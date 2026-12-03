@@ -533,26 +533,67 @@ The following rules are mandatory for MVP consistency:
 
 ### 6.2.1 Sprint 3 Implementation and Verification Traceability
 
-The following task mappings are carried forward from the proposed Sprint 3 backlog refinement (#125). Task IDs are not GitHub issue numbers. Issue numbers shown are based on the available GitHub issue-list screenshots; issue-body validation remains pending. All implementation and test evidence remains pending.
+The following task mappings are aligned with the Sprint 3 backlog refinement (#125) and the approved Sprint 3 team plan v2.4.
+
+Known GitHub issue references have been updated using the current repository records and the implementation ownership decisions documented in Issue #125.
+
+Inventory read operations are assigned to S3-37B (#119). Order read operations are assigned to S3-16 (#145), including the filters required by the Waiter and Chef interfaces.
+
+API operation identifiers have been cross-checked against the proposed API contract version 0.3.0 in PR #158. These mappings identify planned implementation responsibilities and do not constitute evidence of implementation or successful verification.
 
 | User Story | Functional Requirement | Sprint 3 task references | Draft API operation IDs | Evidence |
 |---|---|---|---|---|
-| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 | login, getCurrentUser | Pending |
-| US-02 | FR-02 | S3-37A (#140), S3-34 (#135) | createIngredient, listIngredients, updateIngredient, deactivateIngredient | Pending |
-| US-03 | FR-03 | S3-37A (#140), S3-34 (#135) | listInventory, getInventoryItem | Pending |
-| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 | createStockAdjustment | Pending |
-| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 | replaceRecipe, listRecipeVersions, getRecipe | Pending |
-| US-06 | FR-06 | S3-16 (#145), S3-32, S3-40 (#144) | createOrder | Pending |
-| US-07 | FR-07 | S3-16 (#145), S3-32 | createOrder, listReservations | Pending |
-| US-08 | FR-08 | S3-33 | listOrders, getOrder | Pending |
+| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | login, getCurrentUser | Pending |
+| US-02 | FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | createIngredient, listIngredients, getIngredient, updateIngredient, deactivateIngredient | Pending |
+| US-03 | FR-03 | S3-37B (#119), S3-34 (#135) | listInventory, getInventoryItem | Pending |
+| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | createStockAdjustment | Pending |
+| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Pending |
+| US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Pending |
+| US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Pending |
+| US-08 | FR-08 | S3-16 (#145), S3-33 | listOrders, getOrder | Pending |
 | US-09 | FR-09 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
 | US-10 | FR-10 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
-| US-11 | FR-11 | S3-18 (#147), S3-32 | updateOrderStatus | Pending |
-| US-12 | FR-12 | S3-18 (#147), S3-32 | updateOrderStatus | Pending |
+| US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Pending |
+| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Pending |
 | US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
 | US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Pending |
 
-Coordination: S3-01 (#124), S3-02 (#125), S3-14 (#142; architecture/SRS/API consistency), S3-23 (quality metrics), and S3-24 (requirements/test traceability). Missing GitHub issue numbers and test IDs shall be added once confirmed. Menu item management and authentication story coverage require review with the backlog and API owners. Staff administration is outside the Sprint 3 MVP under the Product Owner decision recorded in #124; API alignment remains a follow-up under S3-14 (#142).
+**Cross-cutting requirements and verification coordination:**
+
+| Sprint 3 task | GitHub issue | Traceability purpose |
+|---|---|---|
+| S3-01 — MVP Scope Definition | #124 | Approved MVP scope and exclusions |
+| S3-02 — Refined Product Backlog | #125 | User story and acceptance criteria alignment |
+| S3-03 — Functional and Non-Functional Requirements | #129 | Requirements refinement and verification planning |
+| S3-04 — Figma–User Story Consistency Review | #153 | UI and requirements consistency |
+| S3-05 — Manager Form Validation | #154 | Client-side validation and unit tests |
+| S3-06 — MVP Acceptance Review | #155 | Integrated MVP acceptance |
+| S3-11 — MVP Seed Data and Demo Scenario | #150 | Repeatable demonstration and acceptance scenarios |
+| S3-14 — Architecture–SRS–OpenAPI Consistency Review | #142 | Requirements, architecture and API consistency |
+| S3-23 — Quality Metrics | Pending issue reference | Measurable quality targets and coverage definition |
+| S3-24 — Requirements–Test Traceability Matrix | Pending issue reference | Criterion-level test traceability |
+| S3-26 — GitHub Actions CI Pipeline | #114 | Automated continuous integration |
+| S3-27 — Unit Test Coverage Gate | #115 | Minimum required unit-test coverage |
+
+**Outstanding traceability and verification items:**
+
+- Add the confirmed GitHub issue reference for S3-33 when available.
+- Add confirmed QA task references and criterion-level test identifiers when available.
+- Confirm that inventory read endpoint ownership is reflected in Issue #119 and the corresponding implementation pull requests.
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters.
+- Complete final cross-document consistency verification with the Product Backlog, FR/NFR document and reviewed OpenAPI contract.
+- Link actual implementation pull requests and verification evidence when available.
+- Complete technical and QA reviews before treating the traceability mappings as final.
+
+Authentication and menu item acceptance coverage are included in US-01 and US-05 respectively, subject to final cross-document review.
+
+Staff administration remains outside the Sprint 3 MVP under the Product Owner decision recorded in Issue #124. Corresponding API alignment is tracked under S3-14 (#142).
+
+Existing functional requirement identifiers, non-functional requirement identifiers, user story identifiers and approved business rules remain unchanged.
+
+All implementation completion and test evidence remain pending.
+
+
 
 ### 6.3 Acceptance and Verification Scenarios
 
