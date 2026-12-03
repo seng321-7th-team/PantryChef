@@ -93,7 +93,7 @@ export class InventoryService {
    * `POST /inventory/adjustments` (MANAGER): changes `on_hand` by `quantityDelta`, writes an
    * `ADJUSTMENT` movement and a `STOCK_ADJUSTED` audit entry, all in one transaction. Also
    * allowed for inactive ingredients. `409 NEGATIVE_AVAILABLE_STOCK` if `on_hand` would end up
-   * below `reserved`.
+   * below `reserved`; `409 DUPLICATE_RESOURCE` for a second `INITIAL_STOCK` of the same ingredient.
    */
   async adjustStock(input: StockAdjustmentInput, actorId: string): Promise<StockMovement> {
     assertValidDelta(input);
@@ -101,6 +101,13 @@ export class InventoryService {
       const before = (await this.lockStockRows(tx, [input.ingredientId])).get(input.ingredientId.toLowerCase());
       if (before === undefined) {
         throw ingredientNotFound(input.ingredientId);
+      }
+      // Checked under the row lock, so two parallel requests cannot both pass.
+      if (input.reason === 'INITIAL_STOCK' && (await this.hasInitialStock(tx, before.ingredientId))) {
+        throw new ProblemException(HttpStatus.CONFLICT, ErrorCode.DUPLICATE_RESOURCE, 'Duplicate resource', {
+          detail:
+            'The opening stock of this ingredient is already recorded; use another reason, for example PHYSICAL_COUNT_CORRECTION.',
+        });
       }
 
       // The arithmetic and the comparison run in PostgreSQL numeric, so decimals stay exact.
@@ -193,6 +200,17 @@ export class InventoryService {
 
   private stockLevels() {
     return this.database.db.selectFrom('inventory as inv').innerJoin('ingredients as i', 'i.id', 'inv.ingredient_id');
+  }
+
+  private async hasInitialStock(tx: Transaction<Database>, ingredientId: string): Promise<boolean> {
+    const row = await tx
+      .selectFrom('stock_movements')
+      .select('id')
+      .where('ingredient_id', '=', ingredientId)
+      .where('reason', '=', 'INITIAL_STOCK')
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
   }
 
   private async loadMovement(tx: Transaction<Database>, id: string): Promise<StockMovement> {

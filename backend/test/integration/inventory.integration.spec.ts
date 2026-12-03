@@ -156,6 +156,38 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
       expect(await movementsOf(ingredientId)).toEqual([]);
     });
 
+    it('rejects a second INITIAL_STOCK with 409 and writes nothing; other reasons still work', async () => {
+      const ingredientId = await insertIngredient(database.db);
+      await inventory.adjustStock({ ingredientId, quantityDelta: 1000, reason: 'INITIAL_STOCK' }, manager);
+
+      const problem = await problemOf(
+        inventory.adjustStock({ ingredientId: ingredientId.toUpperCase(), quantityDelta: 500, reason: 'INITIAL_STOCK' }, manager),
+      );
+
+      expect(problem).toMatchObject({ status: 409, code: 'DUPLICATE_RESOURCE' });
+      expect((await stockOf(ingredientId)).on_hand).toBe('1000');
+      expect(await movementsOf(ingredientId)).toHaveLength(1);
+      expect(await auditOf(ingredientId)).toHaveLength(1);
+
+      await inventory.adjustStock({ ingredientId, quantityDelta: -100, reason: 'PHYSICAL_COUNT_CORRECTION' }, manager);
+      expect((await stockOf(ingredientId)).on_hand).toBe('900');
+    });
+
+    it('records INITIAL_STOCK once when two requests arrive together', async () => {
+      const ingredientId = await insertIngredient(database.db);
+
+      const results = await Promise.allSettled([
+        inventory.adjustStock({ ingredientId, quantityDelta: 1000, reason: 'INITIAL_STOCK' }, manager),
+        inventory.adjustStock({ ingredientId, quantityDelta: 1000, reason: 'INITIAL_STOCK' }, manager),
+      ]);
+
+      expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+      const rejected = results.find((result) => result.status === 'rejected');
+      expect((rejected?.reason as ProblemException).code).toBe('DUPLICATE_RESOURCE');
+      expect((await stockOf(ingredientId)).on_hand).toBe('1000');
+      expect(await movementsOf(ingredientId)).toHaveLength(1);
+    });
+
     it('runs two adjustments of the same stock one after the other', async () => {
       const ingredientId = await insertIngredient(database.db, { onHand: 10 });
 
