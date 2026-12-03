@@ -6,9 +6,9 @@
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
 | Date | 2026-11-18 |
-| Status | Draft – pending review |
-| Database | PostgreSQL (version pinned in Sprint 3, see ADR-011) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` and API contract v0.2.0 (both in PR #62), [`api/openapi.yaml`](../../api/openapi.yaml), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Status | Implemented – migration in `backend/src/database/migrations/` (S3-15, #143) |
+| Database | PostgreSQL 18 (ADR-012) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` and API contract v0.2.1 (PR #62, CR3-23), [`api/openapi.yaml`](../../api/openapi.yaml), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
 constraints, the rules that the database enforces and the rules that the service must enforce, and a
@@ -508,9 +508,9 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 
 | Point | Owner |
 |---|---|
-| PostgreSQL version (ADR-011); the DDL needs 13 or later | Emre, Ayşe |
-| Case-insensitive ingredient names (`UNIQUE (lower(name))`) instead of exact match | Burcu (requirement), Ayşe |
-| ORM and migration tool; migrations run when the `api` container starts (S2-27, PR #37) | Ayşe, in the Sprint 3 skeleton |
+| PostgreSQL version (ADR-011); the DDL needs 13 or later | Resolved – ADR-012 |
+| Case-insensitive ingredient names (`UNIQUE (lower(name))`) instead of exact match | Waiting for Burcu (CR3-17, #142) |
+| ORM and migration tool; migrations run when the `api` container starts (S2-27, PR #37) | Resolved – ADR-012 |
 
 ## Change log
 
@@ -520,3 +520,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.2 | 2026-11-18 | Ayşe Dural | Ingredient creation starts at `on_hand = 0`; opening stock through a separate `INITIAL_STOCK` adjustment (consistency review CR-01, PR #68) |
 | 0.3 | 2026-11-18 | Ayşe Dural | ORM and migration tool owner aligned with S2-27 (PR #37) |
 | 0.4 | 2026-11-20 | Ayşe Dural | `ck_stock_movements_reason` rejects an `ADJUSTMENT` without a reason; section 10 records Emre's PostgreSQL run |
+| 0.5 | 2026-12-01 | Ayşe Dural | S3-15 (#143): section 5 DDL applied unchanged as migration `202612011200_initial_schema.ts`; status Implemented; PostgreSQL 18 and the migration tool resolved by ADR-012; header refers to ADR-012 and API contract v0.2.1 (CR3-23); case-insensitive ingredient names wait for Burcu (CR3-17) |
