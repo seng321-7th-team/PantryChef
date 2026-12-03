@@ -26,5 +26,12 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** The current recipe of an ordered menu item, for the order transaction (S3-16). */
+export interface OrderRecipe {
+  version: number;
+  /** In ascending ingredient id order. `quantity` is the exact `numeric` value as text. */
+  lines: Array<{ ingredientId: string; quantity: string }>;
+}
+
 /** `RecipePage` in api/openapi.yaml. */
 export type RecipePage = Page<Recipe>;
