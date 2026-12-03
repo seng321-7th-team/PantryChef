@@ -1,22 +1,36 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { sql } from 'kysely';
+import { sql, type Transaction } from 'kysely';
 import { pageOf, pageOffset } from '../../common/pagination/page';
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
 import { DatabaseService } from '../../database/database.service';
+import type { Database } from '../../database/database.types';
 import { toIngredient } from './ingredient.mapper';
-import type { Ingredient, IngredientCreateInput, IngredientListRequest, IngredientPage } from './ingredient.types';
+import type {
+  Ingredient,
+  IngredientCreateInput,
+  IngredientForOrder,
+  IngredientListRequest,
+  IngredientPage,
+} from './ingredient.types';
 import { STOCK_RECORDS, type StockRecords } from './stock-records';
 
-/** Unique constraint on `ingredients.name` (initial schema). */
-const UNIQUE_NAME_CONSTRAINT = 'uq_ingredients_name';
+/**
+ * The database's unique name rule, under either schema: `uq_ingredients_name` (exact match, initial
+ * schema) and `uq_ingredients_name_lower` (unique on `lower(name)`, the S3-15 follow-up in #180).
+ * A violation of either one is `409 DUPLICATE_RESOURCE`, so the mapping is right before and after
+ * that migration, and after its `down()`.
+ */
+const UNIQUE_NAME_CONSTRAINTS: ReadonlySet<string> = new Set(['uq_ingredients_name', 'uq_ingredients_name_lower']);
 
 /**
  * Ingredients of the catalog (S3-37A, #140): creation with its stock row, lookup and listing.
  *
  * Names are trimmed with JS `trim()` before the blank check and the uniqueness check (#135). The
- * uniqueness check is the database constraint, so it compares names as stored, with their case
- * (case sensitivity is still open, CR3-17).
+ * decided rule is that names are unique ignoring letter case, inactive ones included (CR3-17). The
+ * check is the database's unique name index, with no check here first, so it compares what the
+ * current schema enforces: exact names on the initial schema, `lower(name)` once #180 is applied.
+ * How `lower()` treats letters depends on the database locale, which no decision pins down yet.
  */
 @Injectable()
 export class IngredientsService {
@@ -50,7 +64,7 @@ export class IngredientsService {
           .returningAll()
           .executeTakeFirstOrThrow();
       } catch (error) {
-        if (isUniqueViolation(error, UNIQUE_NAME_CONSTRAINT)) {
+        if (isUniqueNameViolation(error)) {
           throw new ProblemException(HttpStatus.CONFLICT, ErrorCode.DUPLICATE_RESOURCE, 'Duplicate resource', {
             detail: `An ingredient named "${name}" already exists.`,
           });
@@ -60,6 +74,27 @@ export class IngredientsService {
       await this.stockRecords.createStockRecord(tx, row.id);
       return toIngredient(row);
     });
+  }
+
+  /**
+   * For `POST /orders` (S3-16): name, unit and `active` of the given ingredients, read in the
+   * caller's transaction with one query. No row lock: an order that races with a deactivation
+   * counts as created before it (#170). Inactive ingredients are included; the caller decides.
+   *
+   * IDs are compared in lower case and repeated IDs are read once. The map is keyed by the stored
+   * id (lower case); IDs that don't exist are missing from it. An empty list sends no query.
+   */
+  async getIngredientsForOrder(
+    tx: Transaction<Database>,
+    ingredientIds: readonly string[],
+  ): Promise<Map<string, IngredientForOrder>> {
+    const ids = [...new Set(ingredientIds.map((id) => id.toLowerCase()))].sort();
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const rows = await tx.selectFrom('ingredients').select(['id', 'name', 'unit', 'active']).where('id', 'in', ids).execute();
+    return new Map(rows.map((row): [string, IngredientForOrder] => [row.id, { name: row.name, unit: row.unit, active: row.active }]));
   }
 
   /** `GET /ingredients/{ingredientId}`. */
@@ -113,8 +148,9 @@ function validationFailed(field: string, message: string): ProblemException {
   });
 }
 
-function isUniqueViolation(error: unknown, constraint: string): boolean {
+/** A PostgreSQL unique violation (`23505`) of the unique name rule; anything else is not. */
+function isUniqueNameViolation(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const candidate = error as { code?: unknown; constraint?: unknown };
-  return candidate.code === '23505' && candidate.constraint === constraint;
+  return candidate.code === '23505' && typeof candidate.constraint === 'string' && UNIQUE_NAME_CONSTRAINTS.has(candidate.constraint);
 }
