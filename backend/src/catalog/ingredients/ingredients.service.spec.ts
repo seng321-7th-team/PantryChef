@@ -430,14 +430,30 @@ describe('IngredientsService.updateIngredient', () => {
     expect(driver.events).toEqual(['begin', 'query', 'isStockInUse', 'rollback']);
   });
 
-  it('answers 409 DUPLICATE_RESOURCE when another ingredient has the name, and rolls back', async () => {
+  it.each([
+    ['uq_ingredients_name', 'the initial schema'],
+    ['uq_ingredients_name_lower', 'the case-insensitive index (#180)'],
+  ])('answers 409 DUPLICATE_RESOURCE for a violation of %s (%s) on rename, and rolls back', async (constraint) => {
     const { driver, audit, service } = setup();
-    driver.answer([{ unit: 'g', active: false }], pgError('23505', 'uq_ingredients_name'));
+    driver.answer([{ unit: 'g', active: false }], pgError('23505', constraint));
 
     const problem = await problemOf(service.updateIngredient(ID, input, ACTOR));
 
     expect(problem).toMatchObject({ status: 409, code: 'DUPLICATE_RESOURCE' });
     expect(problem.detail).toContain('"Mozzarella di bufala"');
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'query', 'query', 'rollback']);
+  });
+
+  it.each([
+    ['another error code with a name constraint', pgError('23514', 'uq_ingredients_name_lower')],
+    ['a unique violation without a constraint name', pgError('23505')],
+    ['a unique violation of another constraint', pgError('23505', 'pk_ingredients')],
+  ])('passes on %s from the update unchanged, rolls back and writes no audit entry', async (_case, error) => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: false }], error);
+
+    await expect(service.updateIngredient(ID, input, ACTOR)).rejects.toBe(error);
     expect(audit.record).not.toHaveBeenCalled();
     expect(driver.events).toEqual(['begin', 'query', 'query', 'rollback']);
   });
