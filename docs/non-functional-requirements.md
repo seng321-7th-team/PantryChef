@@ -383,34 +383,70 @@ The following rules are mandatory for MVP consistency:
 
 Existing FR, NFR, and US identifiers are preserved. For historical backlog business-rule labels, use the document-qualified crosswalk in Section 12 of `docs/product-backlog.md`; its review under S3-14 and S3-24 remains pending.
 
-- S3-01 — MVP scope definition (#124).
-- S3-02 — Refined product backlog (#125).
-- S3-14 (#142) — Architecture, SRS, and OpenAPI consistency.
-- S3-15 (#143) — Database schema and migrations.
-- S3-40 (#144) — Authentication and role guard.
-- S3-23 — Quality metrics and NFR verification.
-- S3-24 — Requirements and test traceability.
+The following implementation mappings are aligned with the Sprint 3 Product Backlog (#125), the SRS (#129), and the approved Sprint 3 team plan v2.4.
 
-The following mappings identify planned implementation and verification work, not completed evidence.
+Known GitHub issue references have been updated using the current repository records and the implementation ownership decisions documented in Issue #125.
+
+Inventory read operations are assigned to S3-37B (#119). Order read operations are assigned to S3-16 (#145), including the filters required by the Waiter and Chef interfaces.
+
+These mappings identify planned implementation and verification responsibilities, not completed implementation or successful test evidence.
 
 | FR | Sprint 3 implementation tasks | Evidence |
 |---|---|---|
-| FR-01 | S3-40 (#144), S3-31 (#133), S3-11 | Pending |
-| FR-02 | S3-37A (#140), S3-34 (#135), S3-05 | Pending |
-| FR-03 | S3-37A (#140), S3-34 (#135) | Pending |
-| FR-04 | S3-37B (#119), S3-34 (#135), S3-05 | Pending |
-| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 | Pending |
-| FR-06 | S3-16 (#145), S3-32, S3-40 (#144) | Pending |
-| FR-07 | S3-16 (#145), S3-32 | Pending |
-| FR-08 | S3-33 | Pending |
+| FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | Pending |
+| FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | Pending |
+| FR-03 | S3-37B (#119), S3-34 (#135) | Pending |
+| FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | Pending |
+| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Pending |
+| FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | Pending |
+| FR-07 | S3-16 (#145), S3-32 (#156) | Pending |
+| FR-08 | S3-16 (#145), S3-33 | Pending |
 | FR-09 | S3-17 (#146), S3-33 | Pending |
 | FR-10 | S3-17 (#146), S3-33 | Pending |
-| FR-11 | S3-18 (#147), S3-32 | Pending |
-| FR-12 | S3-18 (#147), S3-32, S3-34 (#135), S3-40 (#144) | Pending |
+| FR-11 | S3-18 (#147), S3-32 (#156) | Pending |
+| FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | Pending |
 | FR-13 | S3-38 (#120), S3-34 (#135) | Pending |
 | FR-14 | S3-38 (#120), S3-34 (#135) | Pending |
 
-Issue numbers shown are based on the available task list and GitHub screenshots; issue-body and PR/test evidence checks remain pending. S3-24 shall link verified test-case identifiers and results. S3-23 shall confirm measurement conditions and coverage scope. Missing references remain pending.
+**Cross-cutting requirements and verification coordination:**
+
+| Sprint 3 task | GitHub issue | Traceability purpose |
+|---|---|---|
+| S3-01 — MVP Scope Definition | #124 | Approved MVP scope and exclusions |
+| S3-02 — Refined Product Backlog | #125 | User story and acceptance criteria alignment |
+| S3-03 — Functional and Non-Functional Requirements | #129 | Requirements refinement and verification planning |
+| S3-04 — Figma–User Story Consistency Review | #153 | UI and requirements consistency |
+| S3-05 — Manager Form Validation | #154 | Client-side validation and associated unit tests |
+| S3-06 — MVP Acceptance Review | #155 | Integrated MVP acceptance |
+| S3-11 — MVP Seed Data and Demo Scenario | #150 | Repeatable demonstration and acceptance scenarios |
+| S3-14 — Architecture–SRS–OpenAPI Consistency Review | #142 | Requirements, architecture and API consistency |
+| S3-15 — Database Schema and Migrations | #143 | Persistence and database integrity |
+| S3-40 — Authentication and Role Guard | #144 | Authentication and server-side authorization |
+| S3-23 — Quality Metrics | Pending issue reference | Measurable quality targets and coverage definition |
+| S3-24 — Requirements–Test Traceability Matrix | Pending issue reference | Criterion-level test traceability |
+| S3-26 — GitHub Actions CI Pipeline | #114 | Automated continuous integration |
+| S3-27 — Unit Test Coverage Gate | #115 | Minimum required unit-test coverage |
+
+**Outstanding traceability and verification items:**
+
+- Add the confirmed GitHub issue reference for S3-33 when available.
+- Add confirmed QA task references as they become available.
+- Confirm that the inventory read endpoint ownership is reflected in Issue #119 and the corresponding implementation pull requests.
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in the proposed API contract version 0.3.0.
+- Complete final consistency verification with the SRS, Product Backlog and reviewed OpenAPI contract.
+- Confirm performance measurement conditions, quality metrics and coverage scope under S3-23.
+- Link verified test-case identifiers and results under S3-24.
+- Add actual implementation pull request references and verification evidence when available.
+- Obtain the required technical and QA reviews before treating the traceability mappings as final.
+
+Authentication and menu item acceptance coverage remain aligned with US-01 and US-05 respectively, subject to final cross-document review.
+
+Staff administration remains outside the Sprint 3 MVP under the Product Owner decision recorded in Issue #124. Corresponding API alignment is tracked under S3-14 (#142).
+
+Existing functional requirements, non-functional requirements, user story identifiers, quality targets and established business rules remain unchanged by this traceability update.
+
+All implementation completion, test execution results and final reviewer acceptance remain pending.
+
 
 ## 7. Acceptance and Verification Scenarios
 
