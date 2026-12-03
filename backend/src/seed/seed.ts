@@ -10,26 +10,35 @@ async function seed(): Promise<void> {
   try {
     await app.get(MigrationRunner).migrateToLatest();
     const { db } = app.get(DatabaseService);
-
-await db
+    await db
   .insertInto('ingredients')
   .values({
     name: 'Tomato',
     unit: 'g',
     low_stock_threshold: '200',
   })
-  .onConflict((conflict) => conflict.column('name').doNothing())
+  .onConflict((conflict) => conflict.doNothing())
   .execute();
+
+const menuItemName = 'Tomato Soup';
+const existingMenuItem = await db
+  .selectFrom('menu_items')
+  .select('id')
+  .where('name', '=', menuItemName)
+  .executeTakeFirst();
+
+if (!existingMenuItem) {
   await db
-  .insertInto('menu_items')
-  .values({
-    id: 'a0b948fb-ace0-4c62-9879-1d4ebf55ed8b',
-    name: 'Tomato Soup',
-    description: null,
-    price: '80.00',
-  })
-  .onConflict((conflict) => conflict.column('id').doNothing())
-  .execute();
+    .insertInto('menu_items')
+    .values({
+      id: 'a0b948fb-ace0-4c62-9879-1d4ebf55ed8b',
+      name: menuItemName,
+      description: null,
+      price: '80.00',
+    })
+    .onConflict((conflict) => conflict.column('id').doNothing())
+    .execute();
+}
   } finally {
     await app.close();
   }
