@@ -133,6 +133,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type check
+        # The build leaves out test/ and Jest doesn't check types, so this is the only step that type-checks the tests.
+        run: npx tsc --noEmit -p tsconfig.json
+
       - name: Build
         run: npm run build
 
