@@ -5,7 +5,7 @@ import type { Database } from '../../src/database/database.types';
 import { sourceMigrationProvider } from '../support/source-migrations';
 
 /**
- * Runs the migrations up and down on a real PostgreSQL server (ADR-012: PostgreSQL 18).
+ * Runs the initial migration up and down on a real PostgreSQL server (ADR-012: PostgreSQL 18).
  *
  * Skipped unless TEST_DATABASE_URL is set. The test never touches existing objects: it creates
  * its own schema (pantrychef_it_<pid>_<time>), points search_path at it, and removes only that
@@ -79,13 +79,14 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
     expect(await tablesInSchema()).toEqual([]);
   });
 
-  it('applies every migration up', async () => {
-    const { error, results } = await migrator.migrateToLatest();
+  // Only the initial migration: later migrations change these counts and have their own
+  // integration tests (for example ingredient-name-and-initial-stock.integration.spec.ts).
+  it('applies the initial migration', async () => {
+    const { error, results } = await migrator.migrateTo('202612011200_initial_schema');
 
     expect(error).toBeUndefined();
-    expect(results?.map((result) => [result.migrationName, result.status])).toContainEqual([
-      '202612011200_initial_schema',
-      'Success',
+    expect(results?.map((result) => [result.migrationName, result.status])).toEqual([
+      ['202612011200_initial_schema', 'Success'],
     ]);
     expect(await tablesInSchema()).toEqual(TABLES);
   });
