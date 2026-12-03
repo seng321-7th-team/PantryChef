@@ -17,48 +17,80 @@ export const INGREDIENT_FIELDS: readonly IngredientField[] = ['name', 'unit', 'l
 
 export const UNITS: readonly Unit[] = ['g', 'ml', 'piece'];
 
-export const EMPTY_INGREDIENT_FORM: IngredientFormValues = { name: '', unit: 'g', lowStockThreshold: '' };
-
-/**
- * Client-side input checks of the New ingredient form. Extension point for S3-05.
- *
- * The rules and their tests belong to S3-05 (Burcu), in a separate PR. Until then this returns no
- * errors, so nothing is checked in the browser: the API checks the request, and the mock service
- * checks only for a duplicate name.
- *
- * How the form uses it:
- * - It is called once per submit, with the current values, before anything is sent.
- * - Each returned message is shown under its field. The first invalid field (in form order) gets focus.
- * - If it returns any message, no request is sent.
- * - Server errors are shown in the same place, so the form does not need a second error display.
- *
- * The form accepts another validator through its `validate` prop, which the tests use.
- */
-export type IngredientFormValidator = (values: IngredientFormValues) => IngredientFieldErrors;
-
-export const validateIngredientForm: IngredientFormValidator = () => ({});
+export const EMPTY_INGREDIENT_FORM: IngredientFormValues = {
+  name: '',
+  unit: 'g',
+  lowStockThreshold: '',
+};
 
 export const THRESHOLD_NOT_A_NUMBER = 'Enter the low-stock threshold as a number.';
 
+export type IngredientFormValidator = (values: IngredientFormValues) => IngredientFieldErrors;
+
 /**
- * Builds the `POST /ingredients` body from the form values. Name and unit are sent as they are.
+ * Client-side input validation for the New ingredient form (S3-05).
  *
- * Payload-construction safeguard, not S3-05 input validation: `lowStockThreshold` must be a JSON
- * number, and an empty or non-finite input cannot be sent as one without turning it into 0 or NaN.
- * In that case no body is built and the threshold field gets `THRESHOLD_NOT_A_NUMBER`. A message from
- * the S3-05 validator for the same field replaces it. Business rules (for example a negative
- * threshold or an empty name) are not checked here; they stay with S3-05, which is not done yet, and
- * the API.
+ * Validates required fields and input constraints before submission.
+ * Name length is checked after trimming surrounding whitespace.
+ *
+ * Server-side validation remains authoritative, including ingredient
+ * name uniqueness and authorization.
+ */
+export const validateIngredientForm: IngredientFormValidator = (values) => {
+  const errors: IngredientFieldErrors = {};
+  const name = values.name.trim();
+
+  if (name.length === 0) {
+    errors.name = 'Name is required.';
+  } else if (Array.from(name).length > 100) {
+    errors.name = 'Name must be 100 characters or fewer.';
+  }
+
+  if (!UNITS.includes(values.unit)) {
+    errors.unit = 'Select a valid measurement unit.';
+  }
+
+  const thresholdText = values.lowStockThreshold.trim();
+  const threshold = Number(thresholdText);
+
+  if (thresholdText === '' || !Number.isFinite(threshold)) {
+    errors.lowStockThreshold = THRESHOLD_NOT_A_NUMBER;
+  } else if (threshold < 0) {
+    errors.lowStockThreshold = 'Must be 0 or more.';
+  }
+
+  return errors;
+};
+
+/**
+ * Builds the POST /ingredients body from the form values.
+ * Name and unit are sent as entered. The API normalizes the name.
+ *
+ * Payload construction remains separate from input validation.
+ * Empty or non-finite thresholds cannot be represented as valid
+ * JSON numbers and are rejected before a body is built.
  */
 export function toIngredientCreate(
   values: IngredientFormValues,
 ): { ok: true; body: IngredientCreate } | { ok: false; errors: IngredientFieldErrors } {
   const text = values.lowStockThreshold.trim();
   const threshold = Number(text);
+
   if (text === '' || !Number.isFinite(threshold)) {
-    return { ok: false, errors: { lowStockThreshold: THRESHOLD_NOT_A_NUMBER } };
+    return {
+      ok: false,
+      errors: { lowStockThreshold: THRESHOLD_NOT_A_NUMBER },
+    };
   }
-  return { ok: true, body: { name: values.name, unit: values.unit, lowStockThreshold: threshold } };
+
+  return {
+    ok: true,
+    body: {
+      name: values.name,
+      unit: values.unit,
+      lowStockThreshold: threshold,
+    },
+  };
 }
 
 export function firstInvalidField(errors: IngredientFieldErrors): IngredientField | undefined {
@@ -83,7 +115,6 @@ const NOT_CREATED = 'The ingredient was not created.';
 
 /**
  * Turns a rejected `createIngredient` call into messages for the form.
- *
  * - `409 DUPLICATE_RESOURCE`: message under Name (scr-04f).
  * - Problem `errors[]`: each message under its field when `field` is exactly `name`, `unit` or
  *   `lowStockThreshold`. The contract only calls `field` a "JSON path", so other spellings are not
@@ -108,7 +139,13 @@ export function describeCreateFailure(error: unknown): CreateFailure {
   }
 
   if (!(error instanceof ApiProblemError)) {
-    return { fields: {}, notice: { title: NOT_CREATED, detail: 'Something went wrong. Try again.' } };
+    return {
+      fields: {},
+      notice: {
+        title: NOT_CREATED,
+        detail: 'Something went wrong. Try again.',
+      },
+    };
   }
 
   if (error.code === 'DUPLICATE_RESOURCE') {
@@ -117,6 +154,7 @@ export function describeCreateFailure(error: unknown): CreateFailure {
 
   const fields: IngredientFieldErrors = {};
   const unmatched: string[] = [];
+
   for (const fieldError of error.problem?.errors ?? []) {
     const field = INGREDIENT_FIELDS.find((name) => name === fieldError.field);
     if (field && fields[field] === undefined) fields[field] = fieldError.message;
