@@ -28,6 +28,13 @@ export interface IngredientUpdateInput extends IngredientCreateInput {
   active: boolean;
 }
 
+/** One ingredient as `IngredientsService.getIngredientsForOrder()` returns it, for `POST /orders` (S3-16). */
+export interface IngredientForOrder {
+  name: string;
+  unit: string;
+  active: boolean;
+}
+
 /** Query of `GET /ingredients` after validation (`page` from 1, `size` 1–100). */
 export interface IngredientListRequest extends PageRequest {
   /** Case-insensitive part of the name. Empty means no filter. */

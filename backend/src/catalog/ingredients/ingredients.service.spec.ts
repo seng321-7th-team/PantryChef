@@ -153,9 +153,12 @@ describe('IngredientsService.createIngredient', () => {
     expect(driver.queries[0].parameters[0]).toBe('mozzarella DI bufala');
   });
 
-  it('answers 409 DUPLICATE_RESOURCE when the name exists, without creating the stock row', async () => {
+  it.each([
+    ['uq_ingredients_name', 'the initial schema'],
+    ['uq_ingredients_name_lower', 'the case-insensitive index (#180)'],
+  ])('answers 409 DUPLICATE_RESOURCE for a violation of %s (%s), without creating the stock row', async (constraint) => {
     const { driver, stockRecords, service } = setup();
-    driver.answer(pgError('23505', 'uq_ingredients_name'));
+    driver.answer(pgError('23505', constraint));
 
     const problem = await problemOf(service.createIngredient({ name: ' Mozzarella ', unit: 'g', lowStockThreshold: 1 }));
 
@@ -180,6 +183,19 @@ describe('IngredientsService.createIngredient', () => {
     driver.answer(otherUnique);
 
     await expect(service.createIngredient({ name: 'Basil', unit: 'g', lowStockThreshold: 1 })).rejects.toBe(otherUnique);
+    expect(stockRecords.createStockRecord).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'query', 'rollback']);
+  });
+
+  it.each([
+    ['another error code with a name constraint', pgError('23514', 'uq_ingredients_name_lower')],
+    ['a unique violation without a constraint name', pgError('23505')],
+    ['a unique violation of a similar but different name', pgError('23505', 'uq_ingredients_name_lower_old')],
+  ])('passes on %s unchanged instead of answering 409', async (_case, error) => {
+    const { driver, stockRecords, service } = setup();
+    driver.answer(error);
+
+    await expect(service.createIngredient({ name: 'Basil', unit: 'g', lowStockThreshold: 1 })).rejects.toBe(error);
     expect(stockRecords.createStockRecord).not.toHaveBeenCalled();
     expect(driver.events).toEqual(['begin', 'query', 'rollback']);
   });
@@ -225,6 +241,81 @@ describe('IngredientsService.createIngredient', () => {
       lowStockThreshold: 0,
     });
     expect(driver.events).toEqual(['begin', 'query', 'commit']);
+  });
+});
+
+describe('IngredientsService.getIngredientsForOrder', () => {
+  const OTHER_ID = 'c4f1a2b3-5d6e-4f70-8a9b-0c1d2e3f4a52';
+
+  /** Runs the call in a transaction of a second scripted database, so its queries show which connection was used. */
+  async function inCallerTransaction(service: IngredientsService, ingredientIds: readonly string[], ...answers: Answer[]) {
+    const caller = new ScriptedDriver();
+    caller.answer(...answers);
+    const result = await kyselyWith(caller)
+      .transaction()
+      .execute((tx) => service.getIngredientsForOrder(tx, ingredientIds));
+    return { caller, result };
+  }
+
+  it('reads name, unit and active with one query in the supplied transaction, without a lock or an active filter', async () => {
+    const { driver, service } = setup();
+
+    const { caller, result } = await inCallerTransaction(
+      service,
+      [ID, OTHER_ID],
+      [
+        { id: ID, name: 'Mozzarella', unit: 'g', active: true },
+        { id: OTHER_ID, name: 'Basil', unit: 'piece', active: false },
+      ],
+    );
+
+    expect(caller.queries).toHaveLength(1);
+    expect(caller.queries[0].sql).toBe('select "id", "name", "unit", "active" from "ingredients" where "id" in ($1, $2)');
+    expect(caller.queries[0].sql).not.toMatch(/\bfor (update|share|no key update|key share)\b/i);
+    expect(caller.events).toEqual(['begin', 'query', 'commit']);
+    expect(driver.events).toEqual([]);
+    expect(result).toEqual(
+      new Map([
+        [ID, { name: 'Mozzarella', unit: 'g', active: true }],
+        [OTHER_ID, { name: 'Basil', unit: 'piece', active: false }],
+      ]),
+    );
+  });
+
+  it('compares IDs in lower case, reads a repeated ID once and keys the map by the stored id', async () => {
+    const { service } = setup();
+
+    const { caller, result } = await inCallerTransaction(
+      service,
+      [OTHER_ID.toUpperCase(), ID.toUpperCase(), OTHER_ID, ID],
+      [
+        { id: ID, name: 'Mozzarella', unit: 'g', active: true },
+        { id: OTHER_ID, name: 'Basil', unit: 'piece', active: true },
+      ],
+    );
+
+    expect(caller.queries[0].parameters).toEqual([ID, OTHER_ID].sort());
+    expect([...result.keys()].sort()).toEqual([ID, OTHER_ID].sort());
+    expect(result.has(ID.toUpperCase())).toBe(false);
+  });
+
+  it('leaves out IDs that do not exist', async () => {
+    const { service } = setup();
+
+    const { result } = await inCallerTransaction(service, [ID, OTHER_ID], [{ id: ID, name: 'Mozzarella', unit: 'g', active: true }]);
+
+    expect(result).toEqual(new Map([[ID, { name: 'Mozzarella', unit: 'g', active: true }]]));
+    expect(result.has(OTHER_ID)).toBe(false);
+  });
+
+  it('sends no query for an empty list', async () => {
+    const { driver, service } = setup();
+
+    const { caller, result } = await inCallerTransaction(service, []);
+
+    expect(result).toEqual(new Map());
+    expect(caller.queries).toEqual([]);
+    expect(driver.events).toEqual([]);
   });
 });
 
