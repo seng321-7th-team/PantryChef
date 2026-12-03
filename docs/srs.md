@@ -138,7 +138,8 @@ stateDiagram-v2
 
 ### 3.3 Recipe versions and duplicate requests
 
-Each accepted order retains the recipe version and ingredient quantities used for its reservation; subsequent recipe edits must not retroactively change that order. The API contract requires `Idempotency-Key` for `POST /orders`: the same key and request body return the original result (`Idempotent-Replayed: true`), and the same key with a different body is rejected with `422 IDEMPOTENCY_KEY_REUSED`. Status changes must also protect against duplicate physical consumption.
+Each accepted order retains the recipe version and ingredient quantities used for its reservation; subsequent recipe edits must not retroactively change that order. The API contract requires `Idempotency-Key` for `POST /orders`: the same key and request body return the original successful response (`Idempotent-Replayed: true`), and the same key with a different body is rejected with `422 IDEMPOTENCY_KEY_REUSED`. Status changes must also protect against duplicate physical consumption.
+
 ## 4. Detailed Functional and Quality Requirements
 
 The following requirement identifiers and definitions are preserved from the Sprint 2 functional/non-functional requirements deliverable so that cross-document traceability remains stable. The proposed numeric NFR targets remain **pending technical, DevOps and QA agreement**.
@@ -597,7 +598,7 @@ The following scenarios shall guide requirements validation:
 1. **Performance targets:** Confirm the proposed 20-user workload and 2-second/3-second p95 targets with Ayşe, Emre, and Beyzanur.
 2. **Scope alignment:** The Product Owner selected Option A (login only) and confirmed that the authenticated `WAITER` role is sufficient for order creation in S3-01 (#124). Staff accounts and `ORDER_LATE_CANCEL` permission provisioning remain seed-based; staff administration and dynamic permission management are excluded. Coordinate API alignment with Ayşe under S3-14 (#142), and align schema and authentication work under S3-15 (#143) and S3-40 (#144). Confirm menu item management and authentication story coverage with the backlog and API owners. Reviewer approval and merge remain pending.
 3. **Recipe versioning:** Confirm API response details and persisted order-item recipe-version behavior with Ayşe.
-4. **Idempotency:** Resolved by the API contract (consistency review R-07, ADR-005): the same `Idempotency-Key` with the same body replays the saved response (`Idempotent-Replayed: true`); the same key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`, for both order creation and status transitions.
+4. **Idempotency:** Resolved by the API contract (consistency review R-07, ADR-005): only successful (`2xx`) responses are stored for replay. The same `Idempotency-Key` with the same body replays the saved successful response (`Idempotent-Replayed: true`); reuse of a stored key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. Failed responses are not stored for replay. These rules apply to both order creation and status transitions.
 5. **UI validation:** Review Figma screens and role-specific actions with Tuğçe.
 6. **Testing:** Add real test-case IDs and verification evidence when Beyzanur's test artifacts are ready.
 7. **Document status:** Update the SRS status only after required reviews and merge into `develop`.
