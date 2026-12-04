@@ -46,10 +46,10 @@ describe('isDatabaseUnavailable', () => {
   });
 
   it.each(['timeout exceeded when trying to connect', 'Connection terminated due to connection timeout'])(
-    'is true for the pg-pool timeout without a code: %s',
+    'is true for the pg-pool timeout without a code, logged as POOL_TIMEOUT: %s',
     (message) => {
       expect(isDatabaseUnavailable(new Error(message))).toBe(true);
-      expect(unavailableCodeOf(new Error(message))).toBeUndefined();
+      expect(unavailableCodeOf(new Error(message))).toBe('POOL_TIMEOUT');
     },
   );
 

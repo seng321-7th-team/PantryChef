@@ -69,10 +69,19 @@ export function isDatabaseUnavailable(error: unknown): boolean {
   return error instanceof AggregateError && error.errors.some((inner) => hasUnavailableCode(inner));
 }
 
-/** The code that made `isDatabaseUnavailable` true, for logs (none for a pool timeout). */
+/** The log label for the two pg-pool connection timeouts, which have no code of their own. */
+export const POOL_TIMEOUT = 'POOL_TIMEOUT';
+
+/**
+ * What made `isDatabaseUnavailable` true, for logs only: the error's code, or POOL_TIMEOUT for
+ * a pg-pool connection timeout. It never reaches the response body.
+ */
 export function unavailableCodeOf(error: unknown): string | undefined {
   if (hasUnavailableCode(error)) {
     return codeOf(error);
+  }
+  if (isPoolTimeout(error)) {
+    return POOL_TIMEOUT;
   }
   if (error instanceof AggregateError) {
     return codeOf(error.errors.find((inner) => hasUnavailableCode(inner)));

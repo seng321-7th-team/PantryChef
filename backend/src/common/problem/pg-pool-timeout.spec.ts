@@ -140,12 +140,12 @@ describe('ProblemDetailsFilter for database errors', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it.each([
-    ['the pool is exhausted', poolExhaustedError],
-    ['a new connection times out', connectTimeoutError],
-    ['the server refuses the connection (ECONNREFUSED)', () => Promise.resolve(withCode('ECONNREFUSED'))],
-    ['the server is shutting down (57P01)', () => Promise.resolve(withCode('57P01'))],
-    ['the connection fails (08006)', () => Promise.resolve(withCode('08006'))],
-  ])('returns 503 SERVICE_UNAVAILABLE with Retry-After: 5 when %s', async (_name, produce) => {
+    ['the pool is exhausted', poolExhaustedError, 'POOL_TIMEOUT'],
+    ['a new connection times out', connectTimeoutError, 'POOL_TIMEOUT'],
+    ['the server refuses the connection (ECONNREFUSED)', () => Promise.resolve(withCode('ECONNREFUSED')), 'ECONNREFUSED'],
+    ['the server is shutting down (57P01)', () => Promise.resolve(withCode('57P01')), '57P01'],
+    ['the connection fails (08006)', () => Promise.resolve(withCode('08006')), '08006'],
+  ])('returns 503 SERVICE_UNAVAILABLE with Retry-After: 5 when %s', async (_name, produce, reason) => {
     const { host, response } = hostFor('/v1/orders');
 
     new ProblemDetailsFilter().catch(await produce(), host);
@@ -161,6 +161,12 @@ describe('ProblemDetailsFilter for database errors', () => {
       }),
     );
     expect(logWarn).toHaveBeenCalledTimes(1);
+    expect(logWarn).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`^POST /v1/orders returned 503 SERVICE_UNAVAILABLE \\(${reason}\\) \\[traceId=`)),
+    );
+    // The reason is for the log only: the response body carries neither it nor the error message.
+    const [[body]] = response.json.mock.calls as unknown[][];
+    expect(JSON.stringify(body)).not.toMatch(/POOL_TIMEOUT|timeout exceeded|connection timeout/);
     expect(logError).not.toHaveBeenCalled();
   });
 
