@@ -1,5 +1,6 @@
 import { Controller, Get, Header, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators';
 import { Health, HealthService } from './health.service';
 
 /**
@@ -7,6 +8,7 @@ import { Health, HealthService } from './health.service';
  * 200 with `status: UP`, or 503 with `status: DOWN`; both bodies use the
  * `Health` schema as application/json, not Problem Details.
  */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

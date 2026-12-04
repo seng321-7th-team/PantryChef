@@ -83,7 +83,8 @@ jobs:
         run: npm run build
 
   backend:
-    # Not a required check yet. S3-28 adds it to the rulesets after its first green run on develop.
+    # Required status check in the main and develop rulesets since S3-28 (after its first green run on develop).
+    # Renaming it requires updating those rulesets.
     name: Backend build and test
     runs-on: ubuntu-latest
     # A normal run takes about 2 minutes; this stops a hung test or API start early.
@@ -112,6 +113,9 @@ jobs:
       # Turns on the PostgreSQL integration tests (S3-15 #157). They work in their own schema.
       TEST_DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
       PORT: 8080
+      # S3-40 (#144): the API refuses to start without a signing key.
+      # Throwaway value for this job only, not a real secret.
+      JWT_SECRET: ci-only-jwt-signing-key-not-a-real-secret-0001
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -128,6 +132,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Type check
+        # The build leaves out test/ and Jest doesn't check types, so this is the only step that type-checks the tests.
+        run: npx tsc --noEmit -p tsconfig.json
 
       - name: Build
         run: npm run build
@@ -189,21 +197,54 @@ jobs:
           fail: true
 
   compose:
-    # Not a required check. Starts the database from docker-compose.yml to show that the file works (S3-29).
+    # Not a required check. Builds the images and starts web, api and db from docker-compose.yml
+    # the way a teammate or the demo machine does (S3-29, IR-01), then calls the API through nginx.
     name: Docker Compose check
     runs-on: ubuntu-latest
+    # --wait-timeout only limits the health wait; this also stops a hung image build.
+    timeout-minutes: 15
+    env:
+      # Every docker compose command needs it (S3-40, #144). It overrides the empty value
+      # copied from .env.example. Throwaway value for this job only, not a real secret.
+      JWT_SECRET: ci-only-signing-key-for-the-compose-check-0001
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Start the database
+      - name: Dockerfiles use the Node.js version from .nvmrc
+        run: |
+          for file in backend/Dockerfile frontend/Dockerfile; do
+            grep -qx "ARG NODE_VERSION=$(cat .nvmrc)" "$file" \
+              || { echo "::error file=$file::ARG NODE_VERSION is not $(cat .nvmrc) (.nvmrc)"; exit 1; }
+          done
+
+      - name: Build and start the containers
         run: |
           cp .env.example .env
-          docker compose up -d --wait db
+          docker compose up -d --build --wait --wait-timeout 180
 
       - name: Connect to the database
         run: docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version();"'
 
-      - name: Stop the database
+      - name: Check that the API applied every migration
+        # The API runs pending migrations before it listens (ADR-012), so each file in
+        # backend/src/database/migrations must have a row in kysely_migration.
+        run: |
+          expected=$(find backend/src/database/migrations -name '*.ts' -exec basename {} .ts \; | sort)
+          applied=$(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select name from kysely_migration;"' | sort)
+          echo "$applied"
+          diff <(echo "$expected") <(echo "$applied")
+
+      - name: Call the API through nginx
+        run: curl -fsS http://localhost/v1/health | jq -e '.status == "UP"'
+
+      - name: Load the web app
+        run: curl -fsS http://localhost/ | grep -q '<div id="root"></div>'
+
+      - name: Show the container logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the containers
         if: always()
         run: docker compose down -v
