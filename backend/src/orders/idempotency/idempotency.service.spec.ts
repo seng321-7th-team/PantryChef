@@ -1,7 +1,6 @@
 import { Logger } from '@nestjs/common';
-import type { CompiledQuery, DatabaseConnection, QueryResult } from 'kysely';
 import { kyselyWith } from '../../../test/support/fake-kysely';
-import { RecordingDriver } from '../../../test/support/recording-kysely';
+import { ScriptedDriver } from '../../../test/support/scripted-kysely';
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
 import {
@@ -27,26 +26,6 @@ const COMPLETION: IdempotencyCompletion = {
   key: KEY,
   response: { status: 201, body: ORDER_BODY, headers: LOCATION },
 };
-
-/** A RecordingDriver whose queries return a whole QueryResult, so UPDATE can report affected rows. */
-class ScriptedDriver extends RecordingDriver {
-  constructor(private readonly resultFor: (query: CompiledQuery, index: number) => QueryResult<unknown>) {
-    super();
-  }
-
-  override acquireConnection(): Promise<DatabaseConnection> {
-    const { queries, resultFor } = this;
-    return Promise.resolve({
-      executeQuery<R>(query: CompiledQuery): Promise<QueryResult<R>> {
-        queries.push(query);
-        return Promise.resolve(resultFor(query, queries.length - 1) as QueryResult<R>);
-      },
-      streamQuery<R>(): AsyncIterableIterator<QueryResult<R>> {
-        throw new Error('streamQuery is not supported by the scripted driver');
-      },
-    });
-  }
-}
 
 interface SavedRecord {
   request_hash: Buffer;

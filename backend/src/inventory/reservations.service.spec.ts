@@ -1,0 +1,195 @@
+import type { CompiledQuery, QueryResult } from 'kysely';
+import { scriptedKysely, type ScriptedDriver } from '../../test/support/scripted-kysely';
+import {
+  ReservationsService,
+  type LockedStockRow,
+  type ReservationLine,
+  type ReserveForOrderInput,
+} from './reservations.service';
+
+const ORDER_ID = '7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11';
+const WAITER_ID = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01';
+const PIZZA_ITEM = '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a01';
+const PANCAKE_ITEM = '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a02';
+const FLOUR = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51';
+const MILK = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a52';
+
+function stockRow(ingredientId: string): LockedStockRow {
+  return { ingredientId, onHand: '5000', reserved: '100', available: '4900' };
+}
+
+const LINES: ReservationLine[] = [
+  { orderItemId: PIZZA_ITEM, ingredientId: FLOUR, ingredientName: 'Flour', unit: 'g', quantityPerPortion: '125.5', portions: 2 },
+  { orderItemId: PANCAKE_ITEM, ingredientId: FLOUR, ingredientName: 'Flour', unit: 'g', quantityPerPortion: '200.25', portions: 3 },
+  { orderItemId: PANCAKE_ITEM, ingredientId: MILK, ingredientName: 'Milk', unit: 'ml', quantityPerPortion: '0.1', portions: 3 },
+];
+
+function input(overrides: Partial<ReserveForOrderInput> = {}): ReserveForOrderInput {
+  return {
+    orderId: ORDER_ID,
+    performedBy: WAITER_ID,
+    lines: LINES,
+    lockedStock: new Map([
+      [FLOUR, stockRow(FLOUR)],
+      [MILK, stockRow(MILK)],
+    ]),
+    ...overrides,
+  };
+}
+
+/**
+ * Answers like PostgreSQL would for `lines`: the reservation INSERT returns one id per line, the
+ * movement INSERT and the inventory UPDATE report `movements` and `stockRows` changed rows.
+ */
+function database(lines: readonly ReservationLine[], counts: { movements?: number; stockRows?: number } = {}) {
+  const distinct = new Set(lines.map((line) => line.ingredientId.toLowerCase())).size;
+  return scriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
+    if (query.sql.startsWith('insert into "reservations"')) {
+      return {
+        rows: lines.map((line, index) => ({ id: `00000000-0000-4000-8000-00000000000${index + 1}`, ingredient_id: line.ingredientId.toLowerCase() })),
+      };
+    }
+    if (query.sql.includes('INSERT INTO stock_movements')) {
+      return { rows: [], numAffectedRows: BigInt(counts.movements ?? lines.length) };
+    }
+    if (query.sql.includes('UPDATE inventory')) {
+      return { rows: [], numAffectedRows: BigInt(counts.stockRows ?? distinct) };
+    }
+    throw new Error(`Unexpected query: ${query.sql}`);
+  });
+}
+
+async function reserve(driverAndDb: { db: ReturnType<typeof scriptedKysely>['db'] }, request: ReserveForOrderInput): Promise<void> {
+  const service = new ReservationsService();
+  await driverAndDb.db.transaction().execute((tx) => service.reserveForOrder(tx, request));
+}
+
+function compact(sqlText: string): string {
+  return sqlText.replace(/\s+/g, ' ').trim();
+}
+
+describe('ReservationsService.reserveForOrder', () => {
+  describe('writes', () => {
+    let driver: ScriptedDriver;
+
+    beforeEach(async () => {
+      const fake = database(LINES);
+      driver = fake.driver;
+      await reserve(fake, input());
+    });
+
+    it('sends three statements in one transaction of the caller and commits nothing itself', () => {
+      expect(driver.queries).toHaveLength(3);
+      expect(driver.transactions).toEqual([{ settings: {}, outcome: 'commit' }]);
+    });
+
+    it('inserts one ACTIVE reservation per line and multiplies the quantity in SQL numeric', () => {
+      const [insert] = driver.queries;
+
+      expect(insert.sql).toBe(
+        'insert into "reservations" ("order_id", "order_item_id", "ingredient_id", "ingredient_name_snapshot", "unit_snapshot", "quantity", "status") values ' +
+          '($1, $2, $3, $4, $5, cast($6 as numeric) * cast($7 as integer), $8), ' +
+          '($9, $10, $11, $12, $13, cast($14 as numeric) * cast($15 as integer), $16), ' +
+          '($17, $18, $19, $20, $21, cast($22 as numeric) * cast($23 as integer), $24) ' +
+          'returning "id", "ingredient_id"',
+      );
+      expect(insert.parameters).toEqual([
+        ORDER_ID, PIZZA_ITEM, FLOUR, 'Flour', 'g', '125.5', 2, 'ACTIVE',
+        ORDER_ID, PANCAKE_ITEM, FLOUR, 'Flour', 'g', '200.25', 3, 'ACTIVE',
+        ORDER_ID, PANCAKE_ITEM, MILK, 'Milk', 'ml', '0.1', 3, 'ACTIVE',
+      ]);
+    });
+
+    it('adds one RESERVE movement per new reservation, with on_hand unchanged and a running reserved total in item order', () => {
+      const movements = driver.queries[1];
+
+      expect(compact(movements.sql)).toBe(
+        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by) ' +
+          "SELECT r.ingredient_id, r.order_id, r.id, 'RESERVE', r.quantity, inv.on_hand, " +
+          'inv.reserved + sum(r.quantity) OVER ( PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), ' +
+          'cast($1 as uuid) ' +
+          'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
+          'WHERE r.id = ANY(cast($2 as uuid[]))',
+      );
+      expect(movements.parameters).toEqual([
+        WAITER_ID,
+        ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'],
+      ]);
+    });
+
+    it('raises inventory.reserved by the total of each ingredient and leaves on_hand alone', () => {
+      const update = driver.queries[2];
+
+      expect(compact(update.sql)).toBe(
+        'UPDATE inventory AS inv SET reserved = inv.reserved + totals.quantity, updated_at = now() ' +
+          'FROM (SELECT ingredient_id, sum(quantity) AS quantity FROM reservations WHERE id = ANY(cast($1 as uuid[])) GROUP BY ingredient_id) AS totals ' +
+          'WHERE inv.ingredient_id = totals.ingredient_id',
+      );
+      expect(update.sql).not.toContain('on_hand');
+      expect(update.parameters).toEqual([
+        ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'],
+      ]);
+    });
+  });
+
+  it('finds the locked row of an ingredient id written in upper case', async () => {
+    const lines = [{ ...LINES[0], ingredientId: FLOUR.toUpperCase() }];
+    const fake = database(lines);
+
+    await expect(reserve(fake, input({ lines }))).resolves.toBeUndefined();
+  });
+
+  describe('rejects input that breaks its rules, before writing anything', () => {
+    async function expectRejected(request: ReserveForOrderInput, message: string | RegExp): Promise<void> {
+      const fake = database(request.lines);
+
+      await expect(reserve(fake, request)).rejects.toThrow(message);
+      expect(fake.driver.queries).toEqual([]);
+      expect(fake.driver.transactions).toEqual([{ settings: {}, outcome: 'rollback' }]);
+    }
+
+    it('without lines', async () => {
+      await expectRejected(input({ lines: [] }), 'reserveForOrder needs at least one reservation line.');
+    });
+
+    it.each([0, 51, 1.5, Number.NaN])('with %s portions', async (portions) => {
+      await expectRejected(
+        input({ lines: [{ ...LINES[0], portions }] }),
+        `Reservation portions must be an integer from 1 to 50, not ${portions}.`,
+      );
+    });
+
+    it.each(['0', '0.000', '-1', '1e3', '1,5', '', ' 1', '.5', '01', 'abc'])('with the quantity per portion "%s"', async (quantity) => {
+      await expectRejected(
+        input({ lines: [{ ...LINES[0], quantityPerPortion: quantity }] }),
+        `Reservation quantity per portion must be a positive exact decimal, not "${quantity}".`,
+      );
+    });
+
+    it('with the same order item and ingredient twice, in any letter case', async () => {
+      await expectRejected(
+        input({ lines: [LINES[0], { ...LINES[0], orderItemId: PIZZA_ITEM.toUpperCase(), ingredientId: FLOUR.toUpperCase() }] }),
+        /reserves ingredient .* more than once/,
+      );
+    });
+
+    it('when the caller has not locked the stock row of every ingredient', async () => {
+      await expectRejected(
+        input({ lockedStock: new Map([[FLOUR, stockRow(FLOUR)]]) }),
+        `The stock rows of ingredients ${MILK} are not locked by the caller.`,
+      );
+    });
+  });
+
+  describe('fails, so that the caller rolls back, when PostgreSQL changes fewer rows than expected', () => {
+    it.each([
+      ['RESERVE stock movements', { movements: 2 }, 'Expected to write 3 RESERVE stock movements, wrote 2.'],
+      ['inventory rows', { stockRows: 1 }, 'Expected to write 2 inventory rows, wrote 1.'],
+    ])('for %s', async (_case, counts, message) => {
+      const fake = database(LINES, counts);
+
+      await expect(reserve(fake, input())).rejects.toThrow(message);
+      expect(fake.driver.transactions).toEqual([{ settings: {}, outcome: 'rollback' }]);
+    });
+  });
+});
