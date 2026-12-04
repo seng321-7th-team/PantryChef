@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
+import { AuditService } from './audit.service';
 
 /**
  * Immutable audit entries for sensitive operations (ADR-002).
- * Empty skeleton; the audit helper is S3-38.
+ * Other modules import this module and call `AuditService.record()` inside their own
+ * transaction (S3-38, #120). `GET /audit-logs` comes later in S3-38.
  */
-@Module({})
+@Module({
+  providers: [AuditService],
+  exports: [AuditService],
+})
 export class AuditModule {}
