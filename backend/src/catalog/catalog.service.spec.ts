@@ -1,6 +1,5 @@
 import type { Transaction } from 'kysely';
 import { recordingKysely } from '../../test/support/recording-kysely';
-import { ProblemException } from '../common/problem/problem-details';
 import type { Database } from '../database/database.types';
 import { CatalogService } from './catalog.service';
 
@@ -35,14 +34,14 @@ describe('CatalogService.lockMenuItemsForOrder', () => {
     );
   });
 
-  it('answers 404 RESOURCE_NOT_FOUND naming the unknown ids', async () => {
-    const { tx, catalog } = service([{ id: A, name: 'Margherita', price: '180.50', active: true }]);
+  it('returns the known items and leaves unknown ids out of the map, so the caller decides', async () => {
+    const { tx, queries, catalog } = service([{ id: A, name: 'Margherita', price: '180.50', active: true }]);
 
-    const error = await catalog.lockMenuItemsForOrder(tx, [A, B]).catch((e: unknown) => e);
+    const locked = await catalog.lockMenuItemsForOrder(tx, [B, A]);
 
-    expect(error).toBeInstanceOf(ProblemException);
-    expect((error as ProblemException).toProblem()).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
-    expect((error as ProblemException).toProblem().detail).toContain(B);
+    expect(queries[0].parameters).toEqual([A, B]);
+    expect(locked).toEqual(new Map([[A, { active: true, name: 'Margherita', price: '180.50' }]]));
+    expect(locked.has(B)).toBe(false);
   });
 
   it('locks nothing for an empty list', async () => {

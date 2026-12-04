@@ -1,4 +1,4 @@
-import { decimalPlaces, isPrice } from './price';
+import { decimalPlaces, isPrice, isWithinMaxPrice, MAX_PRICE } from './price';
 
 describe('decimalPlaces', () => {
   it.each([
@@ -27,4 +27,18 @@ describe('isPrice', () => {
       expect(isPrice(value)).toBe(false);
     },
   );
+});
+
+describe('isWithinMaxPrice', () => {
+  it.each([0, 180.5, MAX_PRICE])('accepts %p', (value) => {
+    expect(isWithinMaxPrice(value)).toBe(true);
+  });
+
+  it.each([10000000000, 1e21, Number.POSITIVE_INFINITY])('rejects %p', (value) => {
+    expect(isWithinMaxPrice(value)).toBe(false);
+  });
+
+  it('leaves values that are not numbers to isPrice', () => {
+    expect(isWithinMaxPrice('10000000000')).toBe(true);
+  });
 });

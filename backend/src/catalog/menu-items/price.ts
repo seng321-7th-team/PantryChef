@@ -22,6 +22,34 @@ export function isPrice(value: unknown): value is number {
 
 export const PRICE_MESSAGE = 'price must be a number of at least 0 with at most two decimals';
 
+/**
+ * Largest price `numeric(12,2)` can store. The DTO rejects a larger price (#175). `isPrice` doesn't
+ * check it, so a caller that skips the DTO still gets the database's out-of-range error, which
+ * `MenuItemsService` maps to `422` on `price`.
+ */
+export const MAX_PRICE = 9999999999.99;
+
+export const MAX_PRICE_MESSAGE = 'price must be at most 9999999999.99';
+
+/** At most `MAX_PRICE`. A value that isn't a number passes here; `IsPrice` reports it. */
+export function isWithinMaxPrice(value: unknown): boolean {
+  return typeof value !== 'number' || value <= MAX_PRICE;
+}
+
+/** `isWithinMaxPrice` as a class-validator decorator. */
+export function IsWithinMaxPrice(validationOptions?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isWithinMaxPrice',
+      validator: {
+        validate: (value: unknown): boolean => isWithinMaxPrice(value),
+        defaultMessage: () => MAX_PRICE_MESSAGE,
+      },
+    },
+    validationOptions,
+  );
+}
+
 /** `isPrice` as a class-validator decorator. A string such as `"5"` is not converted. */
 export function IsPrice(validationOptions?: ValidationOptions): PropertyDecorator {
   return ValidateBy(

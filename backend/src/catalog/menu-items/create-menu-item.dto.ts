@@ -2,7 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsString, ValidateIf, ValidateNested } from 'class-validator';
 import { CharacterLength } from '../../common/validation/character-length';
 import { RecipeInputDto } from '../recipes/recipe-input.dto';
-import { IsPrice } from './price';
+import { IsPrice, IsWithinMaxPrice } from './price';
 
 /** JS `trim()` for strings; anything else is left as it is, so `IsString` still rejects it. */
 const trimString = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
@@ -34,8 +34,12 @@ export class CreateMenuItemDto {
   @CharacterLength(0, 500)
   description?: string;
 
-  /** `minimum: 0`, `multipleOf: 0.01` (see `isPrice`). */
+  /**
+   * `minimum: 0`, `multipleOf: 0.01` (see `isPrice`), and at most 9999999999.99, the largest
+   * `numeric(12,2)` value (#175; the contract maximum is planned for 0.4.0).
+   */
   @IsPrice()
+  @IsWithinMaxPrice()
   price!: number;
 
   /** Default `true` (applied by the service). */

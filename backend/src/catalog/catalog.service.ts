@@ -1,7 +1,5 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Transaction } from 'kysely';
-import { ErrorCode } from '../common/problem/error-code';
-import { ProblemException } from '../common/problem/problem-details';
 import type { Database } from '../database/database.types';
 import type { LockedMenuItem } from './menu-items/menu-item.types';
 
@@ -16,8 +14,8 @@ export class CatalogService {
    * the caller's transaction, and returns them by id (lower case). Archiving a menu item locks its
    * row `FOR UPDATE`, so it waits for the order to commit, and the other way round. Lock order is
    * `menu_items` before `inventory` (#140). Repeated ids count once; an empty list locks nothing.
-   * An unknown id is `404 RESOURCE_NOT_FOUND`; whether an archived item can be ordered is the
-   * caller's decision (`active`).
+   * Unknown ids are not in the map; the caller decides. Whether an archived item can be ordered is
+   * also the caller's decision (`active`).
    */
   async lockMenuItemsForOrder(
     tx: Transaction<Database>,
@@ -36,13 +34,6 @@ export class CatalogService {
       .forShare()
       .execute();
 
-    const locked = new Map(rows.map((row): [string, LockedMenuItem] => [row.id, { active: row.active, name: row.name, price: row.price }]));
-    const missing = ids.filter((id) => !locked.has(id));
-    if (missing.length > 0) {
-      throw new ProblemException(HttpStatus.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND, 'Resource not found', {
-        detail: `Menu item ${missing.join(', ')} was not found.`,
-      });
-    }
-    return locked;
+    return new Map(rows.map((row): [string, LockedMenuItem] => [row.id, { active: row.active, name: row.name, price: row.price }]));
   }
 }

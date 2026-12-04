@@ -67,8 +67,18 @@ describe('CreateMenuItemDto', () => {
     expect(fields(problem)).toEqual(['price']);
   });
 
-  it.each([0, 0.01, 0.07, 12.34, 1e-2])('accepts the price %p', async (price) => {
+  it.each([0, 0.01, 0.07, 12.34, 1e-2, 9999999999.99])('accepts the price %p', async (price) => {
     await expect(validate(body({ price }), CreateMenuItemDto)).resolves.toMatchObject({ price });
+  });
+
+  it.each([
+    ['one cent above the maximum', 10000000000],
+    ['far above the maximum', 1e21],
+  ])('answers 422 VALIDATION_FAILED on price for %s (numeric(12,2) holds at most 9999999999.99)', async (_case, price) => {
+    const problem = await problemOf(body({ price }), CreateMenuItemDto);
+    expect(problem).toMatchObject({ status: 422, code: 'VALIDATION_FAILED' });
+    expect(fields(problem)).toEqual(['price']);
+    expect(problem.errors?.map((error) => error.message)).toContain('price must be at most 9999999999.99');
   });
 
   describe.each([

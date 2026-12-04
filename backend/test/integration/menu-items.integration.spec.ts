@@ -231,7 +231,7 @@ describeWithDatabase('MenuItemsService and CatalogService on PostgreSQL', () => 
       return [first, second];
     }
 
-    it('returns the locked menu items by id and answers 404 for an unknown id', async () => {
+    it('returns the locked menu items by id and leaves an unknown id out of the map', async () => {
       const [first, second] = await twoMenuItems();
       const unknown = randomUUID();
 
@@ -245,9 +245,9 @@ describeWithDatabase('MenuItemsService and CatalogService on PostgreSQL', () => 
         ]),
       );
 
-      const problem = await problemOf(database.db.transaction().execute((tx) => catalog.lockMenuItemsForOrder(tx, [first.id, unknown])));
-      expect(problem).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
-      expect(problem.detail).toContain(unknown);
+      const withUnknown = await database.db.transaction().execute((tx) => catalog.lockMenuItemsForOrder(tx, [first.id, unknown]));
+      expect(withUnknown).toEqual(new Map([[first.id, { active: true, name: first.name, price: '10.50' }]]));
+      expect(withUnknown.has(unknown)).toBe(false);
     });
 
     it('holds the rows FOR SHARE until commit: another share lock goes through, archiving waits', async () => {
