@@ -10,11 +10,13 @@ export const UNITS = ['g', 'ml', 'piece'] as const;
 export type Unit = (typeof UNITS)[number];
 
 /**
- * Body of `POST /ingredients` (`IngredientCreate` in api/openapi.yaml 0.2.1). All fields are
- * required. The name is trimmed with JS `trim()` before validation, as decided in #135 (the contract
- * wording is in #158). So the 1–100 length applies to the trimmed name, and a blank or spaces-only
- * name fails with `422 VALIDATION_FAILED`. Case is kept as sent (CR3-17 is open). A numeric string
- * such as `"5"` is not turned into a number. Name uniqueness is checked by the service, not here.
+ * Body of `POST /ingredients` (`IngredientCreate` in api/openapi.yaml 0.3.0). All fields are
+ * required, and a field the schema doesn't declare is `422 VALIDATION_FAILED` on that field
+ * (`additionalProperties: false`; the body rule of `ContractValidationPipe`). The name is trimmed
+ * with JS `trim()` before validation (#135), so the 1–100 length applies to the trimmed name, and a
+ * blank or spaces-only name fails with `422 VALIDATION_FAILED`. Case is kept as sent. A numeric
+ * string such as `"5"` is not turned into a number. Name uniqueness, which ignores letter case
+ * (CR3-17), is checked by the service and the database, not here.
  */
 export class CreateIngredientDto {
   @Transform(trimString)

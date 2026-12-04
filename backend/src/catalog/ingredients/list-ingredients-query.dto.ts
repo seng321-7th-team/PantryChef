@@ -22,9 +22,10 @@ const toBoolean = ({ value }: { value: unknown }): unknown =>
   value === 'true' ? true : value === 'false' ? false : value;
 
 /**
- * Query of `GET /ingredients` (api/openapi.yaml 0.2.1): the shared `Page`, `Size` and `Search`
+ * Query of `GET /ingredients` (api/openapi.yaml 0.3.0): the shared `Page`, `Size` and `Search`
  * parameters and the `active` filter. Defaults come from the contract and apply only when a
- * parameter is absent.
+ * parameter is absent. Undeclared query parameters are dropped, not rejected (the parameter rule of
+ * `ContractValidationPipe`).
  */
 export class ListIngredientsQueryDto {
   /** `Page`: integer, minimum 1, default 1. */

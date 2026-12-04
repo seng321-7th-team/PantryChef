@@ -8,7 +8,8 @@ import { ListIngredientsQueryDto } from './list-ingredients-query.dto';
 import { UpdateIngredientDto } from './update-ingredient.dto';
 
 // These tests run the DTOs through the application's ContractValidationPipe (body → 422,
-// query/path → 400). No controller, HTTP server or database is involved.
+// query/path → 400; an undeclared body field is rejected, an undeclared query parameter is
+// dropped). No controller, HTTP server or database is involved.
 
 type Metatype = ArgumentMetadata['metatype'];
 
@@ -32,10 +33,16 @@ const NEWLINE = String.fromCharCode(0x0a);
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 
 describe('CreateIngredientDto (body of POST /ingredients)', () => {
-  it('accepts a valid body and strips undeclared properties', async () => {
-    const dto = await accept('body', CreateIngredientDto, { ...validCreate, onHand: 50, active: false });
+  it('accepts a valid body', async () => {
+    const dto = await accept('body', CreateIngredientDto, validCreate);
     expect(dto).toBeInstanceOf(CreateIngredientDto);
     expect(dto).toEqual({ name: 'Bulgur', unit: 'g', lowStockThreshold: 2000 });
+  });
+
+  it('returns 422 VALIDATION_FAILED naming each undeclared field (additionalProperties: false)', async () => {
+    const problem = await reject('body', CreateIngredientDto, { ...validCreate, onHand: 50, active: false });
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(fields(problem).sort()).toEqual(['active', 'onHand']);
   });
 
   it('returns 422 VALIDATION_FAILED with a field error for every missing required field', async () => {
@@ -74,7 +81,7 @@ describe('CreateIngredientDto (body of POST /ingredients)', () => {
     });
   });
 
-  describe('name trimming (#135): JS trim() before validation, case kept (CR3-17 open)', () => {
+  describe('name trimming (#135): JS trim() before validation, case kept as sent', () => {
     it('trims surrounding whitespace and keeps the case', async () => {
       await expect(
         accept('body', CreateIngredientDto, { ...validCreate, name: `  Bulgur ${TAB}${NEWLINE}` }),
@@ -148,6 +155,12 @@ describe('UpdateIngredientDto (body of PUT /ingredients/{ingredientId})', () => 
       ...validCreate,
       active: false,
     });
+  });
+
+  it('returns 422 VALIDATION_FAILED naming an undeclared field (additionalProperties: false)', async () => {
+    const problem = await reject('body', UpdateIngredientDto, { ...validCreate, active: true, onHand: 50 });
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(fields(problem)).toEqual(['onHand']);
   });
 
   it('inherits the name trim: a padded name comes back trimmed and a spaces-only name fails', async () => {
