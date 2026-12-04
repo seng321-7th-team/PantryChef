@@ -1,8 +1,15 @@
 import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../database/database.module';
+import { UsersService } from './users.service';
 
 /**
  * Staff accounts, roles and the ORDER_LATE_CANCEL permission (ADR-002).
- * Empty skeleton; implemented in S3-40.
+ * Read-only in the MVP: accounts come from seed data, and the /users operations
+ * of the contract are not implemented (x-mvp-scope: final).
  */
-@Module({})
+@Module({
+  imports: [DatabaseModule],
+  providers: [UsersService],
+  exports: [UsersService],
+})
 export class UsersModule {}
