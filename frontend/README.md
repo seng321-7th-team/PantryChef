@@ -38,7 +38,7 @@ An unknown address shows "Page not found" with a link to the role choice. Dialog
 
 **Demo role preview (mock mode).** The role is read from the address. It is not a sign-in: no account, password or permission is checked, and nothing is stored. "Change role" returns to the role choice. Hiding a screen in the UI is not access control; the API checks every request (ADR-006).
 
-**Sign-in and session (http mode, #133).** The app starts with the session: a token in `sessionStorage` is checked with `GET /auth/me` ("Checking your session…"); without one the sign-in screen is shown. If the check fails for another reason than 401, the token is kept and "Retry" or "Sign in again" are offered. After sign-in the user lands on the page they opened, if their role may see it, otherwise on their role's start page; the start address `#/` also leads there. The menu shows only the user's role, and a direct link to another role's screen shows "This screen isn't available for your role." A 401 on a protected request (every request except `POST /auth/login`), or the token's expiry (also while the app is idle), ends the session: the sign-in screen says "Your session has expired." and signing in again returns to the same page. A 401 from sign-in itself stays a form error (wrong username or password), and a 403 doesn't end the session. A protected request is never sent without a token, also not right after the session ended; a 401 for a request of an earlier sign-in is ignored. Staff permissions is not offered in http mode, because staff management is not in the Sprint 3 MVP (#124); the mock demo keeps the screen. "Sign out" in the header clears the token and returns to the sign-in screen. This is checked against a scripted network only; the real auth endpoints (S3-40, #144) are not tested yet.
+**Sign-in and session (http mode, #133).** The app starts with the session: a token in `sessionStorage` is checked with `GET /auth/me` ("Checking your session…"); without one the sign-in screen is shown. If the check fails for another reason than 401, the token is kept and "Retry" or "Sign in again" are offered. After sign-in the user lands on the page they opened, if their role may see it, otherwise on their role's start page; the start address `#/` also leads there. The menu shows only the user's role, and a direct link to another role's screen shows "This screen isn't available for your role." A 401 on a protected request (every request except `POST /auth/login`), or the token's expiry (also while the app is idle), ends the session: the sign-in screen says "Your session has expired." and signing in again returns to the same page. A 401 from sign-in itself stays a form error (wrong username or password), and a 403 doesn't end the session. A protected request is never sent without a token, also not right after the session ended; a 401 for a request of an earlier sign-in is ignored. Staff permissions is not offered in http mode, because staff management is not in the Sprint 3 MVP (#124); the mock demo keeps the screen. "Sign out" in the header clears the token and returns to the sign-in screen. The auth endpoints (S3-40, #144) are on `develop` (#173) with API contract 0.3.0 (#158), but the shell has only been checked with scripted responses; checks against a running backend and in a browser are still pending.
 
 **Narrow screens (900 px and below).** The role menu, the role name, the data source and "Change role" move into a panel behind a "Menu" button. The panel closes with Escape (focus returns to the button), when a link is chosen, or on a click outside the header. On New order, the current order becomes a bar at the bottom of the screen with the table and a "Show order (N dishes)" button; the opened list scrolls inside the bar and closes with Escape. The page keeps space for the bar, so the last menu card and its button are not covered. The −, + and Add buttons of the current order are at least 44 × 44 px. Above 900 px the header and the New order layout are unchanged except for these larger buttons. The kitchen board has its own widths (three columns from 1024 px, two from 641 to 1023 px, tabs at 640 px and below), described under "Kitchen board behavior"; the list screens and Recipes are described below.
 
@@ -67,7 +67,8 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 - **Changed in `src/api/types.ts`:** `Order` now has the optional `preparationStartedAt` and `readyAt`; `Problem` has the optional `shortages` (`StockShortage[]`). The board does not use them yet.
 - **Kept on purpose:** `Problem.code` is a string, not the `ErrorCode` union, so an unknown code is still shown.
 - **Sample-data types** (`User`, `MenuItem`, `Recipe`, `RecipeLine`, `InventoryItem`, `AuditLogEntry`) use the contract's names and required fields. No request for them exists yet.
-- **Not in the contract, so not invented:** a "created by me" filter for My open orders (proposed as `createdBy` with a repeated `status` for contract 0.3.0 in #158, not merged yet; not used here), the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
+- **Not in the contract, so not invented:** the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
+- **Added to the contract since:** the "created by me" filter for My open orders, which was missing at `7270d63`, is supported by API contract 0.3.0 (#158) as `createdBy` with a repeated `status`. The screens don't use it yet; wiring My open orders to it is pending (#156).
 
 ## Sources
 
@@ -115,8 +116,8 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 
 - Only the kitchen board sends requests. Waiter and manager screens are read-only sample data; their actions are disabled and say so.
 - Only the first page of each kitchen column is loaded; there is no paging.
-- The Ready column shows all READY orders from the first page, newest created first. Which Ready orders the board should show is an open product question.
-- Mock mode has no sign-in (demo role preview). In http mode sign-in, session and role routing are built, but only checked against a scripted network: the backend auth endpoints (S3-40, #144) are not available yet.
+- The Ready column shows all READY orders from the first page, newest created first. This is not the approved rule (see "Decided since" below); the board change is not in this branch.
+- Mock mode has no sign-in (demo role preview). In http mode sign-in, session and role routing are built, but only checked with scripted responses. The auth endpoints (S3-40, #144) and API contract 0.3.0 (#158) are on `develop`; checks against a running backend and in a browser are pending.
 - Not built yet: dialogs and results (adjust stock, new ingredient, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
 - The S2-32 delivery added no Docker, CI job or coverage gate. The repository's CI now runs this folder as the required "Frontend build and test" check: `npm ci`, lint, `test:coverage` with a 50% line gate, and build (#137, #138). The web image is built from `frontend/Dockerfile` (S3-29, #171).
 
@@ -125,15 +126,20 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 1. Connect the waiter and manager screens to the API one at a time (orders list, inventory, recipes, audit log), each with loading, empty and error states. Staff management and permission administration are not in the Sprint 3 MVP ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147), option A): staff accounts and the late-cancel permission come from seed data.
 2. Build the dialogs and result states as states of the existing screens, starting with stock adjustment and order cancellation.
 3. Inventory history (D-3) and new menu item (D-4) after the open API questions in PR #50 section 7b are answered. Saving the late-cancel permission (D-6) is out of Sprint 3 scope (#124).
-4. Check sign-in, session and role routing against the real auth endpoints once S3-40 (#144) is available.
+4. Check sign-in, session and role routing against the auth endpoints on `develop` (S3-40, #144) with a running backend and in a browser. This needs the dev proxy (#166) or the Docker web container, and test accounts (#150).
 
 ## Open decisions
 
 | Decision | Owner |
 |---|---|
 | Written team record of the frontend tools above (general go-ahead from the technical lead on 21 Nov; tools and versions not reviewed) | Ayşe Dural |
-| Ready column scope and the three-request refresh | Burcu Ücük (product), Ayşe Dural (API) |
 | Idempotency-Key on status changes (ADR-005 Proposed) | Ayşe Dural |
-| "My open orders": which READY orders to show. `createdBy` and a repeated `status` are agreed for contract 0.3.0 (#158, not merged); the `from` window is not decided | Burcu Ücük (product), Ayşe Dural (API) |
+
+Decided since, not implemented in this branch:
+
+- **Kitchen board** ([#181](https://github.com/seng321-7th-team/PantryChef/issues/181#issuecomment-7395698755)): Pending and Preparing orders have no creation-date restriction, oldest first, and stay reachable through paging (for example Load more). Ready shows only orders created during the current Europe/Istanbul day, read-only. Cancelled orders aren't shown. The three-request refresh is accepted, and a failed refresh keeps the shown data.
+- **My open orders** ([#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7395713964)): the signed-in waiter's orders through the server-side `createdBy` filter. Pending and Preparing orders have no creation-date restriction; Ready shows only orders created during the current Europe/Istanbul day. Active orders beyond the first page stay reachable through server-side paging.
+
+In this branch the board still loads only the first page of each column and shows every Ready order on it, and My open orders isn't connected to the API (sample data in mock mode, "This screen is not connected to the API yet." in http mode).
 
 No longer open: the Node.js version (`.nvmrc` 26.14.0) and the required frontend CI job are in place, although ADR-011 is still marked Proposed.
