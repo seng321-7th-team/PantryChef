@@ -2,14 +2,17 @@ import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Migrator, NO_MIGRATIONS } from 'kysely/migration';
 import { Pool } from 'pg';
 import type { Database } from '../../src/database/database.types';
+import { withSchemaLock } from '../support/schema-lock';
 import { sourceMigrationProvider } from '../support/source-migrations';
 
 /**
- * Runs the migrations up and down on a real PostgreSQL server (ADR-012: PostgreSQL 18).
+ * Runs the initial migration up and down on a real PostgreSQL server (ADR-012: PostgreSQL 18).
  *
  * Skipped unless TEST_DATABASE_URL is set. The test never touches existing objects: it creates
  * its own schema (pantrychef_it_<pid>_<time>), points search_path at it, and removes only that
- * schema at the end. So an empty CI database and a developer database both work.
+ * schema at the end. So an empty CI database and a developer database both work. Migrator calls
+ * and the DROP SCHEMA run under withSchemaLock (test/support/schema-lock.ts), because test files
+ * run in parallel.
  *
  *   TEST_DATABASE_URL=postgresql://user:password@localhost:5432/pantrychef_test npm test -- integration
  */
@@ -71,7 +74,7 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
 
   afterAll(async () => {
     // Removes only the schema this test created, whatever state a failed test left it in.
-    await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
+    await withSchemaLock(db, () => sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db));
     await db.destroy();
   });
 
@@ -79,13 +82,14 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
     expect(await tablesInSchema()).toEqual([]);
   });
 
-  it('applies every migration up', async () => {
-    const { error, results } = await migrator.migrateToLatest();
+  // Only the initial migration: later migrations change these counts and have their own
+  // integration tests (for example ingredient-name-and-initial-stock.integration.spec.ts).
+  it('applies the initial migration', async () => {
+    const { error, results } = await withSchemaLock(db, () => migrator.migrateTo('202612011200_initial_schema'));
 
     expect(error).toBeUndefined();
-    expect(results?.map((result) => [result.migrationName, result.status])).toContainEqual([
-      '202612011200_initial_schema',
-      'Success',
+    expect(results?.map((result) => [result.migrationName, result.status])).toEqual([
+      ['202612011200_initial_schema', 'Success'],
     ]);
     expect(await tablesInSchema()).toEqual(TABLES);
   });
@@ -223,7 +227,7 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
   });
 
   it('migrates every migration down and removes every table', async () => {
-    const { error, results } = await migrator.migrateTo(NO_MIGRATIONS);
+    const { error, results } = await withSchemaLock(db, () => migrator.migrateTo(NO_MIGRATIONS));
 
     expect(error).toBeUndefined();
     expect(results?.every((result) => result.direction === 'Down' && result.status === 'Success')).toBe(true);
