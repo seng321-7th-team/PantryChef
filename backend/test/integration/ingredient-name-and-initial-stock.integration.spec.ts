@@ -2,6 +2,7 @@ import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Migrator, NO_MIGRATIONS } from 'kysely/migration';
 import { Pool } from 'pg';
 import type { Database, StockAdjustmentReason } from '../../src/database/database.types';
+import { withSchemaLock } from '../support/schema-lock';
 import { sourceMigrationProvider } from '../support/source-migrations';
 
 /**
@@ -10,7 +11,8 @@ import { sourceMigrationProvider } from '../support/source-migrations';
  * ingredient.
  *
  * Skipped unless TEST_DATABASE_URL is set. Like initial-schema.integration.spec.ts, it creates its
- * own schema, points search_path at it and removes only that schema at the end.
+ * own schema, points search_path at it and removes only that schema at the end. Migrator calls and
+ * the DROP SCHEMA run under withSchemaLock (test/support/schema-lock.ts).
  *
  *   TEST_DATABASE_URL=postgresql://user:password@localhost:5432/pantrychef_test npm test -- integration
  */
@@ -97,12 +99,12 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
 
   afterAll(async () => {
     // Removes only the schema this test created, whatever state a failed test left it in.
-    await sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db);
+    await withSchemaLock(db, () => sql`DROP SCHEMA IF EXISTS ${sql.id(schema)} CASCADE`.execute(db));
     await db.destroy();
   });
 
   it('applies the initial migration and then this one', async () => {
-    const { error, results } = await migrator.migrateTo(FOLLOW_UP);
+    const { error, results } = await withSchemaLock(db, () => migrator.migrateTo(FOLLOW_UP));
 
     expect(error).toBeUndefined();
     expect(results?.map((result) => [result.migrationName, result.direction, result.status])).toEqual([
@@ -219,7 +221,7 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
         .select((eb) => eb.fn.countAll<string>().as('count'))
         .executeTakeFirstOrThrow();
 
-      const { error, results } = await migrator.migrateDown();
+      const { error, results } = await withSchemaLock(db, () => migrator.migrateDown());
 
       expect(error).toBeUndefined();
       expect(results?.map((result) => [result.migrationName, result.direction, result.status])).toEqual([
@@ -239,7 +241,7 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
       await insertIngredient('Mint');
       await insertIngredient('MINT');
 
-      const { error, results } = await migrator.migrateTo(FOLLOW_UP);
+      const { error, results } = await withSchemaLock(db, () => migrator.migrateTo(FOLLOW_UP));
 
       expect((error as { code?: string } | undefined)?.code).toBe('23505');
       expect(results?.map((result) => [result.migrationName, result.status])).toEqual([[FOLLOW_UP, 'Error']]);
@@ -251,7 +253,7 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
     });
 
     it('up runs again on the existing rows, and both rules hold again', async () => {
-      const { error, results } = await migrator.migrateTo(FOLLOW_UP);
+      const { error, results } = await withSchemaLock(db, () => migrator.migrateTo(FOLLOW_UP));
 
       expect(error).toBeUndefined();
       expect(results?.map((result) => [result.migrationName, result.status])).toEqual([[FOLLOW_UP, 'Success']]);
@@ -267,7 +269,7 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
   });
 
   it('migrates every migration down and removes every table', async () => {
-    const { error, results } = await migrator.migrateTo(NO_MIGRATIONS);
+    const { error, results } = await withSchemaLock(db, () => migrator.migrateTo(NO_MIGRATIONS));
 
     expect(error).toBeUndefined();
     expect(results?.map((result) => [result.migrationName, result.direction, result.status])).toEqual([
