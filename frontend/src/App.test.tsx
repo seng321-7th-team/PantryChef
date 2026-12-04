@@ -294,9 +294,38 @@ describe('sample-data screens', () => {
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute('href', '#/manager/orders');
   });
 
-  it('does not fall back to sample data in http mode', () => {
-    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' });
-    expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+  it('shows a configuration error without a role menu, demo text, Change role or sample data', () => {
+    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'htp', VITE_API_BASE_URL: '/v1' });
+
+    expect(screen.getByText('The app is not configured correctly.')).toBeInTheDocument();
+    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(screen.queryByText(/Demo role preview/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change role' })).toBeNull();
+    expect(screen.queryByText('Tomatoes')).toBeNull();
+    expect(screen.queryByLabelText('Username')).toBeNull();
+  });
+
+  it('does not fall back to sample data in http mode', async () => {
+    // http mode needs a session first: a stored token that GET /auth/me accepts for a manager.
+    const manager = {
+      id: '00000000-0000-4000-8000-000000000401',
+      username: 'manager01',
+      fullName: 'Demo Manager',
+      role: 'MANAGER',
+      permissions: [],
+      active: true,
+      createdAt: '2026-11-01T09:00:00Z',
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(manager), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
+    window.location.hash = '#/manager/inventory';
+    render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
+
+    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
     expect(screen.queryByText('Tomatoes')).toBeNull();
     expect(screen.getByText('API /v1')).toBeInTheDocument();
   });
