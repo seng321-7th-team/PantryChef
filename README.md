@@ -76,7 +76,35 @@ docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2)
 docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
 frontend/           React + TypeScript UI skeleton (Sprint 2, see frontend/README.md)
 .github/            Issue and pull request templates, CI workflows
+docker-compose.yml  Local PostgreSQL for development (Sprint 3)
+.env.example        Environment variables with dummy values, copy to .env
 ```
+
+## Local development
+
+### Run everything with Docker
+
+Only Docker Desktop is needed. `docker-compose.yml` starts three containers (ADR-011): `web` (nginx with the React build), `api` (NestJS) and `db` (PostgreSQL 18).
+
+1. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (letters and digits) and `JWT_SECRET` (the command to make one is in the file). If port 80 is already used on your machine (IIS, Apache/XAMPP), also set `WEB_PORT`, for example `8081`, and open `http://localhost:8081/` in step 4.
+2. Build and start: `docker compose up -d --build`. The first build takes a few minutes. The API applies the database migrations when it starts.
+3. Check that all three are `healthy`: `docker compose ps`
+4. Open `http://localhost/` (or `WEB_PORT` from `.env`). nginx forwards `/v1` to the API, so `http://localhost/v1/health` should return `"status": "UP"`.
+5. Stop with `docker compose down`. The data stays in the `pgdata` volume. `docker compose down -v` deletes it.
+
+The order screens use sample data until the order endpoints exist (`VITE_ORDERS_MODE=mock`). The seed data (S3-11) is added to these steps when it is ready.
+
+### Run the API with npm
+
+For backend work, start only the database in Docker and the API on your machine:
+
+1. Install Node.js 26 (the version in `.nvmrc`).
+2. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (also in `DATABASE_URL`) and `JWT_SECRET`.
+3. Start the database: `docker compose up -d db`, and check that it is healthy with `docker compose ps`.
+4. Start the API: `cd backend`, `npm ci`, then `npm run start:dev`. It reads the root `.env`, applies the migrations and listens on `PORT` (8080). If the `api` container runs, stop it first with `docker compose stop api`, since both use port 8080.
+5. Check it: `http://localhost:8080/v1/health` should return `"status": "UP"`.
+
+More about the API is in [`backend/README.md`](backend/README.md). The frontend runs on its own, see [`frontend/README.md`](frontend/README.md).
 
 ## How to contribute
 

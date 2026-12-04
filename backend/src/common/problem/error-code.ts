@@ -1,8 +1,9 @@
 /**
  * Machine-readable error codes. Mirrors `components.schemas.ErrorCode` in
- * api/openapi.yaml; add a code there first, then here.
+ * api/openapi.yaml (contract 0.3.0) in the same order; add a code there first, then here.
  */
 export const ErrorCode = {
+  BAD_REQUEST: 'BAD_REQUEST',
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
@@ -18,7 +19,12 @@ export const ErrorCode = {
   MENU_ITEM_UNAVAILABLE: 'MENU_ITEM_UNAVAILABLE',
   INGREDIENT_INACTIVE: 'INGREDIENT_INACTIVE',
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  RATE_LIMITED: 'RATE_LIMITED',
+  CLIENT_ERROR: 'CLIENT_ERROR',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
