@@ -29,8 +29,21 @@ in `backend/.env` wins.
 |---|---|---|---|
 | `DATABASE_URL` | yes | – | `postgresql://pantrychef:change-me@localhost:5432/pantrychef` |
 | `PORT` | no | `8080` | `8080` |
+| `JWT_SECRET` | yes | – (no default) | a random value of at least 32 bytes, see below |
+| `JWT_EXPIRES_IN_SECONDS` | no | `3600` | `900` (an integer from 1 to 3600, NFR-17) |
 
 A missing or invalid variable stops the API at startup with a message that names it.
+
+`JWT_SECRET` signs and verifies the access tokens (HS256). It must be at least 32 bytes long
+(measured in UTF-8 bytes after trimming), and there is no default or development key: without it,
+or with a shorter value, the API does not start. The error names the variable and the rule, never
+the value. Generate one per environment and keep it out of git:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Changing `JWT_SECRET` signs everyone out: tokens signed with the old value are rejected.
 
 ```bash
 npm run start:dev   # watch mode
@@ -71,27 +84,103 @@ src/
                         migrator.ts (loads and runs migrations)
   database/migrations/  migration files only (202612011200_initial_schema.ts: S3-15 schema)
   health/               GET /v1/health
+  auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
+                        password-hash.ts (scrypt)
+  users/                UsersService: read-only staff accounts and permissions
   audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
   catalog/recipes/      RecipesService: versioned recipes and availablePortions (S3-37B)
-  auth/ users/ orders/ inventory/   ADR-002 modules (empty for now)
-test/                   HTTP pipeline tests and test helpers
+  orders/ inventory/    ADR-002 modules (empty for now)
+test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
 Modules talk to each other only through exported services and never write another module's
 tables (ADR-002).
 
+## Authentication
+
+Every route needs `Authorization: Bearer <access token>` unless it is marked `@Public()`.
+`POST /v1/auth/login` exchanges a username and password for a token (`TokenResponse`);
+`GET /v1/auth/me` returns the token owner's current `User` profile. Two global guards run on every
+matched route, in this order:
+
+1. `JwtAuthGuard` verifies the token with HS256 only. A missing, malformed, expired or wrongly
+   signed token, or one with unexpected claims, returns `401 UNAUTHENTICATED`. The token carries
+   `sub` (user ID), `role` and `permissions`.
+2. `RolesGuard` returns `403 FORBIDDEN` when the route has `@Roles(...)` and the caller's role is
+   not listed. Without `@Roles`, any authenticated user passes.
+
+Guards run before pipes, so a request without a valid token gets `401` even when its body is
+invalid. An unknown route never reaches the guards and returns `404` with or without a token.
+
+```ts
+import { CurrentUser, Public, Roles } from '../auth/decorators';
+import { canLateCancel, type AuthenticatedUser } from '../auth/authenticated-user';
+
+@Controller('orders')
+export class OrdersController {
+  @Roles('WAITER')
+  @Post()
+  create(@CurrentUser() user: AuthenticatedUser, @Body() body: CreateOrderDto) { ... }
+}
+```
+
+- `@Public()` opens a route or a whole controller (`security: []` in the contract), as on
+  `GET /health` and `POST /auth/login`.
+- `@Roles('MANAGER', ...)` on a method or controller; a method's list replaces its controller's.
+- `@CurrentUser()` gives the `AuthenticatedUser` (`id`, `role`, `permissions`) from the token.
+- `hasPermission(user, 'ORDER_LATE_CANCEL')` and `canLateCancel(user)` (MANAGER, or WAITER with
+  `ORDER_LATE_CANCEL`) are in `auth/authenticated-user.ts`. Throwing `LATE_CANCEL_NOT_PERMITTED`
+  is up to the order service.
+- Role and permissions come from the token, so a change takes effect at the latest when the token
+  expires (`JWT_EXPIRES_IN_SECONDS`). `GET /auth/me` reads the database and returns `401` for an
+  account that no longer exists or is inactive.
+
+Passwords are hashed with scrypt from `node:crypto` in `src/auth/password-hash.ts`, which has no
+NestJS dependency (the seed script imports it):
+
+- `hashPassword(password)` returns `$scrypt$ln=15,r=8,p=3$<salt>$<hash>` (N = 2^15, r = 8, p = 3,
+  16-byte random salt, 64-byte key, standard base64 without padding). Store it in
+  `users.password_hash`.
+- `verifyPassword(password, stored)` reads the parameters from the stored string, compares in
+  constant time and returns `false` (never throws) for a malformed or out-of-range value.
+- A wrong password, an unknown username and an inactive account all return the same
+  `401 INVALID_CREDENTIALS`; an unknown username is checked against a dummy hash so the response
+  time does not reveal which usernames exist. Usernames are matched exactly.
+
 ## Errors and validation
 
 - Every error is RFC 9457 Problem Details (`application/problem+json`) with a `code` from the
-  contract's `ErrorCode` list. Throw `ProblemException` with the exact code, for example
+  contract's `ErrorCode` list (contract 0.3.0). Throw `ProblemException` with the exact code, for
+  example
   `throw new ProblemException(409, ErrorCode.INVALID_STATUS_TRANSITION, 'Invalid status transition', { detail })`.
-- Framework errors get a default code: 400 → `VALIDATION_FAILED`, 401 → `UNAUTHENTICATED`,
-  403 → `FORBIDDEN`, 404 → `RESOURCE_NOT_FOUND`, 5xx → `INTERNAL_ERROR` (message hidden, logged
-  with the `traceId` from the response).
+  Codes thrown this way are never replaced.
+- Errors without their own code (framework and body-parser errors) get a default:
+
+  | Status | Code |
+  |---|---|
+  | 400 (including malformed JSON) | `BAD_REQUEST` |
+  | 401 | `UNAUTHENTICATED` |
+  | 403 | `FORBIDDEN` |
+  | 404 (for example an unknown route) and any other 4xx | `CLIENT_ERROR` |
+  | 413 | `PAYLOAD_TOO_LARGE` |
+  | 415 | `UNSUPPORTED_MEDIA_TYPE` |
+  | 422 | `VALIDATION_FAILED` |
+  | 429 | `RATE_LIMITED` |
+  | 5xx | `INTERNAL_ERROR` (message hidden, logged with the `traceId` from the response) |
+
+- An unreachable database returns `503 SERVICE_UNAVAILABLE` with `Retry-After: 5`, logged as a
+  warning with the `traceId` (no stack trace). The filter recognises it only by the error `code`
+  (`ECONNREFUSED`, `ENOTFOUND`, `ETIMEDOUT`, `ECONNRESET`, `EHOSTUNREACH`, `EAI_AGAIN`, SQLSTATE
+  `57P01` to `57P03` and class `08`), also inside an `AggregateError`. When a transaction still
+  fails after its ADR-004 retries, `throw serviceUnavailable()` from
+  `common/problem/problem-details.ts`. `GET /health` keeps its own `503` with the `Health` body.
 - Request bodies, query strings and path parameters are validated with `class-validator` DTOs.
-  Undeclared properties are removed (`whitelist`). Failures return `errors[]` (`field`, `message`):
-  - body DTO errors: `422 VALIDATION_FAILED`;
-  - query and path DTO errors: `400 VALIDATION_FAILED`.
+  Failures return `errors[]` (`field`, `message`):
+  - body DTOs accept only declared fields: an undeclared field is an error like any other, and
+    every body failure is `422 VALIDATION_FAILED` (`field` is the JSON path, for example
+    `items[0].quantity`);
+  - query and path DTOs drop undeclared parameters silently; an invalid declared parameter is
+    `400 VALIDATION_FAILED`.
 
 ## Data access with Kysely
 
@@ -170,8 +259,11 @@ await this.database.db.transaction().execute(async (trx) => {
 - Kysely refuses a new migration whose name sorts before the last applied one. Before merging,
   make sure your migration's timestamp is later than the newest file on `develop`; if it is not,
   rename your (still unmerged) file.
-- `202612011200_initial_schema.ts` holds the DDL of `database-schema.md` §5 unchanged;
-  `src/database/initial-schema.migration.spec.ts` fails if the two drift apart.
+- `202612011200_initial_schema.ts` holds the first DDL block of `database-schema.md` §5
+  unchanged; `src/database/initial-schema.migration.spec.ts` fails if the two drift apart. Each
+  later migration has its own block under "Later migrations" in §5, starting with the migration's
+  name, and its own spec that compares the two (for example
+  `src/database/ingredient-name-and-initial-stock-indexes.migration.spec.ts`).
 - With no migration files the API starts normally and logs that the schema is up to date.
 - Migrations are loaded from the compiled `dist/database/migrations/` folder, so run
   `npm run build` (or `npm run start:dev`) after adding one. Every build empties `dist/` first
@@ -180,16 +272,23 @@ await this.database.db.transaction().execute(async (trx) => {
 
 ### Checking migrations on PostgreSQL (up and down)
 
-`test/integration/initial-schema.integration.spec.ts` applies every migration to a real
+`test/integration/initial-schema.integration.spec.ts` applies the initial migration to a real
 PostgreSQL 18 server, checks the 14 tables, the 83 constraints and 36 indexes, the
 `ON DELETE RESTRICT` foreign keys and the critical rules (`inventory` checks and the read-only
 `available` column, one current recipe version, the `ADJUSTMENT` reason rule), then migrates
 everything down and checks that no table is left.
 
-It runs only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports it as skipped. The test
-creates its own schema (`pantrychef_it_<pid>_<time>`), works only inside it and drops it at the
-end, so it never touches other objects in that database. The user needs the `CREATE` privilege
-on the database.
+`test/integration/ingredient-name-and-initial-stock.integration.spec.ts` applies the migrations
+up to `202612031730_ingredient_name_and_initial_stock_indexes` and checks its rules: ingredient
+names unique regardless of letter case (inactive ones included) and one `INITIAL_STOCK` movement
+per ingredient. It then migrates it down, checks that up fails without changes on names that
+differ only in letter case, migrates it up again on the existing rows, and finally migrates
+everything down.
+
+They run only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports them as skipped. Each
+test creates its own schema (`pantrychef_it_<pid>_<time>`, `pantrychef_it_followup_<pid>_<time>`),
+works only inside it and drops it at the end, so it never touches other objects in that database.
+The user needs the `CREATE` privilege on the database.
 
 ```bash
 # bash

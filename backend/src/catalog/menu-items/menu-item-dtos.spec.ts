@@ -31,14 +31,19 @@ async function problemOf(value: unknown, metatype: new () => object, type: 'body
 const fields = (problem: ProblemDetails) => [...new Set(problem.errors?.map((error) => error.field))];
 
 describe('CreateMenuItemDto', () => {
-  it('accepts the contract body, trims the name and drops unknown properties', async () => {
-    const dto = (await validate(body({ name: `  Margherita ${TAB}`, description: ' Classic ', extra: true }), CreateMenuItemDto)) as CreateMenuItemDto;
+  it('accepts the contract body and trims the name', async () => {
+    const dto = (await validate(body({ name: `  Margherita ${TAB}`, description: ' Classic ' }), CreateMenuItemDto)) as CreateMenuItemDto;
 
     expect(dto).toBeInstanceOf(CreateMenuItemDto);
     expect(dto.name).toBe('Margherita');
     expect(dto.description).toBe(' Classic ');
-    expect(dto).not.toHaveProperty('extra');
     expect(dto.recipe.lines[0]).toMatchObject({ ingredientId: INGREDIENT, quantity: 120 });
+  });
+
+  it('answers 422 on an undeclared body field (additionalProperties: false)', async () => {
+    const problem = await problemOf(body({ extra: true }), CreateMenuItemDto);
+    expect(problem.status).toBe(422);
+    expect(fields(problem)).toEqual(['extra']);
   });
 
   it.each(['', '   ', `${TAB} `])('answers 422 on name for the blank name %j', async (name) => {

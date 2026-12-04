@@ -82,7 +82,10 @@ still point to it.
 version with `is_current = true` and sets the previous one to `false` in the same transaction. A
 partial unique index allows at most one current version per menu item. Lines are never updated.
 
-**`ingredients`** – `name` is unique, including inactive ingredients (`409 DUPLICATE_RESOURCE`).
+**`ingredients`** – `name` is unique regardless of letter case, including inactive ingredients
+(`uq_ingredients_name_lower` on `lower(name)`, `409 DUPLICATE_RESOURCE`; CR3-17): "tomato" is rejected
+when "Tomato" exists, but changing only the letter case of an ingredient's own name is allowed. The
+API trims names before storing them (#135), so the index does not trim.
 `active = false` is the soft delete from `DELETE /ingredients/{ingredientId}`.
 
 **`inventory`** – `available` is a stored generated column (`on_hand - reserved`) and is never written
@@ -102,14 +105,17 @@ while the reservation is `ACTIVE`.
 
 **`stock_movements`** – Append-only. Order movements (`RESERVE`, `RELEASE`, `CONSUME`) must name the
 order and the reservation; the composite foreign key guarantees that reservation, order and ingredient
-belong together. `ADJUSTMENT` rows carry a reason and no reservation.
+belong together. `ADJUSTMENT` rows carry a reason and no reservation. An ingredient has at most one
+`INITIAL_STOCK` adjustment (`uq_stock_movements_one_initial_stock`; a second one is
+`409 DUPLICATE_RESOURCE`, CR3-25b).
 
 **`audit_logs`** – Append-only. `entity_id` is a logical reference qualified by `entity_type`, not a
 foreign key, because it can point to different tables.
 
 **`idempotency_records`** – Primary key `(user_id, operation_scope, idempotency_key)`. The scope of a
-status change includes the order id. Rows older than 24 hours are deleted by a cleanup job; this is
-the only table where rows are removed.
+status change includes the order id. A row is kept for at least 24 hours from its `created_at` (set
+when the transaction that claims the key starts); the cleanup job deletes only rows whose `created_at`
+is more than 24 hours before the database's `now()`. This is the only table where rows are removed.
 
 ## 5. Proposed DDL
 
@@ -158,7 +164,7 @@ CREATE TABLE ingredients (
     active              boolean      NOT NULL DEFAULT true,
     created_at          timestamptz  NOT NULL DEFAULT now(),
     updated_at          timestamptz  NOT NULL DEFAULT now(),
-    CONSTRAINT uq_ingredients_name UNIQUE (name),
+    CONSTRAINT uq_ingredients_name UNIQUE (name), -- replaced by uq_ingredients_name_lower, see "Later migrations"
     CONSTRAINT ck_ingredients_name CHECK (char_length(name) >= 1),
     CONSTRAINT ck_ingredients_unit CHECK (unit IN ('g', 'ml', 'piece')),
     CONSTRAINT ck_ingredients_threshold CHECK (low_stock_threshold >= 0)
@@ -371,6 +377,7 @@ CREATE UNIQUE INDEX uq_recipes_one_current
     ON recipes (menu_item_id) WHERE is_current;
 CREATE UNIQUE INDEX uq_stock_movements_one_consume
     ON stock_movements (reservation_id) WHERE type = 'CONSUME';
+-- uq_ingredients_name_lower and uq_stock_movements_one_initial_stock: see "Later migrations"
 
 -- Query and foreign-key indexes
 CREATE INDEX ix_orders_status_created_at        ON orders (status, created_at);
@@ -389,6 +396,29 @@ CREATE INDEX ix_audit_logs_entity_id            ON audit_logs (entity_id);
 CREATE INDEX ix_idempotency_records_created_at  ON idempotency_records (created_at);
 ```
 
+### Later migrations
+
+The block above is the DDL of the initial migration `202612011200_initial_schema` and stays as it was
+applied. Each later migration adds a block here, in the order the migrations run, and the block starts
+with the migration's name. Unit tests compare every block with its migration file.
+
+```sql
+-- 202612031730_ingredient_name_and_initial_stock_indexes (S3-15 follow-up, #143)
+
+-- Ingredient names are unique regardless of letter case, inactive ingredients included (CR3-17).
+ALTER TABLE ingredients DROP CONSTRAINT uq_ingredients_name;
+CREATE UNIQUE INDEX uq_ingredients_name_lower
+    ON ingredients (lower(name));
+
+-- At most one INITIAL_STOCK adjustment per ingredient (CR3-25b).
+CREATE UNIQUE INDEX uq_stock_movements_one_initial_stock
+    ON stock_movements (ingredient_id) WHERE reason = 'INITIAL_STOCK';
+```
+
+Its down migration drops both indexes and adds `uq_ingredients_name UNIQUE (name)` back. Up fails, and
+changes nothing, if two existing names differ only in letter case or an ingredient already has two
+`INITIAL_STOCK` adjustments.
+
 ## 6. Database rules and service rules
 
 | Rule | Enforced by | How |
@@ -400,6 +430,8 @@ CREATE INDEX ix_idempotency_records_created_at  ON idempotency_records (created_
 | A reservation belongs to the order of its item | Database | `fk_reservations_order_item` |
 | A movement's reservation, order and ingredient agree | Database | `fk_stock_movements_reservation` |
 | A reservation is consumed at most once | Database | `uq_stock_movements_one_consume` |
+| Ingredient names unique regardless of letter case, inactive ones included | Database | `uq_ingredients_name_lower` (CR3-17) |
+| At most one `INITIAL_STOCK` adjustment per ingredient | Database | `uq_stock_movements_one_initial_stock`; the adjustment service checks first, under the stock row lock (CR3-25b) |
 | Cancellation data complete; late cancellation has a reason | Database | `ck_orders_cancellation`, `ck_orders_late_flag`, `ck_orders_late_reason` |
 | `reserved = SUM(quantity) of ACTIVE reservations` | Service | Updated in the same transaction as the reservation change (cross-table rule) |
 | Legal status transitions and who may perform them | Service | Status checked under `SELECT ... FOR UPDATE`; roles and permissions from the JWT |
@@ -466,6 +498,7 @@ fill the cancellation columns with `late_cancellation = true` and the reason; hi
 | `ix_order_status_history_order_time` | `Order.statusHistory` |
 | `ix_audit_logs_occurred_at`, `ix_audit_logs_entity_id` | `GET /audit-logs` by time and entity |
 | `ix_idempotency_records_created_at` | 24-hour cleanup job |
+| `uq_ingredients_name_lower` | Name check that ignores letter case (`lower(name) = lower($1)`) |
 | Other `ix_*` | Foreign-key columns; PostgreSQL does not index referencing columns automatically |
 
 ## 9. API to column mapping
@@ -509,7 +542,8 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | Point | Owner |
 |---|---|
 | PostgreSQL version (ADR-011); the DDL needs 13 or later | Resolved – ADR-012 |
-| Case-insensitive ingredient names (`UNIQUE (lower(name))`) instead of exact match | Waiting for Burcu (CR3-17, #142) |
+| Case-insensitive ingredient names (`UNIQUE (lower(name))`) instead of exact match | Resolved – CR3-17 decided in #158; `uq_ingredients_name_lower` (S3-15 follow-up) |
+| At most one `INITIAL_STOCK` adjustment per ingredient | Resolved – CR3-25b decided in #158; `uq_stock_movements_one_initial_stock` (S3-15 follow-up) |
 | ORM and migration tool; migrations run when the `api` container starts (S2-27, PR #37) | Resolved – ADR-012 |
 
 ## Change log
@@ -521,3 +555,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.3 | 2026-11-18 | Ayşe Dural | ORM and migration tool owner aligned with S2-27 (PR #37) |
 | 0.4 | 2026-11-20 | Ayşe Dural | `ck_stock_movements_reason` rejects an `ADJUSTMENT` without a reason; section 10 records Emre's PostgreSQL run |
 | 0.5 | 2026-12-01 | Ayşe Dural | S3-15 (#143): section 5 DDL applied unchanged as migration `202612011200_initial_schema.ts`; status Implemented; PostgreSQL 18 and the migration tool resolved by ADR-012; header refers to ADR-012 and API contract v0.2.1 (CR3-23); case-insensitive ingredient names wait for Burcu (CR3-17) |
+| 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |

@@ -1,5 +1,5 @@
-import type { Transaction } from 'kysely';
-import { recordingKysely } from '../../test/support/recording-kysely';
+import type { CompiledQuery, Transaction } from 'kysely';
+import { kyselyReturning } from '../../test/support/fake-kysely';
 import type { Database } from '../database/database.types';
 import { CatalogService } from './catalog.service';
 
@@ -10,7 +10,11 @@ const A = '1a2b3c4d-0000-4000-8000-00000000000a';
 const B = '2b3c4d5e-0000-4000-8000-00000000000b';
 
 function service(rows: unknown[]) {
-  const { db, queries } = recordingKysely(rows);
+  const queries: CompiledQuery[] = [];
+  const db = kyselyReturning((query) => {
+    queries.push(query);
+    return rows;
+  });
   return { tx: db as unknown as Transaction<Database>, queries, catalog: new CatalogService() };
 }
 
