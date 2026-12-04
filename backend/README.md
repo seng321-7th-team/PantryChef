@@ -257,8 +257,11 @@ await this.database.db.transaction().execute(async (trx) => {
 - Kysely refuses a new migration whose name sorts before the last applied one. Before merging,
   make sure your migration's timestamp is later than the newest file on `develop`; if it is not,
   rename your (still unmerged) file.
-- `202612011200_initial_schema.ts` holds the DDL of `database-schema.md` §5 unchanged;
-  `src/database/initial-schema.migration.spec.ts` fails if the two drift apart.
+- `202612011200_initial_schema.ts` holds the first DDL block of `database-schema.md` §5
+  unchanged; `src/database/initial-schema.migration.spec.ts` fails if the two drift apart. Each
+  later migration has its own block under "Later migrations" in §5, starting with the migration's
+  name, and its own spec that compares the two (for example
+  `src/database/ingredient-name-and-initial-stock-indexes.migration.spec.ts`).
 - With no migration files the API starts normally and logs that the schema is up to date.
 - Migrations are loaded from the compiled `dist/database/migrations/` folder, so run
   `npm run build` (or `npm run start:dev`) after adding one. Every build empties `dist/` first
@@ -267,16 +270,23 @@ await this.database.db.transaction().execute(async (trx) => {
 
 ### Checking migrations on PostgreSQL (up and down)
 
-`test/integration/initial-schema.integration.spec.ts` applies every migration to a real
+`test/integration/initial-schema.integration.spec.ts` applies the initial migration to a real
 PostgreSQL 18 server, checks the 14 tables, the 83 constraints and 36 indexes, the
 `ON DELETE RESTRICT` foreign keys and the critical rules (`inventory` checks and the read-only
 `available` column, one current recipe version, the `ADJUSTMENT` reason rule), then migrates
 everything down and checks that no table is left.
 
-It runs only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports it as skipped. The test
-creates its own schema (`pantrychef_it_<pid>_<time>`), works only inside it and drops it at the
-end, so it never touches other objects in that database. The user needs the `CREATE` privilege
-on the database.
+`test/integration/ingredient-name-and-initial-stock.integration.spec.ts` applies the migrations
+up to `202612031730_ingredient_name_and_initial_stock_indexes` and checks its rules: ingredient
+names unique regardless of letter case (inactive ones included) and one `INITIAL_STOCK` movement
+per ingredient. It then migrates it down, checks that up fails without changes on names that
+differ only in letter case, migrates it up again on the existing rows, and finally migrates
+everything down.
+
+They run only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports them as skipped. Each
+test creates its own schema (`pantrychef_it_<pid>_<time>`, `pantrychef_it_followup_<pid>_<time>`),
+works only inside it and drops it at the end, so it never touches other objects in that database.
+The user needs the `CREATE` privilege on the database.
 
 ```bash
 # bash
