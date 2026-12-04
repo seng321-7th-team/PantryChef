@@ -97,7 +97,9 @@ is cancelled and are then all required (`previous_status`, `late_cancellation`, 
 `cancelled_at`); a late cancellation also requires a reason of 3–500 characters.
 
 **`order_items`** – Stores `menu_item_name_snapshot`, `unit_price` and `recipe_version` at ordering
-time. `UNIQUE (order_id, id)` exists so that reservations can reference the pair.
+time. `UNIQUE (order_id, id)` exists so that reservations can reference the pair. `line_no` is the
+item's position in the `POST /orders` request, starting at 1, and is unique per order
+(`uq_order_items_order_id_line_no`, `ck_order_items_line_no`; S3-16, #145).
 
 **`reservations`** – One row per order item and ingredient. Snapshots of ingredient name and unit
 keep history readable after an ingredient is renamed or deactivated. `resolved_at` is `NULL` exactly
@@ -419,6 +421,25 @@ Its down migration drops both indexes and adds `uq_ingredients_name UNIQUE (name
 changes nothing, if two existing names differ only in letter case or an ingredient already has two
 `INITIAL_STOCK` adjustments.
 
+```sql
+-- 202612040640_order_items_line_no (S3-16, #145)
+
+-- Position of the item in the POST /orders request, starting at 1.
+ALTER TABLE order_items ADD COLUMN line_no smallint;
+UPDATE order_items
+    SET line_no = numbered.line_no
+    FROM (SELECT id, row_number() OVER (PARTITION BY order_id ORDER BY id) AS line_no
+          FROM order_items) AS numbered
+    WHERE order_items.id = numbered.id;
+ALTER TABLE order_items ALTER COLUMN line_no SET NOT NULL;
+ALTER TABLE order_items ADD CONSTRAINT uq_order_items_order_id_line_no UNIQUE (order_id, line_no);
+ALTER TABLE order_items ADD CONSTRAINT ck_order_items_line_no CHECK (line_no >= 1);
+```
+
+Existing rows are numbered 1..n within each order, in `id` order, before the column becomes
+`NOT NULL`. Its down migration drops `ck_order_items_line_no`, then `uq_order_items_order_id_line_no`,
+then the column, and keeps every row.
+
 ## 6. Database rules and service rules
 
 | Rule | Enforced by | How |
@@ -556,3 +577,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.4 | 2026-11-20 | Ayşe Dural | `ck_stock_movements_reason` rejects an `ADJUSTMENT` without a reason; section 10 records Emre's PostgreSQL run |
 | 0.5 | 2026-12-01 | Ayşe Dural | S3-15 (#143): section 5 DDL applied unchanged as migration `202612011200_initial_schema.ts`; status Implemented; PostgreSQL 18 and the migration tool resolved by ADR-012; header refers to ADR-012 and API contract v0.2.1 (CR3-23); case-insensitive ingredient names wait for Burcu (CR3-17) |
 | 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |
+| 0.7 | 2026-12-04 | Ayşe Dural | S3-16 (#145): migration `202612040640_order_items_line_no` adds `order_items.line_no` (position of the item in the `POST /orders` request, from 1; existing rows numbered in `id` order) with `uq_order_items_order_id_line_no` and `ck_order_items_line_no`, for contract 0.4.0 (`Order.items` in request order); sections 4 and 5 updated |

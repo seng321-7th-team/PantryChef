@@ -44,6 +44,7 @@ function itemRow(order: OrderRow): OrderItemRow {
     quantity: 1,
     unit_price: '240.00',
     note: null,
+    line_no: 1,
   };
 }
 

@@ -125,6 +125,7 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
           quantity: item.quantity,
           unit_price: item.unitPrice,
           note: item.note ?? null,
+          line_no: itemIds.length + 1,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
