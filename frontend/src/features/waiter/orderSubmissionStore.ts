@@ -55,9 +55,15 @@ export interface OrderSubmissionStoreOptions {
  *   the draft can be changed;
  * - an unclear result keeps the attempt; `retry` sends the same body with the same key;
  * - an answer to a Retry settles the attempt only when it is a success. A rejected Retry (401, 403,
- *   409, 422, ...) says nothing about the earlier request, which may still have created the order:
- *   the contract does not define for POST /orders whether such a check comes before the key
- *   lookup, and keys expire after 24 hours. So the attempt stays unclear and locked;
+ *   409, 422, ...) keeps the attempt unclear and locked, because the earlier request may still have
+ *   created the order. This is deliberately conservative. API contract 0.3.0 (#158) says which
+ *   answers to a Retry by the same user with the same key and body are
+ *   conclusive: `201`, `409 INSUFFICIENT_STOCK`, `422 MENU_ITEM_UNAVAILABLE` and
+ *   `422 IDEMPOTENCY_KEY_REUSED`; the others say nothing about earlier attempts. Using those answers
+ *   is a later step. The server keeps a key at least 24 hours from when it starts processing the
+ *   request that stores it (a failed request stores nothing), and an earlier request that only
+ *   arrives after a Retry was answered isn't covered. So a Retry is not guaranteed to be free of
+ *   duplicates, and no client cutoff is chosen here;
  * - leaving an unclear attempt for a new one needs `askNewAttempt` and then `startNewAttempt`
  *   (the duplicate warning); the next send gets a new key.
  *

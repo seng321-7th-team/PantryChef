@@ -180,6 +180,10 @@ describe('NewOrderPage, Send to kitchen', () => {
       const alert = within(order()).getByRole('alert');
       expect(alert).toHaveTextContent("We couldn't confirm the order.");
       expect(alert).toHaveTextContent('It may already be in the kitchen.');
+      // Retry repeats the request, but isn't promised to be free of duplicates.
+      expect(alert).toHaveTextContent('Retry sends exactly the same order again.');
+      expect(alert).toHaveTextContent('a second order is possible');
+      expect(alert).not.toHaveTextContent(/safe|doesn't create it twice/i);
       expect(sendButton()).toBeNull();
       expect(table()).toHaveAttribute('readonly');
       expect(screen.getByRole('button', { name: 'Add Lentil Soup' })).toBeDisabled();
@@ -250,6 +254,8 @@ describe('NewOrderPage, Send to kitchen', () => {
     await user.click(within(order()).getByRole('button', { name: 'Start a new order…' }));
     const confirm = within(order()).getByRole('group', { name: 'Start a new order' });
     expect(confirm).toHaveTextContent('This may create a duplicate order.');
+    expect(confirm).toHaveTextContent('Retry sends the first order again instead.');
+    expect(confirm).not.toHaveTextContent(/safe/i);
     await user.click(within(confirm).getByRole('button', { name: 'Back' }));
     expect(within(order()).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(sendButton()).toBeNull();

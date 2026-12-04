@@ -355,7 +355,7 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
                   <div className="send-result__confirm" role="group" aria-label="Start a new order">
                     <p>
                       <strong>This may create a duplicate order.</strong> If the first order reached the kitchen, sending
-                      again as a new order makes two. Retry is safe: it can only confirm or send the first order.
+                      again as a new order makes two. Retry sends the first order again instead.
                     </p>
                     <div className="send-result__actions">
                       <button ref={backRef} type="button" className="btn btn--outline" onClick={cancelNewAttempt}>

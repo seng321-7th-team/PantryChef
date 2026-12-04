@@ -85,8 +85,12 @@ describe('outcome of a failed send', () => {
     });
   });
 
-  it('says an unclear result may already be in the kitchen', () => {
-    expect(uncertainView(new NetworkError()).detail).toMatch(/^There was no answer from the server\. It may already be in the kitchen\./);
+  it('says an unclear result may already be in the kitchen, and that a Retry is not guaranteed to be free of duplicates', () => {
+    const detail = uncertainView(new NetworkError()).detail;
+    expect(detail).toMatch(/^There was no answer from the server\. It may already be in the kitchen\./);
+    expect(detail).toContain('Retry sends exactly the same order again.');
+    expect(detail).toContain('a second order is possible');
+    expect(detail).not.toMatch(/doesn't create it twice|safe/i);
     expect(uncertainView(problem(503, 'SERVICE_UNAVAILABLE'))).toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
   });
 });

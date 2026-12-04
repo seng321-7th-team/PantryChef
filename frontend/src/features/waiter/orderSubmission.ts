@@ -78,8 +78,10 @@ export function rejectionView(error: unknown): OutcomeView {
 }
 
 /**
- * A Retry of an unclear send was rejected (for example 401, 403 or 409). That answer is about the
- * Retry only: the first request may still have created the order, so the attempt stays locked.
+ * A Retry of an unclear send was rejected (for example 401, 403 or 409). This screen treats that
+ * answer as being about the Retry only: the first request may still have created the order, so the
+ * attempt stays locked. API contract 0.3.0 (#158) says that a few answers to a Retry are
+ * conclusive (see `orderSubmissionStore.ts`); using them is a later step.
  */
 export function retryRejectedView(error: unknown): OutcomeView {
   const status = error instanceof ApiProblemError || error instanceof UnexpectedResponseError ? error.status : undefined;
@@ -108,7 +110,7 @@ export function uncertainView(error: unknown): OutcomeView {
   } else if (error instanceof UnexpectedResponseError) cause = "The server's answer couldn't be read.";
   return {
     title: "We couldn't confirm the order.",
-    detail: `${cause} It may already be in the kitchen. Retry sends the same order again; the server recognises it and doesn't create it twice.`,
+    detail: `${cause} It may already be in the kitchen. Retry sends exactly the same order again. After a long delay the server may no longer match it to the first attempt, and a second order is possible.`,
     ...(code ? { code } : {}),
     lines: [],
   };
