@@ -58,6 +58,12 @@
     },
     "collectCoverageFrom": ["src/**/*.ts"],
     "coverageDirectory": "./coverage",
+    "coverageReporters": ["text", "json-summary", "html"],
+    "coverageThreshold": {
+      "global": {
+        "lines": 50
+      }
+    },
     "testEnvironment": "node"
   }
 }

@@ -434,4 +434,71 @@ describeWithDatabase('RecipesService on PostgreSQL', () => {
       expect(await problemOf(recipes.getAvailablePortions([menuItemId]))).toMatchObject({ status: 404 });
     });
   });
+
+  describe('getCurrentRecipesForOrder', () => {
+    function recipesForOrder(menuItemIds: readonly string[]) {
+      return database.db.transaction().execute((tx) => recipes.getCurrentRecipesForOrder(tx, menuItemIds));
+    }
+
+    it('returns the current version of each menu item with exact quantities, in ingredient id order', async () => {
+      const [first, second] = [await insertIngredient(database.db), await insertIngredient(database.db)].sort();
+      const changed = await menuItemWithRecipe({ lines: [{ ingredientId: first, quantity: 5 }] });
+      await recipes.replaceRecipe(
+        changed,
+        {
+          lines: [
+            { ingredientId: second, quantity: 2 },
+            { ingredientId: first, quantity: 0.1 },
+          ],
+        },
+        manager,
+      );
+      const unchanged = await menuItemWithRecipe({ lines: [{ ingredientId: second, quantity: 120.5 }] });
+
+      expect(await recipesForOrder([changed, unchanged])).toEqual(
+        new Map([
+          [
+            changed,
+            {
+              version: 2,
+              lines: [
+                { ingredientId: first, quantity: '0.1' },
+                { ingredientId: second, quantity: '2' },
+              ],
+            },
+          ],
+          [unchanged, { version: 1, lines: [{ ingredientId: second, quantity: '120.5' }] }],
+        ]),
+      );
+    });
+
+    it('leaves out unknown menu items and ones without a recipe, and accepts repeated and upper-case ids', async () => {
+      const ingredient = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({ lines: [{ ingredientId: ingredient, quantity: 1 }] });
+      const withoutRecipe = await insertMenuItem(database.db);
+
+      const found = await recipesForOrder([menuItemId.toUpperCase(), menuItemId, withoutRecipe, randomUUID()]);
+
+      expect(found).toEqual(new Map([[menuItemId, { version: 1, lines: [{ ingredientId: ingredient, quantity: '1' }] }]]));
+      expect(await recipesForOrder([])).toEqual(new Map());
+    });
+
+    it('keeps the recipe unchanged while the order transaction holds FOR SHARE on the menu item', async () => {
+      const ingredient = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({ lines: [{ ingredientId: ingredient, quantity: 1 }] });
+      let change: Promise<unknown> | undefined;
+
+      await database.db.transaction().execute(async (tx) => {
+        await tx.selectFrom('menu_items').select('id').where('id', '=', menuItemId).forShare().execute();
+        change = recipes.replaceRecipe(menuItemId, { lines: [{ ingredientId: ingredient, quantity: 2 }] }, manager);
+        // Long enough for replaceRecipe to finish if nothing made it wait.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect((await recipes.getCurrentRecipesForOrder(tx, [menuItemId])).get(menuItemId)?.version).toBe(1);
+      });
+      await change;
+
+      expect((await recipesForOrder([menuItemId])).get(menuItemId)?.version).toBe(2);
+    });
+  });
 });

@@ -7,7 +7,7 @@ import { ProblemException } from '../../common/problem/problem-details';
 import { DatabaseService } from '../../database/database.service';
 import type { Database } from '../../database/database.types';
 import { repeatedIngredientLines, repeatedIngredientMessage } from './recipe-input.dto';
-import type { Recipe, RecipeInput, RecipeLine, RecipePage } from './recipe.types';
+import type { OrderRecipe, Recipe, RecipeInput, RecipeLine, RecipePage } from './recipe.types';
 
 interface RecipeKey {
   menuItemId: string;
@@ -218,6 +218,44 @@ export class RecipesService {
     const missing = ids.filter((id) => !result.has(id));
     if (missing.length > 0) {
       throw menuItemNotFound(missing.join(', '));
+    }
+    return result;
+  }
+
+  /**
+   * The current recipe of each ordered menu item, read inside the order transaction (S3-16). It
+   * takes no lock: the caller already holds FOR SHARE on the `menu_items` rows, so
+   * `replaceRecipe` waits until the order commits.
+   *
+   * The map keys are the IDs in lower case. An unknown menu item, or one without a current
+   * recipe, is not in the map; the caller decides what that means.
+   */
+  async getCurrentRecipesForOrder(
+    tx: Transaction<Database>,
+    menuItemIds: readonly string[],
+  ): Promise<Map<string, OrderRecipe>> {
+    const ids = [...new Set(menuItemIds.map((id) => id.toLowerCase()))];
+    const result = new Map<string, OrderRecipe>();
+    if (ids.length === 0) {
+      return result;
+    }
+
+    const rows = await tx
+      .selectFrom('recipes as r')
+      .innerJoin('recipe_lines as rl', (join) =>
+        join.onRef('rl.menu_item_id', '=', 'r.menu_item_id').onRef('rl.recipe_version', '=', 'r.version'),
+      )
+      .select(['r.menu_item_id', 'r.version', 'rl.ingredient_id', 'rl.quantity'])
+      .where('r.is_current', '=', true)
+      .where('r.menu_item_id', 'in', ids)
+      .orderBy('r.menu_item_id')
+      .orderBy('rl.ingredient_id')
+      .execute();
+
+    for (const row of rows) {
+      const recipe = result.get(row.menu_item_id) ?? { version: row.version, lines: [] };
+      recipe.lines.push({ ingredientId: row.ingredient_id, quantity: row.quantity });
+      result.set(row.menu_item_id, recipe);
     }
     return result;
   }
