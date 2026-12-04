@@ -89,7 +89,8 @@ src/
   users/                UsersService: read-only staff accounts and permissions
   audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
   catalog/recipes/      RecipesService: versioned recipes and availablePortions (S3-37B)
-  orders/ inventory/    ADR-002 modules (empty for now)
+  inventory/            InventoryService: stock adjustments, stock rows, stock levels (S3-37B)
+  orders/               ADR-002 module (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 

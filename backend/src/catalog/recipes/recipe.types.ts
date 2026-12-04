@@ -1,16 +1,10 @@
 import type { Unit } from '../../database/database.types';
 import type { Page } from '../../common/pagination/page';
+import type { UserSummary } from '../../users/user-summary';
 
 /** Input of the recipe service; `RecipeInputDto` after validation. */
 export interface RecipeInput {
   lines: ReadonlyArray<{ ingredientId: string; quantity: number }>;
-}
-
-/** `UserSummary` in api/openapi.yaml. */
-export interface UserSummary {
-  id: string;
-  username: string;
-  fullName: string;
 }
 
 /** `RecipeLine` in api/openapi.yaml. */
