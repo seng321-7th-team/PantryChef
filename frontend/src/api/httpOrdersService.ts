@@ -1,4 +1,5 @@
 import { createHttpClient, type HttpClientOptions } from './httpClient';
+import { orderShapeProblem } from './orderShape';
 import type { OrdersService, RequestOptions } from './ordersService';
 import type { ListOrdersQuery, Order, OrderCreate, OrderPage, OrderStatusUpdate } from './types';
 
@@ -19,6 +20,8 @@ export function createHttpOrdersService(options: HttpOrdersServiceOptions): Orde
     },
 
     createOrder(body: OrderCreate, idempotencyKey: string, requestOptions?: RequestOptions) {
+      // A 2xx answer whose body isn't an Order doesn't confirm the order: it becomes an
+      // UnexpectedResponseError, an uncertain outcome, so the caller keeps the body and key for Retry.
       return request<Order>(
         '/orders',
         {
@@ -27,6 +30,7 @@ export function createHttpOrdersService(options: HttpOrdersServiceOptions): Orde
           body: JSON.stringify(body),
         },
         requestOptions?.signal,
+        orderShapeProblem,
       );
     },
 

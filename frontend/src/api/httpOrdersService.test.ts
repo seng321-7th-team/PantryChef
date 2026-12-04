@@ -117,7 +117,19 @@ describe('createHttpOrdersService createOrder (POST /orders)', () => {
       { menuItemId: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c02', quantity: 1 },
     ],
   };
-  const created = { id: 'o-9', orderNumber: 1043, status: 'PENDING', items: [] };
+  const waiter = { id: 'u-1', username: 'waiter01', fullName: 'Demo Waiter' };
+  const created = {
+    id: 'o-9',
+    orderNumber: 1043,
+    status: 'PENDING',
+    tableLabel: 'T12',
+    items: [{ id: 'oi-1', menuItemId: body.items[0]!.menuItemId, menuItemName: 'Menemen', quantity: 2, unitPrice: 120, recipeVersion: 1 }],
+    totalPrice: 240,
+    createdBy: waiter,
+    createdAt: '2026-12-03T12:00:00Z',
+    updatedAt: '2026-12-03T12:00:00Z',
+    statusHistory: [{ toStatus: 'PENDING', changedBy: waiter, changedAt: '2026-12-03T12:00:00Z' }],
+  };
 
   it('posts the body as JSON with the Idempotency-Key and the bearer token', async () => {
     const { service, fetchImpl } = setup('token-123', async () => jsonResponse(created, 201));
@@ -170,5 +182,34 @@ describe('createHttpOrdersService createOrder (POST /orders)', () => {
     const error = await service.createOrder(body, 'key-1').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(type);
     expect(isUncertainOutcome(error)).toBe(uncertain);
+  });
+
+  it.each([
+    ['an empty object', {}],
+    ['null', null],
+    ['an order without statusHistory', { ...created, statusHistory: undefined }],
+    ['an order without items', { ...created, items: [] }],
+  ])('treats a 201 with JSON that is not an Order (%s) as an uncertain outcome, not a success', async (_case, json) => {
+    const { service } = setup('t', async () => jsonResponse(json, 201));
+    const error = await service.createOrder(body, 'key-1').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnexpectedResponseError);
+    expect((error as UnexpectedResponseError).status).toBe(201);
+    expect(isUncertainOutcome(error)).toBe(true);
+  });
+
+  it('accepts a valid replayed order that is no longer PENDING', async () => {
+    const replayed = { ...created, status: 'PREPARING', preparationStartedAt: '2026-12-03T12:05:00Z' };
+    const { service } = setup('t', async () => {
+      const response = jsonResponse(replayed, 201);
+      response.headers.set('Idempotent-Replayed', 'true');
+      return response;
+    });
+    await expect(service.createOrder(body, 'key-1')).resolves.toEqual(replayed);
+  });
+
+  it('checks only POST /orders: listing and status changes still return their bodies as before', async () => {
+    const { service } = setup('t', async () => jsonResponse({ id: 'o-1' }));
+    await expect(service.updateOrderStatus('o-1', { status: 'PREPARING' }, 'key-2')).resolves.toEqual({ id: 'o-1' });
+    await expect(service.listOrders({ status: 'PENDING', sort: 'createdAt', page: 1, size: 100 })).resolves.toEqual({ id: 'o-1' });
   });
 });
