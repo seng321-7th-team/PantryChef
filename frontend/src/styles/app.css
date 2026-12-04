@@ -1731,3 +1731,31 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Session states in http mode (#133): notice above the sign-in card, restore actions, Sign out. */
+.session-notice {
+  width: 100%;
+  max-width: 440px;
+  margin: 24px auto 0;
+  padding: 0 16px;
+}
+
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.app-header__sign-out {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.app-header__sign-out:hover {
+  text-decoration: underline;
+}
