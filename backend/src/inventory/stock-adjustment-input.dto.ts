@@ -1,11 +1,12 @@
 import {
   IsIn,
   IsNumber,
-  IsOptional,
   IsString,
   IsUUID,
+  NotContains,
   NotEquals,
   registerDecorator,
+  ValidateIf,
   type ValidationArguments,
 } from 'class-validator';
 import type { StockAdjustmentReason } from '../database/database.types';
@@ -41,7 +42,7 @@ function PositiveForInitialStock(): PropertyDecorator {
  * At most `max` characters, counted as Unicode code points like PostgreSQL `varchar(n)`.
  * (class-validator's MaxLength counts some character sequences as one.)
  */
-function MaxCodePoints(max: number): PropertyDecorator {
+export function MaxCodePoints(max: number): PropertyDecorator {
   return (target, propertyName) => {
     registerDecorator({
       name: 'maxCodePoints',
@@ -69,8 +70,10 @@ export class StockAdjustmentInputDto {
   @IsIn(STOCK_ADJUSTMENT_REASONS)
   reason!: StockAdjustmentReason;
 
-  @IsOptional()
+  /** May be left out, but not `null` (the contract type is string). */
+  @ValidateIf((_body, value) => value !== undefined)
   @IsString()
   @MaxCodePoints(500)
+  @NotContains('\0')
   note?: string;
 }
