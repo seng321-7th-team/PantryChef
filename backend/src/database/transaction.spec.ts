@@ -104,6 +104,9 @@ describe('runInTransaction', () => {
     expect(problem.getStatus()).toBe(503);
     expect(problem.code).toBe(ErrorCode.SERVICE_UNAVAILABLE);
     expect(problem.retryAfterSeconds).toBe(5);
+    expect(problem.toProblem().detail).toBe(
+      'The transaction could not complete because of concurrent changes. Nothing was committed; retry after the Retry-After delay.',
+    );
   });
 
   it('does not retry a ProblemException thrown by the callback', async () => {

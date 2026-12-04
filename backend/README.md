@@ -288,6 +288,12 @@ test creates its own schema (`pantrychef_it_<pid>_<time>`, `pantrychef_it_follow
 works only inside it and drops it at the end, so it never touches other objects in that database.
 The user needs the `CREATE` privilege on the database.
 
+Test files run in parallel, and the Kysely Migrator reads the table list of the whole database,
+which fails while another file drops its schema. So every Migrator call and every `DROP SCHEMA`
+in these tests runs under `withSchemaLock` (`test/support/schema-lock.ts`), and
+`test/support/integration-schema.ts` does the same for the other database tests (for example
+`test/integration/orders-read.integration.spec.ts`).
+
 ```bash
 # bash
 TEST_DATABASE_URL=postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef npm test -- integration
