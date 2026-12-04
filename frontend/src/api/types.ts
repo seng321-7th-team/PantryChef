@@ -1,6 +1,8 @@
 // Subset of api/openapi.yaml used by this frontend.
 // Compared field by field with api/openapi.yaml 0.2.1 on develop (7270d63). The order schemas below
-// are used by the kitchen board requests (GET /orders, PATCH /orders/{orderId}/status). The schemas in
+// are used by the kitchen board requests (GET /orders, PATCH /orders/{orderId}/status). `OrderCreate`
+// and `OrderItemInput` (POST /orders) were compared with develop b940b91; only the mock sends them so far
+// (#156). The schemas in
 // the "Sample-data screens" section only type the read-only sample data of the waiter and manager
 // screens; no request for them exists in this build.
 
@@ -82,6 +84,25 @@ export interface ListOrdersQuery {
   sort: 'createdAt' | '-createdAt';
   page: number;
   size: number;
+}
+
+/** `OrderItemInput`: one line of a new order. */
+export interface OrderItemInput {
+  menuItemId: string;
+  /** 1–50. */
+  quantity: number;
+  /** Note for the kitchen, at most 200 characters. */
+  note?: string;
+}
+
+/** `OrderCreate`: request body of `POST /orders`. */
+export interface OrderCreate {
+  /** Free-text table or seat label, at most 20 characters (#156). */
+  tableLabel?: string;
+  /** At most 500 characters. */
+  note?: string;
+  /** 1–50 lines. */
+  items: OrderItemInput[];
 }
 
 export interface FieldError {

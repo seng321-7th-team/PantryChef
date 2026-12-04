@@ -15,29 +15,35 @@ import { RecipesPage } from './features/manager/RecipesPage';
 import { StaffPermissionsPage } from './features/manager/StaffPermissionsPage';
 import { RoleSelectPage } from './features/roles/RoleSelectPage';
 import { NewOrderPage } from './features/waiter/NewOrderPage';
+import { createOrderSubmissionStore, type OrderSubmissionStore } from './features/waiter/orderSubmissionStore';
 import { WaiterOrdersPage } from './features/waiter/WaiterOrdersPage';
 import { href, ROLE_NAV, type PageId, type Route } from './navigation/routes';
 import { useHashRoute } from './navigation/useHashRoute';
 import { getDemoAccessToken } from './session/demoSession';
 
-type Setup = { service: OrdersService; mode: OrdersMode; sourceLabel: string } | { error: string };
+type Setup =
+  | { service: OrdersService; submissions: OrderSubmissionStore; mode: OrdersMode; sourceLabel: string }
+  | { error: string };
 
 function setUp(env: Record<string, string | undefined>): Setup {
   try {
     const config = readOrdersConfig(env, window.location.search);
     const service = createOrdersService(config, getDemoAccessToken);
     const sourceLabel = config.mode === 'mock' ? 'Mock data' : `API ${config.apiBaseUrl}`;
-    return { service, mode: config.mode, sourceLabel };
+    // Lives as long as the app. This build has no sign-in, so nothing clears it; with sessions
+    // (#133) the session owner must call clear() on sign-out and when the user changes.
+    const submissions = createOrderSubmissionStore(service);
+    return { service, submissions, mode: config.mode, sourceLabel };
   } catch (error) {
     if (error instanceof ConfigurationError) return { error: error.message };
     throw error;
   }
 }
 
-function renderPage(page: PageId, service: OrdersService, mode: OrdersMode) {
+function renderPage(page: PageId, service: OrdersService, submissions: OrderSubmissionStore, mode: OrdersMode) {
   switch (page) {
     case 'waiter-new-order':
-      return <NewOrderPage mode={mode} />;
+      return <NewOrderPage mode={mode} submissions={submissions} />;
     case 'waiter-orders':
       return <WaiterOrdersPage mode={mode} />;
     case 'chef-kitchen':
@@ -101,7 +107,7 @@ export function App({ env = import.meta.env }: AppProps) {
     );
   } else {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
-    content = <Fragment key={route.item.page}>{renderPage(route.item.page, setup.service, setup.mode)}</Fragment>;
+    content = <Fragment key={route.item.page}>{renderPage(route.item.page, setup.service, setup.submissions, setup.mode)}</Fragment>;
   }
 
   return (
