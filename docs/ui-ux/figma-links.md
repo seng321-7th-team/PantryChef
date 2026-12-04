@@ -5,6 +5,7 @@
 **Task:** S2-33 – Figma Links & UI Documentation
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds the MVP mapping in section 9; sections 1–8 are the Sprint 2 record.
 
 ## 1. Links
 
@@ -189,3 +190,46 @@ Checked against `develop` at `7270d63` (20 Nov): [SRS](https://github.com/seng32
 - Waiter-only order creation: SRS FR-06, backlog US-06 AC1 and the API (`createOrder`, "Roles: WAITER") are merged into `develop`, and the Figma design keeps order creation on the waiter screen. The earlier conflict (US-06 AC1 "Waiter or Manager" at `beba8c6`) is recorded as F-07 in PR #50.
 - Deactivated ingredients raise no low-stock alerts: SRS FR-14 (PR #89) and the API state this; `scr-04h` shows it in the confirmation text. #68 records CR-03 as resolved. No implementation or test covers it yet.
 - The deactivation screen gap is resolved (#68 CR-04). D-3, D-4 and D-6 were decided by the product owner on 20 Nov ([decision](https://github.com/seng321-7th-team/PantryChef/pull/50#issuecomment-7038140749)). Their frames were added to the Sprint 2 prototype in the 39-frame export: Inventory history (`scr-04j`, `scr-04k`), New menu item (`scr-06c`, `scr-06e`, `scr-06f`, `scr-06h`) and Staff permissions (`scr-08a`). Team review of these frames is pending. Open API questions for these views are listed in PR #50, section 7b.
+
+## 9. Sprint 3 MVP mapping (S3-36)
+
+Sections 1–8 are the Sprint 2 prototype record and stay as they were. This section maps the Sprint 3 MVP screens to those frames. It was checked against `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026), which has API contract 0.3.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)).
+
+Three things are kept apart:
+
+- **Approved:** a product or API decision, with a link to its source.
+- **Observed at `c13d898`:** what the application on `develop` does at that revision. Work that isn't on `develop` is not described as implemented.
+- **Evidence:** at the checked revision the frontend is tested with the in-memory mock and scripted `fetch` responses. Nothing in this section was checked against a running API.
+
+### 9.1 Screens and frames
+
+The frame links open the PNG of the 20 Nov export (section 4). They were checked against the 39 files in `screens/`, not against the Figma file. The Figma file has no per-frame links in this document (section 1 links the design file and three flow starting points only).
+
+| MVP screen | Frame | Observed at `c13d898` | Approved rule or difference |
+|---|---|---|---|
+| Sign-in | [`scr-01-login`](screens/scr-01-login.png), [`scr-01b-login-error`](screens/scr-01b-login-error.png) | The sign-in screen and the session logic exist with their tests, but the application doesn't use them yet. Mock mode uses the demo role preview; http mode sends requests without a token. The backend has `POST /auth/login` and `GET /auth/me`. | Login only, accounts from seed data ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147)). The role buttons on the frame are a prototype aid. Session rules: [`user-flows.md`](user-flows.md#sign-in-and-session) |
+| Session expired | [`scr-01c-session-expired`](screens/scr-01c-session-expired.png) | As above: the rule is in the session logic, not in the running application | A 401 on a protected request ends the session; see [`user-flows.md`](user-flows.md#sign-in-and-session) |
+| Waiter: New order | [`scr-02a-waiter-default`](screens/scr-02a-waiter-default.png), [`scr-02b-waiter-insufficient-stock`](screens/scr-02b-waiter-insufficient-stock.png), [`scr-02c-waiter-order-sent`](screens/scr-02c-waiter-order-sent.png) | Sample data. The table is a fixed sample label; Send to kitchen is disabled. The backend has no order or menu endpoints. | Optional free-text `tableLabel`, at most 20 characters, instead of choosing a table (section 9.2) |
+| Waiter: My open orders | part of [`scr-02a-waiter-default`](screens/scr-02a-waiter-default.png) | Sample data | Own orders only; see [`user-flows.md`](user-flows.md#order-lists) |
+| Waiter: cancel and late cancel | [`scr-02d-waiter-cancel-dialog`](screens/scr-02d-waiter-cancel-dialog.png), [`scr-05c-not-permitted-403`](screens/scr-05c-not-permitted-403.png), [`scr-05f`](screens/scr-05f-authorized-waiter-late-cancel.png) to [`scr-05h`](screens/scr-05h-authorized-waiter-late-cancelled.png) | Sample data; the actions are disabled | `ORDER_LATE_CANCEL` comes from seed data, not from a screen (#124) |
+| Chef: kitchen board | [`scr-03a`](screens/scr-03a-kitchen-board.png) to [`scr-03e`](screens/scr-03e-kitchen-ready.png) | Works with the in-memory mock, including Start preparing and Mark as ready. In http mode it calls `GET /orders` and `PATCH /orders/{orderId}/status`, which the backend doesn't serve yet. Loads the first page of each column; Ready has no date limit. | Pending and Preparing from every date, Ready only from the current Europe/Istanbul day; see [`user-flows.md`](user-flows.md#order-lists) |
+| Manager: inventory and ingredients | [`scr-04a`](screens/scr-04a-inventory.png) to [`scr-04i`](screens/scr-04i-inventory-inactive-ingredient.png) | Sample data; the actions are disabled. No ingredient or inventory endpoints on the backend. | – |
+| Manager: inventory history | [`scr-04j`](screens/scr-04j-stock-movements.png), [`scr-04k`](screens/scr-04k-reservations.png) | Not built (no screen) | – |
+| Manager: recipes and new menu item | [`scr-06a`](screens/scr-06a-recipes.png) to [`scr-06h`](screens/scr-06h-recipes-after-create.png) | Recipes: sample data, actions disabled. New menu item: not built. No recipe or menu item endpoints on the backend. | – |
+| Manager: orders and audit | [`scr-05a`](screens/scr-05a-orders-and-audit.png), [`scr-05b`](screens/scr-05b-late-cancel-dialog.png), [`scr-05d`](screens/scr-05d-pending-cancel-dialog.png), [`scr-05e`](screens/scr-05e-late-cancel-audit.png) | Sample data; the actions are disabled | – |
+| Common states | [`scr-07a-states`](screens/scr-07a-states.png) | Loading, empty and error states on the kitchen board only | – |
+| Staff permissions | [`scr-08a-staff-permissions`](screens/scr-08a-staff-permissions.png) | The sample screen is still in the manager menu | Not in the MVP (#124): no staff management screens or APIs |
+
+### 9.2 Differences between the prototype and the MVP
+
+- **Table (approved):** the order has an optional free-text `tableLabel` of at most 20 characters (`OrderCreate.tableLabel` in API 0.3.0; [#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7346503371)), with no table management or reservation. The frames show a fixed table. Observed at `c13d898`: New order shows a fixed sample table and has no table input.
+- **Staff management** is outside the MVP. Staff accounts and the late-cancel permission come from seed data ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147)). `scr-08a` and flow U12 stay as the Sprint 2 record.
+- **Roles:** the role buttons on the login frames and the "Preview as" switch are prototype aids. Approved for the MVP: the role comes from the signed-in account. Observed at `c13d898`: the application chooses the role from the address (demo role preview).
+- **Kitchen board:** the prototype connects order #1042 only; observed at `c13d898`, every order in a valid state has its action. Approved, not observed at `c13d898`: the Ready column shows only orders created during the current Europe/Istanbul day ([#181](https://github.com/seng321-7th-team/PantryChef/issues/181#issuecomment-7395698755)). The frames show fixed sample counters.
+- **Unclear order result:** the frames don't show an order whose result is unknown, or Retry. The approved behavior is in [`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results).
+
+### 9.3 Open for review (Bilgesu)
+
+- **Figma frames:** whether the frames are updated for Sprint 3 or only the differences above are documented is not decided.
+- **Figma links:** no per-frame Figma links are recorded, and the frames were not compared with the Figma file again in Sprint 3. The PNG links above point to the 20 Nov export.
+- **Related work:** the screen-by-screen consistency review against the user stories is S3-04 ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)). The Sprint 3 demo, seed data and demo accounts are S3-11 ([#150](https://github.com/seng321-7th-team/PantryChef/issues/150)). This document doesn't repeat them.
