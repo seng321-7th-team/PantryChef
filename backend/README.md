@@ -86,7 +86,8 @@ src/
   auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
-  catalog/ orders/ inventory/ audit/   ADR-002 modules (empty for now)
+  orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
+  catalog/ inventory/ audit/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
@@ -286,6 +287,12 @@ They run only when `TEST_DATABASE_URL` is set; otherwise `npm test` reports them
 test creates its own schema (`pantrychef_it_<pid>_<time>`, `pantrychef_it_followup_<pid>_<time>`),
 works only inside it and drops it at the end, so it never touches other objects in that database.
 The user needs the `CREATE` privilege on the database.
+
+Test files run in parallel, and the Kysely Migrator reads the table list of the whole database,
+which fails while another file drops its schema. So every Migrator call and every `DROP SCHEMA`
+in these tests runs under `withSchemaLock` (`test/support/schema-lock.ts`), and
+`test/support/integration-schema.ts` does the same for the other database tests (for example
+`test/integration/orders-read.integration.spec.ts`).
 
 ```bash
 # bash
