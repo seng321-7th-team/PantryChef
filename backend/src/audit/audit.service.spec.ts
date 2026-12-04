@@ -1,4 +1,5 @@
-import { recordingKysely } from '../../test/support/recording-kysely';
+import type { CompiledQuery } from 'kysely';
+import { kyselyReturning } from '../../test/support/fake-kysely';
 import type { AuditEntry } from './audit-entry';
 import { AuditService } from './audit.service';
 
@@ -6,9 +7,13 @@ const ACTOR = '6f1c2b1e-0d7a-4c38-9a53-6f0f6b0f2a11';
 const ENTITY = '0b8e5e7a-3c1d-4f2a-8f6e-2d5c9a7b1e44';
 const AUDIT_ID = '9d4a7c2e-1b3f-4e5d-8a6b-7c9d0e1f2a33';
 
-/** Runs `record()` in a transaction of a recording Kysely and returns the id and the INSERT. */
+/** Runs `record()` in a transaction of a fake Kysely and returns the id and the INSERT. */
 async function recordEntry(entry: AuditEntry) {
-  const { db, queries } = recordingKysely([{ id: AUDIT_ID }]);
+  const queries: CompiledQuery[] = [];
+  const db = kyselyReturning((query) => {
+    queries.push(query);
+    return [{ id: AUDIT_ID }];
+  });
   const id = await db.transaction().execute((tx) => new AuditService().record(tx, entry));
   const insert = queries.find((query) => query.sql.startsWith('insert into "audit_logs"'));
   return { id, insert };
