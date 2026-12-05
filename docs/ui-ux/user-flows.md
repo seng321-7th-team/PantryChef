@@ -5,6 +5,7 @@
 **Task:** S2-30 – User-flow Diagrams
 **Owner:** Tuğçe Çevik · **Reviewer:** Ayşe Dural
 **Status:** Draft
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds the section "Sprint 3 (S3-36)" before U1; the flows themselves are the Sprint 2 record.
 
 Frame names (`scr-…`) are the Figma frame names listed in `docs/ui-ux/figma-links.md` (S2-33, merged into `develop` by [PR #71](https://github.com/seng321-7th-team/PantryChef/pull/71) on 20 Nov). Rules and error codes come from [`api/openapi.yaml`](../../api/openapi.yaml) (`develop`, version 0.2.0 since PR #62 was merged on 19 Nov; 0.2.1 since PR #91 on 20 Nov, wording only), the SRS and the refined backlog (merged in PR #54 and PR #55). Order flow: `PENDING` → `PREPARING` → `READY`. `CANCELLED` is terminal. There is no delivery feature.
 
@@ -35,6 +36,62 @@ Flow 7: duplicate ingredient (`scr-04f-new-ingredient-duplicate`) is part of U5.
 Some results are Figma variable states on the same frames, not separate frames (listed in `figma-links.md` section 2). The PDF and PNG exports show the start values only.
 
 For the general demo, start at `scr-01-login` (Flow 1) and choose a role.
+
+## Sprint 3 (S3-36)
+
+The flows U1 to U12 below are the Sprint 2 prototype record and stay as drawn. This section records the approved Sprint 3 rules for them and what the application does on `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026, API contract 0.3.0). Approved rules and implemented behavior are listed separately; work that isn't on `develop` is not described as implemented. The mapping of screens to frames and the prototype differences are in [`figma-links.md`](figma-links.md) section 9.
+
+### Status of the flows, observed at `c13d898`
+
+At the checked revision the backend serves `POST /auth/login`, `GET /auth/me` and `GET /health` only. No flow below has been run against a running API; the frontend tests use the in-memory mock and scripted `fetch` responses.
+
+| Flow | Observed at `c13d898` |
+|---|---|
+| U1 Waiter creates an order | Sample screen; Send to kitchen is disabled. No `POST /orders` or menu endpoint on the backend. |
+| U1a Sign-in errors | Sign-in screen and session logic exist with tests, but the application doesn't use them yet. The auth endpoints exist on the backend. |
+| U2 Waiter cancels, and late cancel | Sample screen; the actions are disabled. |
+| U3, U4 Chef prepares an order | Works with the in-memory mock. In http mode the board calls the order endpoints, which the backend doesn't serve yet. |
+| U5, U6 Inventory and ingredients | Sample screen; the actions are disabled. No ingredient or inventory endpoints. |
+| U7 Manager cancels orders, audit log | Sample screen; the actions are disabled. |
+| U8 Manager edits a recipe | Sample screen; the actions are disabled. |
+| U9 Common states | Loading, empty and error states on the kitchen board only. |
+| U10, U11 Inventory history, new menu item | Not built. |
+| U12 Late-cancel permission | Not in the MVP: staff management is out of scope and the permission comes from seed data ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147)). |
+
+### Sign-in and session
+
+Approved in [#133](https://github.com/seng321-7th-team/PantryChef/issues/133#issuecomment-7338899425), with the responses of API 0.3.0:
+
+- Wrong credentials or an inactive account on `POST /auth/login` (`401 INVALID_CREDENTIALS`) stay an error on the sign-in form. They don't end a running session.
+- A `401` on any protected request (every request except `POST /auth/login`), or a passed token expiry, ends the session: the token is cleared and the sign-in screen says the session has expired, keeping the page to return to.
+- A `403` doesn't end the session.
+- The token is kept in `sessionStorage` only, and the user is loaded with `GET /auth/me` on start. Writes are never retried automatically.
+
+Observed at `c13d898`: the session logic follows these rules and is tested with scripted responses, but the running application doesn't use it yet (see the table above).
+
+### Order lists
+
+Approved rules, using the `GET /orders` filters of API 0.3.0 (repeated `status`, `createdBy`, `from`):
+
+- **Kitchen board** ([#181](https://github.com/seng321-7th-team/PantryChef/issues/181#issuecomment-7395698755)): Pending and Preparing orders from every date, oldest first, and reachable beyond the first page (for example with Load more). Ready shows only orders created during the current Europe/Istanbul day, read-only. Cancelled orders aren't shown. A failed refresh keeps the shown orders.
+- **My open orders** ([#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7395713964)): only the signed-in waiter's orders, through `createdBy`. Pending and Preparing orders from every date; Ready only from the current Europe/Istanbul day. Active orders beyond the first page stay reachable through server-side paging.
+
+Observed at `c13d898`: the kitchen board loads the first page (100 orders) of each column, with no paging, and its Ready column has no date limit. My open orders shows sample data.
+
+### Order creation: table and unclear results
+
+Approved in [#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7346503371) and [its final clarifications](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7395713964), with the retry rules of API 0.3.0:
+
+- The table is an optional free-text `tableLabel` of at most 20 characters. There is no table management. This replaces "Choose table" in U1.
+- When the result of `POST /orders` is unclear, the draft stays locked with the original body and `Idempotency-Key`. Retry sends exactly the same body and key; nothing is sent again automatically. Manual retry is allowed within 10 minutes of the first attempt.
+- A Retry by the same user with the same key and body is settled by the answers API 0.3.0 lists for it (`201`, `409 INSUFFICIENT_STOCK`, `422 MENU_ITEM_UNAVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED`); every other answer is inconclusive. An expired retry window is not proof that the order wasn't created.
+- Starting a new order while the earlier one is unclear needs an explicit choice after a duplicate-order warning.
+
+Observed at `c13d898`: none of this is in the application yet; Send to kitchen is disabled.
+
+### Live verification
+
+A check against the backend needs a running API with its database, test accounts for each role (seed data, S3-11 [#150](https://github.com/seng321-7th-team/PantryChef/issues/150)), and `/v1` on the application's own origin: the Docker web container forwards it to the API. The Vite dev server at the checked revision doesn't forward `/v1`, and the API doesn't enable CORS. The screen-by-screen consistency review is S3-04 ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)); the demo scenario is S3-11 (#150).
 
 ## U1 – Waiter creates an order (US-06, US-07)
 
