@@ -1,6 +1,56 @@
 import { HttpException } from '@nestjs/common';
 import { ErrorCode, problemTypeFor } from './error-code';
-import { ProblemException } from './problem-details';
+import { ProblemException, serviceUnavailable } from './problem-details';
+
+describe('ErrorCode', () => {
+  it('lists the codes of contract 0.3.0 in the same order', () => {
+    expect(Object.values(ErrorCode)).toEqual([
+      'BAD_REQUEST',
+      'VALIDATION_FAILED',
+      'UNAUTHENTICATED',
+      'INVALID_CREDENTIALS',
+      'FORBIDDEN',
+      'LATE_CANCEL_NOT_PERMITTED',
+      'RESOURCE_NOT_FOUND',
+      'DUPLICATE_RESOURCE',
+      'RESOURCE_IN_USE',
+      'INSUFFICIENT_STOCK',
+      'NEGATIVE_AVAILABLE_STOCK',
+      'INVALID_STATUS_TRANSITION',
+      'CANCELLATION_REASON_REQUIRED',
+      'MENU_ITEM_UNAVAILABLE',
+      'INGREDIENT_INACTIVE',
+      'IDEMPOTENCY_KEY_REUSED',
+      'PAYLOAD_TOO_LARGE',
+      'UNSUPPORTED_MEDIA_TYPE',
+      'RATE_LIMITED',
+      'CLIENT_ERROR',
+      'INTERNAL_ERROR',
+      'SERVICE_UNAVAILABLE',
+    ]);
+  });
+});
+
+describe('serviceUnavailable', () => {
+  it('is 503 SERVICE_UNAVAILABLE with a 5-second Retry-After that stays out of the body', () => {
+    const exception = serviceUnavailable();
+
+    expect(exception.retryAfterSeconds).toBe(5);
+    expect(exception.toProblem()).toEqual({
+      type: '/problems/service-unavailable',
+      title: 'Service unavailable',
+      status: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      detail: 'The database is unavailable. Nothing was committed; retry after the Retry-After delay.',
+    });
+  });
+
+  it('takes its own detail and delay', () => {
+    const exception = serviceUnavailable('Deadlock retries exhausted.', 2);
+    expect(exception.retryAfterSeconds).toBe(2);
+    expect(exception.toProblem().detail).toBe('Deadlock retries exhausted.');
+  });
+});
 
 describe('problemTypeFor', () => {
   it('builds the relative type URI used in the contract examples', () => {
