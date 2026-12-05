@@ -90,14 +90,15 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 
 ## Kitchen board behavior
 
-- Each refresh sends three requests: `GET /orders?status=PENDING|PREPARING&sort=createdAt&page=1&size=100` and `GET /orders?status=READY&sort=-createdAt&page=1&size=100`. The three responses are separate reads, not one atomic server snapshot.
-- Counters show `page.totalItems` of each response. When a column has more orders than its first page, it shows "Showing X of Y".
+- Each refresh sends one request per column and page: `GET /orders?status=PENDING|PREPARING&sort=createdAt&page=N&size=100` with no date limit, and `GET /orders?status=READY&sort=-createdAt&page=N&size=100&from=<start of today>`, where today is the Europe/Istanbul day (#181). Pending and Preparing show orders from every date, oldest first; Ready shows orders created today, newest first. The responses are separate reads, not one atomic server snapshot.
+- Counters show `page.totalItems` of each column. When a column has more orders than it shows, it says "Showing X of Y" and offers Load more. Load more asks for the page after the last one loaded; every refresh reloads each column from page 1 up to its loaded pages, so an order that moved between two page requests is not skipped for long. When every page is loaded but orders are still missing, Load more reloads from page 1 instead of asking past the last page.
+- A successful Mark as ready on an order created before today removes it from Preparing without adding it to Ready.
 - Polling every 20 s (ADR-010 range 15–30 s). At most one refresh group runs at a time; a request made during a refresh runs after it. Timers and requests stop when the board closes, including when another screen is opened.
 - Start preparing is offered on every Pending order and Mark as ready on every Preparing order. The Figma demo limit "#1042 only" is not applied. During a change only that card is locked ("Deducting stock…" or "Marking as ready…").
 - A successful change moves the card and both counters at once, then the board re-reads the server. A list response that started before the change is discarded.
 - Each status change uses a new `Idempotency-Key`. When the result is unknown (no response, a 5xx answer, or a 2xx answer whose body cannot be read as JSON), the card offers a retry that sends the same key and body, and the board refreshes. If the refresh shows that the change was applied, the retry is removed. A 4xx answer is a definite rejection and is not offered as a retry with the same key. There is no automatic retry.
 - `409 INVALID_STATUS_TRANSITION` shows a warning ("Order #N was already started", or "could not be marked as ready") and reloads the board.
-- A failed refresh keeps the cards and shows the time of the last successful update. A failed first load shows an error state with Retry instead. The "Last updated" time changes only on a successful refresh, and the warning disappears with the next successful refresh.
+- A failed refresh keeps the cards and the loaded pages, and shows the time of the last successful update; a failed Load more can be tried again. A failed first load shows an error state with Retry instead. The "Last updated" time changes only on a successful refresh, and the warning disappears with the next successful refresh.
 - After a status change that the server confirms with the requested status, a short message under the title says "Order #N moved to Preparing." or "Order #N moved to Ready." It is a polite live region in the page flow: it does not move focus, change the chosen tab or cover cards. Refreshes and width changes do not set or repeat it; the next status change clears it. A failed, rejected or unknown result, an unreadable 2xx answer, or a 2xx answer with another status shows no such message.
 - Keyboard focus after a status change: while the request runs the button is disabled and the browser drops its focus. When the request ends, focus goes back to the card's button if the card is still in its column, otherwise to the next card's button in the same column, the previous one, and then the selected status tab (narrow screens) or the column heading. This happens only after the user's own action and only if focus is still on the page itself; if the user focused or clicked something else, focus stays there. Refreshes and width changes alone do not move focus, and the success message never takes focus.
 - Layout by width: from 1024 px the three columns are side by side. From 641 to 1023 px Pending and Preparing are side by side and Ready is below them at full width. At 640 px and below, Pending, Preparing and Ready are tabs (Pending first) and only the chosen column is shown. Each tab shows the same counter as its column (`page.totalItems`). Arrow keys, Home and End move between the tabs. Only the user changes the chosen tab: polling and card actions keep it, and an emptied column shows "No orders". The tabs stay at the top of the screen while the list scrolls. Every width uses the same board data, polling and card actions, so a change of width keeps the cards, the counters and a running status change.
@@ -121,8 +122,6 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 ## Limits of this delivery
 
 - Only the kitchen board sends requests. Waiter and manager screens are read-only sample data; their actions are disabled and say so.
-- Only the first page of each kitchen column is loaded; there is no paging.
-- The Ready column shows all READY orders from the first page, newest created first. Which Ready orders the board should show is an open product question.
 - No sign-in, sign-out, session or token storage (demo role preview only). Real authentication (`POST /auth/login`, bearer token) and the backend do not exist yet; in http mode the kitchen board sends no token, so a real API is expected to answer `401` (not tested).
 - Not built yet: dialogs and results (adjust stock, new ingredient, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
 - No Docker, CI job or coverage gate is added.
@@ -139,6 +138,5 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 | Decision | Owner |
 |---|---|
 | Written team record of the frontend tools above (general go-ahead from the technical lead on 21 Nov; tools and versions not reviewed) | Ayşe Dural |
-| Ready column scope and the three-request refresh | Burcu Ücük (product), Ayşe Dural (API) |
 | Node.js version pin and frontend CI job | Emre Boz (ADR-011, Sprint 3 readiness) |
 | Idempotency-Key on status changes (ADR-005 Proposed) | Ayşe Dural |
