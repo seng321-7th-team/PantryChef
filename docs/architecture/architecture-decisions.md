@@ -263,6 +263,16 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
   hiding is never the protection.
 - Late cancellations, stock adjustments, recipe changes and permission changes write immutable audit
   entries; API v0.2.0 (PR #62) adds ingredient deactivation and reactivation to this list.
+- Passwords (S3-40, #144): scrypt from `node:crypto`, no extra package. Parameters N = 2^15
+  (`ln=15`), r = 8, p = 3, a 16-byte random salt and a 64-byte key, stored in `users.password_hash`
+  as `$scrypt$ln=15,r=8,p=3$<salt>$<hash>` (standard base64 without padding). Verification reads
+  the parameters from the stored value and compares in constant time
+  (`backend/src/auth/password-hash.ts`).
+- Access tokens (S3-40, #144): JWT signed with HS256 through `@nestjs/jwt`; verification accepts
+  HS256 only (`algorithms: ['HS256']`), so `alg: none` and other algorithms are rejected. Tokens
+  carry the user ID (`sub`), role and permissions and live at most 3600 seconds (NFR-17,
+  `JWT_EXPIRES_IN_SECONDS`). A global guard checks them on every route that is not public; Passport
+  is not used.
 
 ### Alternatives considered
 - **A separate "Senior Waiter" role:** clearer in the UI, but more role combinations to test and
@@ -273,6 +283,12 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
 ### Consequences
 - Authorization tests must cover each role and the permission flag (positive and negative cases).
 - Changing who may create orders (PR #62) also requires the SRS, use case diagram and tests to agree.
+- `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without
+  it. CI, `docker-compose.yml` and the root `.env.example` must provide it (S3-26 and S3-29, Emre
+  Boz).
+- Role and permissions are read from the token, so a role or permission change takes effect at the
+  latest when the user's current token expires (at most one hour). `GET /auth/me` reads the
+  database and rejects an account that no longer exists or is inactive.
 
 ---
 
@@ -487,3 +503,4 @@ unit tests replace with a fake.
 | 0.4 | 2026-11-20 | Ayşe Dural | ADR-006 and ADR-008 Accepted after PR #62 was merged; links to the merged diagrams and infrastructure requirements |
 | 0.5 | 2026-11-21 | Ayşe Dural | Document status changed from draft to merged; the status of each record is unchanged |
 | 0.6 | 2026-12-01 | Ayşe Dural | ADR-012 (Proposed): Node.js 26, PostgreSQL 18, Kysely and the Kysely Migrator, for the S3-39 backend skeleton (#141) |
+| 0.7 | 2026-12-02 | Ayşe Dural | ADR-006: password hashing (scrypt) and access tokens (HS256, `@nestjs/jwt`, at most 3600 seconds) for S3-40 (#144); `JWT_SECRET` required |
