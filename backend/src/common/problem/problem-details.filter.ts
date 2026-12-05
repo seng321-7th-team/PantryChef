@@ -8,23 +8,36 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { isDatabaseUnavailable, unavailableCodeOf } from './database-unavailable';
 import { ErrorCode, problemTypeFor } from './error-code';
-import { PROBLEM_CONTENT_TYPE, ProblemDetails, ProblemException } from './problem-details';
+import {
+  PROBLEM_CONTENT_TYPE,
+  ProblemDetails,
+  ProblemException,
+  serviceUnavailable,
+} from './problem-details';
 
 /**
  * Code and title used when an exception does not carry its own contract code
- * (framework exceptions such as an unknown route). Feature code should throw
- * ProblemException with the exact code from api/openapi.yaml instead.
+ * (framework exceptions such as an unknown route, or body-parser errors).
+ * Feature code should throw ProblemException with the exact code from
+ * api/openapi.yaml instead; those codes are never replaced.
  */
 const DEFAULTS: Partial<Record<number, { code: ErrorCode; title: string }>> = {
-  [HttpStatus.BAD_REQUEST]: { code: ErrorCode.VALIDATION_FAILED, title: 'Bad request' },
+  [HttpStatus.BAD_REQUEST]: { code: ErrorCode.BAD_REQUEST, title: 'Bad request' },
   [HttpStatus.UNAUTHORIZED]: { code: ErrorCode.UNAUTHENTICATED, title: 'Unauthenticated' },
   [HttpStatus.FORBIDDEN]: { code: ErrorCode.FORBIDDEN, title: 'Forbidden' },
-  [HttpStatus.NOT_FOUND]: { code: ErrorCode.RESOURCE_NOT_FOUND, title: 'Resource not found' },
+  [HttpStatus.NOT_FOUND]: { code: ErrorCode.CLIENT_ERROR, title: 'Not found' },
+  [HttpStatus.PAYLOAD_TOO_LARGE]: { code: ErrorCode.PAYLOAD_TOO_LARGE, title: 'Payload too large' },
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: {
+    code: ErrorCode.UNSUPPORTED_MEDIA_TYPE,
+    title: 'Unsupported media type',
+  },
   [HttpStatus.UNPROCESSABLE_ENTITY]: {
     code: ErrorCode.VALIDATION_FAILED,
     title: 'Validation failed',
   },
+  [HttpStatus.TOO_MANY_REQUESTS]: { code: ErrorCode.RATE_LIMITED, title: 'Too many requests' },
 };
 
 const INTERNAL_DETAIL = 'An unexpected error occurred. Quote the traceId when reporting it.';
@@ -42,8 +55,7 @@ function clientErrorStatus(exception: unknown): number | undefined {
 
 function genericProblem(status: number, detail?: string): ProblemDetails {
   const known = DEFAULTS[status];
-  const code =
-    known?.code ?? (status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.VALIDATION_FAILED);
+  const code = known?.code ?? (status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.CLIENT_ERROR);
   const title = known?.title ?? (status >= 500 ? 'Internal server error' : 'Request rejected');
   return {
     type: problemTypeFor(code),
@@ -54,9 +66,21 @@ function genericProblem(status: number, detail?: string): ProblemDetails {
   };
 }
 
-export function toProblem(exception: unknown): ProblemDetails {
+/** The exception as a ProblemException when it maps to one with a `Retry-After`. */
+function problemExceptionOf(exception: unknown): ProblemException | undefined {
   if (exception instanceof ProblemException) {
-    return exception.toProblem();
+    return exception;
+  }
+  if (!(exception instanceof HttpException) && isDatabaseUnavailable(exception)) {
+    return serviceUnavailable();
+  }
+  return undefined;
+}
+
+export function toProblem(exception: unknown): ProblemDetails {
+  const problemException = problemExceptionOf(exception);
+  if (problemException !== undefined) {
+    return problemException.toProblem();
   }
   if (exception instanceof HttpException) {
     return genericProblem(exception.getStatus(), exception.message);
@@ -66,6 +90,15 @@ export function toProblem(exception: unknown): ProblemDetails {
     return genericProblem(clientStatus, (exception as Error).message);
   }
   return genericProblem(HttpStatus.INTERNAL_SERVER_ERROR);
+}
+
+/** `Retry-After` header value in whole seconds (at least 1), if the exception asks for one. */
+export function retryAfterOf(exception: unknown): string | undefined {
+  const seconds = problemExceptionOf(exception)?.retryAfterSeconds;
+  if (seconds === undefined || !Number.isFinite(seconds)) {
+    return undefined;
+  }
+  return String(Math.max(1, Math.ceil(seconds)));
 }
 
 /** Global filter: every error leaves the API as application/problem+json (RFC 9457). */
@@ -85,11 +118,22 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       traceId,
     };
 
-    if (problem.status >= 500) {
+    if (problem.code === ErrorCode.SERVICE_UNAVAILABLE) {
+      // Expected while PostgreSQL is down or restarting: no stack trace.
+      const cause = unavailableCodeOf(exception);
+      this.logger.warn(
+        `${request.method} ${problem.instance} returned 503 SERVICE_UNAVAILABLE` +
+          `${cause === undefined ? '' : ` (${cause})`} [traceId=${traceId}]`,
+      );
+    } else if (problem.status >= 500) {
       const stack = exception instanceof Error ? exception.stack : String(exception);
       this.logger.error(`${request.method} ${problem.instance} failed [traceId=${traceId}]`, stack);
     }
 
+    const retryAfter = retryAfterOf(exception);
+    if (retryAfter !== undefined) {
+      response.setHeader('Retry-After', retryAfter);
+    }
     response.status(problem.status).type(PROBLEM_CONTENT_TYPE).json(problem);
   }
 }
