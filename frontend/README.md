@@ -79,6 +79,15 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 
 **Team decision and development tools.** React with TypeScript is the team decision (ADR-001, Accepted). The other tools of this folder and all exact versions are development choices of this skeleton: Vite 8.3.8, Vitest 5.1.1 with jsdom and Testing Library, ESLint 10.15.0 with typescript-eslint 8.73.0, TypeScript 6.0.3, React 19.3.1, plain CSS. On 21 Nov 2026 the technical lead (Ayşe Dural) replied informally that the task owner may continue with the tools she prefers. The reply did not name or review specific tools or versions, and it is not an ADR or a written team record. Version pinning for the project stays with the Sprint 3 skeleton (ADR-011, Proposed). TypeScript 7 is not used because typescript-eslint 8.73.0 supports TypeScript below 6.1. No router, UI library, CSS framework or state package is used; screen changes use the location hash. Exact versions are in `package.json` and `package-lock.json`.
 
+## Order list queries
+
+`ListOrdersQuery` covers the `GET /orders` filters of contract 0.3.0, with the same rules in mock and http mode:
+
+- `status` takes one status or a list; a list is sent as a repeated `status` parameter. Without `status`, every status is returned. An empty list is rejected with a `RangeError` before any request, because sending no `status` would mean every status.
+- `createdBy` (user id), `from` (inclusive) and `to` (exclusive) are optional. The query string is built with `URLSearchParams`, so the `+` of an offset is sent as `%2B`. A query with one status is sent as before: `status`, `sort`, `page`, `size`.
+- The mock applies every filter before paging, compares `createdBy` by value (letter case doesn't matter), and answers `400 VALIDATION_FAILED` for a `createdBy` that isn't a UUID or a `from`/`to` that isn't a valid date-time (for example 30 February or 24:00). Its date-time check is not the server's: it rejects leap seconds and the space separator, and other edge cases may be answered differently by the API.
+- `restaurantDayStart` (`src/api/restaurantDay.ts`) returns the start of the current Europe/Istanbul day with its offset, for example `2026-12-05T00:00:00+03:00`. Screens that list orders created today can send it as `from` (the kitchen board's Ready column, #181, and the waiter's open orders, #156).
+
 ## Kitchen board behavior
 
 - Each refresh sends three requests: `GET /orders?status=PENDING|PREPARING&sort=createdAt&page=1&size=100` and `GET /orders?status=READY&sort=-createdAt&page=1&size=100`. The three responses are separate reads, not one atomic server snapshot.
@@ -133,4 +142,3 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 | Ready column scope and the three-request refresh | Burcu Ücük (product), Ayşe Dural (API) |
 | Node.js version pin and frontend CI job | Emre Boz (ADR-011, Sprint 3 readiness) |
 | Idempotency-Key on status changes (ADR-005 Proposed) | Ayşe Dural |
-| "My open orders" filter (no "created by me" filter in the API) | Ayşe Dural |

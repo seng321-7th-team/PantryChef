@@ -77,11 +77,23 @@ export interface OrderStatusUpdate {
   reason?: string;
 }
 
+/** Query of `GET /orders` (contract 0.3.0). The server applies every filter before paging. */
 export interface ListOrdersQuery {
-  status: OrderStatus;
+  /**
+   * One status, or several (sent as a repeated `status` parameter). Left out, orders of every
+   * status are returned. A list must not be empty: the adapters reject it instead of sending
+   * no filter.
+   */
+  status?: OrderStatus | readonly OrderStatus[];
   sort: 'createdAt' | '-createdAt';
   page: number;
   size: number;
+  /** Only orders created by this user (`Order.createdBy.id`), for example the id from `GET /auth/me`. */
+  createdBy?: string;
+  /** Orders created at or after this time (RFC 3339 date-time with an offset). */
+  from?: string;
+  /** Orders created before this time (RFC 3339 date-time with an offset). */
+  to?: string;
 }
 
 export interface FieldError {
