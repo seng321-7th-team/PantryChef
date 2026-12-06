@@ -218,13 +218,13 @@ The measurable targets below are **proposed Sprint 3 acceptance targets carried 
 
 Under a proposed test workload of 20 concurrent users, 95% of ordinary order-list and inventory-read requests should complete within 2 seconds in the proposed test environment (a local Docker Compose setup with seeded test data, subject to confirmation against `docs/architecture/infrastructure-requirements.md`).
 
-**Verification:**  Automated API load testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders with fresh Idempotency-Key values. Record at least 200 successful requests per read endpoint. Calculate p95 response time separately for each read endpoint, with an acceptance threshold of p95 ≤ 2 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts. Record the environment, workload, sample counts, latency results, and error rates. Formal verification remains pending until the tests are executed.
+**Verification:**  Automated API load testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders with fresh Idempotency-Key values. Record at least 200 successful requests per read endpoint. A run with fewer than 200 successful requests for either read endpoint is inconclusive, even if the observed p95 is within the target. Calculate p95 response time separately for each read endpoint, with an acceptance threshold of p95 ≤ 2 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts. Record the environment, workload, sample counts, latency results, and error rates. Formal verification remains pending until the tests are executed.
 
 **NFR-02 — Transaction Performance**
 
 Under the same proposed workload and test environment, 95% of valid order creation and atomic reservation transactions should complete within 3 seconds.
 
-**Verification:** Integration and performance testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders, using a fresh Idempotency-Key for each new order. Use sufficient seeded inventory to avoid expected insufficient-stock rejections. Record at least 200 successful POST /orders requests. Measure p95 end-to-end transaction latency for successful valid order creation, with an acceptance threshold of p95 ≤ 3 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts, and there must be zero inventory invariant violations. Record the test environment, workload, sample counts, latency, error rates, and inventory consistency results. Formal verification remains pending until the tests are executed.
+**Verification:** Integration and performance testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders, using a fresh Idempotency-Key for each new order. Use sufficient seeded inventory to avoid expected insufficient-stock rejections. Record at least 200 successful POST /orders requests. A run with fewer than 200 successful POST /orders requests is inconclusive, even if the observed p95 is within the target. Measure p95 end-to-end transaction latency for successful valid order creation, with an acceptance threshold of p95 ≤ 3 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts, and there must be zero inventory invariant violations. Record the test environment, workload, sample counts, latency, error rates, and inventory consistency results. Formal verification remains pending until the tests are executed.
 
 ### 4.2 Reliability and Data Integrity
 
@@ -316,7 +316,7 @@ The system should support current stable versions of Chrome and Firefox in the a
 
 Critical business rules shall be covered by automated tests, particularly atomic reservation, concurrent requests, preparation consumption, cancellation, and authorization.
 
-Sprint 3 requires automated GitHub Actions CI and at least 50% unit-test code coverage. The coverage metric and measured code scope shall be defined under S3-23 and enforced under S3-27. No coverage result is asserted here.
+Sprint 3 requires automated GitHub Actions CI and at least 50% unit-test code coverage. The coverage metric and measured code scope shall be defined under S3-23 (#197) and enforced under S3-27. No coverage result is asserted here.
 
 **Verification:** Test execution and CI reports for the submitted version.
 
@@ -381,7 +381,7 @@ The following rules are mandatory for MVP consistency:
 
 ### Sprint 3 Implementation and Verification Traceability
 
-Existing FR, NFR, and US identifiers are preserved. For historical backlog business-rule labels, use the document-qualified crosswalk in Section 12 of `docs/product-backlog.md`; its review under S3-14 and S3-24 remains pending.
+Existing FR, NFR, and US identifiers are preserved. For historical backlog business-rule labels, use the document-qualified crosswalk in Section 12 of `docs/product-backlog.md`; its review under S3-14 and S3-24 (#198) remains pending.
 
 The following implementation mappings are aligned with the Sprint 3 Product Backlog (#125), the SRS (#129), and the approved Sprint 3 team plan v2.4.
 
@@ -422,8 +422,8 @@ These mappings identify planned implementation and verification responsibilities
 | S3-14 — Architecture–SRS–OpenAPI Consistency Review | #142 | Requirements, architecture and API consistency |
 | S3-15 — Database Schema and Migrations | #143 | Persistence and database integrity |
 | S3-40 — Authentication and Role Guard | #144 | Authentication and server-side authorization |
-| S3-23 — Quality Metrics | Pending issue reference | Measurable quality targets and coverage definition |
-| S3-24 — Requirements–Test Traceability Matrix | Pending issue reference | Criterion-level test traceability |
+| S3-23 — Quality Metrics | #197 | Measurable quality targets and coverage definition |
+| S3-24 — Requirements–Test Traceability Matrix | #198 | Criterion-level test traceability |
 | S3-26 — GitHub Actions CI Pipeline | #114 | Automated continuous integration |
 | S3-27 — Unit Test Coverage Gate | #115 | Minimum required unit-test coverage |
 
@@ -434,8 +434,8 @@ These mappings identify planned implementation and verification responsibilities
 - Confirm that the inventory read endpoint ownership is reflected in Issue #119 and the corresponding implementation pull requests.
 - Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in the proposed API contract version 0.3.0.
 - Complete final consistency verification with the SRS, Product Backlog and reviewed OpenAPI contract.
-- Confirm performance measurement conditions, quality metrics and coverage scope under S3-23.
-- Link verified test-case identifiers and results under S3-24.
+- Confirm performance measurement conditions, quality metrics and coverage scope under S3-23 (#197).
+- Link verified test-case identifiers and results under S3-24 (#198).
 - Add actual implementation pull request references and verification evidence when available.
 - Obtain the required technical and QA reviews before treating the traceability mappings as final.
 
