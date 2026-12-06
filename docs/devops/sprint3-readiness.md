@@ -29,7 +29,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 |---|---|---|---|
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
-| Backend build and test | Every PR | `npm ci`, ESLint, type check (`tsc --noEmit`, tests included), `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes (S3-26 PR #159, required in S3-28) |
+| Backend build and test | Every PR | `npm ci`, ESLint, type check (`npm run typecheck`, tests included), `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes (S3-26 PR #159, required in S3-28) |
 | Backend coverage gate | Every PR | Step in `Backend build and test`: `npm run test:cov` (unit and PostgreSQL integration tests); fails if line coverage of `backend/src` is under 50% | Yes, as part of `Backend build and test` (S3-27, PR #137) |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
