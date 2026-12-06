@@ -77,8 +77,8 @@ export class OrdersRepository {
   }
 
   /**
-   * Items of the given orders. The schema has no position column, so items are sorted by
-   * their ID: stable, but not necessarily the order of the original request.
+   * Items of the given orders, each order's items in the order of the `POST /orders` request
+   * (`line_no`, unique per order: uq_order_items_order_id_line_no).
    */
   async findItems(executor: Kysely<Database>, orderIds: readonly string[]): Promise<OrderItemRow[]> {
     if (orderIds.length === 0) {
@@ -89,7 +89,7 @@ export class OrdersRepository {
       .selectAll('order_items')
       .where('order_items.order_id', 'in', orderIds)
       .orderBy('order_items.order_id')
-      .orderBy('order_items.id')
+      .orderBy('order_items.line_no')
       .execute();
   }
 
