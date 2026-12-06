@@ -1,8 +1,8 @@
 import type { CompiledQuery, QueryResult } from 'kysely';
 import { scriptedKysely, type ScriptedDriver } from '../../test/support/scripted-kysely';
+import type { StockRow } from './inventory.types';
 import {
   ReservationsService,
-  type LockedStockRow,
   type ReservationLine,
   type ReserveForOrderInput,
 } from './reservations.service';
@@ -14,7 +14,7 @@ const PANCAKE_ITEM = '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a02';
 const FLOUR = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51';
 const MILK = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a52';
 
-function stockRow(ingredientId: string): LockedStockRow {
+function stockRow(ingredientId: string): StockRow {
   return { ingredientId, onHand: '5000', reserved: '100', available: '4900' };
 }
 

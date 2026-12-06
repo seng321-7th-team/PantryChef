@@ -1,19 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
 import type { Database, Unit } from '../database/database.types';
-
-/**
- * An `inventory` row that the caller has locked FOR UPDATE. Same fields as `StockRow` in
- * backend/src/inventory/inventory.types.ts of #162 (40c9c63), which `InventoryService.lockStockRows`
- * returns. Declared here, structurally, so that this file depends neither on the orders module nor
- * on #162; stage 2 of S3-16 switches to the real type. Values are exact `numeric` strings.
- */
-export interface LockedStockRow {
-  ingredientId: string;
-  onHand: string;
-  reserved: string;
-  available: string;
-}
+import type { StockRow } from './inventory.types';
 
 /** One reservation to create: an order item and one ingredient of its recipe. */
 export interface ReservationLine {
@@ -39,7 +27,7 @@ export interface ReserveForOrderInput {
    * The `inventory` rows of every ingredient in `lines`, locked FOR UPDATE by the caller in this
    * transaction, keyed by ingredient id in lower case (the map `lockStockRows` returns).
    */
-  lockedStock: ReadonlyMap<string, LockedStockRow>;
+  lockedStock: ReadonlyMap<string, StockRow>;
 }
 
 /** `order_items.quantity` limits (`ck_order_items_quantity`, `OrderItemInput.quantity`). */
@@ -53,8 +41,8 @@ const NUMERIC_TEXT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
  * Ingredient reservations of a new order (S3-16 decision K2, ADR-002: the Inventory module owns
  * `reservations`, `stock_movements` and `inventory`).
  *
- * Runs in the caller's transaction and never commits or rolls back. Not registered in a module
- * yet (S3-16 stage 2, after #162).
+ * Runs in the caller's transaction and never commits or rolls back. Registered and exported by
+ * InventoryModule; `OrdersService.createOrder` (S3-16) calls it.
  */
 @Injectable()
 export class ReservationsService {

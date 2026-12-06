@@ -1,16 +1,21 @@
 import type { Transaction } from 'kysely';
+import type { IngredientForOrder } from '../catalog/ingredients/ingredient.types';
+import type { OrderRecipe } from '../catalog/recipes/recipe.types';
 import type { Database } from '../database/database.types';
+import type { StockRow } from '../inventory/inventory.types';
 
 /*
  * What order creation (S3-16, POST /orders) needs from other modules, as narrow ports (ADR-002:
  * other modules' tables are read only through their services). Each port copies the method name,
- * parameters and result of the real service in an open pull request, so that stage 2 binds it
- * with one line once that pull request is merged:
+ * parameters and result of the real service, so that a module binds it with one line:
  *
- *   { provide: MENU_ITEMS_FOR_ORDER, useExisting: CatalogService }
+ *   { provide: STOCK_ROWS_FOR_ORDER, useExisting: InventoryService }
  *
- * The result types are declared here with the same fields; stage 2 switches to the real types.
- * No production adapter and no binding exist yet (S3-16 decision K10).
+ * The recipe (#161), stock row (#162) and ingredient (#170) services are merged, and the ports use
+ * their real result types. Only the menu item port still waits for its pull request (#175), which
+ * binds it with one line once that pull request is merged; `LockedMenuItem` is therefore declared
+ * here, with the fields of #175. No production adapter exists (S3-16 decision K10). Where each
+ * port is bound is in order-creation.module.ts.
  *
  * Shared rules of every port:
  * - It runs in the caller's transaction `tx` and never commits or rolls back.
@@ -19,7 +24,10 @@ import type { Database } from '../database/database.types';
  * - An id that does not exist is missing from the map. What that means is the caller's decision.
  */
 
-/** #175 (S3-37A) `8ca0a1b`: `LockedMenuItem`, backend/src/catalog/menu-items/menu-item.types.ts. */
+/**
+ * #175 (S3-37A) `6a6e678`, unchanged at head `265ea51`: `LockedMenuItem`,
+ * backend/src/catalog/menu-items/menu-item.types.ts.
+ */
 export interface LockedMenuItem {
   active: boolean;
   name: string;
@@ -27,64 +35,43 @@ export interface LockedMenuItem {
   price: string;
 }
 
-/** #161 (S3-37B) `95ebd63`: `OrderRecipe`, backend/src/catalog/recipes/recipe.types.ts. */
-export interface OrderRecipe {
-  version: number;
-  /** In ascending ingredient id order. `quantity` is the exact `numeric` value as text. */
-  lines: Array<{ ingredientId: string; quantity: string }>;
-}
-
-/** #162 (S3-37B) `40c9c63`: `StockRow`, backend/src/inventory/inventory.types.ts. Exact `numeric` strings. */
-export interface StockRow {
-  ingredientId: string;
-  onHand: string;
-  reserved: string;
-  available: string;
-}
-
-/** #170 (S3-37A) `e1d2c7d`: `IngredientForOrder`, backend/src/catalog/ingredients/ingredient.types.ts. */
-export interface IngredientForOrder {
-  name: string;
-  /** `string` in #170, not the `Unit` union; the caller narrows it. */
-  unit: string;
-  active: boolean;
-}
-
 /**
- * `CatalogService.lockMenuItemsForOrder` (#175, `8ca0a1b`): locks the menu items `FOR SHARE` in
- * ascending id order, so archiving and `replaceRecipe` wait for the order to commit. Lock order is
- * `menu_items` before `inventory`. Whether an archived item may be ordered is the caller's
- * decision (`active`).
+ * `CatalogService.lockMenuItemsForOrder` (#175, `6a6e678`; same signature at head `265ea51`): locks
+ * the menu items `FOR SHARE` in ascending id order, so archiving and `replaceRecipe` wait for the
+ * order to commit. Lock order is `menu_items` before `inventory`. Whether an archived item may be
+ * ordered is the caller's decision (`active`).
  *
- * Note: `8ca0a1b` still throws `404 RESOURCE_NOT_FOUND` for an unknown id. A change was requested
- * (issuecomment-7403402192) so that unknown ids are left out of the map, as this port assumes;
- * the order flow answers them with `422 MENU_ITEM_UNAVAILABLE` (S3-16 decision K1, contract 0.4.0).
+ * Since `6a6e678` an unknown id is missing from the map; the order flow answers it with
+ * `422 MENU_ITEM_UNAVAILABLE` (S3-16 decision K1, contract 0.4.0).
  */
 export interface MenuItemsForOrder {
   lockMenuItemsForOrder(tx: Transaction<Database>, menuItemIds: readonly string[]): Promise<Map<string, LockedMenuItem>>;
 }
 
 /**
- * `RecipesService.getCurrentRecipesForOrder` (#161, `95ebd63`): the current recipe version and its
- * lines. Takes no lock; the `FOR SHARE` lock on `menu_items` keeps the version from changing. A
- * menu item without a current recipe is missing from the map.
+ * `RecipesService.getCurrentRecipesForOrder` (#161, merged as `c2a98e9`): the current recipe
+ * version and its lines, `quantity` as exact `numeric` text. Takes no lock; the `FOR SHARE` lock
+ * on `menu_items` keeps the version from changing. A menu item without a current recipe is
+ * missing from the map.
  */
 export interface CurrentRecipesForOrder {
   getCurrentRecipesForOrder(tx: Transaction<Database>, menuItemIds: readonly string[]): Promise<Map<string, OrderRecipe>>;
 }
 
 /**
- * `InventoryService.lockStockRows` (#162, `40c9c63`): locks the `inventory` rows `FOR UPDATE` in
- * ascending ingredient id order (ADR-004). An ingredient without a stock row is missing from the map.
+ * `InventoryService.lockStockRows` (#162, merged as `cba3bd0`): locks the `inventory` rows
+ * `FOR UPDATE` in ascending ingredient id order (ADR-004). An ingredient without a stock row is
+ * missing from the map.
  */
 export interface StockRowsForOrder {
   lockStockRows(tx: Transaction<Database>, ingredientIds: readonly string[]): Promise<Map<string, StockRow>>;
 }
 
 /**
- * `IngredientsService.getIngredientsForOrder` (#170, `e1d2c7d`): name, unit and `active`, read
- * without a row lock (S3-16 decision K4: an order that races with a deactivation counts as created
- * before it). Inactive ingredients are included; the caller decides.
+ * `IngredientsService.getIngredientsForOrder` (#170, merged as `511b30e`): name, unit and
+ * `active`, read without a row lock (S3-16 decision K4: an order that races with a deactivation
+ * counts as created before it). Inactive ingredients are included; the caller decides. `unit` is
+ * a `string` in #170; the caller checks that it is a known `Unit`.
  */
 export interface IngredientsForOrder {
   getIngredientsForOrder(tx: Transaction<Database>, ingredientIds: readonly string[]): Promise<Map<string, IngredientForOrder>>;

@@ -1,10 +1,7 @@
 import type { Kysely, Transaction } from 'kysely';
 import type { Database, Unit } from '../../src/database/database.types';
-import {
-  ReservationsService,
-  type LockedStockRow,
-  type ReservationLine,
-} from '../../src/inventory/reservations.service';
+import type { StockRow } from '../../src/inventory/inventory.types';
+import { ReservationsService, type ReservationLine } from '../../src/inventory/reservations.service';
 import { createMigratedSchema, describeWithDatabase, type MigratedSchema } from '../support/integration-schema';
 
 /**
@@ -75,7 +72,7 @@ describeWithDatabase('ReservationsService on PostgreSQL', () => {
   }
 
   /** Locks the stock rows FOR UPDATE in ascending id order, as `lockStockRows` (#162) does. */
-  async function lockStock(tx: Transaction<Database>, ingredientIds: string[]): Promise<Map<string, LockedStockRow>> {
+  async function lockStock(tx: Transaction<Database>, ingredientIds: string[]): Promise<Map<string, StockRow>> {
     const rows = await tx
       .selectFrom('inventory')
       .select(['ingredient_id', 'on_hand', 'reserved', 'available'])
@@ -84,7 +81,7 @@ describeWithDatabase('ReservationsService on PostgreSQL', () => {
       .forUpdate()
       .execute();
     return new Map(
-      rows.map((row): [string, LockedStockRow] => [
+      rows.map((row): [string, StockRow] => [
         row.ingredient_id,
         { ingredientId: row.ingredient_id, onHand: row.on_hand, reserved: row.reserved, available: row.available },
       ]),
