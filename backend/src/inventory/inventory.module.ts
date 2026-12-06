@@ -5,9 +5,9 @@ import { InventoryService } from './inventory.service';
 
 /**
  * Stock levels, reservations, stock movements and low-stock alerts (ADR-002).
- * S3-37B: InventoryService (adjustments, stock rows for new ingredients, stock reads),
- * exported for the catalog (S3-37A) and orders (S3-16 to S3-18) modules.
- * Reservations come with S3-16/S3-17, movements and low-stock alerts with S3-38.
+ * InventoryService: adjustments, stock rows for new ingredients and stock reads (S3-37B),
+ * stock movement history and low-stock alerts (S3-38). Exported for the catalog (S3-37A) and
+ * orders (S3-16 to S3-18) modules. Reservations come with S3-16/S3-17.
  */
 @Module({
   imports: [DatabaseModule, AuditModule],
