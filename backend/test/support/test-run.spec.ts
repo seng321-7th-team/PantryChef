@@ -2,11 +2,11 @@ import { assertTestRunId, testRunSchema, testRunSchemaPattern } from './test-run
 
 describe('test run schema names', () => {
   it('names a suite schema after the run and the label', () => {
-    expect(testRunSchema('run1abc', 'audit_logs')).toBe('pantrychef_it_run1abc_audit_logs');
+    expect(testRunSchema('run1abc', 'audit_logs')).toBe('pantrychef_run_run1abc_audit_logs');
   });
 
   it('builds a LIKE pattern that matches only schemas of the same run', () => {
-    expect(testRunSchemaPattern('run1abc')).toBe(String.raw`pantrychef\_it\_run1abc\_%`);
+    expect(testRunSchemaPattern('run1abc')).toBe(String.raw`pantrychef\_run\_run1abc\_%`);
   });
 
   it.each(['run%', 'run_1', 'Run1', 'run-1', 'run 1', '', 'a'.repeat(21)])('rejects the run id %j', (run) => {
