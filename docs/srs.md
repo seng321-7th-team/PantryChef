@@ -539,7 +539,7 @@ Known GitHub issue references have been updated using the current repository rec
 
 Inventory read operations are assigned to S3-37B (#119). Order read operations are assigned to S3-16 (#145), including the filters required by the Waiter and Chef interfaces.
 
-API operation identifiers have been cross-checked against the proposed API contract version 0.3.0 in PR #158. These mappings identify planned implementation responsibilities and do not constitute evidence of implementation or successful verification.
+API operation identifiers have been cross-checked against API contract 0.3.0 (#158). These mappings identify planned implementation responsibilities and do not constitute evidence of implementation or successful verification.
 
 | User Story | Functional Requirement | Sprint 3 task references | Draft API operation IDs | Evidence |
 |---|---|---|---|---|
@@ -550,9 +550,9 @@ API operation identifiers have been cross-checked against the proposed API contr
 | US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Pending |
 | US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Pending |
 | US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Pending |
-| US-08 | FR-08 | S3-16 (#145), S3-33 | listOrders, getOrder | Pending |
-| US-09 | FR-09 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
-| US-10 | FR-10 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-08 | FR-08 | S3-16 (#145), S3-33 (#181) | listOrders, getOrder | Pending |
+| US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
+| US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
 | US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Pending |
 | US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Pending |
 | US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
@@ -577,9 +577,8 @@ API operation identifiers have been cross-checked against the proposed API contr
 
 **Outstanding traceability and verification items:**
 
-- Add the confirmed GitHub issue reference for S3-33 when available.
 - Add confirmed QA task references and criterion-level test identifiers when available.
-- Confirm that inventory read endpoint ownership is reflected in Issue #119 and the corresponding implementation pull requests.
+- Inventory read endpoint ownership is confirmed under S3-37B (#119). PR #188, merged into develop, implements GET /inventory and GET /ingredients/{ingredientId}/stock. Final integrated verification remains pending.
 - Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters.
 - Complete final cross-document consistency verification with the Product Backlog, FR/NFR document and reviewed OpenAPI contract.
 - Link actual implementation pull requests and verification evidence when available.

@@ -400,9 +400,9 @@ These mappings identify planned implementation and verification responsibilities
 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Pending |
 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | Pending |
 | FR-07 | S3-16 (#145), S3-32 (#156) | Pending |
-| FR-08 | S3-16 (#145), S3-33 | Pending |
-| FR-09 | S3-17 (#146), S3-33 | Pending |
-| FR-10 | S3-17 (#146), S3-33 | Pending |
+| FR-08 | S3-16 (#145), S3-33 (#181) | Pending |
+| FR-09 | S3-17 (#146), S3-33 (#181) | Pending |
+| FR-10 | S3-17 (#146), S3-33 (#181) | Pending |
 | FR-11 | S3-18 (#147), S3-32 (#156) | Pending |
 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | Pending |
 | FR-13 | S3-38 (#120), S3-34 (#135) | Pending |
@@ -429,10 +429,9 @@ These mappings identify planned implementation and verification responsibilities
 
 **Outstanding traceability and verification items:**
 
-- Add the confirmed GitHub issue reference for S3-33 when available.
 - Add confirmed QA task references as they become available.
-- Confirm that the inventory read endpoint ownership is reflected in Issue #119 and the corresponding implementation pull requests.
-- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in the proposed API contract version 0.3.0.
+- Inventory read endpoint ownership is confirmed under S3-37B (#119). PR #188, merged into develop, implements GET /inventory and GET /ingredients/{ingredientId}/stock. Final integrated verification remains pending.
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in API contract 0.3.0 (#158).
 - Complete final consistency verification with the SRS, Product Backlog and reviewed OpenAPI contract.
 - Confirm performance measurement conditions, quality metrics and coverage scope under S3-23 (#197).
 - Link verified test-case identifiers and results under S3-24 (#198).
