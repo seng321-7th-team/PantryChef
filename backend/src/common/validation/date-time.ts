@@ -1,8 +1,13 @@
 import type { TransformFnParams } from 'class-transformer';
 import { buildMessage, ValidateBy, type ValidationOptions } from 'class-validator';
 
-/** At most nine fractional digits: PostgreSQL rejects very long ones. */
-const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
+/**
+ * RFC 3339 puts no limit on the fraction, so any length is accepted, but only its first nine
+ * digits (nanoseconds) are captured and the rest are dropped. PostgreSQL keeps microseconds and
+ * rounds a longer fraction itself, so digits after the ninth are far below what it stores; and
+ * it rejects a very long input outright (22007).
+ */
+const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:(\.\d{1,9})\d*)?(?:[Zz]|([+-])(\d{2}):(\d{2}))$/;
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 function isLeapYear(year: number): boolean {
@@ -15,7 +20,7 @@ function daysInMonth(year: number, month: number): number {
 
 /**
  * An RFC 3339 `date-time` (the contract's `format: date-time`) as the same instant in UTC,
- * `YYYY-MM-DDTHH:MM:SS[.fraction]Z`, keeping every fractional digit. Undefined when the text
+ * `YYYY-MM-DDTHH:MM:SS[.fraction]Z`, keeping at most nine fractional digits. Undefined when the text
  * is not a date-time or names a day that does not exist. Leap seconds (`:60`) and instants
  * outside the years 0001–9999 are refused, because PostgreSQL would reject them.
  */
