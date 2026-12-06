@@ -1,7 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Expression, type ExpressionBuilder, type Kysely, type SqlBool } from 'kysely';
 import type { Database, OrderStatus } from '../database/database.types';
-import type { OrderItemRow, OrderListQuery, OrderRow, StatusHistoryRow } from './order.types';
+import type {
+  IngredientDemand,
+  IngredientShortfall,
+  InsertedOrder,
+  NewOrder,
+  OrderItemRow,
+  OrderListQuery,
+  OrderRow,
+  StatusHistoryRow,
+} from './order.types';
 
 /** Orders that still hold reservations or are being prepared. */
 export const OPEN_ORDER_STATUSES: readonly OrderStatus[] = ['PENDING', 'PREPARING'];
@@ -97,6 +106,85 @@ export class OrdersRepository {
       .orderBy('order_status_history.changed_at')
       .orderBy('order_status_history.id')
       .execute();
+  }
+
+  /**
+   * Writes a new `PENDING` order (S3-16 plan §3 step 7): the `orders` row, its items with
+   * `line_no` 1…n in request order, and the creation entry of the status history
+   * (`NULL → PENDING`). `total_price` is Σ unit price × quantity, computed in PostgreSQL `numeric`.
+   * `created_at`, `updated_at` and `changed_at` all take the transaction's `now()`.
+   */
+  async insertOrder(executor: Kysely<Database>, order: NewOrder): Promise<InsertedOrder> {
+    const prices = order.items.map((item) => item.unitPrice);
+    const quantities = order.items.map((item) => item.quantity);
+    const { id: orderId } = await executor
+      .insertInto('orders')
+      .values({
+        status: 'PENDING',
+        table_label: order.tableLabel ?? null,
+        note: order.note ?? null,
+        total_price: sql<string>`(SELECT sum(line.price * line.quantity)
+          FROM unnest(cast(${prices} as numeric[]), cast(${quantities} as integer[])) AS line(price, quantity))`,
+        created_by: order.createdBy,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+
+    const items = await executor
+      .insertInto('order_items')
+      .values(
+        order.items.map((item, index) => ({
+          order_id: orderId,
+          menu_item_id: item.menuItemId,
+          recipe_version: item.recipeVersion,
+          menu_item_name_snapshot: item.menuItemName,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+          note: item.note ?? null,
+          line_no: index + 1,
+        })),
+      )
+      .returning(['id', 'line_no'])
+      .execute();
+
+    await executor
+      .insertInto('order_status_history')
+      .values({ order_id: orderId, from_status: null, to_status: 'PENDING', changed_by: order.createdBy })
+      .execute();
+
+    const itemIds = [...items].sort((a, b) => a.line_no - b.line_no).map((item) => item.id);
+    return { orderId, itemIds };
+  }
+
+  /**
+   * The ingredients whose total demand (Σ quantity per portion × portions over all demands) is
+   * greater than `available`, by ingredient id. Sum and comparison run in PostgreSQL `numeric`, so
+   * no JavaScript float is involved. Reads no table: `available` comes from the stock rows the
+   * caller has locked (`lockStockRows`), and every demanded ingredient must be in it.
+   */
+  async findShortfalls(
+    executor: Kysely<Database>,
+    demands: readonly IngredientDemand[],
+    available: ReadonlyMap<string, string>,
+  ): Promise<IngredientShortfall[]> {
+    if (demands.length === 0) {
+      return [];
+    }
+    const { rows } = await sql<IngredientShortfall>`
+      SELECT demand.ingredient_id::text AS "ingredientId",
+             sum(demand.quantity * demand.portions)::text AS required,
+             stock.available::text AS available
+      FROM unnest(cast(${demands.map((demand) => demand.ingredientId)} as uuid[]),
+                  cast(${demands.map((demand) => demand.quantityPerPortion)} as numeric[]),
+                  cast(${demands.map((demand) => demand.portions)} as integer[]))
+             AS demand(ingredient_id, quantity, portions)
+      JOIN unnest(cast(${[...available.keys()]} as uuid[]), cast(${[...available.values()]} as numeric[]))
+             AS stock(ingredient_id, available)
+        ON stock.ingredient_id = demand.ingredient_id
+      GROUP BY demand.ingredient_id, stock.available
+      HAVING sum(demand.quantity * demand.portions) > stock.available
+      ORDER BY demand.ingredient_id`.execute(executor);
+    return rows;
   }
 
   /** True when a `PENDING` or `PREPARING` order has an item for this menu item. */
