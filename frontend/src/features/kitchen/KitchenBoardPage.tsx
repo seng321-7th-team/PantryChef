@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { OrdersService } from '../../api/ordersService';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
 import { useMediaQuery } from '../../components/useMediaQuery';
@@ -7,7 +6,7 @@ import { BoardColumn } from './BoardColumn';
 import { BOARD_STATUSES, type BoardStatus, boardIsEmpty, columnTabId } from './kitchenModel';
 import { StatusTabs } from './StatusTabs';
 import { useActionFocus } from './useActionFocus';
-import { useKitchenBoard, type UseKitchenBoardOptions } from './useKitchenBoard';
+import { type KitchenOrdersService, useKitchenBoard, type UseKitchenBoardOptions } from './useKitchenBoard';
 
 const clockFormat = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -20,7 +19,7 @@ const clockFormat = new Intl.DateTimeFormat(undefined, {
 export const STATUS_TABS_QUERY = '(max-width: 640px)';
 
 interface KitchenBoardPageProps {
-  service: OrdersService;
+  service: KitchenOrdersService;
   options?: UseKitchenBoardOptions;
 }
 
