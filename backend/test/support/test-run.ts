@@ -1,7 +1,12 @@
 /**
  * Name of the schemas that one test run's database suites create. Shared by test-database.ts
  * and global-teardown.ts (which runs outside Jest's test environment).
+ *
+ * The prefix is pantrychef_run_, not the pantrychef_it_ of integration-schema.ts and
+ * initial-schema.integration.spec.ts: those schemas are named after a label or a process id, and
+ * a run id such as `orders` would otherwise make the teardown pattern match them.
  */
+const PREFIX = 'pantrychef_run_';
 
 /**
  * A run id is lowercase letters and digits, like the one global-setup.ts generates. This keeps
@@ -22,10 +27,10 @@ export function testRunSchema(run: string, label: string): string {
   if (!LABEL.test(label)) {
     throw new Error(`Test database label must be 1 to 24 lowercase letters, digits or _, got ${JSON.stringify(label)}`);
   }
-  return `pantrychef_it_${assertTestRunId(run)}_${label}`;
+  return `${PREFIX}${assertTestRunId(run)}_${label}`;
 }
 
 /** LIKE pattern for all schemas of one test run (`_` escaped, so it only matches itself). */
 export function testRunSchemaPattern(run: string): string {
-  return String.raw`pantrychef\_it\_` + assertTestRunId(run) + String.raw`\_%`;
+  return String.raw`pantrychef\_run\_` + assertTestRunId(run) + String.raw`\_%`;
 }
