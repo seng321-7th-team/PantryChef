@@ -80,6 +80,7 @@ src/
   config/               environment variable validation
   common/problem/       ErrorCode, ProblemException, global exception filter
   common/validation/    global ContractValidationPipe (body 422, query/path 400)
+  common/pagination/    PageMeta and offset helpers for the *Page responses
   database/             DatabaseModule, DatabaseService, Kysely table types,
                         migrator.ts (loads and runs migrations)
   database/migrations/  migration files only (202612011200_initial_schema.ts: S3-15 schema)
@@ -88,8 +89,9 @@ src/
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
   audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
+  catalog/recipes/      RecipesService: versioned recipes and availablePortions (S3-37B)
   orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
-  catalog/ inventory/   ADR-002 modules (empty for now)
+  inventory/            ADR-002 module (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
