@@ -63,6 +63,7 @@ reachable and `503` with `"status": "DOWN"` when it is not.
 | `npm start` | Runs the compiled API |
 | `npm run start:dev` | Compiles and restarts on change |
 | `npm run lint` | ESLint with type-aware `typescript-eslint` rules |
+| `npm run typecheck` | Type-checks `src/` and `test/` without writing files (the build leaves out `test/` and Jest doesn't check types) |
 | `npm test` | Jest unit tests (no database needed) |
 | `npm run test:cov` | Jest with a coverage report in `coverage/`; fails if line coverage is under 50% (`coverageThreshold`, the CI gate of S3-27) |
 
@@ -79,6 +80,7 @@ src/
   config/               environment variable validation
   common/problem/       ErrorCode, ProblemException, global exception filter
   common/validation/    global ContractValidationPipe (body 422, query/path 400)
+  common/pagination/    PageQueryDto (page, size), PageMeta and offset helpers for the *Page responses
   database/             DatabaseModule, DatabaseService, Kysely table types,
                         migrator.ts (loads and runs migrations)
   database/migrations/  migration files only (202612011200_initial_schema.ts: S3-15 schema)
@@ -86,8 +88,10 @@ src/
   auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
+  audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
+  catalog/recipes/      /v1/recipes, RecipesService: versioned recipes and availablePortions (S3-37B)
+  inventory/            /v1/inventory, InventoryService: stock adjustments, stock rows, stock levels (S3-37B)
   orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
-  catalog/ inventory/ audit/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
@@ -306,3 +310,10 @@ $env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me-local-only@localhost
 
 CI (S3-26, #159) and the integration tests of S3-22 can run the same file against a PostgreSQL
 service container by setting `TEST_DATABASE_URL`.
+
+For a new database suite, use `test/support/test-database.ts`: `describeWithDatabase` skips the
+suite without `TEST_DATABASE_URL`, and `createTestDatabase(label)` gives it its own migrated schema
+`pantrychef_run_<run>_<label>` (use a label no other suite uses). Jest drops the schemas of the run
+after the last suite (`test/support/global-teardown.ts`), so suites can run in parallel. The
+`pantrychef_run_` prefix keeps that cleanup away from the `pantrychef_it_` schemas above. `test/support/fixtures.ts` has
+small insert helpers for test data. `test/integration/audit.integration.spec.ts` is an example.

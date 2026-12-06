@@ -8,7 +8,12 @@ export type HttpAuthServiceOptions = HttpClientOptions;
 
 export function createHttpAuthService(options: HttpAuthServiceOptions): AuthService {
   // POST /auth/login is public (`security: []`), so it never carries a bearer token, not even a stale one.
-  const publicClient = createHttpClient({ ...options, getAccessToken: () => null });
+  // Its 401 means wrong credentials, so it doesn't get the session's `onUnauthorized` either.
+  const publicClient = createHttpClient({
+    baseUrl: options.baseUrl,
+    getAccessToken: () => null,
+    ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+  });
   const client = createHttpClient(options);
 
   return {
