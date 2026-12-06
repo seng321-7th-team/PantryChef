@@ -10,12 +10,14 @@ describeWithDatabase('recipe and inventory endpoints on PostgreSQL', () => {
   let app: NestExpressApplication;
   let manager: { id: string; role: 'MANAGER' };
   let waiter: { id: string; role: 'WAITER' };
+  let chef: { id: string; role: 'CHEF' };
 
   beforeAll(async () => {
     database = await createTestDatabase('stock_recipe_endpoints');
     app = await startApi(database.db);
     manager = { id: await insertUser(database.db, 'MANAGER'), role: 'MANAGER' };
     waiter = { id: await insertUser(database.db, 'WAITER'), role: 'WAITER' };
+    chef = { id: await insertUser(database.db, 'CHEF'), role: 'CHEF' };
   });
 
   // Closing the application also closes the pool (DatabaseModule).
@@ -71,11 +73,16 @@ describeWithDatabase('recipe and inventory endpoints on PostgreSQL', () => {
     expect(current.body).toEqual(second.body);
     expect(current.body).toMatchObject({ menuItemId, version: 2, lines: [{ ingredientId, quantity: 250.5 }] });
 
-    const versions = await call(app, manager, 'get', `${path}/versions`);
-    expect(versions.body).toMatchObject({ items: [{ version: 2 }, { version: 1 }], page: { totalItems: 2 } });
+    // The recipe list and the version history are for MANAGER and CHEF.
+    for (const reader of [manager, chef]) {
+      const versions = await call(app, reader, 'get', `${path}/versions`);
+      expect(versions.status).toBe(200);
+      expect(versions.body).toMatchObject({ items: [{ version: 2 }, { version: 1 }], page: { totalItems: 2 } });
 
-    const recipes = await call(app, manager, 'get', `/recipes?ingredientId=${ingredientId}`);
-    expect(recipes.body).toMatchObject({ items: [{ menuItemId, version: 2 }], page: { totalItems: 1 } });
+      const recipes = await call(app, reader, 'get', `/recipes?ingredientId=${ingredientId}`);
+      expect(recipes.status).toBe(200);
+      expect(recipes.body).toMatchObject({ items: [{ menuItemId, version: 2 }], page: { totalItems: 1 } });
+    }
   });
 
   it('returns 404 for an unknown ingredient or menu item', async () => {
