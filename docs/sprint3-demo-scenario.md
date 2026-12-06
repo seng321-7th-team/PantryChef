@@ -1,6 +1,6 @@
 # S3-11 — MVP Demo Scenario
 
-**Status:** Draft — demo account verification completed; recipe, inventory integration and end-to-end verification pending.
+**Status:** Draft — demo accounts, inventory, recipe and opening stock verified; complete order lifecycle and reviewer approval pending.
 
 **Related issue:** [S3-11 — #150](https://github.com/seng321-7th-team/PantryChef/issues/150)
 
@@ -74,30 +74,42 @@ The privileged waiter and its permission are created within the same database tr
 
 ### Inventory and recipe integration
 
-The ingredient and menu item are currently seeded.
+The ingredient, inventory record, menu item and first recipe version are now integrated and verified locally.
 
-The corresponding initial inventory record and first recipe version remain pending integration of the required backend services.
+The implementation uses:
 
-The planned implementation uses:
+- `InventoryService.createStockRecord` to initialize missing inventory records.
+- `RecipesService.createFirstVersion` to create the initial recipe with 300 g of Tomato.
+- Existing record checks to prevent duplicate inventory records and recipe versions.
 
-- `InventoryService.createStockRecord` within the ingredient creation transaction.
-- `RecipesService.createFirstVersion` within the menu item creation transaction.
+Repeated seed execution preserves existing inventory quantities and recipe versions.
 
-The seed must not overwrite existing inventory quantities or create duplicate recipe versions.
-
-Opening stock must be recorded separately through the manager-authorized inventory adjustment API.
+Opening stock is recorded separately through the manager-authorized inventory adjustment API.
 
 ## 6. Opening stock
 
-As `demo_manager`, record 1,000 g of opening stock through:
+1. Start the backend after running the seed.
+2. Authenticate as demo_manager.
+3. Obtain the Tomato ingredient ID.
+4. Verify the current stock.
+5. Submit POST /v1/inventory/adjustments with:
+   - ingredientId: Tomato ingredient UUID
+   - quantityDelta: 1000
+   - reason: INITIAL_STOCK
+6. Verify HTTP 201 Created.
+7. Verify physical, reserved and available stock.
 
-`POST /v1/inventory/adjustments`
+The verified opening stock is 1000 g physical, 0 g reserved and 1000 g available.
 
-Use the reason `INITIAL_STOCK`.
+A repeated INITIAL_STOCK request returns HTTP 409 DUPLICATE_RESOURCE.
 
-A repeated INITIAL_STOCK request for the same ingredient may return `409 DUPLICATE_RESOURCE`, indicating that opening stock has already been recorded.
+The rejected duplicate request does not modify existing stock.
 
-For a repeatable demonstration of the complete lifecycle, use a fresh dedicated demo database. Rerunning the seed alone does not reset existing orders or inventory quantities.
+Rerunning the seed preserves existing stock quantities.
+
+Use a fresh dedicated demo database for a repeatable complete order lifecycle demonstration.
+
+Never commit passwords, JWT secrets or access tokens.
 
 ## 7. Demo steps and expected results
 
@@ -116,9 +128,11 @@ Marking the order as ready does not deduct additional stock.
 
 Available stock equals physical stock minus reserved stock.
 
-These stock values are expected results and have not yet been verified through the complete running application.
+Opening stock was verified through the running backend API on 6 December 2026. PENDING, PREPARING and READY remain expected results pending order write service integration.
 
 ## 8. Local verification evidence
+
+### 8.1 Historical verification
 
 **Verification date:** 5 December 2026
 
@@ -147,26 +161,149 @@ These stock values are expected results and have not yet been verified through t
 
 Local verification does not constitute final MVP acceptance or release-level CI evidence.
 
-## 9. Outstanding dependencies
+### 8.2 Inventory and recipe integration verification
 
-- #160 — Audit helper integration.
-- #161 — Recipe service.
-- #162 — Stock adjustment and inventory service.
-- #169 — Inventory history and low-stock reads.
-- #188 — Recipe and inventory endpoints.
-- #145 — Order creation and stock reservation.
-- #146 — Order status and stock deduction.
+**Verification date:** 6 December 2026
 
-The recipe and inventory dependency chain must be integrated before the remaining seed implementation and full demo verification.
+**Branch:** feature/150-demo-scenario
+
+**Integrated develop revision:** a6bff08
+
+**Local merge commit:** 6827fa6
+
+**Tested implementation:** Local seed changes after the develop merge.
+
+**Environment:** macOS, PostgreSQL 18, pantrychef_s3_seed_test, API port 8080.
+
+| Verification | Observed result | Status |
+| --- | --- | --- |
+| Backend build | Successful | PASS |
+| ESLint | No errors | PASS |
+| TypeScript typecheck | No errors | PASS |
+| Database migrations | Up to date | PASS |
+| Seed execution | Successful | PASS |
+| Demo authentication | 4/4 HTTP 200 | PASS |
+| Demo account count | 4 | PASS |
+| Late-cancel permission count | 1 | PASS |
+| Tomato ingredient count | 1 | PASS |
+| Tomato inventory count | 1 | PASS |
+| Tomato Soup menu item count | 1 | PASS |
+| Current recipe | Version 1 | PASS |
+| Recipe line | 300 g Tomato | PASS |
+| Seed repeatability | No duplicate records | PASS |
+| API health | HTTP 200 | PASS |
+| Stock before adjustment | 0 / 0 / 0 g | PASS |
+| Manager INITIAL_STOCK | HTTP 201 | PASS |
+| Opening stock | 1000 / 0 / 1000 g | PASS |
+| Duplicate INITIAL_STOCK | HTTP 409 DUPLICATE_RESOURCE | PASS |
+| Stock after duplicate request | Unchanged | PASS |
+| Seed rerun after adjustment | Stock unchanged | PASS |
+| INITIAL_STOCK movement count | 1 | PASS |
+
+#### Recorded opening stock evidence
+
+- Ingredient ID: 58f504c1-2487-46b3-8021-7991eea83dbb
+- Stock movement ID: 7d70fe0c-9023-4ffb-9462-de811416d8a0
+- Reason: INITIAL_STOCK
+- Quantity: 1000 g
+- Actor: demo_manager
+- Timestamp: 2026-12-06T20:11:59.669Z
+
+| Stage | Physical (g) | Reserved (g) | Available (g) | Verification |
+| --- | ---: | ---: | ---: | --- |
+| Opening stock | 1000 | 0 | 1000 | PASS |
+| PENDING | 1000 | 300 | 700 | PENDING |
+| PREPARING | 700 | 0 | 700 | PENDING |
+| READY | 700 | 0 | 700 | PENDING |
+
+Verification was performed against the existing dedicated local demo database.
+
+Fresh-database regression testing and automated seed integration testing have been completed. Complete order lifecycle verification and reviewer approval remain outstanding.
+
+These results do not constitute final MVP acceptance or release-level CI evidence.
+
+### 8.3 Fresh database regression verification
+
+**Date:** 6 December 2026
+
+**Database:** pantrychef_s3_seed_fresh_test
+
+| Verification | Result |
+| --- | --- |
+| Fresh database migrations | PASS |
+| Initial seed execution | PASS |
+| Demo accounts | 4 |
+| Late-cancel permissions | 1 |
+| Ingredients | 1 |
+| Inventory records | 1 |
+| Menu items | 1 |
+| Recipes | 1 |
+| Recipe lines | 1 |
+| Stock movements | 0 |
+| Initial stock values | 0 / 0 / 0 g |
+| Current recipe | Version 1, 300 g Tomato |
+| Second seed execution | PASS |
+| Duplicate records after rerun | None |
+
+### 8.4 Automated integration and regression testing
+
+**Date:** 6 December 2026
+
+**Database:** pantrychef_s3_jest_test
+
+| Verification | Result |
+| --- | --- |
+| Seed refactoring | PASS |
+| Build | PASS |
+| Typecheck | PASS |
+| ESLint | PASS |
+| Seed integration tests | 6/6 PASS |
+| Full backend test suites | 47/47 PASS |
+| Full backend tests | 672/672 PASS |
+| Failed tests | 0 |
+| Statement coverage | 96.61% |
+| Branch coverage | 89.73% |
+| Function coverage | 97.56% |
+| Line coverage | 96.59% |
+| Seed line coverage | 65.30% |
+| Minimum backend line coverage target | 50% - PASS |
+
+The automated seed tests verify account roles, permission isolation,
+zero initial stock, recipe creation, seed repeatability and preservation
+of existing opening stock.
+
+These are local regression results for the current feature branch,
+not final release CI evidence.
+
+## 9. Dependency status
+
+### Integrated dependencies
+
+- #160 - Audit helper integration.
+- #161 - Recipe service.
+- #162 - Stock adjustment and inventory service.
+- #169 - Inventory history and low-stock reads.
+- #188 - Recipe and inventory endpoints.
+
+These dependencies were merged into develop and integrated into the seed branch.
+
+### Outstanding dependencies
+
+- #145 - Order creation and stock reservation.
+- #146 - Order status and stock deduction.
+
+Order read endpoints were integrated through #185.
+
+Full lifecycle verification remains pending order write operations.
 
 ## 10. Completion criteria
 
 - [x] Prepare and verify the four demo accounts.
 - [x] Verify account and permission repeatability.
 - [x] Seed the demo ingredient and menu item.
-- [ ] Create the initial inventory record without modifying existing stock.
-- [ ] Create and verify the demo recipe.
-- [ ] Verify opening stock through the inventory adjustment API.
+- [x] Create the initial inventory record without modifying existing stock.
+- [x] Create and verify the demo recipe.
+- [x] Verify opening stock through the inventory adjustment API.
 - [ ] Execute the complete order lifecycle.
 - [ ] Record actual stock values at every step.
 - [ ] Attach recorded demo evidence.
