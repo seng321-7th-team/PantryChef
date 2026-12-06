@@ -57,6 +57,8 @@ Owner Beyzanur Alpay · Reviewer Emre Boz · [S3-23](https://github.com/seng321-
 | Backend combined, [GitHub Actions](https://github.com/seng321-7th-team/PantryChef/actions/runs/47663639760/job/146126590535) | 24 suites, 327 tests passed, **96.07% lines**. Includes both PostgreSQL migration suites. |
 | Frontend local macOS arm64, Node 26.14.0 | 12 suites, 192 tests passed, **95.82% lines**. |
 
+After [ingredient API PR #170](https://github.com/seng321-7th-team/PantryChef/pull/170) merged, the same backend source-unit selection ran locally on develop commit 511b30e082c2015d5dbd6f04fc5362d4f7a0c02d with 21 suites, 289 passing tests and **84.90% lines**. [The combined backend CI job on that commit](https://github.com/seng321-7th-team/PantryChef/actions/runs/47676745983/job/146168186156) passed 25 suites and 354 tests with **96.42% lines** including PostgreSQL 18 migration tests. The frontend CI job passed 192 tests with **95.82% lines**.
+
 Reproduce the backend source-unit measurement after npm ci from backend/.
 
 ```sh
