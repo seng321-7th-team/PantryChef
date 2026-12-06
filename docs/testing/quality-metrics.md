@@ -60,7 +60,7 @@ Owner Beyzanur Alpay · Reviewer Emre Boz · [S3-23](https://github.com/seng321-
 Reproduce the backend source-unit measurement after npm ci from backend/.
 
 ```sh
-env -u TEST_DATABASE_URL npm run test:cov -- --runInBand --testPathPatterns '^.*/src/.*.spec.ts$'
+env -u TEST_DATABASE_URL npm run test:cov -- --runInBand --testPathPatterns '^.*/src/.*[.]spec[.]ts$'
 ```
 
 Save coverage/coverage-summary.json and the test log before another run overwrites coverage/. Record selection, commit, environment and execution date. On the release SHA, repeat unit-only and combined measurements and link both artifacts or sanitized reports. Any CI policy change belongs to S3-27. Current figures describe the baseline, while release coverage and MVP smoke remain pending.
