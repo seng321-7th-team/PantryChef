@@ -88,16 +88,23 @@ describeWithDatabase('AuditService on PostgreSQL', () => {
     expect(await entry(id)).toMatchObject({ reason: 'INITIAL_STOCK', details: { quantityDelta: '500' } });
   });
 
-  it('is rolled back together with the caller transaction', async () => {
-    const entityId = randomUUID();
+  it('is rolled back together with the business write of the caller transaction', async () => {
+    const { id: entityId } = await database.db
+      .insertInto('ingredients')
+      .values({ name: 'Rollback test flour', unit: 'g', low_stock_threshold: '100' })
+      .returning('id')
+      .executeTakeFirstOrThrow();
 
     await expect(
       database.db.transaction().execute(async (tx) => {
+        await tx.updateTable('ingredients').set({ active: false }).where('id', '=', entityId).execute();
         await audit.record(tx, { action: 'INGREDIENT_DEACTIVATED', entityType: 'INGREDIENT', entityId, actorId });
         throw new Error('the operation failed after the audit entry');
       }),
     ).rejects.toThrow('the operation failed after the audit entry');
 
+    const ingredient = await database.db.selectFrom('ingredients').select('active').where('id', '=', entityId).executeTakeFirstOrThrow();
+    expect(ingredient.active).toBe(true);
     const rows = await database.db.selectFrom('audit_logs').select('id').where('entity_id', '=', entityId).execute();
     expect(rows).toEqual([]);
   });
