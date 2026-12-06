@@ -1,0 +1,366 @@
+# Sprint 3 – Figma–User Story Consistency Review
+
+## 1. Document Information
+
+| Field | Value |
+|---|---|
+| Project | PantryChef |
+| Task | S3-04 |
+| GitHub Issue | #153 |
+| Sprint | Sprint 3 |
+| Version | 0.1 |
+| Status | Draft – Preliminary Review |
+| Owner | Burcu Ücük |
+| Reviewer | Bilgesu Nacak |
+| Coordination | Tuğçe Çevik |
+| Review Date | 6 December 2026 |
+| Reviewed Revision | 5bd070a |
+| Review Branch | feature/153-figma-user-story-review |
+| Environment | Windows, Chrome, Vite |
+| Application Mode | Mock data |
+| OpenAPI Baseline | 0.3.0 |
+
+## 2. Purpose
+
+This document evaluates the consistency between the
+Sprint 2 Figma prototypes, Sprint 3 MVP requirements,
+applicable user stories, and the current PantryChef
+frontend implementation.
+
+The review covers the Waiter, Chef, and Restaurant
+Manager interfaces, including role-specific actions,
+order status representations, inventory information,
+validation states, and error handling.
+
+This document supplements the historical Sprint 2
+UI–User Story review without replacing or modifying it.
+
+## 3. Review Scope and Limitations
+
+The preliminary review covers:
+
+- Figma design references and documented user flows.
+- Role-specific frontend screens.
+- Order creation and cancellation representations.
+- Kitchen board status transitions.
+- Inventory and ingredient management.
+- Recipe management and version history.
+- Orders and audit log representations.
+- MVP scope consistency.
+
+The reviewed frontend runs in mock mode.
+
+Real authentication, authorization, database
+persistence, transactional stock operations, and
+frontend–backend integration are not certified by
+this preliminary review.
+
+Final acceptance requires verification against the
+integrated MVP.
+
+## 4. Reference Documents
+
+- [Product Backlog](../product-backlog.md)
+- [Software Requirements Specification](../srs.md)
+- [Non-Functional Requirements](../non-functional-requirements.md)
+- [Figma Links](figma-links.md)
+- [User Flows](user-flows.md)
+- [UI Prototype](ui-prototype.md)
+- [Sprint 2 UI–User Story Review](ui-user-story-review.md)
+- [Demo Scenario](demo-scenario.md)
+- [Figma Design](https://www.figma.com/design/5qFd8FAjX4ETh6pRipr0pD/PantryChef-Prototip?node-id=45-2)
+
+Sprint 3 requirements and backlog changes remain
+subject to their respective review and approval
+processes.
+
+## 5. Review Status Definitions
+
+| Status | Meaning |
+|---|---|
+| VISUAL MATCH | Relevant visual representation is consistent with the design. |
+| PARTIAL | Some expected interface elements exist, but functionality or coverage is incomplete. |
+| PENDING | Additional implementation or verification evidence is required. |
+| OUT OF SCOPE | Functionality is excluded from the agreed Sprint 3 MVP. |
+
+A visual match does not constitute successful
+backend or end-to-end verification.
+
+## 6. User Story Traceability
+
+| User Story | Functional Requirement | Area | Related Issue |
+|---|---|---|---|
+| US-01 | FR-01 | Authentication and role access | #144 |
+| US-02 | FR-02 | Ingredient management | #140, #135, #154 |
+| US-03 | FR-03 | Inventory visibility | #119, #135 |
+| US-04 | FR-04 | Stock adjustments | #119, #135, #154 |
+| US-05 | FR-05 | Recipe management | #119, #140, #135, #154 |
+| US-06 | FR-06 | Order creation | #145, #156 |
+| US-07 | FR-07 | Stock reservation | #145, #156 |
+| US-08 | FR-08 | Kitchen order visibility | #145, #181 |
+| US-09 | FR-09 | Start preparation | #146, #181 |
+| US-10 | FR-10 | Mark order ready | #146, #181 |
+| US-11 | FR-11 | Pending cancellation | #147, #156 |
+| US-12 | FR-12 | Exceptional late cancellation | #147, #156, #135, #144 |
+| US-13 | FR-13 | Audit and stock history | #120, #135 |
+| US-14 | FR-14 | Low-stock alerts | #120, #135 |
+
+The mappings are based on the current Sprint 3
+requirements and backlog review baseline and remain
+subject to final cross-document verification.
+
+## 7. Authentication and Role Access
+
+Figma reference: scr-01-login.
+
+The reviewed frontend provides a demo role selection
+screen for Waiter, Chef, and Manager.
+
+The interface explicitly states that no account,
+password, or permission is checked in this build.
+
+| Review Item | Status |
+|---|---|
+| Role selection representation | VISUAL MATCH |
+| Real username/password authentication | PENDING |
+| Account-derived role assignment | PENDING |
+| Session expiration handling | PENDING |
+| Backend authorization enforcement | PENDING |
+
+Related issues: #144, #182.
+
+## 8. Waiter Interface Review
+
+Applicable stories: US-06, US-07, US-11, US-12.
+
+Figma references:
+
+- scr-02a-waiter-default
+- scr-02b-waiter-insufficient-stock
+- scr-02c-waiter-order-sent
+- scr-02d-waiter-cancel-dialog
+- scr-05f-authorized-waiter-late-cancel
+- scr-05g-authorized-waiter-orders
+- scr-05h-authorized-waiter-late-cancelled
+
+| Review Item | Status |
+|---|---|
+| Order creation interface | PARTIAL |
+| Menu and availability representation | PARTIAL |
+| Current order representation | PARTIAL |
+| Successful order submission | PENDING |
+| Insufficient stock handling | PENDING |
+| Atomic stock reservation | PENDING |
+| Pending cancellation | PENDING |
+| Authorized late cancellation | PENDING |
+
+Final verification requires the working Waiter
+interface and integrated order operations.
+
+Related issues: #145, #147, #156, #182.
+
+## 9. Chef Interface Review
+
+Applicable stories: US-08, US-09, US-10.
+
+Figma references:
+
+- scr-03a-kitchen-board
+- scr-03b-kitchen-deducting
+- scr-03c-kitchen-preparing
+- scr-03d-kitchen-conflict
+- scr-03e-kitchen-ready
+
+| Review Item | Status |
+|---|---|
+| Pending, Preparing and Ready representation | VISUAL MATCH |
+| Preparation action | PARTIAL |
+| Ready action | PARTIAL |
+| Conflict handling | PENDING |
+| Automatic refresh verification | PENDING |
+| Exactly-once physical stock deduction | PENDING |
+| No additional deduction on Ready | PENDING |
+| Ready-order date filtering | PENDING |
+
+The Figma prototype limits its demonstration
+interactions to order #1042. This limitation must
+not be treated as an MVP business rule.
+
+Related issues: #145, #146, #181, #182.
+
+## 10. Manager Interface Review
+
+### 10.1 Inventory and Ingredient Management
+
+Applicable stories: US-02, US-03, US-04, US-14.
+
+Figma references: scr-04a through scr-04k.
+
+| Review Item | Status |
+|---|---|
+| Inventory table representation | VISUAL MATCH |
+| On-hand, reserved and available stock | PARTIAL |
+| Low-stock representation | PARTIAL |
+| New ingredient form | PARTIAL |
+| Required-field validation | PARTIAL |
+| Duplicate ingredient handling | PARTIAL |
+| Zero-stock initialization | PARTIAL |
+| Ingredient editing and lifecycle | PENDING |
+| Stock adjustment operations | PENDING |
+| Stock movement and reservation history | PENDING |
+
+Mock ingredient operations must be distinguished
+from persistent backend operations.
+
+Related issues: #119, #120, #135, #140, #154.
+
+### 10.2 Recipe Management
+
+Applicable story: US-05.
+
+Figma references: scr-06a, scr-06b, scr-06c,
+scr-06e, scr-06f and scr-06h.
+
+The reviewed Recipes screen displays sample menu
+items, current recipe versions, and version history.
+
+The interface explicitly states that New menu item
+and Edit recipe are not connected in this build.
+
+| Review Item | Status |
+|---|---|
+| Menu item list | VISUAL MATCH |
+| Recipe version representation | VISUAL MATCH |
+| Recipe ingredient lines | PARTIAL |
+| New menu item creation | PENDING |
+| Recipe editing | PENDING |
+| Recipe quantity validation | PENDING |
+| Persistent recipe version history | PENDING |
+
+Related issues: #119, #135, #140, #154.
+
+### 10.3 Orders and Audit Log
+
+Applicable stories: US-11, US-12, US-13.
+
+Figma references: scr-05a through scr-05h.
+
+The reviewed interface displays sample orders,
+order statuses, cancellation controls, and audit
+log entries.
+
+The interface explicitly states that Cancel and
+Late cancel are not connected in this build.
+
+| Review Item | Status |
+|---|---|
+| Order list representation | VISUAL MATCH |
+| Order status representation | VISUAL MATCH |
+| Audit log representation | VISUAL MATCH |
+| Pending cancellation operation | PENDING |
+| Late cancellation operation | PENDING |
+| Mandatory late cancellation reason | PENDING |
+| Persistent audit records | PENDING |
+
+Related issues: #120, #135, #147, #182.
+
+### 10.4 Staff Permissions
+
+Figma reference: scr-08a-staff-permissions.
+
+The reviewed frontend contains a sample staff
+permissions screen. Changing and saving permissions
+is not connected.
+
+Dynamic staff administration is excluded from
+the agreed Sprint 3 MVP.
+
+The seeded ORDER_LATE_CANCEL permission and its
+backend enforcement remain subject to verification.
+
+| Review Item | Status |
+|---|---|
+| Dynamic staff permission management | OUT OF SCOPE |
+| Seed-based permission enforcement | PENDING |
+| Final MVP navigation consistency | PENDING |
+
+Related issues: #124, #144, #150, #182.
+
+## 11. Business Rule Verification
+
+| Business Rule | Integrated Verification |
+|---|---|
+| Only authenticated Waiters create orders | PENDING |
+| Order creation reserves stock atomically | PENDING |
+| Available = On hand - Reserved | PENDING |
+| Pending orders do not deduct physical stock | PENDING |
+| Preparing consumes active reservations | PENDING |
+| Physical stock is deducted exactly once | PENDING |
+| Ready causes no additional deduction | PENDING |
+| Pending cancellation releases reservations | PENDING |
+| Late cancellation does not restore stock | PENDING |
+| Late cancellation requires authorization and reason | PENDING |
+| Inventory quantities remain non-negative | PENDING |
+| Inactive ingredients are excluded from low-stock alerts | PENDING |
+
+## 12. Preliminary Findings Register
+
+| ID | Finding | Classification | Related Issue |
+|---|---|---|---|
+| S3-04-F01 | Figma table selector differs from the agreed optional table label. | Documented design difference | #156 |
+| S3-04-F02 | Historical staff permissions screen remains visible in the demo. | Scope alignment | #124, #182 |
+| S3-04-F03 | Demo role selection is not real authentication. | Integration pending | #144, #182 |
+| S3-04-F04 | Kitchen prototype interactions are limited to a sample order. | Prototype limitation | #181 |
+| S3-04-F05 | Uncertain order submission outcomes require additional verification. | Verification pending | #156 |
+| S3-04-F06 | Recipe creation and editing are not connected. | Implementation pending | #135, #154 |
+| S3-04-F07 | Manager cancellation controls are not connected. | Integration pending | #135, #147 |
+| S3-04-F08 | Persistent stock and audit history require integrated evidence. | Verification pending | #119, #120, #182 |
+
+These findings are preliminary observations.
+Existing implementation issues are referenced to
+avoid duplicating team responsibilities.
+
+Final classifications and closure decisions require
+review against the integrated application.
+
+## 13. Supporting Evidence
+
+- Reviewed application revision: 5bd070a.
+- Review date: 6 December 2026.
+- Local frontend: http://127.0.0.1:5173/
+- Application mode: Mock data.
+- Sprint 2 Figma design and exported prototype.
+- Manual visual inspection of role-specific screens.
+- Existing UI/UX documentation.
+
+Automated test evidence, final application revision,
+and integrated verification results will be added
+when available.
+
+## 14. Final Review Checklist
+
+- [ ] Complete relevant Figma and user flow verification.
+- [ ] Complete Waiter acceptance criteria verification.
+- [ ] Complete Chef acceptance criteria verification.
+- [ ] Complete Manager acceptance criteria verification.
+- [ ] Confirm role-specific MVP scope consistency.
+- [ ] Verify integrated order and inventory business rules.
+- [ ] Finalize findings and follow-up issue references.
+- [ ] Record final application revision and evidence.
+- [ ] Obtain assigned reviewer approval.
+
+## 15. Preliminary Conclusion
+
+The reviewed frontend provides role-specific
+representations of the planned PantryChef MVP.
+
+Several interface elements are visually consistent
+with the Sprint 2 design. However, mock data,
+unconnected controls, and pending integration
+prevent final MVP consistency approval.
+
+S3-04 remains In Progress.
+
+Final approval is pending integrated verification,
+resolution or assignment of relevant findings,
+and review by the assigned reviewer.
