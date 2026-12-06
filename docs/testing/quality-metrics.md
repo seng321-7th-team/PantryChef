@@ -1,7 +1,7 @@
 # PantryChef — Quality Metrics and Verification Criteria
 
 **Task:** S2-19 · **Owner:** Beyzanur Alpay · **Reviewer:** Emre Boz  
-**Status:** Sprint 2 historical baseline. All results pending.
+**Status:** The Sprint 2 sections document the historical baseline. Current test and coverage results are in the Sprint 3 section.
 
 The NFR identifiers and proposed performance targets follow [PR #51](https://github.com/seng321-7th-team/PantryChef/pull/51). The verification protocol and pass conditions are proposed for peer review.
 
@@ -70,6 +70,10 @@ Save coverage/coverage-summary.json and the test log before another run overwrit
 ### Proposed NFR-01 and NFR-02 protocol
 
 Provision the same release SHA in a clean local Docker Compose stack with PostgreSQL 18. Record API/schema version, CPU, RAM, OS, Node, PostgreSQL and k6 versions. Seed approximately 50 ingredients, 20 menu items and 500 orders. Provide sufficient stock for the entire run. Use test users with valid read and waiter-write roles. Reset test data between runs.
+
+Authenticate the test users once in k6 `setup()` and pass role-appropriate bearer tokens to the VUs. Keep login requests outside the measured route metrics and check that `JWT_EXPIRES_IN_SECONDS` covers warm-up and measurement (default 3,600 s).
+
+Record the effective API database pool size (`POOL_MAX_CONNECTIONS`, default 10) and connection timeout (5,000 ms). Keep pool wait in the measured request latency. A pool timeout can return HTTP `503 SERVICE_UNAVAILABLE` with `Retry-After: 5`. Count that response once as an unexpected HTTP response. Count a request with no response by the 10-second client deadline as a client timeout. Link server `POOL_TIMEOUT` logs when available. [Pool timeout handling #186](https://github.com/seng321-7th-team/PantryChef/pull/186)
 
 Use 20 concurrent VUs with 1 second think time. Warm up for 1 minute, excluded from metrics, then measure for 5 minutes. Choose 40% GET /v1/orders, 40% GET /v1/inventory and 20% POST /v1/orders. Generate a unique Idempotency-Key per new logical write. Count all attempts by route and status. Measure elapsed request duration per route, with p95 calculated over successful requests. Report achieved concurrency, successful sample counts, unexpected responses, 10-second timeouts and the inventory state before and after the run.
 
