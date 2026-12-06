@@ -53,3 +53,56 @@ export async function waitUntilWaitingForLock(
     await delay(intervalMs);
   }
 }
+
+export interface WaitForLockWaitersOptions {
+  /** Statements that should be among the blocked ones. If one settles first, waiting fails at once. */
+  pending?: readonly Promise<unknown>[];
+  /** Upper limit for the whole wait. */
+  timeoutMs?: number;
+  /** Pause between two looks at pg_stat_activity. */
+  intervalMs?: number;
+}
+
+/**
+ * Barrier for requests whose server process ids the test does not know, for example those of an
+ * application's pool: resolves once at least `count` connections with this `application_name`
+ * wait for a lock, as PostgreSQL reports it (`pg_stat_activity.wait_event_type = 'Lock'`), and
+ * returns how many do. Give the pool an `application_name` of its own, so other test files that
+ * run at the same time are never counted. Like `waitUntilWaitingForLock`, it never relies on a
+ * fixed sleep: it fails when the time limit passes or when one of `pending` settles first.
+ */
+export async function waitUntilLockWaiters(
+  observer: QueryExecutorProvider,
+  applicationName: string,
+  count: number,
+  { pending = [], timeoutMs = 10_000, intervalMs = 10 }: WaitForLockWaitersOptions = {},
+): Promise<number> {
+  let settled = false;
+  for (const promise of pending) {
+    promise.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
+  }
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const { rows } = await sql<{ waiting: number }>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE application_name = ${applicationName} AND wait_event_type = 'Lock'`.execute(observer);
+    const waiting = rows[0]?.waiting ?? 0;
+    if (waiting >= count) {
+      return waiting;
+    }
+    if (settled) {
+      throw new Error(`A statement finished before ${count} connections of ${applicationName} waited for a lock (${waiting} did).`);
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Only ${waiting} of ${count} connections of ${applicationName} waited for a lock within ${timeoutMs} ms.`);
+    }
+    await delay(intervalMs);
+  }
+}
