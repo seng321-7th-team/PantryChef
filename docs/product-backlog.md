@@ -758,7 +758,7 @@ A User Story is ready for implementation when:
 
 ## 12. Sprint 3 Traceability and Review Matrix
 
-The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The following crosswalk preserves historical identifiers and distinguishes backlog labels from SRS/FR-NFR labels. Use the document-qualified IDs when linking tests and issues; review the mapping under S3-14 (#142) and S3-24 before treating it as approved.
+The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The following crosswalk preserves historical identifiers and distinguishes backlog labels from SRS/FR-NFR labels. Use the document-qualified IDs when linking tests and issues; review the mapping under S3-14 (#142) and S3-24 (#198) before treating it as approved.
 
 | Backlog rule | Corresponding SRS / FR-NFR rule or requirement |
 |---|---|
@@ -799,9 +799,9 @@ Known GitHub issue references have been updated using the current repository rec
 
 Inventory read operations are assigned to S3-37B (#119), as clarified by the Technical Lead. Order read operations are assigned to S3-16 (#145), including the filters required by the Waiter and Chef interfaces.
 
-API operation identifiers have been cross-checked against the proposed API contract version 0.3.0 in PR #158. These references represent planned implementation responsibilities and do not constitute evidence of completed implementation.
+API operation identifiers have been cross-checked against API contract version 0.3.0 merged through PR #158. These references represent planned implementation responsibilities and do not constitute evidence of completed implementation.
 
-QA task S3-24 will provide criterion-level test traceability. PR approval, implementation completion, and test evidence remain pending for the mappings below.
+QA task S3-24 (#198) will provide criterion-level test traceability. PR approval, implementation completion, and test evidence remain pending for the mappings below.
 
 | Story | SRS | Planned tasks / known issues | API operations (examples) | PR / test evidence |
 |---|---|---|---|---|
@@ -812,9 +812,9 @@ QA task S3-24 will provide criterion-level test traceability. PR approval, imple
 | US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Pending |
 | US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Pending |
 | US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Pending |
-| US-08 | FR-08 | S3-16 (#145), S3-33 | listOrders, getOrder | Pending |
-| US-09 | FR-09 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
-| US-10 | FR-10 | S3-17 (#146), S3-33 | updateOrderStatus | Pending |
+| US-08 | FR-08 | S3-16 (#145), S3-33 (#181) | listOrders, getOrder | Pending |
+| US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
+| US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
 | US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Pending |
 | US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Pending |
 | US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
@@ -832,16 +832,21 @@ QA task S3-24 will provide criterion-level test traceability. PR approval, imple
 | S3-06 — MVP Acceptance Review | #155 | Product Owner acceptance of the integrated MVP |
 | S3-11 — MVP Seed Data and Demo Scenario | #150 | Repeatable demonstration data and acceptance scenarios |
 | S3-14 — Architecture–SRS–OpenAPI Consistency Review | #142 | Architecture, requirements and API contract alignment |
-| S3-24 — Requirements–Test Traceability Matrix | Pending issue reference | Criterion-level automated and manual test traceability |
+| S3-20 — Software Test Plan | #194 | MVP test scope and verification planning |
+| S3-21 — Unit Test Automation | #195 | Recipe calculations and reservation unit tests |
+| S3-22 — Stock Reservation, Cancellation & Idempotency Test Cases | #196 | PostgreSQL integration and stock consistency tests |
+| S3-23 — Quality Metrics & NFR Verification Criteria | #197 | Coverage and performance verification criteria |
+| S3-24 — Requirements–Test Traceability Matrix | #198 | Criterion-level automated and manual test traceability |
+| S3-25 — MVP Smoke Test | #199 | Integrated MVP lifecycle verification |
 | S3-26 — GitHub Actions CI Pipeline | #114 | Automated continuous integration |
 | S3-27 — Unit Test Coverage Gate | #115 | Minimum required unit-test code coverage |
 
 **Outstanding traceability and coordination items:**
 
-- Add the confirmed GitHub issue reference for S3-33 when its task record becomes available.
-- Add confirmed QA task references for S3-20 through S3-25 as they become available.
+- Track Chef Screen implementation and verification under S3-33 (#181).
+- Coordinate QA deliverables and verification evidence under S3-20 (#194), S3-21 (#195), S3-22 (#196), S3-23 (#197), S3-24 (#198), and S3-25 (#199).
 - Confirm that the inventory read operations assigned to S3-37B are reflected in Issue #119 and the corresponding implementation pull requests.
-- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in the proposed API contract version 0.3.0.
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in API contract version 0.3.0.
 - Complete the remaining SRS, FR/NFR and OpenAPI consistency checks.
 - Add implementation pull request links, test-case identifiers and verification results only when the corresponding evidence becomes available.
 - Obtain the assigned QA reviewer approval before treating the backlog traceability mapping as final.
@@ -868,7 +873,7 @@ The agreed MVP order workflow is:
 
 `Delivered` is explicitly excluded from the MVP.
 
-Purchase orders and goods receipt are included in the initial backlog for future development but are not MVP commitments. Staff administration and table reservations are excluded. Sprint 3 delivery requires a working MVP, automated GitHub Actions CI and at least 50% unit-test code coverage; coverage scope and metric remain subject to S3-23 and enforcement under S3-27. No successful verification is claimed.
+Purchase orders and goods receipt are included in the initial backlog for future development but are not MVP commitments. Staff administration and table reservations are excluded. Sprint 3 delivery requires a working MVP, automated GitHub Actions CI and at least 50% unit-test code coverage; coverage scope and metric remain subject to S3-23 (#197) and enforcement under S3-27. No successful verification is claimed.
 
 **Document Owner:** Burcu Ücük  
 **Deliverable:** `docs/product-backlog.md`  
