@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage"
+    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
+    "seed": "node dist/seed/seed.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
