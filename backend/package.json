@@ -13,6 +13,7 @@
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage"
   },
@@ -52,6 +53,8 @@
     "roots": ["<rootDir>/src", "<rootDir>/test"],
     "testRegex": ".*\\.spec\\.ts$",
     "setupFiles": ["<rootDir>/test/setup-env.ts"],
+    "globalSetup": "<rootDir>/test/support/global-setup.ts",
+    "globalTeardown": "<rootDir>/test/support/global-teardown.ts",
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
