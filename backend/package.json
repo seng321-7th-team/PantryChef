@@ -1,0 +1,71 @@
+{
+  "name": "pantrychef-backend",
+  "version": "0.1.0",
+  "description": "PantryChef REST API (NestJS modular monolith, see ADR-002)",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": "^26.0.0",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main",
+    "start:dev": "nest start --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/config": "12.1.1",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/jwt": "12.0.5",
+    "@nestjs/platform-express": "12.6.3",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/testing": "12.6.3",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "jest": "30.5.2",
+    "supertest": "7.3.2",
+    "ts-jest": "29.4.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "jest": {
+    "moduleFileExtensions": ["js", "json", "ts"],
+    "rootDir": ".",
+    "roots": ["<rootDir>/src", "<rootDir>/test"],
+    "testRegex": ".*\\.spec\\.ts$",
+    "setupFiles": ["<rootDir>/test/setup-env.ts"],
+    "globalSetup": "<rootDir>/test/support/global-setup.ts",
+    "globalTeardown": "<rootDir>/test/support/global-teardown.ts",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "collectCoverageFrom": ["src/**/*.ts"],
+    "coverageDirectory": "./coverage",
+    "coverageReporters": ["text", "json-summary", "html"],
+    "coverageThreshold": {
+      "global": {
+        "lines": 50
+      }
+    },
+    "testEnvironment": "node"
+  }
+}

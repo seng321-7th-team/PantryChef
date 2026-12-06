@@ -43,6 +43,7 @@ architecture sprint; verification happens when the backend is built (Sprint 3 on
 | [ADR-009](#adr-009-initial-stock-entered-at-ingredient-creation) | Initial stock entered at ingredient creation | Rejected – opening stock is a separate `INITIAL_STOCK` adjustment | SRS FR-02, US-02, CR-01 (PR #68) |
 | [ADR-010](#adr-010-kitchen-board-refresh-by-polling) | Kitchen board refreshes by polling, not WebSockets | Accepted (team decision recorded in S2-23) | `infrastructure-requirements.md` |
 | [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Proposed | S2-23, S2-27 |
+| [ADR-012](#adr-012-backend-versions-and-data-access) | Node.js 26, PostgreSQL 18, Kysely with its Migrator for data access and migrations | Proposed | S3-39 (#141), ADR-001, ADR-004, ADR-011 |
 
 ---
 
@@ -262,6 +263,16 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
   hiding is never the protection.
 - Late cancellations, stock adjustments, recipe changes and permission changes write immutable audit
   entries; API v0.2.0 (PR #62) adds ingredient deactivation and reactivation to this list.
+- Passwords (S3-40, #144): scrypt from `node:crypto`, no extra package. Parameters N = 2^15
+  (`ln=15`), r = 8, p = 3, a 16-byte random salt and a 64-byte key, stored in `users.password_hash`
+  as `$scrypt$ln=15,r=8,p=3$<salt>$<hash>` (standard base64 without padding). Verification reads
+  the parameters from the stored value and compares in constant time
+  (`backend/src/auth/password-hash.ts`).
+- Access tokens (S3-40, #144): JWT signed with HS256 through `@nestjs/jwt`; verification accepts
+  HS256 only (`algorithms: ['HS256']`), so `alg: none` and other algorithms are rejected. Tokens
+  carry the user ID (`sub`), role and permissions and live at most 3600 seconds (NFR-17,
+  `JWT_EXPIRES_IN_SECONDS`). A global guard checks them on every route that is not public; Passport
+  is not used.
 
 ### Alternatives considered
 - **A separate "Senior Waiter" role:** clearer in the UI, but more role combinations to test and
@@ -272,6 +283,12 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
 ### Consequences
 - Authorization tests must cover each role and the permission flag (positive and negative cases).
 - Changing who may create orders (PR #62) also requires the SRS, use case diagram and tests to agree.
+- `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without
+  it. CI, `docker-compose.yml` and the root `.env.example` must provide it (S3-26 and S3-29, Emre
+  Boz).
+- Role and permissions are read from the token, so a role or permission change takes effect at the
+  latest when the user's current token expires (at most one hour). `GET /auth/me` reads the
+  database and rejects an account that no longer exists or is inactive.
 
 ---
 
@@ -406,6 +423,68 @@ PostgreSQL version and container image open and point to this ADR.
 
 ---
 
+## ADR-012: Backend versions and data access
+
+**Status:** Proposed – part of the Sprint 3 backend skeleton (S3-39, Issue #141); waits for review.
+Follows ADR-011 and closes the ORM question left open by ADR-001.
+
+### Context
+ADR-011 pins the Node.js and PostgreSQL versions in the Sprint 3 skeleton: a Node.js release in
+Active LTS and a PostgreSQL major version still supported by the PostgreSQL project. ADR-001 leaves
+the ORM and migration tool to the same skeleton. The tool has to:
+
+- run explicit transactions with `SELECT … FOR UPDATE` row locks in a chosen order (ADR-004);
+- apply the DDL of `database-schema.md` §5 unchanged: a stored generated column, partial unique
+  indexes, multi-column `CHECK` constraints and composite foreign keys;
+- run migrations when the `api` container starts (`docs/devops/sprint3-readiness.md` §4);
+- be easy to mock in unit tests and quick for the team to learn.
+
+### Decision
+| Item | Choice | Reason |
+|---|---|---|
+| Node.js | 26 (Lithium); `engines.node` is `^26.0.0` | Active LTS since October 2026. Node.js 24 is in Maintenance LTS, so it no longer meets the ADR-011 rule. The exact version goes in the root `.nvmrc` (S3-29). |
+| PostgreSQL | 18 | Supported until November 2030. PostgreSQL 19 was released on 2026-11-19 and has no minor release yet; 14 reached end of life on 2026-11-12. The DDL needs 13 or later. |
+| TypeScript | 6.0 | The NestJS 12 CLI and `ts-jest` do not support TypeScript 7 yet; the frontend also uses 6.0. |
+| Framework and tests | NestJS 12, Jest 30 with `ts-jest` | NestJS default test runner, as planned in sprint3-readiness §3. |
+| Data access | Kysely (typed SQL query builder) over the `pg` driver | Its calls map one-to-one to SQL: `db.transaction().execute(...)`, `.forUpdate()`, `.orderBy(...)`. Every value is sent as a bind parameter. No entity model that must mirror the schema. |
+| Migrations | Kysely `Migrator` (`backend/src/database/migrator.ts`), run from `main.ts` before the API listens | Programmatic, so the runtime image needs no extra CLI. Migrations are TypeScript files in `backend/src/database/migrations/` that can hold the §5 DDL as raw SQL; they are loaded from the compiled `dist/database/migrations/`, and every build empties `dist/` so a deleted migration cannot run from an old build. A failed migration is rolled back and stops the start-up. |
+
+Kysely table types are written by hand in `src/database/database.types.ts`, next to the migration
+that changes the table. Business code reaches the database only through `DatabaseService`, which
+unit tests replace with a fake.
+
+### Alternatives considered
+- **TypeORM 1.x (`@nestjs/typeorm`):** the most common choice in NestJS guides, so the learning
+  cost is low, and pessimistic locks and migrations are supported. Its entities cannot describe the
+  generated `available` column, the partial unique indexes or the composite foreign keys, so the
+  schema would live in two places (raw SQL migrations and entities) that can drift apart. The
+  Active Record and Repository styles also make the transaction boundary less visible than ADR-004
+  needs.
+- **Prisma 7:** good developer experience and type safety, but its schema language cannot express a
+  stored generated column, so the §5 DDL would conflict with `schema.prisma`. `FOR UPDATE` is only
+  available through raw queries, and `prisma migrate` needs the Prisma CLI in the runtime image. At
+  the time of the decision the `latest` npm tag of the `prisma` CLI pointed to an 8.0 release
+  candidate while the client was 7.10, a version-pinning risk.
+- **Drizzle ORM 0.45 with drizzle-kit:** close to Kysely in style and supports `FOR UPDATE`, but it
+  is still before 1.0 and keeps a second TypeScript schema definition that drizzle-kit compares
+  with the database; hand-written SQL migrations work against that model.
+
+### Consequences
+- The §5 DDL becomes the first migration in S3-15 (#143) without changes, and the database stays
+  the only source of truth for constraints.
+- Table types must be updated by hand together with each migration; a wrong type is not caught
+  until a query fails in an integration test. `kysely-codegen` can generate them later if this
+  becomes a burden.
+- NestJS 12 and Kysely are ES modules; the backend compiles to CommonJS and loads them through
+  Node's `require(esm)`, and Jest runs with `--experimental-vm-modules`, as in the NestJS 12 project
+  template.
+- The migrator adds two bookkeeping tables, `kysely_migration` and `kysely_migration_lock`. The lock
+  table keeps two `api` containers from migrating at the same time.
+- The versions table in `docs/devops/sprint3-readiness.md` §5, the root `.nvmrc`, the CI Node.js
+  version (currently 24) and the PostgreSQL image tag are filled in by S3-26 and S3-29 (Emre Boz).
+
+---
+
 ## Open questions
 
 | Question | Owner | Needed for |
@@ -423,3 +502,5 @@ PostgreSQL version and container image open and point to this ADR.
 | 0.3 | 2026-11-18 | Ayşe Dural | Emre's review: ADR-001 source note, HTTP/HTTPS per IR-10 (ADR-003), PostgreSQL integration tests (ADR-004), cleanup task and versions table in S2-27 (ADR-005, ADR-011) |
 | 0.4 | 2026-11-20 | Ayşe Dural | ADR-006 and ADR-008 Accepted after PR #62 was merged; links to the merged diagrams and infrastructure requirements |
 | 0.5 | 2026-11-21 | Ayşe Dural | Document status changed from draft to merged; the status of each record is unchanged |
+| 0.6 | 2026-12-01 | Ayşe Dural | ADR-012 (Proposed): Node.js 26, PostgreSQL 18, Kysely and the Kysely Migrator, for the S3-39 backend skeleton (#141) |
+| 0.7 | 2026-12-02 | Ayşe Dural | ADR-006: password hashing (scrypt) and access tokens (HS256, `@nestjs/jwt`, at most 3600 seconds) for S3-40 (#144); `JWT_SECRET` required |
