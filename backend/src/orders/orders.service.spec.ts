@@ -196,7 +196,7 @@ function command(order: Partial<CreateOrderDto> = {}): CreateOrderCommand {
         { menuItemId: SALAD, quantity: 1 },
       ],
       ...order,
-    } as CreateOrderDto,
+    },
   };
 }
 
