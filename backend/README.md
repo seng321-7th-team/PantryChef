@@ -86,7 +86,8 @@ src/
   auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
-  catalog/ orders/ inventory/ audit/   ADR-002 modules (empty for now)
+  audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
+  catalog/ orders/ inventory/   ADR-002 modules (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
@@ -299,3 +300,9 @@ $env:TEST_DATABASE_URL = 'postgresql://pantrychef:change-me-local-only@localhost
 
 CI (S3-26, #159) and the integration tests of S3-22 can run the same file against a PostgreSQL
 service container by setting `TEST_DATABASE_URL`.
+
+For a new database suite, use `test/support/test-database.ts`: `describeWithDatabase` skips the
+suite without `TEST_DATABASE_URL`, and `createTestDatabase(label)` gives it its own migrated schema
+(use a label no other suite uses). Jest drops the schemas of the run after the last suite
+(`test/support/global-teardown.ts`), so suites can run in parallel. `test/support/fixtures.ts` has
+small insert helpers for test data. `test/integration/audit.integration.spec.ts` is an example.
