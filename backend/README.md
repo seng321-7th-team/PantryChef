@@ -90,7 +90,8 @@ src/
   users/                UsersService: read-only staff accounts and permissions
   audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
   catalog/recipes/      RecipesService: versioned recipes and availablePortions (S3-37B)
-  orders/ inventory/    ADR-002 modules (empty for now)
+  orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
+  inventory/            ADR-002 module (empty for now)
 test/                   HTTP pipeline and start-up tests, test helpers
 ```
 
@@ -291,6 +292,12 @@ test creates its own schema (`pantrychef_it_<pid>_<time>`, `pantrychef_it_follow
 works only inside it and drops it at the end, so it never touches other objects in that database.
 The user needs the `CREATE` privilege on the database.
 
+Test files run in parallel, and the Kysely Migrator reads the table list of the whole database,
+which fails while another file drops its schema. So every Migrator call and every `DROP SCHEMA`
+in these tests runs under `withSchemaLock` (`test/support/schema-lock.ts`), and
+`test/support/integration-schema.ts` does the same for the other database tests (for example
+`test/integration/orders-read.integration.spec.ts`).
+
 ```bash
 # bash
 TEST_DATABASE_URL=postgresql://pantrychef:change-me-local-only@localhost:5432/pantrychef npm test -- integration
@@ -306,6 +313,7 @@ service container by setting `TEST_DATABASE_URL`.
 
 For a new database suite, use `test/support/test-database.ts`: `describeWithDatabase` skips the
 suite without `TEST_DATABASE_URL`, and `createTestDatabase(label)` gives it its own migrated schema
-(use a label no other suite uses). Jest drops the schemas of the run after the last suite
-(`test/support/global-teardown.ts`), so suites can run in parallel. `test/support/fixtures.ts` has
+`pantrychef_run_<run>_<label>` (use a label no other suite uses). Jest drops the schemas of the run
+after the last suite (`test/support/global-teardown.ts`), so suites can run in parallel. The
+`pantrychef_run_` prefix keeps that cleanup away from the `pantrychef_it_` schemas above. `test/support/fixtures.ts` has
 small insert helpers for test data. `test/integration/audit.integration.spec.ts` is an example.
