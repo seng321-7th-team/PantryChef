@@ -1,6 +1,9 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { createIngredientsService } from './api/createIngredientsService';
 import { ConfigurationError, createOrdersService, readOrdersConfig } from './api/createOrdersService';
+import type { IngredientsService } from './api/ingredientsService';
 import type { OrdersService } from './api/ordersService';
+import type { Ingredient } from './api/types';
 import { AppHeader } from './components/AppHeader';
 import { StateMessage } from './components/StateMessage';
 import { RoleSelectPage } from './features/roles/RoleSelectPage';
@@ -11,14 +14,21 @@ import { getDemoAccessToken } from './session/demoSession';
 import { SessionShell } from './session/SessionShell';
 import type { TokenStore } from './session/tokenStore';
 
-type Setup = { mode: 'mock'; service: OrdersService } | { mode: 'http'; apiBaseUrl: string } | { error: string };
+type Setup =
+  | { mode: 'mock'; service: OrdersService; ingredients: IngredientsService | null }
+  | { mode: 'http'; apiBaseUrl: string }
+  | { error: string };
 
 function setUp(env: Record<string, string | undefined>): Setup {
   try {
     const config = readOrdersConfig(env, window.location.search);
     // http mode signs in first; its services are created together with the session (SessionShell).
     if (config.mode === 'http') return { mode: 'http', apiBaseUrl: config.apiBaseUrl };
-    return { mode: 'mock', service: createOrdersService(config, getDemoAccessToken) };
+    return {
+      mode: 'mock',
+      service: createOrdersService(config, getDemoAccessToken),
+      ingredients: createIngredientsService(config.mode),
+    };
   } catch (error) {
     if (error instanceof ConfigurationError) return { error: error.message };
     throw error;
@@ -62,6 +72,11 @@ export function App({ env = import.meta.env, fetchImpl, tokenStore }: AppProps) 
 /** Mock mode (and the configuration error): the role is chosen on the start screen, nothing is checked. */
 function DemoShell({ setup }: { setup: Exclude<Setup, { mode: 'http' }> }) {
   const route = useHashRoute();
+  // Lives as long as the mock ingredients service: a created ingredient is still listed after a screen change.
+  const [createdIngredients, setCreatedIngredients] = useState<Ingredient[]>([]);
+  const addCreatedIngredient = useCallback((ingredient: Ingredient) => {
+    setCreatedIngredients((current) => [...current, ingredient]);
+  }, []);
 
   useEffect(() => {
     document.title = pageTitle(route);
@@ -100,7 +115,12 @@ function DemoShell({ setup }: { setup: Exclude<Setup, { mode: 'http' }> }) {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
     content = (
       <Fragment key={route.item.page}>
-        <PageContent page={route.item.page} service={setup.service} mode="mock" />
+        <PageContent
+          page={route.item.page}
+          service={setup.service}
+          mode="mock"
+          ingredients={{ service: setup.ingredients, created: createdIngredients, onCreated: addCreatedIngredient }}
+        />
       </Fragment>
     );
   }
