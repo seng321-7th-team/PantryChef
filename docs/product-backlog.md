@@ -369,7 +369,8 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 5. **Then:** If any ingredient is insufficient, the entire operation is rejected.
 6. **Then:** Failed operations create no order and no partial reservations.
 7. **Then:** Concurrent requests cannot reserve more than the available stock.
-8. **Then:** Retrying the same logical request must not create duplicate orders or reservations.
+8. **Then:** Retrying a successful order creation request with the same `Idempotency-Key` and request body replays the original successful response without creating duplicate orders or reservations.
+9. **Then:** Reusing the same `Idempotency-Key` with a different request body returns HTTP `422` with error code `IDEMPOTENCY_KEY_REUSED` without creating additional orders or reservations.
 
 **Implementation Tasks**
 
@@ -784,7 +785,7 @@ The following is a topic-level mapping using this backlog’s existing business-
 
 - **API alignment — scope decision (#124):** Option A and authenticated `WAITER`-only order creation are confirmed by the Product Owner. Verify login/current-user operations, exclusion of staff administration and rejection of Manager, Chef and unauthenticated order creation under S3-14 (#142).
 - Confirm exact SRS requirement IDs and API paths/operation IDs for each applicable story; do not invent missing identifiers.
-- Confirm whether the API draft supports idempotency for order creation and preparation transitions as required by US-07 and US-09.
+- Verify implementation and test evidence for the idempotency rules defined in OpenAPI 0.3.0: `Idempotency-Key` is required for order creation and optional for order status updates. Successful responses are replayed for the same key and request body; key reuse with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. Verify duplicate-order prevention and exactly-once stock consumption under US-07 and US-09.
 - Confirm implementation and audit handling of the seed-provisioned `ORDER_LATE_CANCEL` permission with the API owner.
 - Confirm how recipe snapshots/versioning and low-stock thresholds are represented in the data model.
 - Confirm story points, proposed owners, priorities, and dependencies with the development team.
