@@ -63,6 +63,7 @@ reachable and `503` with `"status": "DOWN"` when it is not.
 | `npm start` | Runs the compiled API |
 | `npm run start:dev` | Compiles and restarts on change |
 | `npm run lint` | ESLint with type-aware `typescript-eslint` rules |
+| `npm run typecheck` | Type-checks `src/` and `test/` without writing files (the build leaves out `test/` and Jest doesn't check types) |
 | `npm test` | Jest unit tests (no database needed) |
 | `npm run test:cov` | Jest with a coverage report in `coverage/`; fails if line coverage is under 50% (`coverageThreshold`, the CI gate of S3-27) |
 
