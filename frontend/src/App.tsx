@@ -30,8 +30,8 @@ function setUp(env: Record<string, string | undefined>): Setup {
     const config = readOrdersConfig(env, window.location.search);
     const service = createOrdersService(config, getDemoAccessToken);
     const sourceLabel = config.mode === 'mock' ? 'Mock data' : `API ${config.apiBaseUrl}`;
-    // Lives as long as the app. This build has no sign-in, so nothing clears it; with sessions
-    // (#133) the session owner must call clear() on sign-out and when the user changes.
+    // Lives as long as the app. This build has no sign-in, so there is no user and nothing is
+    // stored; with sessions (#133) the session owner calls setUser() and clear() (see the store).
     const submissions = createOrderSubmissionStore(service);
     return { service, submissions, mode: config.mode, sourceLabel };
   } catch (error) {

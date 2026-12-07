@@ -58,6 +58,11 @@ function barStatus(snapshot: SubmissionSnapshot): string | null {
   return null;
 }
 
+/** Local clock time for the end of the retry window, for example "14:32". */
+function clockTime(time: number): string {
+  return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 type FocusTarget = 'retry' | 'back' | 'result';
 
 interface NewOrderPageProps {
@@ -118,6 +123,14 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
     }
     setSummaryOpen(true);
     setFocusRequest({ target: state.phase === 'uncertain' ? 'retry' : 'result' });
+  }
+
+  // When the retry window ends, Retry is replaced; focus follows to the button that takes its place.
+  const retryExpired = state.phase === 'uncertain' && state.retryExpired;
+  const [seenExpired, setSeenExpired] = useState(retryExpired);
+  if (retryExpired !== seenExpired) {
+    setSeenExpired(retryExpired);
+    if (retryExpired) setFocusRequest({ target: 'retry' });
   }
 
   // Moves focus after the render that shows the target, unless the user has moved on elsewhere.
@@ -366,15 +379,31 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
                       </button>
                     </div>
                   </div>
+                ) : state.retryExpired ? (
+                  <>
+                    <p>
+                      <strong>It&apos;s too late to send this order again.</strong> More than 10 minutes have passed
+                      since it was first sent. It may still have reached the kitchen: check your open orders before you
+                      take it again.
+                    </p>
+                    <div className="send-result__actions">
+                      <button ref={retryRef} type="button" className="btn btn--outline-muted" onClick={askNewAttempt}>
+                        Start a new order…
+                      </button>
+                    </div>
+                  </>
                 ) : (
-                  <div className="send-result__actions">
-                    <button ref={retryRef} type="button" className="btn btn--primary" onClick={submissions.retry}>
-                      Retry
-                    </button>
-                    <button type="button" className="btn btn--outline-muted" onClick={askNewAttempt}>
-                      Start a new order…
-                    </button>
-                  </div>
+                  <>
+                    <span>You can retry until {clockTime(state.retryUntil)}.</span>
+                    <div className="send-result__actions">
+                      <button ref={retryRef} type="button" className="btn btn--primary" onClick={submissions.retry}>
+                        Retry
+                      </button>
+                      <button type="button" className="btn btn--outline-muted" onClick={askNewAttempt}>
+                        Start a new order…
+                      </button>
+                    </div>
+                  </>
                 )}
               </OutcomeMessage>
             ) : null}
