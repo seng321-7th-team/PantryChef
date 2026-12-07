@@ -17,6 +17,8 @@ type Answer = Array<Record<string, unknown>> | Error;
 class ScriptedDriver implements Driver {
   readonly events: string[] = [];
   readonly queries: Array<{ sql: string; parameters: readonly unknown[] }> = [];
+  /** `savepoint`, `release savepoint` and `rollback to savepoint` statements, which answer no scripted result. */
+  readonly savepoints: string[] = [];
   private readonly answers: Answer[] = [];
 
   answer(...answers: Answer[]) {
@@ -29,6 +31,12 @@ class ScriptedDriver implements Driver {
   acquireConnection(): Promise<DatabaseConnection> {
     const connection: DatabaseConnection = {
       executeQuery: <R>(query: CompiledQuery): Promise<QueryResult<R>> => {
+        const savepoint = /^(savepoint|release savepoint|rollback to savepoint) /i.exec(query.sql);
+        if (savepoint) {
+          this.savepoints.push(query.sql);
+          this.events.push(savepoint[1].toLowerCase() === 'release savepoint' ? 'release' : savepoint[1].toLowerCase());
+          return Promise.resolve({ rows: [] });
+        }
         this.queries.push({ sql: query.sql, parameters: query.parameters });
         this.events.push('query');
         const next = this.answers.shift() ?? [];
@@ -403,7 +411,7 @@ describe('IngredientsService.updateIngredient', () => {
     expect(stockRecords.isStockInUse).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
     expect(stockRecords.createStockRecord).not.toHaveBeenCalled();
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'commit']);
     expect(driver.queries.some((query) => query.sql.includes('inventory'))).toBe(false);
   });
 
@@ -413,7 +421,7 @@ describe('IngredientsService.updateIngredient', () => {
 
     await service.updateIngredient(ID, input, ACTOR);
 
-    expect(driver.events).toEqual(['begin', 'query', 'isStockInUse', 'query', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
     const [tx, ingredientId] = stockRecords.isStockInUse.mock.calls[0];
     expect(tx.isTransaction).toBe(true);
     expect(ingredientId).toBe(ID);
@@ -427,7 +435,7 @@ describe('IngredientsService.updateIngredient', () => {
     const problem = await problemOf(service.updateIngredient(ID, input, ACTOR));
 
     expect(problem).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
-    expect(driver.events).toEqual(['begin', 'query', 'isStockInUse', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'rollback']);
   });
 
   it.each([
@@ -442,7 +450,7 @@ describe('IngredientsService.updateIngredient', () => {
     expect(problem).toMatchObject({ status: 409, code: 'DUPLICATE_RESOURCE' });
     expect(problem.detail).toContain('"Mozzarella di bufala"');
     expect(audit.record).not.toHaveBeenCalled();
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
   });
 
   it.each([
@@ -455,7 +463,7 @@ describe('IngredientsService.updateIngredient', () => {
 
     await expect(service.updateIngredient(ID, input, ACTOR)).rejects.toBe(error);
     expect(audit.record).not.toHaveBeenCalled();
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
   });
 
   it('writes INGREDIENT_DEACTIVATED in the same transaction when active changes to false', async () => {
@@ -465,7 +473,7 @@ describe('IngredientsService.updateIngredient', () => {
     const updated = await service.updateIngredient(ID, { ...input, active: false }, ACTOR);
 
     expect(updated.active).toBe(false);
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'audit', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'audit', 'commit']);
     const [tx, entry] = audit.record.mock.calls[0];
     expect(tx.isTransaction).toBe(true);
     expect(entry).toEqual({ action: 'INGREDIENT_DEACTIVATED', entityType: 'INGREDIENT', entityId: ID, actorId: ACTOR });
@@ -495,7 +503,7 @@ describe('IngredientsService.updateIngredient', () => {
     driver.answer([{ unit: 'g', active: true }], [row({ active: false })]);
 
     await expect(service.updateIngredient(ID, { ...input, active: false }, ACTOR)).rejects.toBe(failure);
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'audit', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'audit', 'rollback']);
   });
 
   it('answers 404 RESOURCE_NOT_FOUND for an unknown ingredient', async () => {
@@ -503,7 +511,7 @@ describe('IngredientsService.updateIngredient', () => {
     driver.answer([]);
 
     expect(await problemOf(service.updateIngredient(ID, input, ACTOR))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
-    expect(driver.events).toEqual(['begin', 'query', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'rollback']);
   });
 
   it('reads again and checks the stock when the unit changed between reading and updating', async () => {
@@ -513,9 +521,47 @@ describe('IngredientsService.updateIngredient', () => {
 
     await service.updateIngredient(ID, input, ACTOR);
 
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'query', 'isStockInUse', 'query', 'commit']);
+    // The missed update's savepoint is rolled back before the next attempt locks the stock row.
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback to savepoint', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
     expect(stockRecords.isStockInUse).toHaveBeenCalledTimes(1);
     expect(driver.queries[3].parameters.slice(5)).toEqual(['ml', true]);
+  });
+
+  it('uses one savepoint per attempt and releases it after a successful update', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ unit: 'g', active: true }], [], [{ unit: 'g', active: true }], [row()]);
+
+    await service.updateIngredient(ID, input, ACTOR);
+
+    expect(driver.savepoints).toEqual([
+      'savepoint ingredient_attempt',
+      'rollback to savepoint ingredient_attempt',
+      'savepoint ingredient_attempt',
+      'release savepoint ingredient_attempt',
+    ]);
+  });
+
+  it('runs the whole transaction again after a deadlock (40P01) while locking the stock row', async () => {
+    const { driver, stockRecords, service } = setup(undefined, {
+      isStockInUse: jest
+        .fn<ReturnType<StockRecords['isStockInUse']>, Parameters<StockRecords['isStockInUse']>>()
+        .mockRejectedValueOnce(pgError('40P01'))
+        .mockResolvedValue(false),
+    });
+    driver.answer([{ unit: 'ml', active: true }], [{ unit: 'ml', active: true }], [row()]);
+
+    await expect(service.updateIngredient(ID, input, ACTOR)).resolves.toMatchObject({ id: ID, unit: 'g' });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'rollback', 'begin', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
+    expect(stockRecords.isStockInUse).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers 503 SERVICE_UNAVAILABLE when every attempt of the transaction deadlocks', async () => {
+    const { driver, service } = setup();
+    driver.answer(pgError('40P01'), pgError('40P01'), pgError('40P01'));
+
+    expect(await problemOf(service.updateIngredient(ID, input, ACTOR))).toMatchObject({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+    expect(driver.events.filter((event) => event === 'begin')).toHaveLength(3);
+    expect(driver.events.filter((event) => event === 'commit')).toHaveLength(0);
   });
 
   it('gives up and rolls back when the ingredient keeps changing', async () => {
@@ -559,7 +605,7 @@ describe('IngredientsService.deactivateIngredient', () => {
       entityId: ID,
       actorId: ACTOR,
     });
-    expect(driver.events).toEqual(['begin', 'query', 'audit', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'release', 'audit', 'commit']);
     expect(stockRecords.isStockInUse).not.toHaveBeenCalled();
   });
 
@@ -570,7 +616,7 @@ describe('IngredientsService.deactivateIngredient', () => {
     await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ id: ID, active: false });
     expect(audit.record).not.toHaveBeenCalled();
     expect(driver.queries[1].sql).toBe('select * from "ingredients" where "id" = $1');
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'commit']);
   });
 
   it('answers 404 RESOURCE_NOT_FOUND for an unknown ingredient', async () => {
@@ -578,7 +624,7 @@ describe('IngredientsService.deactivateIngredient', () => {
     driver.answer([], []);
 
     expect(await problemOf(service.deactivateIngredient(ID, ACTOR))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
   });
 
   it('rolls back the deactivation when the audit entry cannot be written', async () => {
@@ -587,7 +633,16 @@ describe('IngredientsService.deactivateIngredient', () => {
     driver.answer([row({ active: false })]);
 
     await expect(service.deactivateIngredient(ID, ACTOR)).rejects.toBe(failure);
-    expect(driver.events).toEqual(['begin', 'query', 'audit', 'rollback']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'release', 'audit', 'rollback']);
+  });
+
+  it('runs the deactivation again after a deadlock (40P01)', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer(pgError('40P01'), [row({ active: false })]);
+
+    await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ active: false });
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'rollback', 'begin', 'savepoint', 'query', 'release', 'audit', 'commit']);
   });
 
   it('tries again when the ingredient was reactivated in between', async () => {
@@ -596,6 +651,6 @@ describe('IngredientsService.deactivateIngredient', () => {
 
     await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ active: false });
     expect(audit.record).toHaveBeenCalledTimes(1);
-    expect(driver.events).toEqual(['begin', 'query', 'query', 'query', 'audit', 'commit']);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback to savepoint', 'savepoint', 'query', 'release', 'audit', 'commit']);
   });
 });
