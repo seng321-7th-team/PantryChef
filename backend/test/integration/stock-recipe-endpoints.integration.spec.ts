@@ -95,6 +95,34 @@ describeWithDatabase('recipe and inventory endpoints on PostgreSQL', () => {
     });
   });
 
+  it('accepts a long date fraction and gives an empty page when from is later than to', async () => {
+    const ingredientId = await insertIngredient(database.db);
+    const created = await call(app, manager, 'post', '/inventory/adjustments', {
+      ingredientId,
+      quantityDelta: 4,
+      reason: 'PURCHASE_RECEIVED',
+    });
+    expect(created.status).toBe(201);
+    const at = Date.parse((created.body as { createdAt: string }).createdAt);
+    // Twelve fractional digits: the first nine are kept, the rest are dropped.
+    const longFraction = (hours: number) =>
+      encodeURIComponent(`${new Date(at + hours * 3_600_000).toISOString().slice(0, 23)}456789123Z`);
+    const reads = [
+      { path: `/inventory/movements?ingredientId=${ingredientId}`, item: { ingredientId } },
+      { path: `/audit-logs?action=STOCK_ADJUSTED&entityId=${ingredientId}`, item: { entityId: ingredientId } },
+    ];
+
+    for (const { path, item } of reads) {
+      const inside = await call(app, manager, 'get', `${path}&from=${longFraction(-1)}&to=${longFraction(1)}`);
+      expect(inside.status).toBe(200);
+      expect(inside.body).toMatchObject({ items: [item], page: { totalItems: 1 } });
+
+      const reversed = await call(app, manager, 'get', `${path}&from=${longFraction(1)}&to=${longFraction(-1)}`);
+      expect(reversed.status).toBe(200);
+      expect(reversed.body).toMatchObject({ items: [], page: { totalItems: 0 } });
+    }
+  });
+
   it('publishes a new recipe version and lists both versions', async () => {
     const ingredientId = await insertIngredient(database.db);
     const menuItemId = await insertMenuItem(database.db);
