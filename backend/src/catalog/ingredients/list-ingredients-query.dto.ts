@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min, NotContains } from 'class-validator';
 import { CharacterLength } from '../../common/validation/character-length';
 
 /**
@@ -41,10 +41,14 @@ export class ListIngredientsQueryDto {
   @Max(100)
   size: number = 20;
 
-  /** `Search`: case-insensitive match on the name (done by the query), at most 100 characters. */
+  /**
+   * `Search`: case-insensitive match on the name (done by the query), at most 100 characters.
+   * PostgreSQL text cannot hold a NUL character, so it is rejected here.
+   */
   @IsOptional()
   @IsString()
   @CharacterLength(0, 100)
+  @NotContains('\0')
   search?: string;
 
   /** Filter by active flag. Absent means active and inactive ingredients. */

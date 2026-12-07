@@ -31,6 +31,8 @@ const validCreate = { name: 'Bulgur', unit: 'g', lowStockThreshold: 2000 };
 const TAB = String.fromCharCode(0x09);
 const NEWLINE = String.fromCharCode(0x0a);
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+// PostgreSQL text can't store it (22021), so the DTOs reject it before a query.
+const NUL = String.fromCharCode(0x00);
 
 describe('CreateIngredientDto (body of POST /ingredients)', () => {
   it('accepts a valid body', async () => {
@@ -120,6 +122,16 @@ describe('CreateIngredientDto (body of POST /ingredients)', () => {
     });
   });
 
+  it.each([
+    ['inside the name', `Bul${NUL}gur`],
+    ['as the whole name', NUL],
+    ['next to padding that is trimmed', `  Bulgur${NUL}  `],
+  ])('rejects a NUL character %s with 422 VALIDATION_FAILED on name', async (_label, name) => {
+    const problem = await reject('body', CreateIngredientDto, { ...validCreate, name });
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(fields(problem)).toEqual(['name']);
+  });
+
   it('accepts only the exact units g, ml and piece', async () => {
     for (const unit of ['g', 'ml', 'piece']) {
       await expect(accept('body', CreateIngredientDto, { ...validCreate, unit })).resolves.toMatchObject({ unit });
@@ -168,6 +180,12 @@ describe('UpdateIngredientDto (body of PUT /ingredients/{ingredientId})', () => 
       accept('body', UpdateIngredientDto, { ...validCreate, name: `  Bulgur${TAB}`, active: true }),
     ).resolves.toEqual({ ...validCreate, name: 'Bulgur', active: true });
     const problem = await reject('body', UpdateIngredientDto, { ...validCreate, name: '    ', active: true });
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(fields(problem)).toEqual(['name']);
+  });
+
+  it('inherits the NUL check: a NUL in the name is 422 VALIDATION_FAILED on name', async () => {
+    const problem = await reject('body', UpdateIngredientDto, { ...validCreate, name: `Bul${NUL}gur`, active: true });
     expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
     expect(fields(problem)).toEqual(['name']);
   });
@@ -239,6 +257,12 @@ describe('ListIngredientsQueryDto (query of GET /ingredients)', () => {
     await expect(accept('query', ListIngredientsQueryDto, { search: '\u2764\uFE0F'.repeat(50) })).resolves.toBeDefined();
     const problem = await reject('query', ListIngredientsQueryDto, { search: 'x'.repeat(99) + '\u2764\uFE0F' });
     expect(problem.status).toBe(400);
+    expect(fields(problem)).toEqual(['search']);
+  });
+
+  it.each([`ric${NUL}`, NUL])('rejects a search with a NUL character (%j) with 400 VALIDATION_FAILED', async (search) => {
+    const problem = await reject('query', ListIngredientsQueryDto, { search });
+    expect(problem).toMatchObject({ status: 400, code: ErrorCode.VALIDATION_FAILED });
     expect(fields(problem)).toEqual(['search']);
   });
 
