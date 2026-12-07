@@ -268,14 +268,20 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 - Backend line coverage reached 96.71%.
 - GitHub CI succeeded for commit `2c430d5`.
 - PR #151 was updated with the latest verification evidence and a re-review was requested from Tuğçe.
+- Tuğçe approved the updated seed implementation at commit `2c430d5`.
+- PR #151 was successfully merged into develop at commit `5dd0c89`.
+- Emre was notified that the seed implementation is available for S3-29 (#117).
+- Menu service PR #175 was merged into develop at commit `ee66561`.
+- The remaining order lifecycle integration dependencies are #209 and #210.
 
 #### Blockers and next steps
 
 | Outstanding action | Owner | Reference | Status |
 | --- | --- | --- | --- |
-| Re-review the updated demo seed implementation. | Tuğçe | #151 | Approval pending |
-| Integrate the approved seed implementation to unblock deployment setup. | Bilgesu, Emre | #151, #117 | Approval dependent |
-| Complete remaining menu and order operation integration. | Designated implementation owners | #175, #209, #210 | Integration dependent |
+| Re-review the updated demo seed implementation. | Tuğçe | #151 | Approved — Resolved |
+| Integrate the approved seed implementation to unblock deployment setup. | Bilgesu, Emre | #151, #117 | Merged — Seed dependency resolved |
+| Integrate menu services. | Tuğçe | #175 | Merged — Resolved |
+| Complete remaining order operation integration. | Ayşe | #209, #210 | Integration pending |
 | Execute and record the complete order and stock lifecycle. | Bilgesu | #150 | Dependency pending |
 | Continue final deliverable consistency checks. | Bilgesu | #167 | In progress |
 | Record Sprint Review and Retrospective outcomes. | Bilgesu, Team 7 | #131 | Discussions pending |
@@ -294,7 +300,9 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 - [Sprint 3 project board tracking](https://github.com/seng321-7th-team/PantryChef/issues/123)
 - [Sprint 3 blocker tracking](https://github.com/seng321-7th-team/PantryChef/issues/139)
 - [Seed integration coordination](https://github.com/seng321-7th-team/PantryChef/pull/151#issuecomment-7483408643)
-- [Updated seed PR](https://github.com/seng321-7th-team/PantryChef/pull/151)
+- [Approved and merged seed PR](https://github.com/seng321-7th-team/PantryChef/pull/151)
+- [Merged menu services PR](https://github.com/seng321-7th-team/PantryChef/pull/175)
+- [Seed integration handoff to Emre](https://github.com/seng321-7th-team/PantryChef/issues/117#issuecomment-7489439407)
 - [Reviewer-requested corrections](https://github.com/seng321-7th-team/PantryChef/pull/151#issuecomment-7489002444)
 - [Latest successful GitHub CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/47867523996)
 - [Preliminary Figma review](https://github.com/seng321-7th-team/PantryChef/pull/207#pullrequestreview-6224942051)
