@@ -153,10 +153,10 @@ export interface LockedOrder {
 export interface OrderStatusChange {
   orderId: string;
   from: ActiveOrderStatus;
-  to: 'PREPARING' | 'READY';
-  /** The authenticated user: `order_status_history.changed_by`. */
+  to: Exclude<OrderStatus, 'PENDING'>;
+  /** The authenticated user: `order_status_history.changed_by` (and `orders.cancelled_by`). */
   changedBy: string;
-  /** `order_status_history.reason`; NULL when not sent. */
+  /** `order_status_history.reason` (and `orders.cancel_reason`); NULL when not sent. */
   reason?: string;
 }
 

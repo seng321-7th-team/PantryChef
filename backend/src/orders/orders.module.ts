@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module';
 import { DatabaseModule } from '../database/database.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { UsersModule } from '../users/users.module';
@@ -17,7 +18,7 @@ import { OrdersRepository } from './orders.repository';
  * Other modules use OrderLookupModule, not this module.
  */
 @Module({
-  imports: [DatabaseModule, UsersModule, InventoryModule, IdempotencyModule],
+  imports: [DatabaseModule, UsersModule, InventoryModule, IdempotencyModule, AuditModule],
   controllers: [OrdersController, OrderStatusController],
   providers: [OrdersRepository, OrderQueriesService, OrderStatusService],
 })

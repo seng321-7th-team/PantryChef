@@ -27,7 +27,7 @@ function problemOf(call: () => unknown): ProblemException {
 
 const STATUSES: OrderStatus[] = ['PENDING', 'PREPARING', 'READY', 'CANCELLED'];
 
-describe('decideTransition (S3-17)', () => {
+describe('decideTransition (S3-17, S3-18)', () => {
   it('lets a chef start the preparation of a PENDING order', () => {
     expect(decideTransition(user('CHEF'), order('PENDING'), { status: 'PREPARING' })).toEqual({
       kind: 'START_PREPARATION',
@@ -108,6 +108,79 @@ describe('decideTransition (S3-17)', () => {
       expect(problemOf(() => decideTransition(user('CHEF'), order('READY'), { status: 'READY' })).toProblem().detail).toBe(
         'Order 1042 is already READY.',
       );
+    });
+  });
+
+  describe('cancellation (S3-18)', () => {
+    it.each<Role>(['WAITER', 'MANAGER'])('lets %s cancel a PENDING order, with or without a reason', (role) => {
+      expect(decideTransition(user(role), order('PENDING'), { status: 'CANCELLED' })).toEqual({
+        kind: 'CANCEL_PENDING',
+        from: 'PENDING',
+        to: 'CANCELLED',
+      });
+      expect(decideTransition(user(role), order('PENDING'), { status: 'CANCELLED', reason: 'Wrong table' })).toEqual({
+        kind: 'CANCEL_PENDING',
+        from: 'PENDING',
+        to: 'CANCELLED',
+        reason: 'Wrong table',
+      });
+    });
+
+    it.each<[string, AuthenticatedUser, 'PREPARING' | 'READY']>([
+      ['a manager', user('MANAGER'), 'PREPARING'],
+      ['a manager', user('MANAGER'), 'READY'],
+      ['a waiter with ORDER_LATE_CANCEL', user('WAITER', ['ORDER_LATE_CANCEL']), 'PREPARING'],
+      ['a waiter with ORDER_LATE_CANCEL', user('WAITER', ['ORDER_LATE_CANCEL']), 'READY'],
+    ])('lets %s cancel a %s order late, with a reason', (_who, caller, from) => {
+      expect(decideTransition(caller, order(from), { status: 'CANCELLED', reason: 'Customer left' })).toEqual({
+        kind: 'CANCEL_LATE',
+        from,
+        to: 'CANCELLED',
+        reason: 'Customer left',
+      });
+    });
+
+    it.each<Role>(['WAITER', 'MANAGER'])('409 for %s cancelling a CANCELLED order, permission or not', (role) => {
+      const problem = problemOf(() => decideTransition(user(role, ['ORDER_LATE_CANCEL']), order('CANCELLED'), { status: 'CANCELLED', reason: 'Twice' }));
+
+      expect(problem.toProblem()).toMatchObject({ status: 409, code: 'INVALID_STATUS_TRANSITION', detail: 'Order 1042 is already CANCELLED.' });
+    });
+
+    it.each<OrderStatus>(['PREPARING', 'READY'])('403 LATE_CANCEL_NOT_PERMITTED for a waiter without the permission, order %s', (from) => {
+      const withReason = problemOf(() => decideTransition(user('WAITER'), order(from), { status: 'CANCELLED', reason: 'Customer left' }));
+      const withoutReason = problemOf(() => decideTransition(user('WAITER'), order(from), { status: 'CANCELLED' }));
+
+      for (const problem of [withReason, withoutReason]) {
+        expect(problem.toProblem()).toEqual({
+          type: '/problems/late-cancel-not-permitted',
+          title: 'Late cancellation not permitted',
+          status: 403,
+          code: 'LATE_CANCEL_NOT_PERMITTED',
+          detail: 'Only a manager or a waiter with ORDER_LATE_CANCEL may cancel an order in PREPARING or READY.',
+        });
+      }
+    });
+
+    it('the permission does nothing for a chef: 403 FORBIDDEN', () => {
+      const problem = problemOf(() => decideTransition(user('CHEF', ['ORDER_LATE_CANCEL']), order('READY'), { status: 'CANCELLED', reason: 'Burnt' }));
+
+      expect(problem.code).toBe('FORBIDDEN');
+    });
+
+    it.each<[string, AuthenticatedUser]>([
+      ['a manager', user('MANAGER')],
+      ['a waiter with ORDER_LATE_CANCEL', user('WAITER', ['ORDER_LATE_CANCEL'])],
+    ])('422 CANCELLATION_REASON_REQUIRED for %s cancelling late without a reason', (_who, caller) => {
+      for (const from of ['PREPARING', 'READY'] as const) {
+        const problem = problemOf(() => decideTransition(caller, order(from), { status: 'CANCELLED' }));
+        expect(problem.toProblem()).toEqual({
+          type: '/problems/cancellation-reason-required',
+          title: 'Cancellation reason required',
+          status: 422,
+          code: 'CANCELLATION_REASON_REQUIRED',
+          detail: 'A reason is required to cancel an order in PREPARING or READY.',
+        });
+      }
     });
   });
 

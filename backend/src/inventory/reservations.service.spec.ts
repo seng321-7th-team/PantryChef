@@ -237,6 +237,11 @@ async function consume(fake: { db: ReturnType<typeof scriptedKysely>['db'] }): P
   await fake.db.transaction().execute((tx) => service.consumeForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
 }
 
+async function release(fake: { db: ReturnType<typeof scriptedKysely>['db'] }): Promise<void> {
+  const service = new ReservationsService();
+  await fake.db.transaction().execute((tx) => service.releaseForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
+}
+
 describe('ReservationsService.consumeForOrder (S3-17)', () => {
   describe('writes', () => {
     let driver: ScriptedDriver;
@@ -323,5 +328,62 @@ describe('ReservationsService.consumeForOrder (S3-17)', () => {
       await expect(consume(fake)).rejects.toThrow(message);
       expect(fake.driver.transactions).toEqual([{ settings: {}, outcome: 'rollback' }]);
     });
+  });
+});
+
+describe('ReservationsService.releaseForOrder (S3-18)', () => {
+  let driver: ScriptedDriver;
+
+  beforeEach(async () => {
+    const fake = resolveDatabase();
+    driver = fake.driver;
+    await release(fake);
+  });
+
+  it('locks the same stock rows first, in ascending ingredient id', () => {
+    expect(driver.queries).toHaveLength(4);
+    expect(driver.queries[0].sql).toContain('order by "inventory"."ingredient_id" for update of "inventory"');
+    expect(driver.transactions).toEqual([{ settings: {}, outcome: 'commit' }]);
+  });
+
+  it('marks every ACTIVE reservation of the order RELEASED with resolved_at = now()', () => {
+    expect(driver.queries[1].parameters).toEqual(['RELEASED', ORDER_ID, 'ACTIVE']);
+  });
+
+  it('adds one RELEASE movement per reservation: negative quantity, on_hand unchanged, reserved lower by the running total', () => {
+    const movements = driver.queries[2];
+
+    expect(compact(movements.sql)).toBe(
+      'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by) ' +
+        "SELECT r.ingredient_id, r.order_id, r.id, 'RELEASE', -r.quantity, " +
+        'inv.on_hand, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid) ' +
+        'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
+        'WHERE r.id = ANY(cast($2 as uuid[])) ' +
+        'WINDOW running AS (PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)',
+    );
+    expect(movements.parameters).toEqual([WAITER_ID, RESERVATION_IDS]);
+  });
+
+  it('lowers only reserved; on_hand is not touched', () => {
+    const update = driver.queries[3];
+
+    expect(compact(update.sql)).toBe(
+      'UPDATE inventory AS inv SET reserved = inv.reserved - totals.quantity, updated_at = now() ' +
+        'FROM (SELECT ingredient_id, sum(quantity) AS quantity FROM reservations WHERE id = ANY(cast($1 as uuid[])) GROUP BY ingredient_id) AS totals ' +
+        'WHERE inv.ingredient_id = totals.ingredient_id',
+    );
+    expect(update.sql).not.toContain('on_hand');
+  });
+
+  it('fails like consumeForOrder for an order without an ACTIVE reservation', async () => {
+    const fake = resolveDatabase({ locked: [], resolved: [] });
+
+    await expect(release(fake)).rejects.toThrow(`Order ${ORDER_ID} has no ACTIVE reservation`);
+  });
+
+  it('names the RELEASE movements when PostgreSQL writes fewer than expected', async () => {
+    const fake = resolveDatabase({ movements: 1 });
+
+    await expect(release(fake)).rejects.toThrow('Expected to write 3 RELEASE stock movements, wrote 1.');
   });
 });

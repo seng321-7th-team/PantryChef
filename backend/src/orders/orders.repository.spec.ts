@@ -4,7 +4,7 @@ import type { OrderStatusChange } from './order.types';
 import { OrdersRepository } from './orders.repository';
 
 /**
- * The status change statements of OrdersRepository (S3-17), checked as SQL. Their effect on
+ * The status change statements of OrdersRepository (S3-17, S3-18), checked as SQL. Their effect on
  * PostgreSQL is tested in test/integration/orders-status*.integration.spec.ts.
  */
 
@@ -64,6 +64,23 @@ describe('OrdersRepository status changes', () => {
       'insert into "order_status_history" ("order_id", "from_status", "to_status", "changed_by", "reason") values ($1, $2, $3, $4, $5)',
     );
     expect(history.parameters).toEqual([ORDER_ID, change.from, change.to, CHEF_ID, null]);
+  });
+
+  it.each<[string, OrderStatusChange, boolean]>([
+    ['a PENDING cancellation', { orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: CHEF_ID }, false],
+    ['a late cancellation', { orderId: ORDER_ID, from: 'READY', to: 'CANCELLED', changedBy: CHEF_ID, reason: 'Customer left' }, true],
+  ])('fills the cancellation columns of %s (ck_orders_cancellation)', async (_case, change, late) => {
+    const fake = database();
+
+    await fake.db.transaction().execute((tx) => repository.changeStatus(tx, change));
+
+    const [update, history] = fake.driver.queries;
+    expect(update.sql).toBe(
+      'update "orders" set "status" = $1, "updated_at" = now(), "cancelled_by" = $2, "cancelled_at" = now(), ' +
+        '"cancel_reason" = $3, "previous_status" = $4, "late_cancellation" = $5 where "orders"."id" = $6 and "orders"."status" = $7',
+    );
+    expect(update.parameters).toEqual(['CANCELLED', CHEF_ID, change.reason ?? null, change.from, late, ORDER_ID, change.from]);
+    expect(history.parameters).toEqual([ORDER_ID, change.from, 'CANCELLED', CHEF_ID, change.reason ?? null]);
   });
 
   it('stores a sent reason in the history row', async () => {

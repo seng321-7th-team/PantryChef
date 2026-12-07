@@ -204,15 +204,29 @@ export class OrdersRepository {
   }
 
   /**
-   * Writes a status change checked under the order lock: `status`, `updated_at` and the column of the
-   * target (`preparation_started_at` or `ready_at`), and one `order_status_history` row. Every time is the transaction's
+   * Writes a status change checked under the order lock: `status`, `updated_at` and the columns of the
+   * target (`preparation_started_at`, `ready_at`, or for `CANCELLED` the cancellation columns that
+   * `ck_orders_cancellation` requires: `late_cancellation` is true from `PREPARING` or `READY`), and
+   * one `order_status_history` row. Every time is the transaction's
    * `now()`. The `WHERE status = from` guard must match exactly one row; anything else means the
    * caller did not hold the lock (a programming error).
    */
   async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
     const now = sql<Date>`now()`;
     const reason = change.reason ?? null;
-    const target = change.to === 'PREPARING' ? { preparation_started_at: now } : { ready_at: now };
+    const target =
+      change.to === 'PREPARING'
+        ? { preparation_started_at: now }
+        : change.to === 'READY'
+          ? { ready_at: now }
+          : {
+              // ck_orders_cancellation, ck_orders_late_flag, ck_orders_late_reason
+              cancelled_by: change.changedBy,
+              cancelled_at: now,
+              cancel_reason: reason,
+              previous_status: change.from,
+              late_cancellation: change.from !== 'PENDING',
+            };
     const updated = await executor
       .updateTable('orders')
       .set({ status: change.to, updated_at: now, ...target })

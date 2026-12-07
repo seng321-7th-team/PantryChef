@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { forbidden } from '../auth/auth-problems';
-import type { AuthenticatedUser } from '../auth/authenticated-user';
+import { canLateCancel, type AuthenticatedUser } from '../auth/authenticated-user';
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
 import type { OrderStatus, Role } from '../database/database.types';
@@ -26,7 +26,14 @@ export type StatusTransition =
   /** `PENDING → PREPARING` (CHEF): reservations consumed, `onHand` deducted once. */
   | { kind: 'START_PREPARATION'; from: 'PENDING'; to: 'PREPARING'; reason?: string }
   /** `PREPARING → READY` (CHEF): no stock movement. */
-  | { kind: 'MARK_READY'; from: 'PREPARING'; to: 'READY'; reason?: string };
+  | { kind: 'MARK_READY'; from: 'PREPARING'; to: 'READY'; reason?: string }
+  /** `PENDING → CANCELLED` (WAITER, MANAGER): reservations released, `ORDER_CANCELLED` audit entry. */
+  | { kind: 'CANCEL_PENDING'; from: 'PENDING'; to: 'CANCELLED'; reason?: string }
+  /**
+   * `PREPARING`/`READY` → `CANCELLED` (MANAGER, or WAITER with `ORDER_LATE_CANCEL`): no stock change,
+   * `ORDER_LATE_CANCELLED` audit entry; the reason is required.
+   */
+  | { kind: 'CANCEL_LATE'; from: 'PREPARING' | 'READY'; to: 'CANCELLED'; reason: string };
 
 /**
  * Targets each role may ever request (`updateOrderStatus` table, ADR-006). Any other target is
@@ -46,13 +53,28 @@ function invalidTransition(order: OrderForTransition, target: OrderStatusTarget)
   return new ProblemException(HttpStatus.CONFLICT, ErrorCode.INVALID_STATUS_TRANSITION, 'Invalid status transition', { detail });
 }
 
+function lateCancelNotPermitted(): ProblemException {
+  return new ProblemException(HttpStatus.FORBIDDEN, ErrorCode.LATE_CANCEL_NOT_PERMITTED, 'Late cancellation not permitted', {
+    detail: 'Only a manager or a waiter with ORDER_LATE_CANCEL may cancel an order in PREPARING or READY.',
+  });
+}
+
+function cancellationReasonRequired(): ProblemException {
+  return new ProblemException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.CANCELLATION_REASON_REQUIRED, 'Cancellation reason required', {
+    detail: 'A reason is required to cancel an order in PREPARING or READY.',
+  });
+}
+
 /**
- * Steps 4 and 5 of the contract's error precedence for a locked, existing order (steps 1 and 2
+ * Steps 4 to 7 of the contract's error precedence for a locked, existing order (steps 1 and 2
  * are the HTTP layer's, step 3 is the order lookup). The first failing check decides:
  *
  * 4. the role may never request the target → `403 FORBIDDEN`;
  * 5. the order's status does not allow the transition → `409 INVALID_STATUS_TRANSITION`, also
- *    for a repeat without a matching `Idempotency-Key`.
+ *    for a repeat without a matching `Idempotency-Key`;
+ * 6. a late cancellation (`PREPARING`/`READY` → `CANCELLED`) by a WAITER without
+ *    `ORDER_LATE_CANCEL` → `403 LATE_CANCEL_NOT_PERMITTED` (`canLateCancel`, ADR-006);
+ * 7. a late cancellation without a `reason` → `422 CANCELLATION_REASON_REQUIRED`.
  */
 export function decideTransition(user: AuthenticatedUser, order: OrderForTransition, requested: RequestedTransition): StatusTransition {
   if (!TARGETS_BY_ROLE[user.role].includes(requested.status)) {
@@ -64,6 +86,18 @@ export function decideTransition(user: AuthenticatedUser, order: OrderForTransit
   }
   if (requested.status === 'READY' && order.status === 'PREPARING') {
     return { kind: 'MARK_READY', from: 'PREPARING', to: 'READY', ...reason };
+  }
+  if (requested.status === 'CANCELLED' && order.status === 'PENDING') {
+    return { kind: 'CANCEL_PENDING', from: 'PENDING', to: 'CANCELLED', ...reason };
+  }
+  if (requested.status === 'CANCELLED' && (order.status === 'PREPARING' || order.status === 'READY')) {
+    if (!canLateCancel(user)) {
+      throw lateCancelNotPermitted();
+    }
+    if (requested.reason === undefined) {
+      throw cancellationReasonRequired();
+    }
+    return { kind: 'CANCEL_LATE', from: order.status, to: 'CANCELLED', reason: requested.reason };
   }
   throw invalidTransition(order, requested.status);
 }

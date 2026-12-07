@@ -1,4 +1,6 @@
 import type { Transaction } from 'kysely';
+import type { AuditEntry } from '../audit/audit-entry';
+import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/authenticated-user';
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
@@ -24,7 +26,7 @@ const ORDER_ID = '7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11';
 const KEY = 'status-key-0001';
 
 /** The steps the service took, in order. */
-type Step = 'claim' | 'lockOrder' | 'consumeForOrder' | 'changeStatus' | 'findOrder' | 'complete';
+type Step = 'claim' | 'lockOrder' | 'consumeForOrder' | 'releaseForOrder' | 'changeStatus' | 'audit' | 'findOrder' | 'complete';
 
 interface World {
   /** What the claim answers; an error is thrown (for example 422 IDEMPOTENCY_KEY_REUSED). */
@@ -56,7 +58,9 @@ function harness(state: World) {
     claims: [] as IdempotencyClaim[],
     lockedIds: [] as string[],
     consumed: [] as ResolveReservationsInput[],
+    released: [] as ResolveReservationsInput[],
     changes: [] as OrderStatusChange[],
+    audits: [] as AuditEntry[],
     readBack: [] as string[],
     completions: [] as IdempotencyCompletion[],
   };
@@ -101,9 +105,19 @@ function harness(state: World) {
       seen.consumed.push(input);
       return step('consumeForOrder', tx, undefined);
     },
+    releaseForOrder: (tx: unknown, input: ResolveReservationsInput) => {
+      seen.released.push(input);
+      return step('releaseForOrder', tx, undefined);
+    },
   } as unknown as ReservationsService;
+  const audit = {
+    record: (tx: unknown, entry: AuditEntry) => {
+      seen.audits.push(entry);
+      return step('audit', tx, 'audit-entry-id');
+    },
+  } as unknown as AuditService;
 
-  const service = new OrderStatusService(database, idempotency, orders, queries, reservations);
+  const service = new OrderStatusService(database, idempotency, orders, queries, reservations, audit);
   return { service, steps, seen, trx };
 }
 
@@ -135,7 +149,7 @@ async function problemOf(promise: Promise<unknown>): Promise<ProblemException> {
   throw new Error('Expected a ProblemException');
 }
 
-describe('OrderStatusService.updateStatus (S3-17)', () => {
+describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
   describe('PENDING → PREPARING', () => {
     it('locks the order, consumes its reservations, writes the change and reads the order back', async () => {
       const state = world('PENDING');
@@ -267,6 +281,87 @@ describe('OrderStatusService.updateStatus (S3-17)', () => {
     });
   });
 
+  describe('PENDING → CANCELLED (S3-18)', () => {
+    it.each<Role>(['WAITER', 'MANAGER'])('%s: releases the reservations, writes the change and an ORDER_CANCELLED audit entry', async (role) => {
+      const state = world('PENDING');
+      const { service, steps, seen, trx } = harness(state);
+
+      const result = await service.updateStatus(command({ status: 'CANCELLED' }, { role }));
+
+      expect(steps).toEqual(['lockOrder', 'releaseForOrder', 'changeStatus', 'audit', 'findOrder']);
+      expect(seen.transactions.every((executor) => executor === trx)).toBe(true);
+      expect(seen.released).toEqual([{ orderId: ORDER_ID, performedBy: USER_ID }]);
+      expect(seen.consumed).toEqual([]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: USER_ID }]);
+      expect(seen.audits).toEqual([
+        { action: 'ORDER_CANCELLED', entityType: 'ORDER', entityId: ORDER_ID, actorId: USER_ID, previousStatus: 'PENDING' },
+      ]);
+      expect(result).toEqual({ status: 200, body: state.order, headers: {}, replayed: false });
+    });
+
+    it('keeps an optional reason in the change and the audit entry', async () => {
+      const { service, seen } = harness(world('PENDING'));
+
+      await service.updateStatus(command({ status: 'CANCELLED', reason: 'Customer left' }, { role: 'WAITER' }));
+
+      expect(seen.changes[0]).toMatchObject({ to: 'CANCELLED', reason: 'Customer left' });
+      expect(seen.audits[0]).toMatchObject({ action: 'ORDER_CANCELLED', reason: 'Customer left' });
+    });
+
+    it('needs no permission: a waiter without ORDER_LATE_CANCEL may cancel a PENDING order', async () => {
+      const { service } = harness(world('PENDING'));
+
+      await expect(service.updateStatus(command({ status: 'CANCELLED' }, { role: 'WAITER', permissions: [] }))).resolves.toMatchObject({ status: 200 });
+    });
+  });
+
+  describe('late cancellation: PREPARING or READY → CANCELLED (S3-18)', () => {
+    const cases: Array<[string, Role, AuthenticatedUser['permissions'], OrderStatus]> = [
+      ['MANAGER', 'MANAGER', [], 'PREPARING'],
+      ['MANAGER', 'MANAGER', [], 'READY'],
+      ['WAITER with ORDER_LATE_CANCEL', 'WAITER', ['ORDER_LATE_CANCEL'], 'PREPARING'],
+      ['WAITER with ORDER_LATE_CANCEL', 'WAITER', ['ORDER_LATE_CANCEL'], 'READY'],
+    ];
+
+    it.each(cases)('%s cancelling a %s order: no stock change, an ORDER_LATE_CANCELLED audit entry', async (_who, role, permissions, from) => {
+      const { service, steps, seen } = harness(world(from));
+
+      await service.updateStatus(command({ status: 'CANCELLED', reason: 'Customer left' }, { role, permissions }));
+
+      expect(steps).toEqual(['lockOrder', 'changeStatus', 'audit', 'findOrder']);
+      expect(seen.consumed).toEqual([]);
+      expect(seen.released).toEqual([]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from, to: 'CANCELLED', changedBy: USER_ID, reason: 'Customer left' }]);
+      expect(seen.audits).toEqual([
+        {
+          action: 'ORDER_LATE_CANCELLED',
+          entityType: 'ORDER',
+          entityId: ORDER_ID,
+          actorId: USER_ID,
+          previousStatus: from,
+          reason: 'Customer left',
+        },
+      ]);
+    });
+
+    it('saves the response with a key like any other change', async () => {
+      const { service, steps } = harness(world('READY'));
+
+      await service.updateStatus(command({ status: 'CANCELLED', reason: 'Customer left' }, { role: 'MANAGER', key: KEY }));
+
+      expect(steps).toEqual(['claim', 'lockOrder', 'changeStatus', 'audit', 'findOrder', 'complete']);
+    });
+
+    it('a CANCELLED order cannot be cancelled again: 409, no audit entry', async () => {
+      const { service, steps } = harness(world('CANCELLED'));
+
+      const problem = await problemOf(service.updateStatus(command({ status: 'CANCELLED', reason: 'Twice' }, { role: 'MANAGER' })));
+
+      expect(problem.toProblem()).toMatchObject({ status: 409, code: 'INVALID_STATUS_TRANSITION', detail: 'Order 1042 is already CANCELLED.' });
+      expect(steps).toEqual(['lockOrder']);
+    });
+  });
+
   describe('error precedence: each check fails together with the next one, and the first decides', () => {
     it('step 3 before step 4: an unknown order and a role that may never cancel → 404', async () => {
       const state = world();
@@ -316,6 +411,58 @@ describe('OrderStatusService.updateStatus (S3-17)', () => {
 
       expect(problem.toProblem()).toMatchObject({ status: 409, code: 'INVALID_STATUS_TRANSITION' });
       expect(steps).toEqual(['lockOrder']);
+    });
+
+    it('step 5 before step 6: a waiter without the permission cancelling a CANCELLED order → 409, not 403', async () => {
+      const { service } = harness(world('CANCELLED'));
+
+      const problem = await problemOf(service.updateStatus(command({ status: 'CANCELLED' }, { role: 'WAITER' })));
+
+      expect(problem.toProblem()).toMatchObject({ status: 409, code: 'INVALID_STATUS_TRANSITION' });
+    });
+
+    it.each<OrderStatus>(['PREPARING', 'READY'])(
+      'step 6 before step 7: a waiter without the permission and without a reason, order %s → 403 LATE_CANCEL_NOT_PERMITTED',
+      async (from) => {
+        const { service, steps } = harness(world(from));
+
+        const problem = await problemOf(service.updateStatus(command({ status: 'CANCELLED' }, { role: 'WAITER' })));
+
+        expect(problem.toProblem()).toEqual({
+          type: '/problems/late-cancel-not-permitted',
+          title: 'Late cancellation not permitted',
+          status: 403,
+          code: 'LATE_CANCEL_NOT_PERMITTED',
+          detail: 'Only a manager or a waiter with ORDER_LATE_CANCEL may cancel an order in PREPARING or READY.',
+        });
+        expect(steps).toEqual(['lockOrder']);
+      },
+    );
+
+    it('step 6 with a reason: the reason does not stand in for the permission', async () => {
+      const { service } = harness(world('READY'));
+
+      const problem = await problemOf(service.updateStatus(command({ status: 'CANCELLED', reason: 'Customer left' }, { role: 'WAITER' })));
+
+      expect(problem.code).toBe('LATE_CANCEL_NOT_PERMITTED');
+    });
+
+    it.each<[string, Role, AuthenticatedUser['permissions']]>([
+      ['a manager', 'MANAGER', []],
+      ['a waiter with ORDER_LATE_CANCEL', 'WAITER', ['ORDER_LATE_CANCEL']],
+    ])('step 7: %s cancelling late without a reason → 422 CANCELLATION_REASON_REQUIRED, nothing written', async (_who, role, permissions) => {
+      const { service, steps } = harness(world('PREPARING'));
+
+      const problem = await problemOf(service.updateStatus(command({ status: 'CANCELLED' }, { role, permissions, key: KEY })));
+
+      expect(problem.toProblem()).toEqual({
+        type: '/problems/cancellation-reason-required',
+        title: 'Cancellation reason required',
+        status: 422,
+        code: 'CANCELLATION_REASON_REQUIRED',
+        detail: 'A reason is required to cancel an order in PREPARING or READY.',
+      });
+      expect(steps).toEqual(['claim', 'lockOrder']);
     });
   });
 
