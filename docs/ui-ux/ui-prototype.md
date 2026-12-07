@@ -5,6 +5,7 @@
 **Task:** S2-33 – Figma Links & UI Documentation (supports S2-28, S2-29)
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds section 8 on the states the application supports; sections 1–7 are the Sprint 2 record.
 
 Frame names (`scr-…`) are the Figma frame names listed in [`figma-links.md`](figma-links.md). Order flow: `PENDING` → `PREPARING` → `READY`. `CANCELLED` is terminal. There is no delivery feature.
 
@@ -139,3 +140,25 @@ Compared with `develop` at `7270d63` (20 Nov): SRS (PR #54), refined backlog (PR
 - **Prototype limits:** kitchen interactions cover order #1042 only (Mark as ready on #1042 leads to `scr-03e-kitchen-ready`; the other kitchen buttons are faded and not connected); login/role previews do not authenticate; no actual stock or audit mutations occur; fields use fixed sample values. Variable states show one example of each action (section 1) and are not unlimited create, update or delete operations. Expected behavior in the flow document is distinct from a tested prototype transition.
 - Inactive ingredients raise no low-stock alerts: stated in SRS FR-14 (PR #89) and the API. `scr-04h` states it; no implementation or test covers it yet. #68 (merged) records CR-03 as resolved.
 - The UI supports NFR-09/10 design review; it does not prove performance, concurrent correctness, real authorization, rollback, automated test coverage or Chrome/Firefox application compatibility. PR #50 contains the current FR/NFR evidence matrix.
+
+## 8. Sprint 3: states supported by the code (S3-36)
+
+Checked against `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026). The approved Sprint 3 rules and the status of each flow are in [`user-flows.md`](user-flows.md#sprint-3-s3-36); the screen-to-frame mapping is in [`figma-links.md`](figma-links.md) section 9. Only the kitchen board loads data; the other screens show sample data.
+
+| State | Kitchen board, observed at `c13d898` | Compared with `scr-07a-states` |
+|---|---|---|
+| Loading | "Loading orders…" until the first answer | Same idea |
+| Empty | "No orders to prepare" when all three columns are empty; an empty column shows "No orders" | Empty kitchen board card |
+| First load fails | An error with the reason ("Can't reach the server.", "Something went wrong on our side." with the code, or the server's problem text) and Retry | Connection and `INTERNAL_ERROR` cards |
+| Refresh fails | The cards stay; "Couldn't refresh the board." with the time of the last successful update | Not drawn |
+| Unclear status change (no answer, `5xx` or an unreadable `2xx`) | The card says "The result is unknown." and offers a Retry that sends the same `Idempotency-Key`; the board refreshes, and the Retry goes away if the refresh shows the change | Not drawn |
+| Status change already made by someone else (`409 INVALID_STATUS_TRANSITION`) | "Order #N was already started" or "could not be marked as ready"; the board is reloaded | `scr-03d-kitchen-conflict` |
+
+Other states observed at `c13d898`:
+
+- Waiter and manager screens show sample data in mock mode and "This screen is not connected to the API yet." in http mode. The Inventory filter shows "No ingredients match this filter." when nothing matches.
+- An unknown address shows "Page not found"; an invalid data-mode setting shows a configuration error.
+- The sign-in screen has its own error states (wrong credentials, validation, server unavailable, no connection), but the application doesn't show the sign-in screen yet.
+- The unclear result of a new order, with its locked draft and Retry, is an approved rule ([`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results)) and wasn't observed in the application at `c13d898`.
+
+How these were checked: unit tests with the in-memory mock service and with scripted `fetch` responses for the HTTP adapter and the sign-in screen. None of these states was checked against a running API. Earlier mock-mode browser checks are recorded, with their dates, in [`../../frontend/README.md`](../../frontend/README.md).

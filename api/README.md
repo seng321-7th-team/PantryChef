@@ -1,13 +1,13 @@
-# PantryChef API — OpenAPI Draft (Sprint 1)
+# PantryChef API — OpenAPI Contract (Sprint 3 MVP)
 
 | Field | Value |
 |---|---|
-| Contract | [`api/openapi.yaml`](openapi.yaml) — OpenAPI **3.1.0**, API version `0.2.1` |
+| Contract | [`api/openapi.yaml`](openapi.yaml) — OpenAPI **3.1.0**, API version `0.3.0` |
 | Owner (A/R) | Ayşe Dural — Lead Software Architect and Technical Lead |
 | Consulted | Burcu Ücük (requirements), Beyzanur Alpay (testability), Emre Boz (CI), Tuğçe Çevik (integration) |
-| Sprint tasks | S1-08, S1-09, S1-10, S1-25 (API part) — see `docs/sprint1-task-board.md` |
-| Sources | `docs/project-proposal.md`, `docs/system-vision.md`, `docs/team-roles-raci.md`, decision D-12 |
-| Status | Draft — Pending PR Review |
+| Sprint tasks | S3-14 (#142); earlier S1-08, S1-09, S1-10, S1-25 (API part) — see `docs/sprint1-task-board.md` |
+| Sources | `docs/srs.md`, `docs/non-functional-requirements.md`, `docs/architecture/architecture-decisions.md`, `docs/architecture/consistency-review.md` §8, S3-01 scope decision (#124); earlier `docs/project-proposal.md`, `docs/system-vision.md`, decision D-12 |
+| Status | Sprint 3 MVP contract — pending PR review (S3-14, #142) |
 
 ---
 
@@ -26,15 +26,16 @@ npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml
 npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml --extends recommended
 ```
 
-Result on 2026-11-17 (v0.2.0): **valid with both rulesets — 0 errors, 0 warnings**, no lint-ignore file.
-All request and response examples are validated against their schemas.
+Result on 2026-12-03 (v0.3.0): **valid with both rulesets — 0 errors, 0 warnings**, no lint-ignore file.
+All request and response examples are validated against their schemas, also with the stricter
+example rules described in `docs/architecture/consistency-review.md` §8.1.
 
 | Metric | Value |
 |---|---|
 | Paths | 23 |
-| Operations | 33 |
+| Operations | 33 (4 of them `x-mvp-scope: final`, not implemented in the MVP) |
 | Schemas | 52 |
-| Parameters | 19 |
+| Parameters | 20 |
 | Tags | 10 |
 
 Preview the documentation locally:
@@ -57,16 +58,21 @@ npx --yes @redocly/cli@2.64.1 build-docs api/openapi.yaml -o pantrychef-api.html
 |---|---|
 | Base path | `/v1` (server URL is relative to the host) |
 | Authentication | JWT bearer token from `POST /auth/login`; `GET /health` and `POST /auth/login` are public |
-| Authorization | Roles `WAITER`, `CHEF`, `MANAGER`; extra permission `ORDER_LATE_CANCEL` (no fourth actor) |
+| Authorization | Roles `WAITER`, `CHEF`, `MANAGER`; extra permission `ORDER_LATE_CANCEL` (no fourth actor). In the MVP, accounts, roles and the permission come from seed data (S3-01, #124 option A) |
+| MVP scope | Operations marked `x-mvp-scope: final` (`/users`, `/users/{userId}`) stay in the contract for the Final stage but are not implemented in the Sprint 3 MVP |
 | Resource naming | Plural, kebab-case nouns (`/menu-items`, `/audit-logs`) |
 | Status transitions | One endpoint: `PATCH /orders/{orderId}/status` with body `{ "status": …, "reason": … }` |
-| Idempotency | `Idempotency-Key` header: **required** on `POST /orders`, optional on `PATCH /orders/{orderId}/status`; replays return `Idempotent-Replayed: true` |
-| Errors | RFC 9457 Problem Details (`application/problem+json`) plus a machine-readable `code` |
+| Idempotency | `Idempotency-Key` header: **required** on `POST /orders`, optional on `PATCH /orders/{orderId}/status`; replays return `Idempotent-Replayed: true`; only successful (`2xx`) responses are stored and replayed |
+| Errors | RFC 9457 Problem Details (`application/problem+json`) plus a machine-readable `code`. General codes: `BAD_REQUEST` (400), `VALIDATION_FAILED` (422 or 400, see below), `PAYLOAD_TOO_LARGE` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `RATE_LIMITED` (429), `CLIENT_ERROR` (any other 4xx), `INTERNAL_ERROR` (500), `SERVICE_UNAVAILABLE` (503: database unreachable or retries exhausted, ADR-004) |
+| Validation (#149) | Request body errors: `422 VALIDATION_FAILED` with `errors[]`. Query and path parameter errors, and an `Idempotency-Key` outside 8–64 characters: `400 VALIDATION_FAILED` with `errors[]` (`field`: `Idempotency-Key` for the header). Malformed JSON and a missing `Idempotency-Key`: `400 BAD_REQUEST`. Recipe lines: an empty `lines` or a repeated `ingredientId` returns `422 VALIDATION_FAILED` with `errors[]` |
+| Menu items | Names do not have to be unique (no `DUPLICATE_RESOURCE`); `POST /menu-items` has no `409`, and on `PUT` `409` only means `RESOURCE_IN_USE` (archiving an item in a `PENDING` or `PREPARING` order). `availablePortions` is `0` for an archived item or when the current recipe uses an inactive ingredient |
+| Request bodies | Only documented fields are accepted (`additionalProperties: false`); an unknown field returns `422 VALIDATION_FAILED` |
+| Names (#135) | Ingredient and menu item names are trimmed (leading and trailing whitespace) before validation; length 1–100 and ingredient uniqueness (`409 DUPLICATE_RESOURCE`) use the trimmed name; a spaces-only name returns `422 VALIDATION_FAILED`; responses return the trimmed name. Ingredient names are also compared ignoring letter case, inactive ingredients included ("tomato" when "Tomato" exists → `409 DUPLICATE_RESOURCE`; CR3-17) |
 | Pagination | `page` (from 1) and `size` (1–100, default 20); responses return `{ items, page }` |
 | Time | ISO 8601 `date-time` in UTC |
 | Units | `g`, `ml`, `piece`; no unit conversion in the MVP |
-| Initial stock | New ingredients start with `onHand = 0`; the opening stock is entered with `POST /inventory/adjustments` and reason `INITIAL_STOCK` |
-| Deletion | Users are deactivated (`active: false`); menu items are archived; ingredients are deactivated with `DELETE /ingredients/{ingredientId}` (soft delete, `active: false`) and never hard-deleted |
+| Initial stock | New ingredients start with `onHand = 0`; the opening stock is entered with `POST /inventory/adjustments` and reason `INITIAL_STOCK`, at most once per ingredient: a second `INITIAL_STOCK` returns `409 DUPLICATE_RESOURCE` and leaves the stock unchanged (CR3-25b, decided in #158) |
+| Deletion | Nothing referenced is hard-deleted (ADR-008). Users would be deactivated (`active: false`) through `PUT /users/{userId}`, which is not implemented in the MVP (`x-mvp-scope: final`); menu items are archived (archived = `active: false`; `DELETE` and `PUT` with `active: false` apply the same `409 RESOURCE_IN_USE` rule); ingredients are deactivated with `DELETE /ingredients/{ingredientId}` (soft delete, `active: false`) and never hard-deleted |
 
 ---
 
@@ -89,9 +95,24 @@ stateDiagram-v2
 | `POST /orders` | — | WAITER | `201` order in `PENDING` | `409 INSUFFICIENT_STOCK`, `422 MENU_ITEM_UNAVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED` |
 | `PATCH …/status` `PREPARING` | `PENDING` | CHEF | `200` | `409 INVALID_STATUS_TRANSITION` (also on a repeated start) |
 | `PATCH …/status` `READY` | `PREPARING` | CHEF | `200` | `409 INVALID_STATUS_TRANSITION` |
-| `PATCH …/status` `CANCELLED` | `PENDING` | WAITER, MANAGER | `200` | `403 FORBIDDEN` (chef) |
-| `PATCH …/status` `CANCELLED` | `PREPARING`, `READY` | MANAGER, WAITER + `ORDER_LATE_CANCEL` | `200` | `403 LATE_CANCEL_NOT_PERMITTED`, `422 CANCELLATION_REASON_REQUIRED` |
+| `PATCH …/status` `CANCELLED` | `PENDING` | WAITER, MANAGER | `200`, `ORDER_CANCELLED` audit entry | `403 FORBIDDEN` (chef) |
+| `PATCH …/status` `CANCELLED` | `PREPARING`, `READY` | MANAGER, WAITER + `ORDER_LATE_CANCEL` | `200`, `ORDER_LATE_CANCELLED` audit entry | `403 LATE_CANCEL_NOT_PERMITTED`, `422 CANCELLATION_REASON_REQUIRED` |
 | any | `CANCELLED` | — | — | `409 INVALID_STATUS_TRANSITION` |
+
+**Error precedence for `PATCH /orders/{orderId}/status`.** When several checks fail, the first
+one in this order decides the response:
+
+1. `401` – missing, invalid or expired token.
+2. `400 BAD_REQUEST` (malformed JSON), `400 VALIDATION_FAILED` (invalid `orderId` or `Idempotency-Key`) or `422 VALIDATION_FAILED` (invalid `OrderStatusUpdate` body).
+3. `404 RESOURCE_NOT_FOUND` – the order does not exist.
+4. `403 FORBIDDEN` – the role may never request this target status (CHEF → `CANCELLED`; WAITER or MANAGER → `PREPARING`/`READY`).
+5. `409 INVALID_STATUS_TRANSITION` – the current status does not allow the transition.
+6. `403 LATE_CANCEL_NOT_PERMITTED` – late cancellation by a WAITER without `ORDER_LATE_CANCEL`.
+7. `422 CANCELLATION_REASON_REQUIRED` – late cancellation without a `reason`.
+
+A replay with the same `Idempotency-Key` and body is answered before step 3 with the saved
+response; the same key with a different body returns `422 IDEMPOTENCY_KEY_REUSED` at that point.
+Example: a chef cancelling an already cancelled order gets `403 FORBIDDEN`, not `409`.
 
 ### Stock effects (example: 20 eggs, order needs 5)
 
@@ -108,30 +129,31 @@ stateDiagram-v2
 
 ## 4. Traceability
 
-### 4.1 Functional requirements (`docs/system-vision.md` §13) → operations
+### 4.1 Functional requirements (`docs/srs.md` §4.1, FR-01 to FR-14) → operations
 
-| FR | Requirement (short) | Operation(s) |
-|---|---|---|
-| FR-01 | Authenticated staff roles | `login`, `getCurrentUser`, `bearerAuth`, `Role`, `Permission` |
-| FR-02 | Waiters create orders | `createOrder` |
-| FR-03 | Ingredient requirements from recipes | `createOrder` (uses current recipe version), `getRecipe` |
-| FR-04 | Validate availability before accepting | `createOrder` → `409 INSUFFICIENT_STOCK` with `shortages` |
-| FR-05 | Atomic reservation | `createOrder` (all-or-nothing), `Reservation.status = ACTIVE` |
-| FR-06 | Pending orders for kitchen | `listOrders?status=PENDING&sort=createdAt` |
-| FR-07 | Consume exactly once at preparation | `updateOrderStatus` (`PREPARING`) |
-| FR-08 | Mark orders Ready | `updateOrderStatus` (`READY`) |
-| FR-09 | Release reservations on Pending cancel | `updateOrderStatus` (`CANCELLED` from `PENDING`) |
-| FR-10 | Elevated authorization for late cancel | `updateOrderStatus` → `403 LATE_CANCEL_NOT_PERMITTED` |
-| FR-11 | No automatic stock restore after late cancel | `updateOrderStatus` (documented), `createStockAdjustment` for corrections |
-| FR-12 | Managers maintain ingredients and recipes | `createIngredient`, `updateIngredient`, `deactivateIngredient`, `createMenuItem`, `replaceRecipe` |
-| FR-13 | Low-stock monitoring and alerts | `listLowStockAlerts`, `listInventory?lowStock=true`, `InventoryItem.lowStock` |
-| FR-14 | Record significant operations | `listStockMovements`, `listAuditLogs`, `Order.statusHistory` |
-| FR-15 | Prevent duplicate order submissions | `Idempotency-Key` (required) on `createOrder` |
-| FR-16 | Prevent repeated stock deductions | `Idempotency-Key` on `updateOrderStatus`; `409` on repeat |
-| FR-17 | Reject invalid transitions | `409 INVALID_STATUS_TRANSITION` |
-| FR-18 | Record reason and user for late cancel | `Order.cancellation`, `AuditLogEntry` (`ORDER_LATE_CANCELLED`) |
-| FR-19 | Available = Physical − Reserved | `InventoryItem.available`, `listInventory`, `getInventoryItem` |
-| FR-20 | Authorized inventory adjustments | `createStockAdjustment` |
+The SRS numbering is the baseline (consistency review CR-02). The last column keeps the
+System Vision §13 numbers (Sprint 1, FR-01 to FR-20) so that older references stay traceable.
+
+| SRS FR | Requirement (short) | Operation(s) | System Vision FR (Sprint 1) |
+|---|---|---|---|
+| FR-01 | Authentication and role-based authorization; accounts and `ORDER_LATE_CANCEL` from seed data (S3-01, #124 option A) | `login`, `getCurrentUser`, `bearerAuth`, `Role`, `Permission`, `403 FORBIDDEN`; `/users` operations are `x-mvp-scope: final` | FR-01 |
+| FR-02 | Ingredient management | `createIngredient`, `listIngredients`, `getIngredient`, `updateIngredient`, `deactivateIngredient`; opening stock through `createStockAdjustment` (`INITIAL_STOCK`, positive only, at most once per ingredient) | FR-12 |
+| FR-03 | Available inventory | `InventoryItem.available`, `listInventory`, `getInventoryItem` | FR-19 |
+| FR-04 | Inventory adjustments | `createStockAdjustment` → `409 NEGATIVE_AVAILABLE_STOCK` | FR-20 |
+| FR-05 | Recipe management | `createMenuItem`, `replaceRecipe`, `getRecipe`, `listRecipes`, `listRecipeVersions`, `OrderItem.recipeVersion` | FR-03, FR-12 |
+| FR-06 | Order creation by every authenticated `WAITER`, no separate permission (S3-01, #124) | `createOrder` (WAITER; CHEF and MANAGER → `403 FORBIDDEN`); `listOrders?createdBy=` for a waiter's own orders (#156) | FR-02 |
+| FR-07 | Atomic ingredient reservation | `createOrder` (all-or-nothing) → `409 INSUFFICIENT_STOCK` with `shortages`; `Reservation.status = ACTIVE`; `Idempotency-Key` (required) | FR-04, FR-05, FR-15 |
+| FR-08 | Kitchen order visibility | `listOrders?status=PENDING&status=PREPARING&sort=createdAt`, `getOrder` | FR-06 |
+| FR-09 | Preparation and stock consumption | `updateOrderStatus` (`PREPARING`); `Idempotency-Key`; `409` on repeat | FR-07, FR-16 |
+| FR-10 | Order completion | `updateOrderStatus` (`READY`) | FR-08 |
+| FR-11 | Pending order cancellation | `updateOrderStatus` (`CANCELLED` from `PENDING`), `RELEASED` reservations, `ORDER_CANCELLED` audit entry | FR-09 |
+| FR-12 | Exceptional cancellation | `updateOrderStatus` → `403 LATE_CANCEL_NOT_PERMITTED`, `422 CANCELLATION_REASON_REQUIRED`; `Order.cancellation`, `ORDER_LATE_CANCELLED`; no stock restore, corrections with `createStockAdjustment` | FR-10, FR-11, FR-18 |
+| FR-13 | Operation history | `listStockMovements`, `listAuditLogs`, `Order.statusHistory`, `listReservations` | FR-14 |
+| FR-14 | Low-stock alerts | `listLowStockAlerts`, `listInventory?lowStock=true`, `InventoryItem.lowStock` | FR-13 |
+
+System Vision FR-17 (reject invalid transitions) is a business rule in the SRS (BR-10) rather
+than a numbered FR; it maps to `409 INVALID_STATUS_TRANSITION` on `updateOrderStatus`. Every
+System Vision FR-01 to FR-20 therefore appears above or in this note.
 
 ### 4.2 Team decisions (`docs/sprint1-meeting-notes.md`) → contract
 
@@ -153,7 +175,7 @@ stateDiagram-v2
 |---|---|
 | S1-08 Prepare initial OpenAPI YAML | `api/openapi.yaml`, validated (0 errors, 0 warnings) |
 | S1-09 Order, inventory and recipe operations | `Orders`, `Inventory`, `Ingredients`, `Recipes`, `Menu Items`, `Reservations` tags |
-| S1-10 Errors, idempotency, cancel checks (403/409) | `Problem`, `ErrorCode` (16 codes), `Idempotency-Key`, `403`/`409`/`422` responses |
+| S1-10 Errors, idempotency, cancel checks (403/409) | `Problem`, `ErrorCode` (16 codes in Sprint 1; 22 since v0.3.0), `Idempotency-Key`, `403`/`409`/`422` responses |
 | S1-25 Late-cancel policy: actor, reason, timestamp, server-side checks | `updateOrderStatus`, `Cancellation`, `AuditLogEntry`, `Permission` |
 
 ---
@@ -168,8 +190,9 @@ stateDiagram-v2
 | A-4 | Prices are in Turkish lira (TRY). | Single-restaurant MVP (Proposal §9.1) |
 | A-5 | Units are `g`, `ml` and `piece`; no unit conversion. | Proposal §9.1, recipe quantities per portion |
 | A-6 | Each order item keeps the recipe version used for its reservations. | Decision D-07, RACI §3.9 |
-| A-7 | Ingredients are soft-deleted: `DELETE /ingredients/{ingredientId}` (MANAGER only) sets `active: false`. History (recipe versions, orders, reservations, stock movements, audit) is kept; inactive ingredients cannot be used in new recipe versions (`422 INGREDIENT_INACTIVE`) and menu items whose current recipe uses one cannot be ordered (`422 MENU_ITEM_UNAVAILABLE`). Existing `PENDING` orders continue normally. `PUT` with `active: true` reactivates. | Backlog US-02 (AC 6), US-05 (AC 4) |
+| A-7 | Ingredients are soft-deleted: `DELETE /ingredients/{ingredientId}` (MANAGER only) sets `active: false`. History (recipe versions, orders, reservations, stock movements, audit) is kept; inactive ingredients cannot be used in new recipe versions (`422 INGREDIENT_INACTIVE`) and menu items whose current recipe uses one cannot be ordered (`422 MENU_ITEM_UNAVAILABLE`). Existing `PENDING` orders continue normally. `PUT` with `active: true` reactivates. | Backlog US-02 (AC 8), US-05 (AC 4) |
 | A-8 | New ingredients start with `onHand = 0`. The opening stock is entered with `POST /inventory/adjustments` and reason `INITIAL_STOCK`, like every other stock change, so it always has an `ADJUSTMENT` movement and an audit entry. | SRS FR-02 (PR #54), backlog US-02 AC 1 (PR #55), Figma 04d; consistency review CR-01 (PR #68) |
+| A-9 | Sprint 3 MVP staff scope is login only: `POST /auth/login` and `GET /auth/me`. Accounts, roles and `ORDER_LATE_CANCEL` come from seed data (S3-11). The `/users` operations, `UserCreate` and `UserUpdate` stay in the contract with `x-mvp-scope: final`; `USER_PERMISSIONS_CHANGED` and `entityType: USER` stay in the enums (and in the database `CHECK`) but have no writer in the MVP. Every `WAITER` may create orders; there is no order-creation permission. | S3-01 decision by Burcu (#124, option A); consistency review CR3-07, CR3-09 |
 
 ---
 
@@ -180,3 +203,4 @@ stateDiagram-v2
 | 0.1.0 | 2026-11-05 | Ayşe Dural | Initial Sprint 1 draft; aligned with Proposal, Vision, RACI and D-12 |
 | 0.2.0 | 2026-11-17 | Ayşe Dural | Ingredient soft delete (`deactivateIngredient`, `Ingredient.active`, `INGREDIENT_INACTIVE`, `INGREDIENT_DEACTIVATED`/`INGREDIENT_REACTIVATED` audit actions); initial stock entered through a separate `INITIAL_STOCK` adjustment (A-7, A-8); `POST /orders` restricted to WAITER |
 | 0.2.1 | 2026-11-20 | Ayşe Dural | Wording only, no schema change (QA review on PR #82, D-04, D-06, D-11): one reservation per order item and ingredient; keys scoped per user and operation; a same-key request in flight waits and receives the saved response; a missing `Idempotency-Key` on `POST /orders` returns `400` |
+| 0.3.0 | 2026-12-02 | Ayşe Dural | S3-14 (#142), consistency review §8. Phase 1: new general codes `BAD_REQUEST`, `CLIENT_ERROR`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE` (22 codes in all) with shared 413/415/429/500/503 responses; `additionalProperties: false` on request bodies (unknown field → `422`); error precedence for `PATCH /orders/{orderId}/status`; repeated `status` filter on `GET /orders`; idempotency stores and replays only `2xx`; `ORDER_CANCELLED` audit on Pending cancellation; `StockMovement.quantity` sign rules; `INITIAL_STOCK` needs a positive delta; one archived state for menu items (`PUT active:false` follows the `DELETE` rule); `expiresIn` ≤ 3600; §4.1 re-mapped to SRS FR-01 to FR-14. Phase 2: S3-01 decisions (#124: login-only staff scope, `/users` marked `x-mvp-scope: final`, WAITER role creates orders); validation status rule (#149: body `422`, query/path `400 VALIDATION_FAILED`, `400` on operations with path parameters); an `Idempotency-Key` outside 8–64 characters returns `400 VALIDATION_FAILED` (`field`: `Idempotency-Key`), a missing one still `400 BAD_REQUEST`; an empty `lines` or a repeated `ingredientId` returns `422 VALIDATION_FAILED` with `errors[]`; `availablePortions` is `0` for archived menu items; `POST /menu-items` has no `409` (names are not unique), and `409` on `PUT /menu-items/{menuItemId}` means only `RESOURCE_IN_USE` (#119, #140); name trimming (#135); `createdBy` filter on `GET /orders` (#156); description and README status updated. Phase 3 (#158 review): case-insensitive ingredient names (CR3-17); at most one `INITIAL_STOCK` adjustment per ingredient, a second one returns `409 DUPLICATE_RESOURCE` (CR3-25b, decided); `SERVICE_UNAVAILABLE` states that the result is unknown when the connection is lost during the commit (CR3-32). Phase 4 (#158, Tuğçe's questions for S3-32): which responses to a retried `POST /orders` settle earlier attempts, and the start of the 24-hour key retention (CR3-33); `INTERNAL_ERROR` no longer says that nothing was committed (CR3-34); CR3-25b decided by Burcu and confirmed by Emre (#158) |
