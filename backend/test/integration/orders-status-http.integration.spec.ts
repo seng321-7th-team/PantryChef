@@ -16,8 +16,9 @@ import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../
 /**
  * PATCH /v1/orders/{orderId}/status end to end on a real PostgreSQL server: real HTTP requests
  * through AppModule (global JwtAuthGuard and RolesGuard, real signed JWTs, `/v1`, validation pipe,
- * Problem Details filter), where OrdersModule serves the status changes. OrderCreationModule and its
- * test ports, which AppModule does not import yet (S3-16 decision K10), create the orders.
+ * Problem Details filter), where OrdersModule serves the status changes and cancellations (S3-17,
+ * S3-18). OrderCreationModule and its test ports, which AppModule does not import yet (S3-16
+ * decision K10), create the orders.
  */
 
 const PROBLEM_JSON = /^application\/problem\+json/;
@@ -184,6 +185,72 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
     expectProblem(await patch(order.id, { status: 'READY' }, { role: 'MANAGER' }), 403, 'FORBIDDEN', order.id);
     expectProblem(await patch(order.id, { status: 'READY' }), 409, 'INVALID_STATUS_TRANSITION', order.id);
     expect((await get(order.id)).status).toBe('PENDING');
+  });
+
+  describe('cancellation (S3-18)', () => {
+    it('a waiter cancels a PENDING order → 200 with Order.cancellation; reserved released, on_hand unchanged', async () => {
+      const order = await createOrder();
+      const before = await stockOf(db, flour);
+
+      const response = await patch(order.id, { status: 'CANCELLED', reason: 'Customer left' }, { role: 'WAITER' });
+
+      expect(response.status).toBe(200);
+      const body = response.body as Order;
+      expect(orderSchemaViolations(body)).toEqual([]);
+      expect(body).toMatchObject({
+        status: 'CANCELLED',
+        cancellation: { previousStatus: 'PENDING', late: false, reason: 'Customer left', cancelledBy: { id: users.WAITER }, cancelledAt: body.updatedAt },
+      });
+      expect(body).toEqual(await get(order.id));
+      const after = await stockOf(db, flour);
+      expect(after.on_hand).toBe(before.on_hand);
+      expect(Number(before.reserved) - Number(after.reserved)).toBe(400);
+    });
+
+    it('late: a manager → 200; a waiter with ORDER_LATE_CANCEL in the token → 200; consumed stock is not restored', async () => {
+      const first = await createOrder();
+      const second = await createOrder();
+      for (const order of [first, second]) {
+        await patch(order.id, { status: 'PREPARING' });
+      }
+      await patch(second.id, { status: 'READY' });
+      const stock = await stockOf(db, flour);
+
+      const byManager = await patch(first.id, { status: 'CANCELLED', reason: 'Customer left' }, { role: 'MANAGER' });
+      const byWaiter = await patch(second.id, { status: 'CANCELLED', reason: 'Dropped the plate' }, { role: 'WAITER', permissions: ['ORDER_LATE_CANCEL'] });
+
+      expect(byManager.status).toBe(200);
+      expect(orderSchemaViolations(byManager.body)).toEqual([]);
+      expect(byManager.body).toMatchObject({ cancellation: { previousStatus: 'PREPARING', late: true, reason: 'Customer left' } });
+      expect(byWaiter.status).toBe(200);
+      expect(byWaiter.body).toMatchObject({ cancellation: { previousStatus: 'READY', late: true, cancelledBy: { id: users.WAITER } } });
+      expect(byWaiter.body).toEqual(await get(second.id));
+      expect(await stockOf(db, flour)).toEqual(stock);
+    });
+
+    it('late: a waiter without the permission → 403 LATE_CANCEL_NOT_PERMITTED; without a reason → 422 CANCELLATION_REASON_REQUIRED', async () => {
+      const order = await createOrder();
+      await patch(order.id, { status: 'PREPARING' });
+      const counts = await orderTableCounts(db);
+
+      const notPermitted = await patch(order.id, { status: 'CANCELLED' }, { role: 'WAITER' });
+      const noReason = await patch(order.id, { status: 'CANCELLED' }, { role: 'MANAGER', key: nextKey() });
+
+      expectProblem(notPermitted, 403, 'LATE_CANCEL_NOT_PERMITTED', order.id);
+      expect(notPermitted.body).toMatchObject({
+        type: '/problems/late-cancel-not-permitted',
+        title: 'Late cancellation not permitted',
+        detail: 'Only a manager or a waiter with ORDER_LATE_CANCEL may cancel an order in PREPARING or READY.',
+      });
+      expectProblem(noReason, 422, 'CANCELLATION_REASON_REQUIRED', order.id);
+      expect(noReason.body).toMatchObject({
+        type: '/problems/cancellation-reason-required',
+        title: 'Cancellation reason required',
+        detail: 'A reason is required to cancel an order in PREPARING or READY.',
+      });
+      expect(await orderTableCounts(db)).toEqual(counts);
+      expect((await get(order.id)).status).toBe('PREPARING');
+    });
   });
 
   it('answers 401, 400 and 422 before the order is looked at, and changes nothing', async () => {
