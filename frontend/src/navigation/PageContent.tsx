@@ -1,0 +1,57 @@
+import type { OrdersMode } from '../api/createOrdersService';
+import type { IngredientsService } from '../api/ingredientsService';
+import type { OrdersService } from '../api/ordersService';
+import type { Ingredient } from '../api/types';
+import { KitchenBoardPage } from '../features/kitchen/KitchenBoardPage';
+import { InventoryPage } from '../features/manager/InventoryPage';
+import { OrdersAuditPage } from '../features/manager/OrdersAuditPage';
+import { RecipesPage } from '../features/manager/RecipesPage';
+import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
+import { NewOrderPage } from '../features/waiter/NewOrderPage';
+import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
+import type { PageId } from './routes';
+
+/** What the Inventory screen needs for New ingredient. */
+export interface IngredientsDeps {
+  /** `null` when no ingredients service exists for the mode. */
+  service: IngredientsService | null;
+  /** Ingredients `service` created in this app session (kept by the shell, like the service). */
+  created: readonly Ingredient[];
+  onCreated: (ingredient: Ingredient) => void;
+}
+
+const NO_INGREDIENTS: IngredientsDeps = { service: null, created: [], onCreated: () => undefined };
+
+interface PageContentProps {
+  page: PageId;
+  service: OrdersService;
+  mode: OrdersMode;
+  ingredients?: IngredientsDeps;
+}
+
+/** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
+export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS }: PageContentProps) {
+  switch (page) {
+    case 'waiter-new-order':
+      return <NewOrderPage mode={mode} />;
+    case 'waiter-orders':
+      return <WaiterOrdersPage mode={mode} />;
+    case 'chef-kitchen':
+      return <KitchenBoardPage service={service} />;
+    case 'manager-inventory':
+      return (
+        <InventoryPage
+          mode={mode}
+          ingredientsService={ingredients.service}
+          createdIngredients={ingredients.created}
+          onIngredientCreated={ingredients.onCreated}
+        />
+      );
+    case 'manager-recipes':
+      return <RecipesPage mode={mode} />;
+    case 'manager-orders':
+      return <OrdersAuditPage mode={mode} />;
+    case 'manager-staff':
+      return <StaffPermissionsPage mode={mode} />;
+  }
+}
