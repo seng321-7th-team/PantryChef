@@ -84,6 +84,10 @@ The implementation uses:
 
 Repeated seed execution preserves existing inventory quantities and recipe versions.
 
+The seed uses a case-insensitive ingredient lookup aligned with the database uniqueness constraint. Existing ingredient names and identifiers are preserved.
+
+New menu items receive generated UUIDs instead of a fixed identifier. Existing demo menu items retain their identifiers on repeated seed execution.
+
 Opening stock is recorded separately through the manager-authorized inventory adjustment API.
 
 ## 6. Opening stock
@@ -171,7 +175,7 @@ Local verification does not constitute final MVP acceptance or release-level CI 
 
 **Local merge commit:** 6827fa6
 
-**Tested implementation:** Local seed changes after the develop merge.
+**Tested implementation:** Local seed changes after the develop merge, subsequently recorded in commit `fa0b1b2`.
 
 **Environment:** macOS, PostgreSQL 18, pantrychef_s3_seed_test, API port 8080.
 
@@ -275,6 +279,55 @@ of existing opening stock.
 These are local regression results for the current feature branch,
 not final release CI evidence.
 
+### 8.5 Reviewer-requested regression improvements
+
+**Date:** 7 December 2026
+
+Following the review of PR #151, the seed implementation was updated to address:
+
+- Case-insensitive ingredient lookup.
+- Reuse of an existing ingredient with a different name case.
+- Preservation of existing password hashes when rerun with a different seed password.
+- Avoidance of fixed menu item UUID conflicts.
+
+Three additional PostgreSQL integration regression tests were added.
+
+**Integrated develop revision:** `f274b37`
+
+**Local merge commit:** `cd745c8`
+
+**Tested implementation:** Local reviewer-requested changes after the develop merge.
+
+**Environment:** macOS, PostgreSQL 18, dedicated `pantrychef_s3_jest_test` database.
+
+| Verification | Result |
+| --- | --- |
+| Backend build | PASS |
+| ESLint | PASS |
+| TypeScript typecheck | PASS |
+| PostgreSQL connectivity | PASS |
+| Case-insensitive ingredient lookup | PASS |
+| Existing password hash preservation | PASS |
+| Former fixed UUID collision regression | PASS |
+| Seed integration tests | 9/9 PASS |
+| Full backend test suites | 48/48 PASS |
+| Full backend tests | 706/706 PASS |
+| Failed tests | 0 |
+| Statement coverage | 96.74% |
+| Branch coverage | 89.48% |
+| Function coverage | 97.64% |
+| Line coverage | 96.71% |
+| Seed line coverage | 66.66% |
+| Local backend line coverage target (50%) | PASS |
+| Seed integration test duration | 1.718 s |
+| Full backend test duration | 9.478 s |
+
+All three new regression tests passed.
+
+The updated implementation preserves existing ingredient identifiers, password hashes, menu item identifiers and stock quantities during repeated seed execution.
+
+These results represent local combined backend regression evidence. GitHub CI, reviewer approval and final MVP acceptance remain separate verification activities.
+
 ## 9. Dependency status
 
 ### Integrated dependencies
@@ -291,6 +344,12 @@ These dependencies were merged into develop and integrated into the seed branch.
 
 - #145 - Order creation and stock reservation.
 - #146 - Order status and stock deduction.
+
+Related implementation pull requests:
+
+- [#175](https://github.com/seng321-7th-team/PantryChef/pull/175) - Menu services.
+- [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) - Order creation and stock reservation.
+- [#210](https://github.com/seng321-7th-team/PantryChef/pull/210) - Order status transitions, stock deduction and cancellation.
 
 Order read endpoints were integrated through #185.
 

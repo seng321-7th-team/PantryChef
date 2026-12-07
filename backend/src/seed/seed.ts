@@ -1,4 +1,5 @@
-import type { Kysely } from 'kysely';
+import { randomUUID } from 'node:crypto';
+import { sql, type Kysely } from 'kysely';
 import type { Database } from '../database/database.types';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -87,7 +88,7 @@ export async function seedDemoData(
     const tomato = await trx
       .selectFrom('ingredients')
       .select('id')
-      .where('name', '=', 'Tomato')
+      .where(sql<string>`lower(name)`, '=', 'tomato')
       .executeTakeFirstOrThrow();
 
     const existingInventory = await trx
@@ -112,7 +113,7 @@ export async function seedDemoData(
       menuItem = await trx
         .insertInto('menu_items')
         .values({
-          id: 'a0b948fb-ace0-4c62-9879-1d4ebf55ed8b',
+          id: randomUUID(),
           name: menuItemName,
           description: null,
           price: '80.00',
