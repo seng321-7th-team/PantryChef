@@ -273,6 +273,12 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 - Emre was notified that the seed implementation is available for S3-29 (#117).
 - Menu service PR #175 was merged into develop at commit `ee66561`.
 - The remaining order lifecycle integration dependencies are #209 and #210.
+- Ingredient update and deactivation PR #174 was merged into develop at commit `54ecf0c`.
+- The integration introduced an unresolved `INGREDIENT_AUDIT` dependency in CatalogModule, causing backend CI and API startup failures.
+- PR #214 resolved the missing dependency binding and was merged at commit `ec272d8`.
+- Ingredient DTO and validation PR #152 was merged at commit `9fa8eda`.
+- Develop CI recovery at commit `9fa8eda` was reported by Tuğçe, with workflow run `47883676989`.
+- The develop dependency injection blocker is resolved; PR #215 requires separate CI verification before approval.
 
 #### Blockers and next steps
 
@@ -281,6 +287,10 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 | Re-review the updated demo seed implementation. | Tuğçe | #151 | Approved — Resolved |
 | Integrate the approved seed implementation to unblock deployment setup. | Bilgesu, Emre | #151, #117 | Merged — Seed dependency resolved |
 | Integrate menu services. | Tuğçe | #175 | Merged — Resolved |
+| Integrate ingredient update and deactivation services. | Tuğçe | #174 | Merged |
+| Resolve the IngredientAudit dependency binding. | Tuğçe | #214 | Merged — Resolved |
+| Integrate ingredient DTOs and validation. | Tuğçe | #152 | Merged |
+| Verify the Docker seed integration after the dependency fix. | Emre, Bilgesu | #215 | Re-verification pending |
 | Complete remaining order operation integration. | Ayşe | #209, #210 | Integration pending |
 | Execute and record the complete order and stock lifecycle. | Bilgesu | #150 | Dependency pending |
 | Continue final deliverable consistency checks. | Bilgesu | #167 | In progress |
@@ -304,7 +314,12 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 - [Merged menu services PR](https://github.com/seng321-7th-team/PantryChef/pull/175)
 - [Seed integration handoff to Emre](https://github.com/seng321-7th-team/PantryChef/issues/117#issuecomment-7489439407)
 - [Reviewer-requested corrections](https://github.com/seng321-7th-team/PantryChef/pull/151#issuecomment-7489002444)
-- [Latest successful GitHub CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/47867523996)
+- [Seed PR CI — commit 2c430d5](https://github.com/seng321-7th-team/PantryChef/actions/runs/47867523996)
+- [Ingredient update and deactivation PR](https://github.com/seng321-7th-team/PantryChef/pull/174)
+- [IngredientAudit dependency fix](https://github.com/seng321-7th-team/PantryChef/pull/214)
+- [Ingredient DTO and validation PR](https://github.com/seng321-7th-team/PantryChef/pull/152)
+- [Develop CI — commit 9fa8eda](https://github.com/seng321-7th-team/PantryChef/actions/runs/47883676989)
+- [Docker seed integration PR](https://github.com/seng321-7th-team/PantryChef/pull/215)
 - [Preliminary Figma review](https://github.com/seng321-7th-team/PantryChef/pull/207#pullrequestreview-6224942051)
 
 **Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level test coverage verification, Sprint Review and Retrospective outcomes are pending.
