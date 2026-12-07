@@ -1,12 +1,15 @@
 import { Inject, Injectable, Module } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
+import { AuditService } from '../../src/audit/audit.service';
 import { CatalogModule } from '../../src/catalog/catalog.module';
 import { CatalogService } from '../../src/catalog/catalog.service';
+import { INGREDIENT_AUDIT } from '../../src/catalog/ingredients/ingredient-audit';
 import { IngredientsService } from '../../src/catalog/ingredients/ingredients.service';
 import { STOCK_RECORDS } from '../../src/catalog/ingredients/stock-records';
 import { KYSELY } from '../../src/database/database.constants';
 import { InventoryService } from '../../src/inventory/inventory.service';
+import { insertUser } from '../support/fixtures';
 import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
 /** Stands for the orders module: it only imports CatalogModule and injects what order creation needs. */
@@ -21,7 +24,7 @@ class OrderDependencies {
 @Module({ imports: [CatalogModule], providers: [OrderDependencies] })
 class OrderDependenciesModule {}
 
-// The real application module and its real InventoryService on PostgreSQL; no stand-ins.
+// The real application module with its real InventoryService and AuditService on PostgreSQL; no stand-ins.
 describeWithDatabase('CatalogModule in the application on PostgreSQL', () => {
   jest.setTimeout(60_000);
 
@@ -46,6 +49,12 @@ describeWithDatabase('CatalogModule in the application on PostgreSQL', () => {
     expect(moduleRef.select(CatalogModule).get(STOCK_RECORDS)).toBe(inventory);
   });
 
+  it('binds INGREDIENT_AUDIT to the AuditService of the audit module', () => {
+    const audit = moduleRef.get(AuditService, { strict: false });
+    expect(audit).toBeInstanceOf(AuditService);
+    expect(moduleRef.select(CatalogModule).get(INGREDIENT_AUDIT)).toBe(audit);
+  });
+
   it('exports IngredientsService and CatalogService to a module that imports CatalogModule', () => {
     const dependencies = moduleRef.get(OrderDependencies, { strict: false });
     expect(dependencies.ingredients).toBe(moduleRef.select(CatalogModule).get(IngredientsService));
@@ -68,5 +77,23 @@ describeWithDatabase('CatalogModule in the application on PostgreSQL', () => {
       const forOrder = await ingredients.getIngredientsForOrder(tx, [created.id]);
       expect(forOrder.get(created.id)).toEqual({ name: 'Wiring flour', unit: 'g', active: true });
     });
+  });
+
+  it('writes INGREDIENT_DEACTIVATED through the real AuditService', async () => {
+    const { ingredients } = moduleRef.get(OrderDependencies, { strict: false });
+    const manager = await insertUser(database.db, 'MANAGER');
+    const created = await ingredients.createIngredient({ name: 'Wiring salt', unit: 'g', lowStockThreshold: 10 });
+
+    const deactivated = await ingredients.deactivateIngredient(created.id, manager);
+
+    expect(deactivated.active).toBe(false);
+    const entries = await database.db
+      .selectFrom('audit_logs')
+      .select(['action', 'entity_type', 'entity_id', 'actor_id'])
+      .where('entity_id', '=', created.id)
+      .execute();
+    expect(entries).toEqual([
+      { action: 'INGREDIENT_DEACTIVATED', entity_type: 'INGREDIENT', entity_id: created.id, actor_id: manager },
+    ]);
   });
 });
