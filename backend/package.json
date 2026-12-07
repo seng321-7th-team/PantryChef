@@ -13,6 +13,7 @@
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage"
   },
@@ -20,6 +21,7 @@
     "@nestjs/common": "12.6.3",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",
+    "@nestjs/jwt": "12.0.5",
     "@nestjs/platform-express": "12.6.3",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
@@ -51,6 +53,8 @@
     "roots": ["<rootDir>/src", "<rootDir>/test"],
     "testRegex": ".*\\.spec\\.ts$",
     "setupFiles": ["<rootDir>/test/setup-env.ts"],
+    "globalSetup": "<rootDir>/test/support/global-setup.ts",
+    "globalTeardown": "<rootDir>/test/support/global-teardown.ts",
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },

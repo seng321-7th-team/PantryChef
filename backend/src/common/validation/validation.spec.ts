@@ -85,6 +85,33 @@ describe('ContractValidationPipe', () => {
       count: 3,
     });
   });
+
+  it('rejects an undeclared body field with 422 and names the field', async () => {
+    const error: unknown = await createValidationPipe()
+      .transform({ count: 3, role: 'MANAGER' }, { type: 'body', metatype: CountDto })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ProblemException);
+    const problem = (error as ProblemException).toProblem();
+    expect(problem).toMatchObject({ status: 422, code: ErrorCode.VALIDATION_FAILED });
+    expect(problem.errors).toEqual([{ field: 'role', message: expect.stringContaining('should not exist') }]);
+  });
+
+  it.each(['query', 'param'] as const)('drops an undeclared %s property without an error', async (type) => {
+    const result = await createValidationPipe().transform({ count: 3, sort: 'name' }, { type, metatype: CountDto });
+    expect(result).toBeInstanceOf(CountDto);
+    expect(result).toEqual({ count: 3 });
+  });
+
+  it('runs concurrent body and query validations with their own rules', async () => {
+    const pipe = createValidationPipe();
+    const [body, query] = await Promise.allSettled([
+      pipe.transform({ count: 1, extra: true }, { type: 'body', metatype: CountDto }),
+      pipe.transform({ count: 1, extra: true }, { type: 'query', metatype: CountDto }),
+    ]);
+    expect(body.status).toBe('rejected');
+    expect(query).toEqual({ status: 'fulfilled', value: { count: 1 } });
+  });
 });
 
 // Whitelisting and the HTTP status codes are also tested end to end in test/http-pipeline.spec.ts.
