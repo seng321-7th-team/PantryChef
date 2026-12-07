@@ -1,6 +1,6 @@
 import type { Page } from '../common/pagination/page';
 import type { StockAdjustmentReason, StockMovementType, Unit } from '../database/database.types';
-import type { UserSummary } from '../users/user-summary';
+import type { UserSummary } from '../users/users.service';
 
 /** Input of `InventoryService.adjustStock()`; `StockAdjustmentInputDto` after validation. */
 export interface StockAdjustmentInput {

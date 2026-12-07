@@ -1,5 +1,5 @@
 import type { CompiledQuery, QueryResult } from 'kysely';
-import { scriptedKysely, type ScriptedDriver } from '../../test/support/scripted-kysely';
+import { resultScriptedKysely, type ResultScriptedDriver } from '../../test/support/result-scripted-kysely';
 import type { StockRow } from './inventory.types';
 import {
   ReservationsService,
@@ -43,7 +43,7 @@ function input(overrides: Partial<ReserveForOrderInput> = {}): ReserveForOrderIn
  */
 function database(lines: readonly ReservationLine[], counts: { movements?: number; stockRows?: number } = {}) {
   const distinct = new Set(lines.map((line) => line.ingredientId.toLowerCase())).size;
-  return scriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
+  return resultScriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
     if (query.sql.startsWith('insert into "reservations"')) {
       return {
         rows: lines.map((line, index) => ({ id: `00000000-0000-4000-8000-00000000000${index + 1}`, ingredient_id: line.ingredientId.toLowerCase() })),
@@ -59,7 +59,7 @@ function database(lines: readonly ReservationLine[], counts: { movements?: numbe
   });
 }
 
-async function reserve(driverAndDb: { db: ReturnType<typeof scriptedKysely>['db'] }, request: ReserveForOrderInput): Promise<void> {
+async function reserve(driverAndDb: { db: ReturnType<typeof resultScriptedKysely>['db'] }, request: ReserveForOrderInput): Promise<void> {
   const service = new ReservationsService();
   await driverAndDb.db.transaction().execute((tx) => service.reserveForOrder(tx, request));
 }
@@ -70,7 +70,7 @@ function compact(sqlText: string): string {
 
 describe('ReservationsService.reserveForOrder', () => {
   describe('writes', () => {
-    let driver: ScriptedDriver;
+    let driver: ResultScriptedDriver;
 
     beforeEach(async () => {
       const fake = database(LINES);
