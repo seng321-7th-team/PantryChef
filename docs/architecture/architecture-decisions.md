@@ -174,7 +174,9 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
    `SELECT … FOR UPDATE` in a stable order (ascending ingredient id), re-checks `available` for every
    ingredient, then saves the `PENDING` order, one `ACTIVE` reservation per order item and ingredient
    and the higher `reserved`. If any ingredient is short, everything rolls back and the API returns
-   `409 INSUFFICIENT_STOCK`.
+   `409 INSUFFICIENT_STOCK`. Lock order (S3-16): the ordered `menu_items` rows `FOR SHARE` (ascending
+   id), then the `inventory` rows `FOR UPDATE` (ascending ingredient id); `ingredients` rows are read
+   without a lock (`database-schema.md` §7).
 2. **Start preparation (`PENDING → PREPARING`):** one transaction locks the order row and then the
    stock rows in the same stable order, checks the current status, changes `ACTIVE` reservations to
    `CONSUMED` and lowers `onHand` and `reserved` by the same amount. A repeat with the same
