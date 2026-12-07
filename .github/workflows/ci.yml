@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   openapi-lint:
-    # This name is the required status check in the main and develop rulesets.
+    # Required status check in the main and develop rulesets (one of three, with the frontend and backend jobs).
     # Renaming it requires updating those rulesets.
     name: OpenAPI lint
     runs-on: ubuntu-latest
@@ -135,7 +135,7 @@ jobs:
 
       - name: Type check
         # The build leaves out test/ and Jest doesn't check types, so this is the only step that type-checks the tests.
-        run: npx tsc --noEmit -p tsconfig.json
+        run: npm run typecheck
 
       - name: Build
         run: npm run build
