@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsDefined, IsString, ValidateIf, ValidateNested } from 'class-validator';
+import { IsBoolean, IsDefined, IsString, NotContains, ValidateIf, ValidateNested } from 'class-validator';
 import { CharacterLength } from '../../common/validation/character-length';
 import { RecipeInputDto } from '../recipes/recipe-input.dto';
 import { IsPrice, IsWithinMaxPrice } from './price';
@@ -22,16 +22,21 @@ const present =
  * `description` and `active` may be left out, but the contract types aren't nullable, so `null`
  * is rejected. `recipe` is required: `@IsDefined()` is needed because `@ValidateNested()` alone
  * lets a missing value through. Errors inside it are reported as `recipe.lines`, …
+ *
+ * PostgreSQL text can't hold a NUL character, so a NUL in `name` or `description` is a `422` on
+ * the field instead of a failed insert.
  */
 export class CreateMenuItemDto {
   @Transform(trimString)
   @IsString()
   @CharacterLength(1, 100)
+  @NotContains('\0')
   name!: string;
 
   @ValidateIf(present('description'))
   @IsString()
   @CharacterLength(0, 500)
+  @NotContains('\0')
   description?: string;
 
   /**

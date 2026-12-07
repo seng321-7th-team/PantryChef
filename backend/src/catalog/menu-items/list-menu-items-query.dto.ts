@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min, NotContains } from 'class-validator';
 import { CharacterLength } from '../../common/validation/character-length';
 
 // The same query parsing as ListIngredientsQueryDto (#152); the helpers can move to a shared file
@@ -34,10 +34,14 @@ export class ListMenuItemsQueryDto {
   @Max(100)
   size: number = 20;
 
-  /** `Search`: case-insensitive match on the name, at most 100 characters. Not trimmed. */
+  /**
+   * `Search`: case-insensitive match on the name, at most 100 characters. Not trimmed.
+   * PostgreSQL text cannot hold a NUL character, so it is rejected here.
+   */
   @IsOptional()
   @IsString()
   @CharacterLength(0, 100)
+  @NotContains('\0')
   search?: string;
 
   /** Filter by active flag. Absent means active and archived menu items. */

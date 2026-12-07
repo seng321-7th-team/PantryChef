@@ -109,6 +109,17 @@ describe('CreateMenuItemDto', () => {
     });
   });
 
+  // PostgreSQL rejects a NUL in text with 22021, which would become a 500 at the insert.
+  it.each([
+    ['name', { name: 'Pizza\0' }],
+    ['name', { name: '\0' }],
+    ['description', { description: 'Thin\0crust' }],
+  ])('answers 422 VALIDATION_FAILED on %s for a NUL character', async (field, overrides) => {
+    const problem = await problemOf(body(overrides), CreateMenuItemDto);
+    expect(problem).toMatchObject({ status: 422, code: 'VALIDATION_FAILED' });
+    expect(fields(problem)).toEqual([field]);
+  });
+
   it('requires the recipe: missing or null gives 422 on recipe', async () => {
     for (const recipe of [undefined, null]) {
       const problem = await problemOf(body({ recipe }), CreateMenuItemDto);
@@ -140,6 +151,12 @@ describe('ListMenuItemsQueryDto', () => {
     const problem = await problemOf({ page: '0', size: '101', active: 'yes', search: 's'.repeat(101) }, ListMenuItemsQueryDto, 'query');
     expect(problem.status).toBe(400);
     expect(fields(problem).sort()).toEqual(['active', 'page', 'search', 'size']);
+  });
+
+  it.each(['a\0', '\0'])('answers 400 VALIDATION_FAILED on search for a NUL character (%j)', async (search) => {
+    const problem = await problemOf({ search }, ListMenuItemsQueryDto, 'query');
+    expect(problem).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+    expect(fields(problem)).toEqual(['search']);
   });
 });
 
