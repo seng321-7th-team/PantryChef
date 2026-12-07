@@ -88,7 +88,7 @@ src/
   auth/                 POST /v1/auth/login, GET /v1/auth/me, global JWT and role guards,
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
-  audit/                AuditService.record(): audit entry in the caller's transaction (S3-38)
+  audit/                GET /v1/audit-logs; AuditService.record(): audit entry in the caller's transaction (S3-38)
   catalog/recipes/      /v1/recipes, RecipesService: versioned recipes and availablePortions (S3-37B)
   inventory/            /v1/inventory, InventoryService: stock adjustments, stock rows, stock levels (S3-37B)
   orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
