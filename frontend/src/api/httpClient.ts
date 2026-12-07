@@ -4,9 +4,34 @@ import type { Problem } from './types';
 export interface HttpClientOptions {
   /** Base path of the API, for example "/v1". */
   baseUrl: string;
-  /** Supplies the bearer token. Token storage is not part of this build. */
+  /** Supplies the bearer token. If it throws, the request is not sent and that error is thrown. */
   getAccessToken: () => string | null | undefined | Promise<string | null | undefined>;
+  /**
+   * Read when a request is sent, together with the token, and handed back in `onUnauthorized`. A
+   * session returns the identity of its current sign-in here, so an answer to a request of an
+   * earlier sign-in can be told apart even when the token string is the same.
+   */
+  getRequestContext?: () => unknown;
+  /**
+   * Called when a request of this client is answered with 401, before the error is thrown. The
+   * request is not retried, and an error thrown here never replaces the request's error.
+   * Leave it out for public requests such as `POST /auth/login`.
+   */
+  onUnauthorized?: (event: UnauthorizedEvent) => void;
   fetchImpl?: typeof fetch;
+}
+
+export interface UnauthorizedEvent {
+  /** The bearer token the request sent. */
+  token: string | null;
+  /** What `getRequestContext` returned when the request was sent. */
+  context: unknown;
+  error: ApiProblemError;
+}
+
+function report(error: unknown) {
+  if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+  else console.error(error);
 }
 
 /** Shared request logic for the HTTP services. It has no mock fallback: errors are thrown to the caller. */
@@ -45,6 +70,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   ): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json, application/problem+json');
+    // Both are read in the same synchronous step, so they always belong to the same sign-in.
+    const context = options.getRequestContext?.();
     const token = await options.getAccessToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
 
@@ -65,7 +92,15 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
         const body: unknown = await response.json().catch(() => undefined);
         if (isProblem(body)) problem = body;
       }
-      throw new ApiProblemError(response.status, problem);
+      const error = new ApiProblemError(response.status, problem);
+      if (response.status === 401 && options.onUnauthorized) {
+        try {
+          options.onUnauthorized({ token: token || null, context, error });
+        } catch (handlerError) {
+          report(handlerError);
+        }
+      }
+      throw error;
     }
 
     if (type !== 'application/json') {

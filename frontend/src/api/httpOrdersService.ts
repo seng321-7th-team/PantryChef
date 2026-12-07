@@ -1,4 +1,5 @@
 import { createHttpClient, type HttpClientOptions } from './httpClient';
+import { listOrdersSearchParams } from './listOrdersQuery';
 import { orderShapeProblem } from './orderShape';
 import type { OrdersService, RequestOptions } from './ordersService';
 import type { ListOrdersQuery, Order, OrderCreate, OrderPage, OrderStatusUpdate } from './types';
@@ -9,13 +10,9 @@ export function createHttpOrdersService(options: HttpOrdersServiceOptions): Orde
   const { request } = createHttpClient(options);
 
   return {
-    listOrders(query: ListOrdersQuery, requestOptions?: RequestOptions) {
-      const params = new URLSearchParams({
-        status: query.status,
-        sort: query.sort,
-        page: String(query.page),
-        size: String(query.size),
-      });
+    async listOrders(query: ListOrdersQuery, requestOptions?: RequestOptions) {
+      // Built before the request, so an invalid query (an empty status list) rejects, not sent.
+      const params = listOrdersSearchParams(query);
       return request<OrderPage>(`/orders?${params.toString()}`, { method: 'GET' }, requestOptions?.signal);
     },
 

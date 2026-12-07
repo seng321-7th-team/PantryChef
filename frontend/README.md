@@ -3,11 +3,11 @@
 **Task:** S2-32 – Frontend UI Skeleton (stretch goal) · **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Merged into develop via PR #101; issue #100 closed.
 
-React + TypeScript skeleton with a demo role preview, the role menus of the Figma page "03 Screens v2" and one screen per menu entry. The Chef kitchen board works against an orders service (in-memory mock by default, or the API). The waiter's New order screen sends orders through the same service (in mock mode only, see below); the other waiter and manager screens show read-only Figma sample data. There is no backend, database, sign-in or production security in this build.
+React + TypeScript frontend with the role menus of the Figma page "03 Screens v2" and one screen per menu entry. It runs in one of two modes (see "Data modes"): mock mode is a demo role preview with sample data and needs no backend; http mode signs in against the API and uses it for the kitchen board. The waiter and manager screens show read-only Figma sample data in mock mode, except that New order sends orders to the mock orders service, and are not connected to the API in http mode.
 
 ## Setup and commands
 
-Requirements: Node.js and npm. Use the version in the repository's `.nvmrc` (26.14.0), which CI also uses. The S2-32 delivery was first built and checked with Node.js 24.19.0 and npm 11.17.0, before the version was pinned.
+Requirements: Node.js and npm. Use the version in the repository's `.nvmrc` (26.14.0), which CI and the Dockerfiles also use. The S2-32 delivery was first built and checked with Node.js 24.19.0 and npm 11.17.0, before the version was pinned.
 
 ```bash
 cd frontend
@@ -21,22 +21,26 @@ npm run build      # output in frontend/dist
 
 ## Screens
 
-Open `http://127.0.0.1:5173/` and choose a role. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
+In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the app asks for sign-in first (see "Sign-in and session"). The table below describes mock mode. In http mode the kitchen board calls the API, the other screens show "This screen is not connected to the API yet.", and Staff permissions isn't offered. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
 
 | Role | Menu entry | Address | Figma frame | What works in this build |
 |---|---|---|---|---|
-| – | Demo role preview | `#/` | prototype role buttons of `scr-01-login` | Choose Waiter, Chef or Manager. No sign-in form. |
-| Waiter | New order | `#/waiter/new-order` | `scr-02a`–`scr-02c` | Menu with portions available, current order (add, −, +) with an optional table (at most 20 characters), My open orders. Send to kitchen calls `createOrder` (#156): see "Sending an order" below. My open orders and Cancel are sample data and disabled. |
+| – | Demo role preview | `#/` | prototype role buttons of `scr-01-login` | Mock mode: choose Waiter, Chef or Manager, no sign-in form. http mode: leads to the signed-in user's start page. |
+| Waiter | New order | `#/waiter/new-order` | `scr-02a`–`scr-02c` | Menu with portions available, current order (add, −, +) with an optional table (at most 20 characters), My open orders. Send to kitchen calls `createOrder` (#156): see "Sending an order" below. My open orders and Cancel are sample data and disabled. Not connected in http mode. |
 | Waiter | Orders | `#/waiter/orders` | `scr-05c` (without its 403 banner) | Today's orders. Cancel and Late cancel are disabled. |
 | Chef | Kitchen | `#/chef/kitchen` | `scr-03a` – `scr-03e` | Kitchen board with the orders service (see "Kitchen board behavior"). |
-| Manager | Inventory | `#/manager/inventory` | `scr-04a` | Stock table, low-stock banner, Low stock only filter. History, New ingredient, Edit and Adjust are disabled. |
+| Manager | Inventory | `#/manager/inventory` | `scr-04a`, `scr-04d` – `scr-04f` | Stock table, low-stock banner, Low stock only filter. New ingredient works against an in-memory mock (see "New ingredient"). History, Edit and Adjust are disabled. |
 | Manager | Recipes | `#/manager/recipes` | `scr-06a` | Menu items, current recipe, version history; selecting a menu item works. New menu item and Edit recipe are disabled. |
 | Manager | Orders & audit | `#/manager/orders` | `scr-05a` | Today's orders with recipe versions and the audit log. Cancel and Late cancel are disabled. |
 | Manager | Staff permissions | `#/manager/staff` | `scr-08a` (start state) | Active waiters and the late-cancel setting of Deniz Yilmaz. The toggle is disabled; nothing is saved. |
 
-An unknown address shows "Page not found" with a link to the role choice. Dialogs, error and result frames of Figma (for example `scr-04b`, `scr-05d`, `scr-06c`, `scr-04j`) are states of these screens and are not built yet.
+An unknown address shows "Page not found" with a link to the role choice (in http mode, to the user's start page). Dialogs, error and result frames of Figma (for example `scr-04b`, `scr-05d`, `scr-06c`, `scr-04j`) are states of these screens and are not built yet, except New ingredient (`scr-04d` – `scr-04f`).
 
-**Demo role preview.** The role is read from the address. It is not a sign-in: no account, password or permission is checked, and nothing is stored. "Change role" returns to the role choice. Hiding a screen in the UI is not access control; the API checks every request (ADR-006).
+**Demo role preview (mock mode).** The role is read from the address. It is not a sign-in: no account, password or permission is checked, and nothing is stored. "Change role" returns to the role choice. Hiding a screen in the UI is not access control; the API checks every request (ADR-006).
+
+**Sign-in and session (http mode, #133).** The app starts with the session: a token in `sessionStorage` is checked with `GET /auth/me` ("Checking your session…"); without one the sign-in screen is shown. If the check fails for another reason than 401, the token is kept and "Retry" or "Sign in again" are offered. After sign-in the user lands on the page they opened, if their role may see it, otherwise on their role's start page; the start address `#/` also leads there. The menu shows only the user's role, and a direct link to another role's screen shows "This screen isn't available for your role." A 401 on a protected request (every request except `POST /auth/login`), or the token's expiry (also while the app is idle), ends the session: the sign-in screen says "Your session has expired." and signing in again returns to the same page. A 401 from sign-in itself stays a form error (wrong username or password), and a 403 doesn't end the session. A protected request is never sent without a token, also not right after the session ended; a 401 for a request of an earlier sign-in is ignored. Staff permissions is not offered in http mode, because staff management is not in the Sprint 3 MVP (#124); the mock demo keeps the screen. "Sign out" in the header clears the token and returns to the sign-in screen. Requests: `POST /auth/login` (sent without a token) and `GET /auth/me`, as in API contract 0.3.0 (#158). The tests use scripted responses.
+
+**Live verification (http mode).** Checking sign-in, session and role routing against the backend needs a running API (the backend with its PostgreSQL database), test accounts for the waiter, chef and manager roles (seed data, #150), and `/v1` on the app's own origin, because the API doesn't enable CORS. `npm run dev` provides that: it forwards `/v1` to the backend (see "Local API (dev proxy)" below), as nginx does in the Docker web container. Use the test accounts from the S3-11 demo seed (#150).
 
 **Narrow screens (900 px and below).** The role menu, the role name, the data source and "Change role" move into a panel behind a "Menu" button. The panel closes with Escape (focus returns to the button), when a link is chosen, or on a click outside the header. On New order, the current order becomes a bar at the bottom of the screen with the table and a "Show order (N dishes)" button; the opened list scrolls inside the bar and closes with Escape. The page keeps space for the bar, so the last menu card and its button are not covered. The −, + and Add buttons of the current order are at least 44 × 44 px. Above 900 px the header and the New order layout are unchanged except for these larger buttons. The kitchen board has its own widths (three columns from 1024 px, two from 641 to 1023 px, tabs at 640 px and below), described under "Kitchen board behavior"; the list screens and Recipes are described below.
 
@@ -48,10 +52,12 @@ An unknown address shows "Page not found" with a link to the role choice. Dialog
 
 | Mode | Setting | Kitchen board | Waiter and manager screens |
 |---|---|---|---|
-| `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New order sends to the mock service; the order then appears on the kitchen board. |
-| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Calls the API. The bearer token comes from `getDemoAccessToken()`, which returns no token in this build, so a real API is expected to answer `401`. This was not tested: no API runs yet. | "This screen is not connected to the API yet." No fallback to sample data. New order shows no menu: the menu has no API source in the frontend yet (`GET /menu-items`), so nothing can be sent although the HTTP `createOrder` exists. |
+| `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New ingredient uses the in-memory ingredients mock, which starts with the same sample ingredients (`sampleIngredients()`). New order sends to the mock service; the order then appears on the kitchen board. |
+| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. New order shows no menu: the menu has no API source in the frontend yet (`GET /menu-items`), so nothing can be sent although the HTTP `createOrder` exists. |
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
+
+**Local API (dev proxy).** `npm run dev` forwards every request under `/v1` to the backend at `http://localhost:8080`, keeping the `/v1` path, so the app calls the API on its own origin as it does behind nginx in production, and the backend needs no CORS. To use another backend, set `API_PROXY_TARGET` to its origin (for example `API_PROXY_TARGET=http://localhost:9090`) in the shell or in `.env.local`. It must be an http(s) origin without a path; anything else stops the dev server with an error. `VITE_API_BASE_URL` stays `/v1`. The proxy only matters in http mode; mock mode sends no API requests and needs no backend. `npm run preview` uses the same proxy; `npm run build` and the tests don't read `API_PROXY_TARGET`, and the built app has no proxy.
 
 The sample screens are independent, like the Figma scenarios: a change on the kitchen board does not change the order lists of the waiter or manager screens. An order sent from New order is the exception: it is added to the mock orders, so the kitchen board shows it.
 
@@ -60,9 +66,9 @@ The sample screens are independent, like the Figma scenarios: a change on the ki
 - While the request runs, the draft is locked and further clicks send nothing.
 - A `4xx` answer to a first send means that request was rejected and created nothing. `409 INSUFFICIENT_STOCK` lists the `shortages`, `422 MENU_ITEM_UNAVAILABLE` and other errors show the Problem text. The draft stays and can be changed; the next send gets a new key.
 - No answer, a `5xx` answer, an unreadable `2xx` answer or an error the app can't classify leave the result unclear: the order may exist. The draft stays locked. Retry sends the same body with the same key. Nothing is sent again by itself. Only a successful Retry settles the order: every rejected Retry (for example `401`, `403`, `409` or `422`) keeps the order locked as it was sent, with Retry and the duplicate warning still in place. This was built before the contract said which answers to a Retry are conclusive (see below). "Start a new order…" asks for confirmation with a duplicate warning before the draft is unlocked; a send after that uses a new key.
-- A running or unclear send is kept outside the screen, in an in-memory store (`orderSubmissionStore.ts`) that `App` creates next to the orders service. Leaving New order and coming back shows the same locked draft, or the answer that arrived meanwhile. On narrow screens the order panel opens when an answer arrives, and the order bar shows "Sending…", "Not confirmed", "Sent as #…" or "Not sent". Focus moves to Retry, or to the message, unless the user has moved to something outside the order.
+- A running or unclear send is kept outside the screen, in an in-memory store (`orderSubmissionStore.ts`) that `App` creates next to the mock orders service. Leaving New order and coming back shows the same locked draft, or the answer that arrived meanwhile. On narrow screens the order panel opens when an answer arrives, and the order bar shows "Sending…", "Not confirmed", "Sent as #…" or "Not sent". Focus moves to Retry, or to the message, unless the user has moved to something outside the order.
 
-**Retry and the contract clarification (#158).** Ayşe has since clarified the retry rules in #158 ([comment](https://github.com/seng321-7th-team/PantryChef/pull/158#issuecomment-7385621350), commit `89488cb`, CR3-33/CR3-34; contract 0.3.0, not merged yet). The server claims the key before the menu and stock checks. For a Retry by the same authenticated user with the same key and body:
+**Retry and the contract clarification (#158).** Ayşe has since clarified the retry rules in #158 ([comment](https://github.com/seng321-7th-team/PantryChef/pull/158#issuecomment-7385621350), commit `89488cb`, CR3-33/CR3-34; contract 0.3.0). The server claims the key before the menu and stock checks. For a Retry by the same authenticated user with the same key and body:
 
 - conclusive: `201` with `Idempotent-Replayed: true` (an earlier attempt created the order), `201` without it (the Retry created it), `409 INSUFFICIENT_STOCK` and `422 MENU_ITEM_UNAVAILABLE` (no order exists for this key), and `422 IDEMPOTENCY_KEY_REUSED` (an order exists for this key with a different body);
 - not conclusive: `400`, `401`, `403`, `413`, `415`, `422 VALIDATION_FAILED`, `429` (answered before the key is checked), and `500`, `503`, a timeout or no answer. After a `401`, the same user has to sign in again before retrying, because keys are scoped per user;
@@ -89,7 +95,9 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 - **Changed in `src/api/types.ts`:** `Order` now has the optional `preparationStartedAt` and `readyAt`; `Problem` has the optional `shortages` (`StockShortage[]`). The board does not use them yet.
 - **Kept on purpose:** `Problem.code` is a string, not the `ErrorCode` union, so an unknown code is still shown.
 - **Sample-data types** (`User`, `MenuItem`, `Recipe`, `RecipeLine`, `InventoryItem`, `AuditLogEntry`) use the contract's names and required fields. No request for them exists yet.
-- **Not in the contract, so not invented:** a "created by me" filter for My open orders (proposed as `createdBy` with a repeated `status` for contract 0.3.0 in #158, not merged yet; not used here), the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
+- **Ingredient types** (`IngredientCreate`, `Ingredient`) were added from `api/openapi.yaml` 0.2.1 on `develop` at `ad4a654` (25 Nov 2026) for `POST /ingredients`. Only the in-memory mock uses them; no ingredient request is sent.
+- **Not in the contract, so not invented:** the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
+- **Added to the contract since:** API contract 0.3.0 (#158) has the "created by me" filter that was missing at `7270d63`: `createdBy` with a repeated `status`, plus `from` and `to` on the creation time. See "Order lists" for how they are meant to be used.
 
 ## Sources
 
@@ -117,6 +125,37 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 - Keyboard focus after a status change: while the request runs the button is disabled and the browser drops its focus. When the request ends, focus goes back to the card's button if the card is still in its column, otherwise to the next card's button in the same column, the previous one, and then the selected status tab (narrow screens) or the column heading. This happens only after the user's own action and only if focus is still on the page itself; if the user focused or clicked something else, focus stays there. Refreshes and width changes alone do not move focus, and the success message never takes focus.
 - Layout by width: from 1024 px the three columns are side by side. From 641 to 1023 px Pending and Preparing are side by side and Ready is below them at full width. At 640 px and below, Pending, Preparing and Ready are tabs (Pending first) and only the chosen column is shown. Each tab shows the same counter as its column (`page.totalItems`). Arrow keys, Home and End move between the tabs. Only the user changes the chosen tab: polling and card actions keep it, and an emptied column shows "No orders". The tabs stay at the top of the screen while the list scrolls. Every width uses the same board data, polling and card actions, so a change of width keeps the cards, the counters and a running status change.
 
+## Order lists
+
+Approved rules, using the `GET /orders` filters of API contract 0.3.0:
+
+- **Kitchen board** ([#181](https://github.com/seng321-7th-team/PantryChef/issues/181#issuecomment-7395698755)): Pending and Preparing orders from every date, oldest first (`status=PENDING&sort=createdAt`, `status=PREPARING&sort=createdAt`), and reachable through paging (for example Load more). Ready shows only orders created during the current Europe/Istanbul day (`status=READY&from=<today 00:00 in Europe/Istanbul>`), read-only. Cancelled orders aren't shown. The three-request refresh is accepted, and a failed refresh keeps the shown data.
+- **My open orders** ([#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7395713964)): the signed-in waiter's orders through `createdBy`. Pending and Preparing orders from every date; Ready only from the current Europe/Istanbul day. Active orders beyond the first page stay reachable through server-side paging.
+
+**Client support.** `ListOrdersQuery` has these filters, with the same rules in mock and http mode:
+
+- `status` takes one status or a list; a list is sent as a repeated `status` parameter. Without `status`, every status is returned. An empty list is rejected with a `RangeError` before any request, because sending no `status` would mean every status.
+- `createdBy` (user id), `from` (inclusive) and `to` (exclusive) are optional. The query string is built with `URLSearchParams`, so the `+` of an offset is sent as `%2B`. A query with one status is sent as before: `status`, `sort`, `page`, `size`.
+- The mock applies every filter before paging, compares `createdBy` by value (letter case doesn't matter), and answers `400 VALIDATION_FAILED` for a `createdBy` that isn't a UUID or a `from`/`to` that isn't a valid date-time (for example 30 February or 24:00). Its date-time check is not the server's: it rejects leap seconds and the space separator, and other edge cases may be answered differently by the API.
+- `restaurantDayStart` (`src/api/restaurantDay.ts`) returns the start of the current Europe/Istanbul day with its offset, for example `2026-12-05T00:00:00+03:00`, for `from` in the rules above.
+
+**Used by the screens today.** The kitchen board loads only the first page of each column (100 orders) with no paging, and its Ready column shows every READY order on that page, newest first, with no date limit. My open orders isn't connected to the API (sample data in mock mode, "This screen is not connected to the API yet." in http mode). Neither screen uses `createdBy`, `from` or `restaurantDayStart` yet.
+
+## New ingredient (S3-34, issue #135)
+
+First part of S3-34. It works in mock mode only: the form calls `IngredientsService.createIngredient` with the `POST /ingredients` body, and the only implementation is an in-memory mock (`src/api/mock/mockIngredientsService.ts`). No HTTP request is sent. The shared HTTP client (#134) is merged; the HTTP adapter for `POST /ingredients` is not written yet.
+
+- **Form** (`scr-04d`): Name, Unit (`g`, `ml`, `piece`; `g` first, as in Figma) and Low-stock threshold, whose label shows the chosen unit. There is no stock field: the contract creates the stock record with on hand 0 and reserved 0, and opening stock is a separate `INITIAL_STOCK` adjustment.
+- **Dialog**: a native modal `<dialog>`. Focus starts in Name, the page behind it is inert, and Escape or Cancel closes it without sending anything. Focus then returns to "+ New ingredient", and the next opening starts empty.
+- **While the request runs**: the button says "Creating…" and keeps focus, the fields are read-only, and Cancel and Escape do nothing. A second click or Enter sends no second request. A browser may still close a modal dialog on a repeated Escape; if the request then fails, the dialog opens again with the error.
+- **Success**: the dialog closes, the returned ingredient is added to the table with 0 on hand, reserved and available (badge Out), "Bulgur created. It starts with 0 stock." is announced, and focus returns to "+ New ingredient". The app keeps the created ingredients for as long as it keeps the mock service, so the row is still listed after going to another screen and back, and the same name gives the duplicate message. Both are cleared when the app is reloaded; nothing is stored in the browser.
+- **Errors**: the entered values stay. `409 DUPLICATE_RESOURCE` shows "An ingredient with this name already exists." under Name (`scr-04f`). Field errors in the Problem `errors[]` show under the field when `field` is exactly `name`, `unit` or `lowStockThreshold`; other spellings are listed above the form, because the contract only calls `field` a JSON path. No answer, a 5xx answer or an unreadable answer says the ingredient may have been created, and that a repeat finds out through the duplicate-name message, because `POST /ingredients` has no Idempotency-Key and names are unique in the contract. The inventory list cannot settle this: it is sample data plus this session's results, not `GET /inventory`. Showing the real list after an uncertain create needs the inventory API, which is a later S3-34 step. Other answers (for example 401 or 403) show the server's text and code. The first field with a message gets focus, otherwise the Create button.
+- **Mock**: it starts with the sample ingredients, which stay in `sampleScreens.ts`. It does not check the values, except for the name rule decided in #135 (contract text proposed for 0.3.0 in #158): the name is trimmed, a blank name gets `422 VALIDATION_FAILED` on `name`, and a name that already exists after trimming gets `409 DUPLICATE_RESOURCE`. The trimmed name is returned. Case is still compared as typed. Case-insensitive uniqueness is decided ([CR3-17](https://github.com/seng321-7th-team/PantryChef/pull/158#issuecomment-7346434058)), but how letters are compared (collation, Turkish I/ı/İ/i), the database index and its migration are not settled yet ([#140](https://github.com/seng321-7th-team/PantryChef/issues/140#issuecomment-7353164002)), so the mock doesn't guess a rule. Mock successes are not evidence of server-side validation or of the real API.
+
+**Validation (S3-05, not done yet).** `validateIngredientForm` in `src/features/manager/ingredientForm.ts` is the extension point for Burcu's separate PR (#154; agreed to start from this branch), and it returns no errors yet. The form calls it on submit with the raw values (the threshold is the input text). Each returned message is shown under its field, the first invalid field gets focus, and nothing is sent while any message is returned. Server messages use the same place.
+
+**Payload safeguard.** Apart from that hook, the form makes one check of its own, and it is not input validation: the threshold must become a finite JSON number before a body can be built. An empty or non-finite threshold is not turned into 0 or NaN; no request is sent and the field shows "Enter the low-stock threshold as a number." A message from the S3-05 validator for the threshold replaces it. Name and unit are sent as typed, and business rules such as an empty name or a negative threshold are left to S3-05 and the API.
+
 ## Checks of this delivery (20–21 Nov 2026)
 
 - `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` (49 tests: 38 kitchen board and service tests, 11 for routes, role menus, page changes and the sample screens) and `npm run build` pass after the retry fix (21 Nov). Before the fix, the same checks passed with 42 tests, also after merging `develop` at `4227056`.
@@ -135,30 +174,29 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 
 ## Limits of this delivery
 
-- Only the kitchen board and Send to kitchen send requests, and Send to kitchen only in mock mode. The other waiter and manager screens are read-only sample data; their actions are disabled and say so.
+- In http mode only the kitchen board, sign-in and the session call the API. The waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient and Send to kitchen, which use the in-memory mocks in mock mode.
 - A running or unclear send survives leaving New order, but not a reload or closing the tab: the store is in memory only. While a send is running or unclear, the browser asks before the page is left (best effort: browsers show their own text and may skip the question). After a reload, a new send gets a new key without the duplicate warning.
-- The submission store is not tied to a user. This build has no sign-in, so nothing clears it. With sessions (#133) the session owner must call `clear()` on sign-out and when the user changes, because the services are created once at app start and outlive sign-out; answers to requests sent before `clear()` are ignored. It does not bring an attempt back after signing in again. The retention policy for unclear sends is approved in #156 (per signed-in user in `sessionStorage`, hidden on expiry, recovered only by the same user, a warning before sign-out deletes it); it is a later S3-32 step and not built here.
+- The submission store is not tied to a user. In http mode New order isn't connected, so nothing is sent through it there. When it is connected, the session owner must call `clear()` on sign-out and when the user changes; answers to requests sent before `clear()` are ignored. The retention policy for unclear sends is approved in #156 (per signed-in user in `sessionStorage`, hidden on expiry, recovered only by the same user, a warning before sign-out deletes it); it is a later S3-32 step and not built here.
 - An edited draft that was not sent is still kept in the screen only; leaving New order resets it to the sample draft.
-- Only the first page of each kitchen column is loaded; there is no paging.
-- The Ready column shows all READY orders from the first page, newest created first. Which Ready orders the board should show is an open product question.
-- No sign-in, sign-out, session or token storage (demo role preview only). Real authentication (`POST /auth/login`, bearer token) and the backend do not exist yet; in http mode the kitchen board sends no token, so a real API is expected to answer `401` (not tested).
-- Not built yet: dialogs and results (adjust stock, new ingredient, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
-- The S2-32 delivery added no Docker, CI job or coverage gate. The repository's CI now runs this folder as the required "Frontend build and test" check: `npm ci`, lint, `test:coverage` with a 50% line gate, and build (#137, #138).
+- The kitchen board and My open orders don't follow the approved order-list rules; see "Order lists".
+- Mock mode has no sign-in (demo role preview). In http mode, sign-in, session and role routing are covered by tests with scripted responses; a check against a running API needs the setup under "Live verification".
+- Not built yet: dialogs and results (adjust stock, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
+- The S2-32 delivery added no Docker, CI job or coverage gate. The repository's CI now runs this folder as the required "Frontend build and test" check: `npm ci`, lint, `test:coverage` with a 50% line gate, and build (#137, #138). The web image is built from `frontend/Dockerfile` (S3-29, #171).
 
 ## Remaining work (proposal)
 
 1. Connect the waiter and manager screens to the API one at a time (orders list, inventory, recipes, audit log), each with loading, empty and error states. Staff management and permission administration are not in the Sprint 3 MVP ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147), option A): staff accounts and the late-cancel permission come from seed data.
 2. Build the dialogs and result states as states of the existing screens, starting with stock adjustment and order cancellation.
 3. Inventory history (D-3) and new menu item (D-4) after the open API questions in PR #50 section 7b are answered. Saving the late-cancel permission (D-6) is out of Sprint 3 scope (#124).
-4. Sign-in and session handling: the sign-in screen (#164) and session (#165) are in review and the app shell (#133) follows; none of it is on this branch.
+4. Check sign-in, session and role routing against a running API in a browser (see "Live verification").
 
 ## Open decisions
 
 | Decision | Owner |
 |---|---|
 | Written team record of the frontend tools above (general go-ahead from the technical lead on 21 Nov; tools and versions not reviewed) | Ayşe Dural |
-| Ready column scope and the three-request refresh | Burcu Ücük (product), Ayşe Dural (API) |
 | Idempotency-Key on status changes (ADR-005 Proposed) | Ayşe Dural |
-| "My open orders": which READY orders to show. `createdBy` and a repeated `status` are agreed for contract 0.3.0 (#158, not merged); the `from` window is not decided | Burcu Ücük (product), Ayşe Dural (API) |
+| Ingredient names: case-insensitive uniqueness is decided (CR3-17); collation and Turkish I/ı/İ/i, the index and its migration are open (#140). Also the `FieldError.field` format | Ayşe Dural |
+| New ingredient input rules, including the default unit and decimal thresholds (S3-05) | Burcu Ücük |
 
 No longer open: the Node.js version (`.nvmrc` 26.14.0) and the required frontend CI job are in place, although ADR-011 is still marked Proposed.

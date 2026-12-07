@@ -1,8 +1,21 @@
-import { ApiProblemError, NetworkError, RequestAbortedError, UnexpectedResponseError } from '../errors';
+import { ApiProblemError, NetworkError, UnexpectedResponseError } from '../errors';
 import type { OrdersService, RequestOptions } from '../ordersService';
-import type { ListOrdersQuery, MenuItem, Order, OrderCreate, OrderPage, OrderStatus, OrderStatusUpdate, Problem } from '../types';
+import type {
+  FieldError,
+  ListOrdersQuery,
+  MenuItem,
+  Order,
+  OrderCreate,
+  OrderPage,
+  OrderStatus,
+  OrderStatusUpdate,
+  Problem,
+} from '../types';
+import { statusesOf } from '../listOrdersQuery';
+import { parseContractDateTime } from './contractDateTime';
 import { buildMockOrder, type CreateOrderFault, SAMPLE_SHORTAGES, validateOrderCreate } from './mockOrderCreation';
 import { sampleChef } from './sampleOrders';
+import { wait } from './wait';
 
 // In-memory stand-in for the orders API. It follows the status transitions and error
 // shapes of api/openapi.yaml so the screen can be exercised without a backend.
@@ -57,25 +70,24 @@ function problem(status: number, code: string, title: string, detail?: string, e
   return new ApiProblemError(status, body);
 }
 
-function wait(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new RequestAbortedError());
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(new RequestAbortedError());
-    }
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
-}
-
 const clone = <T,>(value: T): T => structuredClone(value);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `400 VALIDATION_FAILED` field errors for the `GET /orders` parameters this mock checks:
+ * `createdBy` must be a UUID, `from` and `to` valid date-times. An empty status list is not one of
+ * them: the adapters reject it before any request (`statusesOf`).
+ */
+function listQueryErrors(query: ListOrdersQuery): FieldError[] {
+  const errors: FieldError[] = [];
+  if (query.createdBy !== undefined && !UUID.test(query.createdBy)) errors.push({ field: 'createdBy', message: 'must be a UUID' });
+  for (const field of ['from', 'to'] as const) {
+    const value = query[field];
+    if (value !== undefined && parseContractDateTime(value) === null) errors.push({ field, message: 'must be a date-time' });
+  }
+  return errors;
+}
 
 export function createMockOrdersService(options: MockOrdersServiceOptions): MockOrdersService {
   const orders = new Map(options.orders.map((order) => [order.id, clone(order)]));
@@ -123,15 +135,27 @@ export function createMockOrdersService(options: MockOrdersServiceOptions): Mock
     },
 
     async listOrders(query: ListOrdersQuery, requestOptions?: RequestOptions): Promise<OrderPage> {
+      // Like the HTTP adapter: an empty status list is rejected before any (simulated) request.
+      const statuses = statusesOf(query);
       calls.list.push({ ...query });
       await wait(listLatency, requestOptions?.signal);
       const fault = faults.list.shift();
       if (fault === 'network' || fault === 'network-after-apply') throw new NetworkError();
       if (fault === 'server-error') throw problem(500, 'INTERNAL_ERROR', 'Internal server error');
 
+      const errors = listQueryErrors(query);
+      if (errors.length > 0) throw problem(400, 'VALIDATION_FAILED', 'Validation failed', undefined, { errors });
+      // Every filter applies before paging, as on the server. A UUID is compared by value, so its
+      // letter case doesn't matter (PostgreSQL's uuid type compares the same way).
+      const createdBy = query.createdBy?.toLowerCase();
+      const from = query.from === undefined ? undefined : parseContractDateTime(query.from)!;
+      const to = query.to === undefined ? undefined : parseContractDateTime(query.to)!;
       const direction = query.sort === 'createdAt' ? 1 : -1;
       const matching = [...orders.values()]
-        .filter((order) => order.status === query.status)
+        .filter((order) => statuses === undefined || statuses.includes(order.status))
+        .filter((order) => createdBy === undefined || order.createdBy.id.toLowerCase() === createdBy)
+        .filter((order) => from === undefined || Date.parse(order.createdAt) >= from)
+        .filter((order) => to === undefined || Date.parse(order.createdAt) < to)
         .sort((a, b) => direction * a.createdAt.localeCompare(b.createdAt));
       const start = (query.page - 1) * query.size;
       return {

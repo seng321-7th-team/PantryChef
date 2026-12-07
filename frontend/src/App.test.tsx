@@ -228,6 +228,38 @@ describe('sample-data screens', () => {
     for (const button of screen.getAllByRole('button', { name: /^(Edit|Adjust)$/ })) expect(button).toBeDisabled();
   });
 
+  it('keeps a created ingredient listed after another screen, in step with the mock duplicate check', async () => {
+    // Mock mode only: the list and the duplicate answer both come from this app session, not an API.
+    const user = userEvent.setup();
+    renderAt('#/manager/inventory');
+    const bulgurRows = () =>
+      within(screen.getByRole('region', { name: 'Stock' })).queryAllByRole('rowheader', { name: 'Bulgur' });
+    const dialog = () => document.querySelector('dialog')!;
+
+    await user.click(screen.getByRole('button', { name: '+ New ingredient' }));
+    await user.type(within(dialog()).getByLabelText('Name'), 'Bulgur');
+    await user.type(within(dialog()).getByLabelText(/^Low-stock threshold/), '2000');
+    await user.click(within(dialog()).getByRole('button', { name: 'Create ingredient' }));
+    await vi.waitFor(() => expect(bulgurRows()).toHaveLength(1), { timeout: 3000 });
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Recipes' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recipes' })).toBeInTheDocument();
+    await user.click(within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Inventory' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inventory' })).toBeInTheDocument();
+
+    expect(bulgurRows()).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('4 ingredients at or below their low-stock threshold');
+
+    await user.click(screen.getByRole('button', { name: '+ New ingredient' }));
+    await user.type(within(dialog()).getByLabelText('Name'), 'Bulgur');
+    await user.type(within(dialog()).getByLabelText(/^Low-stock threshold/), '500');
+    await user.click(within(dialog()).getByRole('button', { name: 'Create ingredient' }));
+    expect(
+      await within(dialog()).findByText('An ingredient with this name already exists.', undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(bulgurRows()).toHaveLength(1);
+  });
+
   it('keeps each stock amount tied to its column and unit for screen readers and on cards', () => {
     renderAt('#/manager/inventory');
     const stock = screen.getByRole('region', { name: 'Stock' });
@@ -319,19 +351,63 @@ describe('sample-data screens', () => {
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute('href', '#/manager/orders');
   });
 
-  it('shows the waiter screen without a menu or Send to kitchen in http mode', () => {
-    const fetchSpy = vi.fn<typeof fetch>();
-    vi.stubGlobal('fetch', fetchSpy);
-    renderAt('#/waiter/new-order', { VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' });
-    expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+  it('shows the waiter screen without a menu or Send to kitchen in http mode', async () => {
+    // http mode needs a session first: a stored token that GET /auth/me accepts for a waiter.
+    const waiter = {
+      id: '00000000-0000-4000-8000-000000000201',
+      username: 'waiter01',
+      fullName: 'Demo Waiter',
+      role: 'WAITER',
+      permissions: [],
+      active: true,
+      createdAt: '2026-11-01T09:00:00Z',
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(waiter), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
+    window.location.hash = '#/waiter/new-order';
+    render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
+
+    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
     expect(screen.queryByText('Menemen')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send to kitchen' })).toBeNull();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Only the session check: no menu or order request.
+    expect(fetchImpl.mock.calls.map(([input]) => String(input))).toEqual(['/v1/auth/me']);
   });
 
-  it('does not fall back to sample data in http mode', () => {
-    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' });
-    expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+  it('shows a configuration error without a role menu, demo text, Change role or sample data', () => {
+    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'htp', VITE_API_BASE_URL: '/v1' });
+
+    expect(screen.getByText('The app is not configured correctly.')).toBeInTheDocument();
+    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(screen.queryByText(/Demo role preview/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change role' })).toBeNull();
+    expect(screen.queryByText('Tomatoes')).toBeNull();
+    expect(screen.queryByLabelText('Username')).toBeNull();
+  });
+
+  it('does not fall back to sample data in http mode', async () => {
+    // http mode needs a session first: a stored token that GET /auth/me accepts for a manager.
+    const manager = {
+      id: '00000000-0000-4000-8000-000000000401',
+      username: 'manager01',
+      fullName: 'Demo Manager',
+      role: 'MANAGER',
+      permissions: [],
+      active: true,
+      createdAt: '2026-11-01T09:00:00Z',
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(manager), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    );
+    const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
+    window.location.hash = '#/manager/inventory';
+    render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
+
+    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
     expect(screen.queryByText('Tomatoes')).toBeNull();
     expect(screen.getByText('API /v1')).toBeInTheDocument();
   });

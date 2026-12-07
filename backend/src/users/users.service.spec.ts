@@ -83,6 +83,75 @@ describe('UsersService', () => {
   });
 });
 
+describe('UsersService.findSummaries', () => {
+  const OTHER = { id: '9b2d7c10-4e5f-4a6b-8c7d-0e1f2a3b4c5d', username: 'chef01', full_name: 'Demo Chef' };
+
+  function executorReturning(rows: readonly unknown[]) {
+    const queries: CompiledQuery[] = [];
+    const executor = kyselyReturning((query) => {
+      queries.push(query);
+      return rows;
+    });
+    // The service's own database is never used: the summaries come from the caller's executor.
+    const unused = kyselyReturning(() => {
+      throw new Error('findSummaries must use the executor it was given');
+    });
+    return { service: new UsersService(new DatabaseService(unused)), executor, queries };
+  }
+
+  it('reads every summary in one query on the given executor, keyed by ID', async () => {
+    const { service, executor, queries } = executorReturning([
+      { id: ROW.id, username: ROW.username, full_name: ROW.full_name },
+      OTHER,
+    ]);
+
+    const summaries = await service.findSummaries(executor, [ROW.id, OTHER.id, ROW.id]);
+
+    expect(queries).toHaveLength(1);
+    expect(queries[0].sql).toBe(
+      'select "users"."id", "users"."username", "users"."full_name" from "users" where "users"."id" in ($1, $2)',
+    );
+    expect(queries[0].parameters).toEqual([ROW.id, OTHER.id]);
+    expect([...summaries.entries()]).toEqual([
+      [ROW.id, { id: ROW.id, username: 'waiter01', fullName: 'Demo Waiter' }],
+      [OTHER.id, { id: OTHER.id, username: 'chef01', fullName: 'Demo Chef' }],
+    ]);
+  });
+
+  it('returns exactly the UserSummary fields, in the order of the contract schema', async () => {
+    const { service, executor } = executorReturning([{ id: ROW.id, username: ROW.username, full_name: ROW.full_name }]);
+
+    const summary = (await service.findSummaries(executor, [ROW.id])).get(ROW.id);
+
+    expect(Object.keys(summary ?? {})).toEqual(['id', 'username', 'fullName']);
+  });
+
+  it('does not filter on the active flag, so former staff still appear in history', async () => {
+    const { service, executor, queries } = executorReturning([]);
+
+    await service.findSummaries(executor, [ROW.id]);
+
+    expect(queries[0].sql).not.toContain('active');
+  });
+
+  it('leaves unknown IDs out of the map', async () => {
+    const { service, executor } = executorReturning([]);
+
+    const summaries = await service.findSummaries(executor, [ROW.id]);
+
+    expect(summaries.size).toBe(0);
+  });
+
+  it('sends no query for an empty list', async () => {
+    const { service, executor, queries } = executorReturning([]);
+
+    const summaries = await service.findSummaries(executor, []);
+
+    expect(summaries.size).toBe(0);
+    expect(queries).toHaveLength(0);
+  });
+});
+
 describe('normalizePermissions', () => {
   it('drops nulls and duplicates and sorts the rest', () => {
     expect(normalizePermissions([null, 'ORDER_LATE_CANCEL', 'ORDER_LATE_CANCEL'])).toEqual(['ORDER_LATE_CANCEL']);
