@@ -136,6 +136,30 @@ export interface IngredientShortfall {
   available: string;
 }
 
+// ---------- Status changes (PATCH /orders/{orderId}/status) ----------
+
+/** An order row locked FOR UPDATE for a status change: what the transition rules need. */
+export interface LockedOrder {
+  id: string;
+  /** bigint as text, as pg returns it. */
+  order_number: string;
+  status: OrderStatus;
+}
+
+/**
+ * One status change to write: the `orders` columns of the target status and one
+ * `order_status_history` row. The caller has checked the transition under the order lock.
+ */
+export interface OrderStatusChange {
+  orderId: string;
+  from: ActiveOrderStatus;
+  to: 'PREPARING' | 'READY';
+  /** The authenticated user: `order_status_history.changed_by`. */
+  changedBy: string;
+  /** `order_status_history.reason`; NULL when not sent. */
+  reason?: string;
+}
+
 // ---------- Rows (snake_case, as pg returns them) ----------
 
 export type OrderRow = Selectable<OrdersTable>;

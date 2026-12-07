@@ -5,10 +5,12 @@ import type {
   IngredientDemand,
   IngredientShortfall,
   InsertedOrder,
+  LockedOrder,
   NewOrder,
   OrderItemRow,
   OrderListQuery,
   OrderRow,
+  OrderStatusChange,
   StatusHistoryRow,
 } from './order.types';
 
@@ -185,6 +187,46 @@ export class OrdersRepository {
       HAVING sum(demand.quantity * demand.portions) > stock.available
       ORDER BY demand.ingredient_id`.execute(executor);
     return rows;
+  }
+
+  /**
+   * Locks the order row `FOR UPDATE` for a status change (S3-17/S3-18), or returns undefined for an
+   * unknown ID. It is the first lock of the transaction: the stock rows come after it (lock order
+   * K13, database-schema.md §7), and the order's reservations are read and changed only under it.
+   */
+  lockOrderForStatusChange(executor: Kysely<Database>, orderId: string): Promise<LockedOrder | undefined> {
+    return executor
+      .selectFrom('orders')
+      .select(['orders.id', 'orders.order_number', 'orders.status'])
+      .where('orders.id', '=', orderId)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
+  /**
+   * Writes a status change checked under the order lock: `status`, `updated_at` and the column of the
+   * target (`preparation_started_at` or `ready_at`), and one `order_status_history` row. Every time is the transaction's
+   * `now()`. The `WHERE status = from` guard must match exactly one row; anything else means the
+   * caller did not hold the lock (a programming error).
+   */
+  async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
+    const now = sql<Date>`now()`;
+    const reason = change.reason ?? null;
+    const target = change.to === 'PREPARING' ? { preparation_started_at: now } : { ready_at: now };
+    const updated = await executor
+      .updateTable('orders')
+      .set({ status: change.to, updated_at: now, ...target })
+      .where('orders.id', '=', change.orderId)
+      .where('orders.status', '=', change.from)
+      .executeTakeFirst();
+    if (updated.numUpdatedRows !== 1n) {
+      throw new Error(`Expected to change the status of 1 order from ${change.from}, changed ${updated.numUpdatedRows}.`);
+    }
+
+    await executor
+      .insertInto('order_status_history')
+      .values({ order_id: change.orderId, from_status: change.from, to_status: change.to, changed_by: change.changedBy, reason })
+      .execute();
   }
 
   /** True when a `PENDING` or `PREPARING` order has an item for this menu item. */

@@ -5,7 +5,7 @@ import { DatabaseModule } from '../database/database.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { InventoryService } from '../inventory/inventory.service';
 import { UsersModule } from '../users/users.module';
-import { IdempotencyService } from './idempotency/idempotency.service';
+import { IdempotencyModule } from './idempotency/idempotency.module';
 import { OrderCreationController } from './order-creation.controller';
 import { CURRENT_RECIPES_FOR_ORDER, STOCK_ROWS_FOR_ORDER } from './order-ports';
 import { OrderQueriesService } from './order-queries.service';
@@ -28,11 +28,10 @@ import { OrdersService } from './orders.service';
  * IngredientsService (#170) is merged but no module provides it yet, so its port waits as well.
  */
 @Module({
-  imports: [DatabaseModule, UsersModule, CatalogModule, InventoryModule],
+  imports: [DatabaseModule, UsersModule, CatalogModule, InventoryModule, IdempotencyModule],
   controllers: [OrderCreationController],
   providers: [
     OrdersService,
-    IdempotencyService,
     OrdersRepository,
     OrderQueriesService,
     { provide: CURRENT_RECIPES_FOR_ORDER, useExisting: RecipesService },

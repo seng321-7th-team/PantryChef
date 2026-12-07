@@ -30,6 +30,13 @@ export interface ReserveForOrderInput {
   lockedStock: ReadonlyMap<string, StockRow>;
 }
 
+/** The order whose `ACTIVE` reservations a status change resolves (S3-17, S3-18). */
+export interface ResolveReservationsInput {
+  orderId: string;
+  /** The user who changes the order's status: `stock_movements.performed_by`. */
+  performedBy: string;
+}
+
 /** `order_items.quantity` limits (`ck_order_items_quantity`, `OrderItemInput.quantity`). */
 const MIN_PORTIONS = 1;
 const MAX_PORTIONS = 50;
@@ -38,11 +45,12 @@ const MAX_PORTIONS = 50;
 const NUMERIC_TEXT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
 /**
- * Ingredient reservations of a new order (S3-16 decision K2, ADR-002: the Inventory module owns
- * `reservations`, `stock_movements` and `inventory`).
+ * Ingredient reservations of an order (S3-16 decision K2, ADR-002: the Inventory module owns
+ * `reservations`, `stock_movements` and `inventory`): reserved when the order is created (S3-16),
+ * consumed when its preparation starts (S3-17).
  *
  * Runs in the caller's transaction and never commits or rolls back. Registered and exported by
- * InventoryModule; `OrdersService.createOrder` (S3-16) calls it.
+ * InventoryModule; `OrdersService.createOrder` (S3-16) and `OrderStatusService` (S3-17) call it.
  */
 @Injectable()
 export class ReservationsService {
@@ -106,6 +114,95 @@ export class ReservationsService {
             GROUP BY ingredient_id) AS totals
       WHERE inv.ingredient_id = totals.ingredient_id`.execute(tx);
     expectAffected('inventory rows', stock.numAffectedRows, new Set(reservations.map((row) => row.ingredient_id)).size);
+  }
+
+  /**
+   * Starts the preparation of an order (`PENDING → PREPARING`, S3-17), exactly once:
+   *
+   * 1. locks the `inventory` rows of the order's `ACTIVE` reservations FOR UPDATE, in ascending
+   *    ingredient id (the order of `InventoryService.lockStockRows`);
+   * 2. every `ACTIVE` reservation of the order becomes `CONSUMED` with `resolved_at = now()`;
+   * 3. one `CONSUME` stock movement per reservation, with `quantity = -reservation quantity`,
+   *    `on_hand_after` and `reserved_after` = the row's values minus the running total of this
+   *    order's reservations of that ingredient, in the order of the items (`order_items.line_no`);
+   * 4. `inventory.on_hand` and `inventory.reserved` both fall by the total of each ingredient, so
+   *    `available` does not change a second time.
+   *
+   * The caller must hold the order row lock (`SELECT … FOR UPDATE`, lock order K13: `orders` →
+   * `inventory`) and must have checked that the order is `PENDING`; a second consumption is
+   * impossible because no reservation is `ACTIVE` any more, and `uq_stock_movements_one_consume`
+   * rejects one anyway. All arithmetic is PostgreSQL `numeric`. An order without an `ACTIVE`
+   * reservation, or one whose stock row is missing, breaks an invariant: plain Error (500).
+   */
+  async consumeForOrder(tx: Transaction<Database>, input: ResolveReservationsInput): Promise<void> {
+    const locked = await this.lockStockOfActiveReservations(tx, input.orderId);
+
+    const reservations = await tx
+      .updateTable('reservations')
+      .set({ status: 'CONSUMED', resolved_at: sql<Date>`now()` })
+      .where('order_id', '=', input.orderId)
+      .where('status', '=', 'ACTIVE')
+      .returning(['id', 'ingredient_id'])
+      .execute();
+    assertResolvable(input.orderId, reservations, locked);
+    const reservationIds = reservations.map((reservation) => reservation.id);
+
+    const movements = await sql`
+      INSERT INTO stock_movements
+          (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by)
+      SELECT r.ingredient_id, r.order_id, r.id, 'CONSUME', -r.quantity,
+             inv.on_hand - sum(r.quantity) OVER running,
+             inv.reserved - sum(r.quantity) OVER running,
+             cast(${input.performedBy} as uuid)
+      FROM reservations AS r
+      JOIN order_items AS oi ON oi.id = r.order_item_id
+      JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id
+      WHERE r.id = ANY(cast(${reservationIds} as uuid[]))
+      WINDOW running AS (PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`.execute(tx);
+    expectAffected('CONSUME stock movements', movements.numAffectedRows, reservationIds.length);
+
+    const stock = await sql`
+      UPDATE inventory AS inv
+      SET on_hand = inv.on_hand - totals.quantity, reserved = inv.reserved - totals.quantity, updated_at = now()
+      FROM (SELECT ingredient_id, sum(quantity) AS quantity
+            FROM reservations
+            WHERE id = ANY(cast(${reservationIds} as uuid[]))
+            GROUP BY ingredient_id) AS totals
+      WHERE inv.ingredient_id = totals.ingredient_id`.execute(tx);
+    expectAffected('inventory rows', stock.numAffectedRows, new Set(reservations.map((row) => row.ingredient_id)).size);
+  }
+
+  /**
+   * Locks the `inventory` rows of the order's `ACTIVE` reservations FOR UPDATE in ascending
+   * ingredient id, and returns their ids. Only `inventory` is locked (`FOR UPDATE OF`); the
+   * reservations themselves are protected by the caller's order lock.
+   */
+  private async lockStockOfActiveReservations(tx: Transaction<Database>, orderId: string): Promise<Set<string>> {
+    const rows = await tx
+      .selectFrom('inventory')
+      .select('inventory.ingredient_id')
+      .where('inventory.ingredient_id', 'in', (eb) =>
+        eb
+          .selectFrom('reservations')
+          .select('reservations.ingredient_id')
+          .where('reservations.order_id', '=', orderId)
+          .where('reservations.status', '=', 'ACTIVE'),
+      )
+      .orderBy('inventory.ingredient_id')
+      .forUpdate(['inventory'])
+      .execute();
+    return new Set(rows.map((row) => row.ingredient_id));
+  }
+}
+
+/** A status change resolves at least one reservation, and only those whose stock row it locked. */
+function assertResolvable(orderId: string, reservations: ReadonlyArray<{ ingredient_id: string }>, locked: ReadonlySet<string>): void {
+  if (reservations.length === 0) {
+    throw new Error(`Order ${orderId} has no ACTIVE reservation; every order reserves at least one ingredient.`);
+  }
+  const notLocked = [...new Set(reservations.map((reservation) => reservation.ingredient_id))].filter((id) => !locked.has(id));
+  if (notLocked.length > 0) {
+    throw new Error(`The stock rows of ingredients ${notLocked.sort().join(', ')} were not locked before their reservations changed.`);
   }
 }
 
