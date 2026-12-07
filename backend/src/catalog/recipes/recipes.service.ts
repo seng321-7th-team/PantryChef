@@ -6,6 +6,7 @@ import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
 import { DatabaseService } from '../../database/database.service';
 import type { Database } from '../../database/database.types';
+import { readSnapshot } from '../../database/snapshot';
 import { repeatedIngredientLines, repeatedIngredientMessage } from './recipe-input.dto';
 import type { OrderRecipe, Recipe, RecipeInput, RecipeLine, RecipePage } from './recipe.types';
 
@@ -97,42 +98,43 @@ export class RecipesService {
 
   /** `GET /recipes/{menuItemId}`: the current version. */
   async getCurrentRecipe(menuItemId: string): Promise<Recipe> {
-    const keys = await this.database.db
-      .selectFrom('recipes')
-      .select(['menu_item_id', 'version'])
-      .where('menu_item_id', '=', menuItemId)
-      .where('is_current', '=', true)
-      .execute();
-    if (keys.length === 0) {
-      throw menuItemNotFound(menuItemId);
-    }
-    return this.loadOne(this.database.db, toKey(keys[0]));
+    return readSnapshot(this.database.db, async (tx) => {
+      const keys = await tx
+        .selectFrom('recipes')
+        .select(['menu_item_id', 'version'])
+        .where('menu_item_id', '=', menuItemId)
+        .where('is_current', '=', true)
+        .execute();
+      if (keys.length === 0) {
+        throw menuItemNotFound(menuItemId);
+      }
+      return this.loadOne(tx, toKey(keys[0]));
+    });
   }
 
   /** `GET /recipes`: current versions ordered by menu item name, optionally only those that use `ingredientId`. */
   async listCurrentRecipes(request: PageRequest & { ingredientId?: string }): Promise<RecipePage> {
-    const db = this.database.db;
-    let query = db
-      .selectFrom('recipes as r')
-      .innerJoin('menu_items as m', 'm.id', 'r.menu_item_id')
-      .where('r.is_current', '=', true);
-    if (request.ingredientId !== undefined) {
-      const ingredientId = request.ingredientId;
-      query = query.where((eb) =>
-        eb.exists(
-          eb
-            .selectFrom('recipe_lines as rl')
-            .select('rl.ingredient_id')
-            .whereRef('rl.menu_item_id', '=', 'r.menu_item_id')
-            .whereRef('rl.recipe_version', '=', 'r.version')
-            .where('rl.ingredient_id', '=', ingredientId),
-        ),
-      );
-    }
+    return readSnapshot(this.database.db, async (tx) => {
+      let query = tx
+        .selectFrom('recipes as r')
+        .innerJoin('menu_items as m', 'm.id', 'r.menu_item_id')
+        .where('r.is_current', '=', true);
+      if (request.ingredientId !== undefined) {
+        const ingredientId = request.ingredientId;
+        query = query.where((eb) =>
+          eb.exists(
+            eb
+              .selectFrom('recipe_lines as rl')
+              .select('rl.ingredient_id')
+              .whereRef('rl.menu_item_id', '=', 'r.menu_item_id')
+              .whereRef('rl.recipe_version', '=', 'r.version')
+              .where('rl.ingredient_id', '=', ingredientId),
+          ),
+        );
+      }
 
-    const [count, keys] = await Promise.all([
-      query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
-      query
+      const count = await query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+      const keys = await query
         .select(['r.menu_item_id', 'r.version'])
         // lower() so the order ignores letter case under any database collation
         .orderBy(sql`lower(m.name)`)
@@ -140,30 +142,29 @@ export class RecipesService {
         .orderBy('r.menu_item_id')
         .limit(request.size)
         .offset(pageOffset(request))
-        .execute(),
-    ]);
-    return pageOf(await this.load(db, keys.map(toKey)), request, Number(count.total));
+        .execute();
+      return pageOf(await this.load(tx, keys.map(toKey)), request, Number(count.total));
+    });
   }
 
   /** `GET /recipes/{menuItemId}/versions`: every version, newest first. */
   async listRecipeVersions(menuItemId: string, request: PageRequest): Promise<RecipePage> {
-    const db = this.database.db;
-    const menuItem = await db.selectFrom('menu_items').select('id').where('id', '=', menuItemId).executeTakeFirst();
-    if (menuItem === undefined) {
-      throw menuItemNotFound(menuItemId);
-    }
+    return readSnapshot(this.database.db, async (tx) => {
+      const menuItem = await tx.selectFrom('menu_items').select('id').where('id', '=', menuItemId).executeTakeFirst();
+      if (menuItem === undefined) {
+        throw menuItemNotFound(menuItemId);
+      }
 
-    const query = db.selectFrom('recipes').where('menu_item_id', '=', menuItemId);
-    const [count, keys] = await Promise.all([
-      query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
-      query
+      const query = tx.selectFrom('recipes').where('menu_item_id', '=', menuItemId);
+      const count = await query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+      const keys = await query
         .select(['menu_item_id', 'version'])
         .orderBy('version', 'desc')
         .limit(request.size)
         .offset(pageOffset(request))
-        .execute(),
-    ]);
-    return pageOf(await this.load(db, keys.map(toKey)), request, Number(count.total));
+        .execute();
+      return pageOf(await this.load(tx, keys.map(toKey)), request, Number(count.total));
+    });
   }
 
   /**

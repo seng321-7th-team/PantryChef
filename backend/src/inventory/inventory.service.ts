@@ -6,6 +6,8 @@ import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
 import { DatabaseService } from '../database/database.service';
 import type { Database, StockAdjustmentReason, StockMovementType } from '../database/database.types';
+import { readSnapshot } from '../database/snapshot';
+import { runInTransaction } from '../database/transaction';
 import type {
   InventoryItem,
   InventoryItemPage,
@@ -30,10 +32,10 @@ export interface StockMovementListRequest extends PageRequest {
   ingredientId?: string;
   orderId?: string;
   type?: StockMovementType;
-  /** Movements created at or after this time. */
-  from?: Date;
-  /** Movements created before this time. */
-  to?: Date;
+  /** Movements created at or after this RFC 3339 date-time. */
+  from?: string;
+  /** Movements created before this RFC 3339 date-time. */
+  to?: string;
 }
 
 /**
@@ -110,7 +112,7 @@ export class InventoryService {
    */
   async adjustStock(input: StockAdjustmentInput, actorId: string): Promise<StockMovement> {
     assertValidDelta(input);
-    return this.database.db.transaction().execute(async (tx) => {
+    return runInTransaction(this.database.db, async (tx) => {
       const before = (await this.lockStockRows(tx, [input.ingredientId])).get(input.ingredientId.toLowerCase());
       if (before === undefined) {
         throw ingredientNotFound(input.ingredientId);
@@ -173,7 +175,7 @@ export class InventoryService {
 
   /** `GET /ingredients/{ingredientId}/stock`. */
   async getInventoryItem(ingredientId: string): Promise<InventoryItem> {
-    const row = await this.stockLevels()
+    const row = await stockLevels(this.database.db)
       .select(STOCK_LEVEL_COLUMNS)
       .where('inv.ingredient_id', '=', ingredientId)
       .executeTakeFirst();
@@ -185,20 +187,20 @@ export class InventoryService {
 
   /** `GET /inventory`: stock levels ordered by ingredient name, inactive ingredients included unless `active` is set. */
   async listInventory(request: InventoryListRequest): Promise<InventoryItemPage> {
-    let query = this.stockLevels();
-    if (request.search !== undefined && request.search !== '') {
-      query = query.where('i.name', 'ilike', `%${escapeLike(request.search)}%`);
-    }
-    if (request.active !== undefined) {
-      query = query.where('i.active', '=', request.active);
-    }
-    if (request.lowStock === true) {
-      query = query.where(LOW_STOCK);
-    }
+    return readSnapshot(this.database.db, async (tx) => {
+      let query = stockLevels(tx);
+      if (request.search !== undefined && request.search !== '') {
+        query = query.where('i.name', 'ilike', `%${escapeLike(request.search)}%`);
+      }
+      if (request.active !== undefined) {
+        query = query.where('i.active', '=', request.active);
+      }
+      if (request.lowStock === true) {
+        query = query.where(LOW_STOCK);
+      }
 
-    const [count, rows] = await Promise.all([
-      query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
-      query
+      const count = await query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+      const rows = await query
         .select(STOCK_LEVEL_COLUMNS)
         // lower() so the order ignores letter case under any database collation
         .orderBy(sql`lower(i.name)`)
@@ -206,9 +208,9 @@ export class InventoryService {
         .orderBy('inv.ingredient_id')
         .limit(request.size)
         .offset(pageOffset(request))
-        .execute(),
-    ]);
-    return pageOf(rows.map(toInventoryItem), request, Number(count.total));
+        .execute();
+      return pageOf(rows.map(toInventoryItem), request, Number(count.total));
+    });
   }
 
   /**
@@ -217,35 +219,35 @@ export class InventoryService {
    * API updates or deletes them. Filters for an unknown ingredient or order give an empty page.
    */
   async listStockMovements(request: StockMovementListRequest): Promise<StockMovementPage> {
-    let query = movements(this.database.db);
-    if (request.ingredientId !== undefined) {
-      query = query.where('sm.ingredient_id', '=', request.ingredientId);
-    }
-    if (request.orderId !== undefined) {
-      query = query.where('sm.order_id', '=', request.orderId);
-    }
-    if (request.type !== undefined) {
-      query = query.where('sm.type', '=', request.type);
-    }
-    if (request.from !== undefined) {
-      query = query.where('sm.created_at', '>=', request.from);
-    }
-    if (request.to !== undefined) {
-      query = query.where('sm.created_at', '<', request.to);
-    }
+    return readSnapshot(this.database.db, async (tx) => {
+      let query = movements(tx);
+      if (request.ingredientId !== undefined) {
+        query = query.where('sm.ingredient_id', '=', request.ingredientId);
+      }
+      if (request.orderId !== undefined) {
+        query = query.where('sm.order_id', '=', request.orderId);
+      }
+      if (request.type !== undefined) {
+        query = query.where('sm.type', '=', request.type);
+      }
+      if (request.from !== undefined) {
+        query = query.where('sm.created_at', '>=', sql<Date>`${request.from}::timestamptz`);
+      }
+      if (request.to !== undefined) {
+        query = query.where('sm.created_at', '<', sql<Date>`${request.to}::timestamptz`);
+      }
 
-    const [count, rows] = await Promise.all([
-      query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow(),
-      query
+      const count = await query.select((eb) => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+      const rows = await query
         .select(MOVEMENT_COLUMNS)
         // Movements of one transaction share created_at; the id keeps the pages stable.
         .orderBy('sm.created_at', 'desc')
         .orderBy('sm.id', 'desc')
         .limit(request.size)
         .offset(pageOffset(request))
-        .execute(),
-    ]);
-    return pageOf(rows.map(toStockMovement), request, Number(count.total));
+        .execute();
+      return pageOf(rows.map(toStockMovement), request, Number(count.total));
+    });
   }
 
   /**
@@ -256,7 +258,7 @@ export class InventoryService {
    */
   async listLowStockAlerts(): Promise<LowStockAlertList> {
     const generatedAt = new Date().toISOString();
-    const rows = await this.stockLevels()
+    const rows = await stockLevels(this.database.db)
       .select(STOCK_LEVEL_COLUMNS)
       .where(LOW_STOCK)
       .orderBy('inv.available')
@@ -265,10 +267,6 @@ export class InventoryService {
       .orderBy('inv.ingredient_id')
       .execute();
     return { items: rows.map(toInventoryItem), generatedAt };
-  }
-
-  private stockLevels() {
-    return this.database.db.selectFrom('inventory as inv').innerJoin('ingredients as i', 'i.id', 'inv.ingredient_id');
   }
 
   private async hasInitialStock(tx: Transaction<Database>, ingredientId: string): Promise<boolean> {
@@ -286,6 +284,10 @@ export class InventoryService {
     const row = await movements(tx).select(MOVEMENT_COLUMNS).where('sm.id', '=', id).executeTakeFirstOrThrow();
     return toStockMovement(row);
   }
+}
+
+function stockLevels(db: Kysely<Database>) {
+  return db.selectFrom('inventory as inv').innerJoin('ingredients as i', 'i.id', 'inv.ingredient_id');
 }
 
 function movements(db: Kysely<Database>) {
