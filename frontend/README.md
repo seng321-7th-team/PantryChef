@@ -57,6 +57,8 @@ An unknown address shows "Page not found" with a link to the role choice (in htt
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
 
+**Local API (dev proxy).** `npm run dev` forwards every request under `/v1` to the backend at `http://localhost:8080`, keeping the `/v1` path, so the app calls the API on its own origin as it does behind nginx in production, and the backend needs no CORS. To use another backend, set `API_PROXY_TARGET` to its origin (for example `API_PROXY_TARGET=http://localhost:9090`) in the shell or in `.env.local`. It must be an http(s) origin without a path; anything else stops the dev server with an error. `VITE_API_BASE_URL` stays `/v1`. The proxy only matters in http mode; mock mode sends no API requests and needs no backend. `npm run preview` uses the same proxy; `npm run build` and the tests don't read `API_PROXY_TARGET`, and the built app has no proxy.
+
 The sample screens are independent, like the Figma scenarios: a change on the kitchen board does not change the order lists of the waiter or manager screens.
 
 The mock service follows the status transitions and error shapes of the API contract. It does not model stock, reservations, transactions or concurrency. Passing tests in mock mode are not evidence for backend stock, transaction, concurrency or exactly-once behavior.
