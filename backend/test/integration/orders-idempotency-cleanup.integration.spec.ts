@@ -3,12 +3,14 @@ import { sql, type Kysely } from 'kysely';
 import { DatabaseService } from '../../src/database/database.service';
 import type { Database } from '../../src/database/database.types';
 import { IdempotencyCleanupService } from '../../src/orders/idempotency/idempotency-cleanup.service';
-import { createMigratedSchema, describeWithDatabase, type MigratedSchema } from '../support/integration-schema';
+import { insertUser } from '../support/fixtures';
+import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
 /**
  * IdempotencyCleanupService on a real PostgreSQL server (S3-16 plan §10, item 13): records
  * older than 24 hours by the database clock are deleted and younger ones stay, whatever their
- * user or operation scope. Uses its own schema, like initial-schema.integration.spec.ts.
+ * user or operation scope. Uses a schema of its own from test-database.ts, which Jest drops
+ * after the run (global-teardown.ts).
  */
 
 const ORDER_SCOPE = 'POST /orders';
@@ -23,32 +25,22 @@ interface RecordKey {
 describeWithDatabase('IdempotencyCleanupService on PostgreSQL', () => {
   jest.setTimeout(30_000);
 
-  let schema: MigratedSchema;
+  let database: TestDatabase;
   let db: Kysely<Database>;
   let service: IdempotencyCleanupService;
   let log: jest.SpyInstance;
   const users = { first: '', second: '' };
 
   beforeAll(async () => {
-    schema = await createMigratedSchema('idem_cleanup');
-    db = schema.db;
-    for (const key of Object.keys(users) as (keyof typeof users)[]) {
-      ({ id: users[key] } = await db
-        .insertInto('users')
-        .values({
-          username: `it.cleanup.${key}`,
-          full_name: `Cleanup ${key}`,
-          password_hash: 'not-a-real-hash',
-          role: 'WAITER',
-        })
-        .returning('id')
-        .executeTakeFirstOrThrow());
-    }
+    database = await createTestDatabase('idempotency_cleanup');
+    db = database.db;
+    users.first = await insertUser(db, 'WAITER');
+    users.second = await insertUser(db, 'WAITER');
     service = new IdempotencyCleanupService(new DatabaseService(db));
   });
 
   afterAll(async () => {
-    await schema?.drop();
+    await database?.destroy();
   });
 
   beforeEach(() => {
