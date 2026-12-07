@@ -58,6 +58,71 @@ describeWithDatabase('recipe and inventory endpoints on PostgreSQL', () => {
     });
   });
 
+  it('shows an adjustment in the movement history and in the audit log', async () => {
+    const ingredientId = await insertIngredient(database.db);
+    const created = await call(app, manager, 'post', '/inventory/adjustments', {
+      ingredientId,
+      quantityDelta: 2.5,
+      reason: 'PURCHASE_RECEIVED',
+    });
+    const movement = created.body as { createdAt: string };
+    // An hour before and after the movement, as +03:00 local times.
+    const around = (hours: number) =>
+      encodeURIComponent(
+        new Date(Date.parse(movement.createdAt) + (hours + 3) * 3_600_000).toISOString().replace('Z', '+03:00'),
+      );
+
+    const movements = `/inventory/movements?ingredientId=${ingredientId}&type=ADJUSTMENT`;
+    const listed = await call(app, manager, 'get', `${movements}&from=${around(-1)}&to=${around(1)}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body).toEqual({
+      items: [created.body],
+      page: { number: 1, size: 20, totalItems: 1, totalPages: 1 },
+    });
+    const later = await call(app, manager, 'get', `${movements}&from=${around(1)}`);
+    expect(later.body).toMatchObject({ items: [], page: { totalItems: 0 } });
+
+    const audit = await call(
+      app,
+      manager,
+      'get',
+      `/audit-logs?action=STOCK_ADJUSTED&entityId=${ingredientId}&from=${around(-1)}&to=${around(1)}`,
+    );
+    expect(audit.status).toBe(200);
+    expect(audit.body).toMatchObject({
+      items: [{ action: 'STOCK_ADJUSTED', actor: { id: manager.id }, entityId: ingredientId, reason: 'PURCHASE_RECEIVED' }],
+      page: { totalItems: 1 },
+    });
+  });
+
+  it('accepts a long date fraction and gives an empty page when from is later than to', async () => {
+    const ingredientId = await insertIngredient(database.db);
+    const created = await call(app, manager, 'post', '/inventory/adjustments', {
+      ingredientId,
+      quantityDelta: 4,
+      reason: 'PURCHASE_RECEIVED',
+    });
+    expect(created.status).toBe(201);
+    const at = Date.parse((created.body as { createdAt: string }).createdAt);
+    // Twelve fractional digits: the first nine are kept, the rest are dropped.
+    const longFraction = (hours: number) =>
+      encodeURIComponent(`${new Date(at + hours * 3_600_000).toISOString().slice(0, 23)}456789123Z`);
+    const reads = [
+      { path: `/inventory/movements?ingredientId=${ingredientId}`, item: { ingredientId } },
+      { path: `/audit-logs?action=STOCK_ADJUSTED&entityId=${ingredientId}`, item: { entityId: ingredientId } },
+    ];
+
+    for (const { path, item } of reads) {
+      const inside = await call(app, manager, 'get', `${path}&from=${longFraction(-1)}&to=${longFraction(1)}`);
+      expect(inside.status).toBe(200);
+      expect(inside.body).toMatchObject({ items: [item], page: { totalItems: 1 } });
+
+      const reversed = await call(app, manager, 'get', `${path}&from=${longFraction(1)}&to=${longFraction(-1)}`);
+      expect(reversed.status).toBe(200);
+      expect(reversed.body).toMatchObject({ items: [], page: { totalItems: 0 } });
+    }
+  });
+
   it('publishes a new recipe version and lists both versions', async () => {
     const ingredientId = await insertIngredient(database.db);
     const menuItemId = await insertMenuItem(database.db);
