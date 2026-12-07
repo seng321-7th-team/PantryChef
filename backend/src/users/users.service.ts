@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import type { Kysely } from 'kysely';
 import { DatabaseService } from '../database/database.service';
-import type { Permission, Role } from '../database/database.types';
+import type { Database, Permission, Role } from '../database/database.types';
+
+/** `UserSummary` schema in api/openapi.yaml: who created or changed something. */
+export interface UserSummary {
+  id: string;
+  username: string;
+  fullName: string;
+}
 
 /** `User` schema in api/openapi.yaml. Never carries the password hash. */
 export interface UserProfile {
@@ -96,5 +104,27 @@ export class UsersService {
   async findProfileById(id: string): Promise<UserProfile | undefined> {
     const rows = await this.selectAccountRows().where('users.id', '=', id).execute();
     return toAccount(rows)?.profile;
+  }
+
+  /**
+   * `UserSummary` of every given user ID, in one query, keyed by ID. Inactive accounts are
+   * included, because they still appear in history. IDs without an account are missing from
+   * the map. `executor` is the caller's transaction, or `database.db` outside one.
+   */
+  async findSummaries(executor: Kysely<Database>, ids: Iterable<string>): Promise<Map<string, UserSummary>> {
+    const uniqueIds = [...new Set(ids)];
+    const summaries = new Map<string, UserSummary>();
+    if (uniqueIds.length === 0) {
+      return summaries;
+    }
+    const rows = await executor
+      .selectFrom('users')
+      .select(['users.id', 'users.username', 'users.full_name'])
+      .where('users.id', 'in', uniqueIds)
+      .execute();
+    for (const row of rows) {
+      summaries.set(row.id, { id: row.id, username: row.username, fullName: row.full_name });
+    }
+    return summaries;
   }
 }
