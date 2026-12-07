@@ -108,7 +108,14 @@ Approved rules, using the `GET /orders` filters of API contract 0.3.0:
 - **Kitchen board** ([#181](https://github.com/seng321-7th-team/PantryChef/issues/181#issuecomment-7395698755)): Pending and Preparing orders from every date, oldest first (`status=PENDING&sort=createdAt`, `status=PREPARING&sort=createdAt`), and reachable through paging (for example Load more). Ready shows only orders created during the current Europe/Istanbul day (`status=READY&from=<today 00:00 in Europe/Istanbul>`), read-only. Cancelled orders aren't shown. The three-request refresh is accepted, and a failed refresh keeps the shown data.
 - **My open orders** ([#156](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7395713964)): the signed-in waiter's orders through `createdBy`. Pending and Preparing orders from every date; Ready only from the current Europe/Istanbul day. Active orders beyond the first page stay reachable through server-side paging.
 
-Implemented in this branch: the kitchen board loads only the first page of each column (100 orders) with no paging, and its Ready column shows every READY order on that page, newest first, with no date limit. My open orders isn't connected to the API (sample data in mock mode, "This screen is not connected to the API yet." in http mode). Neither uses `createdBy` or `from`.
+**Client support.** `ListOrdersQuery` has these filters, with the same rules in mock and http mode:
+
+- `status` takes one status or a list; a list is sent as a repeated `status` parameter. Without `status`, every status is returned. An empty list is rejected with a `RangeError` before any request, because sending no `status` would mean every status.
+- `createdBy` (user id), `from` (inclusive) and `to` (exclusive) are optional. The query string is built with `URLSearchParams`, so the `+` of an offset is sent as `%2B`. A query with one status is sent as before: `status`, `sort`, `page`, `size`.
+- The mock applies every filter before paging, compares `createdBy` by value (letter case doesn't matter), and answers `400 VALIDATION_FAILED` for a `createdBy` that isn't a UUID or a `from`/`to` that isn't a valid date-time (for example 30 February or 24:00). Its date-time check is not the server's: it rejects leap seconds and the space separator, and other edge cases may be answered differently by the API.
+- `restaurantDayStart` (`src/api/restaurantDay.ts`) returns the start of the current Europe/Istanbul day with its offset, for example `2026-12-05T00:00:00+03:00`, for `from` in the rules above.
+
+**Used by the screens today.** The kitchen board loads only the first page of each column (100 orders) with no paging, and its Ready column shows every READY order on that page, newest first, with no date limit. My open orders isn't connected to the API (sample data in mock mode, "This screen is not connected to the API yet." in http mode). Neither screen uses `createdBy`, `from` or `restaurantDayStart` yet.
 
 ## New ingredient (S3-34, issue #135)
 
