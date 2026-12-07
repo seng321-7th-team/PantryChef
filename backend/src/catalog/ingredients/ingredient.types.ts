@@ -22,6 +22,12 @@ export interface IngredientCreateInput {
   lowStockThreshold: number;
 }
 
+/** Input of `IngredientsService.updateIngredient()`; `UpdateIngredientDto` after validation. */
+export interface IngredientUpdateInput extends IngredientCreateInput {
+  /** `false` deactivates the ingredient, `true` reactivates it. */
+  active: boolean;
+}
+
 /** One ingredient as `IngredientsService.getIngredientsForOrder()` returns it, for `POST /orders` (S3-16). */
 export interface IngredientForOrder {
   name: string;
