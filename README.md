@@ -64,19 +64,51 @@ Sprint 2 covers the requirements and the architecture. The table below links to 
 | Deliverables consistency review and retrospective agenda | Bilgesu Nacak | [`sprint2-deliverables-consistency-review.md`](docs/sprint2-deliverables-consistency-review.md), [`sprint2-review-retrospective-agenda.md`](docs/sprint2-review-retrospective-agenda.md) |
 | Submission package | Bilgesu Nacak | [`docs/sprint2-submission.md`](docs/sprint2-submission.md) |
 
+## Sprint 3 deliverables
+
+Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pull requests are in the [Sprint 3 milestone](https://github.com/seng321-7th-team/PantryChef/milestone/3).
+
+| What | Where |
+|---|---|
+| How to run the MVP | [Local development](#local-development), with Docker or with npm |
+| CI pipeline | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [CI runs on `develop`](https://github.com/seng321-7th-team/PantryChef/actions/workflows/ci.yml?query=branch%3Adevelop) |
+| Unit tests and coverage | The `Backend build and test` and `Frontend build and test` jobs fail below 50% line coverage. Each run shows a coverage table in its summary and keeps the `backend-coverage` and `frontend-coverage` reports as artifacts. Coverage scope: [`quality-metrics.md`](docs/testing/quality-metrics.md) |
+| Submitted version | Tag `sprint-3`, [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3) |
+
+| Deliverable | Owner | Location |
+|---|---|---|
+| Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
+| Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
+| UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
+| Ingredient and menu item API | Tuğçe Çevik | [`backend/src/catalog/`](backend/src/catalog) |
+| OpenAPI contract v0.3.0 and architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`consistency-review.md`](docs/architecture/consistency-review.md) |
+| Backend project skeleton (NestJS, Kysely, PostgreSQL) | Ayşe Dural | [`backend/README.md`](backend/README.md) |
+| Database schema and migrations | Ayşe Dural | [`database-schema.md`](docs/architecture/database-schema.md), [`backend/src/database/`](backend/src/database) |
+| Sign-in and role guard | Ayşe Dural | [`backend/src/auth/`](backend/src/auth) |
+| Recipe API with versions, stock adjustments and available portions | Emre Boz | [`backend/src/catalog/recipes/`](backend/src/catalog/recipes), [`backend/src/inventory/`](backend/src/inventory) |
+| Low-stock alerts, stock movements and audit log | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/audit/`](backend/src/audit) |
+| CI pipeline: frontend, backend with PostgreSQL, OpenAPI lint, Docker Compose and docs link checks | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Coverage gate (at least 50% of lines) | Emre Boz | [`backend/package.json`](backend/package.json), [`frontend/vite.config.ts`](frontend/vite.config.ts) |
+| Required checks and branch rules | Emre Boz | [`docs/git-workflow.md`](docs/git-workflow.md), [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
+| Docker images and docker compose (web, api, db) | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile), [`frontend/Dockerfile`](frontend/Dockerfile) |
+| Seed data and demo scenario | Bilgesu Nacak | [`backend/src/seed/`](backend/src/seed), [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md) |
+| RACI and meeting notes | Bilgesu Nacak | [`sprint3-raci.md`](docs/sprint3-raci.md), [`sprint3-meeting-notes.md`](docs/sprint3-meeting-notes.md) |
+| Issue, pull request and blocker tracking | Bilgesu Nacak | [#139](https://github.com/seng321-7th-team/PantryChef/issues/139) |
+
 ## Repository layout
 
 ```text
 api/                OpenAPI contract (api/openapi.yaml)
 docs/               Project documents
 docs/diagrams/      Diagram files (Sprint 1 diagrams are in docs/system-vision.md)
-docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2)
-docs/testing/       Test plan, test cases and quality metrics (Sprint 2)
-docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2)
+docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2 and 3)
+docs/testing/       Test plan, test cases and quality metrics (Sprint 2 and 3)
+docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2 and 3)
 docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
-frontend/           React + TypeScript UI skeleton (Sprint 2, see frontend/README.md)
+backend/            NestJS API (Sprint 3, see backend/README.md)
+frontend/           React + TypeScript frontend (see frontend/README.md)
 .github/            Issue and pull request templates, CI workflows
-docker-compose.yml  Local PostgreSQL for development (Sprint 3)
+docker-compose.yml  Starts web, api and db (Sprint 3, see Local development)
 .env.example        Environment variables with dummy values, copy to .env
 ```
 
