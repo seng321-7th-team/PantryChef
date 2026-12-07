@@ -17,6 +17,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | `main` and `develop` protected by rulesets: PR, 1 approval, no force push, no deletion | Active |
 | Required check `OpenAPI lint` (Redocly) on every PR | Active |
 | Required check `Frontend build and test` (lint, unit tests, build) on every PR | Active since S3-28 (job added in PR #121) |
+| Required check `Backend build and test` (lint, build, unit and PostgreSQL integration tests, API start) on every PR | Active since S3-28 (job added in PR #159) |
 | `Docs link check` on every PR (not required) | Added by S2-26 (PR #32) |
 | `sprint-*` and `v*` tags protected | Active |
 | Secret scanning and push protection | Enabled |
@@ -28,8 +29,8 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 |---|---|---|---|
 | OpenAPI lint | Every PR | Already exists | Yes |
 | Docs link check | Every PR | Already exists | No |
-| Backend build and test | Every PR | `npm ci`, ESLint, `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes, after its first green run on `develop` (job added in S3-26) |
-| Backend coverage gate | Every PR | Step in `Backend build and test`: `npm run test:cov` (unit and PostgreSQL integration tests); fails if line coverage of `backend/src` is under 50% | Yes, as part of `Backend build and test` (S3-27) |
+| Backend build and test | Every PR | `npm ci`, ESLint, type check (`npm run typecheck`, tests included), `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes (S3-26 PR #159, required in S3-28) |
+| Backend coverage gate | Every PR | Step in `Backend build and test`: `npm run test:cov` (unit and PostgreSQL integration tests); fails if line coverage of `backend/src` is under 50% | Yes, as part of `Backend build and test` (S3-27, PR #137) |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
@@ -76,6 +77,8 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 | Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | 26.14.0 (ADR-012, `.nvmrc`) |
 | PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | 18 (`postgres:18`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
+| nginx | A current stable release | `frontend/Dockerfile` (web container) | 1.30.8 (`nginx:1.30.8-alpine3.24`, S3-29) |
+| Base images | Exact tags, the same Alpine release for all | `backend/Dockerfile`, `frontend/Dockerfile` | `node:26.14.0-alpine3.24` (build and api), `nginx:1.30.8-alpine3.24` (web) |
 
 Keeping the Node.js version in one file means CI and Docker cannot drift apart.
 
