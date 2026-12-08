@@ -211,7 +211,8 @@ describe('restoring a stored token', () => {
   it('shows a checking state, then the page, using the stored token for GET /auth/me', async () => {
     storeToken('stored-token');
     let answer!: (response: Response) => void;
-    const { calls } = renderApp('#/manager/inventory', (method, path) =>
+    // Recipes isn't connected to the API, so the only request is the session check.
+    const { calls } = renderApp('#/manager/recipes', (method, path) =>
       path === '/auth/me' ? new Promise<Response>((resolve) => (answer = resolve)) : unexpected(method, path),
     );
 
@@ -634,5 +635,37 @@ describe('MVP scope in http mode (#124 option A)', () => {
 
     await waitFor(() => expect(window.location.hash).toBe('#/manager/inventory'));
     expect(screen.queryByText("This screen isn't part of this version.")).toBeNull();
+  });
+});
+
+describe('Inventory in http mode (#135)', () => {
+  const emptyPage = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+
+  it('reads GET /inventory with the session token', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/inventory') return json(emptyPage);
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByText('No ingredients yet.')).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+    ]);
+  });
+
+  it('ends the session when GET /inventory answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/inventory') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
   });
 });
