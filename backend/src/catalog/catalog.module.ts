@@ -6,8 +6,10 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { InventoryService } from '../inventory/inventory.service';
 import { CatalogService } from './catalog.service';
 import { INGREDIENT_AUDIT } from './ingredients/ingredient-audit';
+import { IngredientsController } from './ingredients/ingredients.controller';
 import { IngredientsService } from './ingredients/ingredients.service';
 import { STOCK_RECORDS } from './ingredients/stock-records';
+import { MenuItemsController } from './menu-items/menu-items.controller';
 import { MenuItemsService } from './menu-items/menu-items.service';
 import { RecipesController } from './recipes/recipes.controller';
 import { RecipesService } from './recipes/recipes.service';
@@ -20,11 +22,12 @@ import { RecipesService } from './recipes/recipes.service';
  * IngredientsService (#170), exported for order creation. IngredientsService creates the stock
  * row of a new ingredient through `STOCK_RECORDS`, bound to the inventory module's
  * InventoryService, and writes its audit entries through `INGREDIENT_AUDIT`, bound to the audit
- * module's AuditService. The menu item and ingredient endpoints come with S3-37A.
+ * module's AuditService. S3-37A endpoints: IngredientsController (`/ingredients`) and
+ * MenuItemsController (`POST`/`GET /menu-items`; update and archive have no service yet).
  */
 @Module({
   imports: [DatabaseModule, AuditModule, InventoryModule],
-  controllers: [RecipesController],
+  controllers: [RecipesController, IngredientsController, MenuItemsController],
   providers: [
     RecipesService,
     MenuItemsService,
