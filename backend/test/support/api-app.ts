@@ -11,7 +11,8 @@ import { signTestToken } from './auth-fixtures';
 
 /**
  * The whole application (guards, validation, Problem Details) over the given database.
- * `imports` adds modules that AppModule does not import yet (for example OrderCreationModule).
+ * `imports` adds modules next to AppModule; AppModule imports every module of the API, so the
+ * current tests pass none.
  */
 export async function startApi(db: Kysely<Database>, imports: NonNullable<ModuleMetadata['imports']> = []): Promise<NestExpressApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule, ...imports] })

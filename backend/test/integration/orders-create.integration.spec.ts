@@ -23,9 +23,9 @@ import { backendPid, waitUntilLockWaiters, waitUntilWaitingForLock } from '../su
 
 /**
  * Order creation (`OrdersService.createOrder`, S3-16) on a real PostgreSQL server: the scenarios of
- * the S3-16 plan §10. The service runs in OrderCreationModule with the real recipe, inventory,
- * ingredient, idempotency and reservation services; only the menu item port uses the test adapter
- * of #175's query (test/support/order-creation-ports.ts).
+ * the S3-16 plan §10. The service runs in OrderCreationModule with the real menu item, recipe,
+ * inventory, ingredient, idempotency and reservation services, its ports bound as in production
+ * (order-creation.module.ts).
  *
  * The service has a pool of its own with 12 connections, more than the 10 requests of the largest
  * test, so that PostgreSQL, not the pool, decides who waits; its `application_name` lets the
