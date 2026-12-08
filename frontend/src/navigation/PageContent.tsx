@@ -1,9 +1,11 @@
 import type { OrdersMode } from '../api/createOrdersService';
 import type { IngredientsService } from '../api/ingredientsService';
+import type { InventoryService } from '../api/inventoryService';
 import type { OrdersService } from '../api/ordersService';
 import type { Ingredient } from '../api/types';
 import { KitchenBoardPage } from '../features/kitchen/KitchenBoardPage';
 import { InventoryPage } from '../features/manager/InventoryPage';
+import { InventoryStockPage } from '../features/manager/InventoryStockPage';
 import { OrdersAuditPage } from '../features/manager/OrdersAuditPage';
 import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
@@ -39,6 +41,8 @@ interface PageContentProps {
   ingredients?: IngredientsDeps;
   /** Send to kitchen (#156); the demo passes its mock store. */
   submissions?: OrderSubmissionStore;
+  /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
+  inventory?: InventoryService;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
@@ -48,6 +52,7 @@ export function PageContent({
   mode,
   ingredients = NO_INGREDIENTS,
   submissions = NOT_CONNECTED_SUBMISSIONS,
+  inventory,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
@@ -57,6 +62,8 @@ export function PageContent({
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':
+      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service.
+      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} />;
       return (
         <InventoryPage
           mode={mode}

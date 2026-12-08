@@ -3,7 +3,7 @@
 **Task:** S2-32 – Frontend UI Skeleton (stretch goal) · **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Merged into develop via PR #101; issue #100 closed.
 
-React + TypeScript frontend with the role menus of the Figma page "03 Screens v2" and one screen per menu entry. It runs in one of two modes (see "Data modes"): mock mode is a demo role preview with sample data and needs no backend; http mode signs in against the API and uses it for the kitchen board. The waiter and manager screens show read-only Figma sample data in mock mode, except that New order sends orders to the mock orders service, and are not connected to the API in http mode.
+React + TypeScript frontend with the role menus of the Figma page "03 Screens v2" and one screen per menu entry. It runs in one of two modes (see "Data modes"): mock mode is a demo role preview with sample data and needs no backend; http mode signs in against the API and uses it for the kitchen board and the manager's Inventory stock levels. The other waiter and manager screens show read-only Figma sample data in mock mode, except that New order sends orders to the mock orders service, and are not connected to the API in http mode.
 
 ## Setup and commands
 
@@ -29,7 +29,7 @@ In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the 
 | Waiter | New order | `#/waiter/new-order` | `scr-02a`–`scr-02c` | Menu with portions available, current order (add, −, +) with an optional table (at most 20 characters), My open orders. Send to kitchen calls `createOrder` (#156): see "Sending an order" below. My open orders and Cancel are sample data and disabled. Not connected in http mode. |
 | Waiter | Orders | `#/waiter/orders` | `scr-05c` (without its 403 banner) | Today's orders. Cancel and Late cancel are disabled. |
 | Chef | Kitchen | `#/chef/kitchen` | `scr-03a` – `scr-03e` | Kitchen board with the orders service (see "Kitchen board behavior"). |
-| Manager | Inventory | `#/manager/inventory` | `scr-04a`, `scr-04d` – `scr-04f` | Stock table, low-stock banner, Low stock only filter. New ingredient works against an in-memory mock (see "New ingredient"). History, Edit and Adjust are disabled. |
+| Manager | Inventory | `#/manager/inventory` | `scr-04a`, `scr-04d` – `scr-04f` | Stock table, low-stock banner, Low stock only filter. New ingredient works against an in-memory mock (see "New ingredient"). History, Edit and Adjust are disabled. In http mode the stock levels and History come from the API (see "Inventory in http mode"). |
 | Manager | Recipes | `#/manager/recipes` | `scr-06a` | Menu items, current recipe, version history; selecting a menu item works. New menu item and Edit recipe are disabled. |
 | Manager | Orders & audit | `#/manager/orders` | `scr-05a` | Today's orders with recipe versions and the audit log. Cancel and Late cancel are disabled. |
 | Manager | Staff permissions | `#/manager/staff` | `scr-08a` (start state) | Active waiters and the late-cancel setting of Deniz Yilmaz. The toggle is disabled; nothing is saved. |
@@ -53,7 +53,7 @@ An unknown address shows "Page not found" with a link to the role choice (in htt
 | Mode | Setting | Kitchen board | Waiter and manager screens |
 |---|---|---|---|
 | `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New ingredient uses the in-memory ingredients mock, which starts with the same sample ingredients (`sampleIngredients()`). New order sends to the mock service; the order then appears on the kitchen board. |
-| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. New order shows no menu: the menu has no API source in the frontend yet (`GET /menu-items`), so nothing can be sent although the HTTP `createOrder` exists. |
+| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | Inventory reads `GET /inventory` and `GET /inventory/movements`; the other screens say "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. New order shows no menu: the menu has no API source in the frontend yet (`GET /menu-items`), so nothing can be sent although the HTTP `createOrder` exists. |
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
 
@@ -94,7 +94,8 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 - **Requests used:** `GET /orders` (`status`, `sort`, `page`, `size`) and `PATCH /orders/{orderId}/status` with an `Idempotency-Key` header and `OrderStatusUpdate` body. Parameters, body, response schemas and error format match the contract. The header is optional on this operation in the contract; the board always sends it.
 - **Changed in `src/api/types.ts`:** `Order` now has the optional `preparationStartedAt` and `readyAt`; `Problem` has the optional `shortages` (`StockShortage[]`). The board does not use them yet.
 - **Kept on purpose:** `Problem.code` is a string, not the `ErrorCode` union, so an unknown code is still shown.
-- **Sample-data types** (`User`, `MenuItem`, `Recipe`, `RecipeLine`, `InventoryItem`, `AuditLogEntry`) use the contract's names and required fields. No request for them exists yet.
+- **Sample-data types** (`User`, `MenuItem`, `Recipe`, `RecipeLine`, `AuditLogEntry`) use the contract's names and required fields. No request for them exists yet.
+- **Stock types** (`InventoryItem`, `InventoryItemPage`, `StockMovement`, `StockMovementPage`, `StockMovementType`, `StockAdjustmentReason`) follow `api/openapi.yaml` on `develop` at `f274b37` and are read in http mode.
 - **Ingredient types** (`IngredientCreate`, `Ingredient`) were added from `api/openapi.yaml` 0.2.1 on `develop` at `ad4a654` (25 Nov 2026) for `POST /ingredients`. Only the in-memory mock uses them; no ingredient request is sent.
 - **Not in the contract, so not invented:** the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
 - **Added to the contract since:** API contract 0.3.0 (#158) has the "created by me" filter that was missing at `7270d63`: `createdBy` with a repeated `status`, plus `from` and `to` on the creation time. See "Order lists" for how they are meant to be used.
@@ -141,6 +142,14 @@ Approved rules, using the `GET /orders` filters of API contract 0.3.0:
 
 **Used by the screens today.** The kitchen board loads only the first page of each column (100 orders) with no paging, and its Ready column shows every READY order on that page, newest first, with no date limit. My open orders isn't connected to the API (sample data in mock mode, "This screen is not connected to the API yet." in http mode). Neither screen uses `createdBy`, `from` or `restaurantDayStart` yet.
 
+## Inventory in http mode (#135)
+
+- **Stock levels:** `GET /inventory`, 50 rows per page with Previous and Next, in the server's order (the contract defines none). "Low stock only" sends `lowStock=true`, and the Ingredients filter sends `active=true` or `active=false` (absent for all ingredients, the contract's default); a filter change starts again at page 1. The low-stock banner counts the active low-stock rows of the shown page only.
+- **History:** `GET /inventory/movements` (managers only), 20 movements per page, newest first, loaded when History is opened. A movement has only an `ingredientId`, so the name and unit come from the stock rows on the screen; a movement of another ingredient shows "Other ingredient".
+- **States:** loading, empty, and errors with the Problem text and code. A failed first load offers Retry; a failed later load keeps the rows with a warning and Retry. A 401 ends the session (shared client), and a 403 says the role has no access, without Retry.
+- **Not changed:** Adjust, Edit and New ingredient stay disabled in http mode, and mock mode keeps the sample screen. `search` isn't sent: the screen has no search field, and how names are compared ignoring case (locale, Turkish I/ı/İ/i) is still open (#140).
+- The service (`inventoryService.ts`, `httpInventoryService.ts`, `mock/mockInventoryService.ts`) is tested with scripted `fetch` answers and the in-memory mock; no API was called.
+
 ## New ingredient (S3-34, issue #135)
 
 First part of S3-34. It works in mock mode only: the form calls `IngredientsService.createIngredient` with the `POST /ingredients` body, and the only implementation is an in-memory mock (`src/api/mock/mockIngredientsService.ts`). No HTTP request is sent. The shared HTTP client (#134) is merged; the HTTP adapter for `POST /ingredients` is not written yet.
@@ -174,7 +183,7 @@ First part of S3-34. It works in mock mode only: the form calls `IngredientsServ
 
 ## Limits of this delivery
 
-- In http mode only the kitchen board, sign-in and the session call the API. The waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient and Send to kitchen, which use the in-memory mocks in mock mode.
+- In http mode only the kitchen board, the Inventory stock levels and history, sign-in and the session call the API. The other waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient and Send to kitchen, which use the in-memory mocks in mock mode.
 - A running or unclear send survives leaving New order, but not a reload or closing the tab: the store is in memory only. While a send is running or unclear, the browser asks before the page is left (best effort: browsers show their own text and may skip the question). After a reload, a new send gets a new key without the duplicate warning.
 - The submission store is not tied to a user. In http mode New order isn't connected, so nothing is sent through it there. When it is connected, the session owner must call `clear()` on sign-out and when the user changes; answers to requests sent before `clear()` are ignored. The retention policy for unclear sends is approved in #156 (per signed-in user in `sessionStorage`, hidden on expiry, recovered only by the same user, a warning before sign-out deletes it); it is a later S3-32 step and not built here.
 - An edited draft that was not sent is still kept in the screen only; leaving New order resets it to the sample draft.
