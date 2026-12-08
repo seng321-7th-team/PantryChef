@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { figmaSampleOrders } from '../api/mock/sampleOrders';
 import type { Role, TokenResponse, User } from '../api/types';
+import { attemptStorageKey, writeAttempt } from '../features/waiter/unresolvedAttemptStorage';
 import { InvalidTokenResponseError, TOKEN_STORAGE_KEY } from './tokenStore';
 
 // The app in http mode with the real session, sign-in screen, auth and orders clients and
@@ -39,6 +40,9 @@ function problem(status: number, code: string) {
 const EMPTY_ORDER_PAGE = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
 
 type Handler = (method: string, path: string, authorization: string | null) => Response | Promise<Response>;
+
+/** `GET /menu-items` with no dishes: what New order loads after a waiter signs in. */
+const EMPTY_MENU = { items: [], page: { number: 1, size: 100, totalItems: 0, totalPages: 0 } };
 
 /**
  * Renders the app at `hash` with a scripted network, and records every request. `strict` wraps it
@@ -128,7 +132,11 @@ describe('signing in', () => {
   });
 
   it('signs in, stores only the token and its expiry, and opens the role start page', async () => {
-    const { calls } = renderApp('#/', (method, path) => (method === 'POST' && path === '/auth/login' ? json(tokenFor(waiter)) : unexpected(method, path)));
+    const { calls } = renderApp('#/', (method, path) => {
+      if (method === 'POST' && path === '/auth/login') return json(tokenFor(waiter));
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      return unexpected(method, path);
+    });
 
     await signIn('waiter01');
 
@@ -137,7 +145,12 @@ describe('signing in', () => {
     expect(screen.getByText('Demo Waiter')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     expect(Object.keys(storedToken() as object).sort()).toEqual(['accessToken', 'expiresAt']);
-    expect(calls).toEqual([expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null })]);
+    // New order, the waiter's start page, loads its menu with the new token.
+    expect(await screen.findByText('No dishes on the menu right now.')).toBeInTheDocument();
+    expect(calls).toEqual([
+      expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
+      expect.objectContaining({ method: 'GET', path: '/menu-items', authorization: 'Bearer token-waiter01' }),
+    ]);
   });
 
   it.each([
@@ -165,6 +178,7 @@ describe('an unusable sign-in answer', () => {
     );
     let attempt = 0;
     const { calls } = renderApp('#/', (method, path) => {
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
       if (method !== 'POST' || path !== '/auth/login') return unexpected(method, path);
       attempt += 1;
       // expiresIn 0 passes the login adapter, but the session rejects it (InvalidTokenResponseError).
@@ -200,10 +214,12 @@ describe('an unusable sign-in answer', () => {
     expect(screen.getByText('Demo Waiter')).toBeInTheDocument();
     expect(storedToken()).toMatchObject({ accessToken: 'token-waiter01' });
     expect(reported).toHaveLength(1);
-    expect(calls).toEqual([
+    // Two sign-ins; New order may already have asked for its menu, never before the second one.
+    expect(calls.filter((call) => call.path !== '/menu-items')).toEqual([
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
     ]);
+    expect(calls.slice(0, 2).map((call) => call.path)).toEqual(['/auth/login', '/auth/login']);
   });
 });
 
@@ -732,5 +748,100 @@ describe('Orders & audit in http mode (#135)', () => {
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/audit-logs', 'Bearer stored-token'],
     ]);
+  });
+});
+
+describe('New order in http mode (#156)', () => {
+  const soupId = '00000000-0000-4000-8000-000000000301';
+  const menuPage = {
+    items: [
+      {
+        id: soupId,
+        name: 'Tomato Soup',
+        price: 80,
+        active: true,
+        availablePortions: 3,
+        createdAt: '2026-11-01T09:00:00Z',
+        updatedAt: '2026-11-01T09:00:00Z',
+      },
+    ],
+    page: { number: 1, size: 100, totalItems: 1, totalPages: 1 },
+  };
+
+  it('loads the menu, sends POST /orders with the token and a key, keeps an unclear order for the user and deletes it on sign-out', async () => {
+    storeToken('stored-token');
+    const { calls, fetchImpl } = renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      // No answer: the result of the send is unknown.
+      if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Add Tomato Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+
+    const post = fetchImpl.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    const headers = new Headers(post[1]?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer stored-token');
+    expect(headers.get('Idempotency-Key')).toMatch(/.{8,}/);
+    expect(JSON.parse(String(post[1]?.body))).toEqual({ items: [{ menuItemId: soupId, quantity: 1 }] });
+    expect(calls.map((call) => [call.method, call.path])).toEqual([
+      ['GET', '/auth/me'],
+      ['GET', '/menu-items'],
+      ['POST', '/orders'],
+    ]);
+    // Kept for this user (setUser after the restored session), with the key that was sent.
+    const stored = JSON.parse(window.sessionStorage.getItem(attemptStorageKey(waiter.id))!) as { key: string };
+    expect(stored.key).toBe(headers.get('Idempotency-Key'));
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByLabelText('Username')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).toBeNull();
+  });
+
+  it("shows the user's own unclear order again after the session is restored", async () => {
+    storeToken('stored-token');
+    writeAttempt(window.sessionStorage, {
+      userId: waiter.id,
+      key: 'kept-key-0001',
+      body: { tableLabel: 'T3', items: [{ menuItemId: soupId, quantity: 2 }] },
+      firstAttemptAt: Date.now(),
+    });
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      return unexpected(method, path);
+    });
+
+    const order = await screen.findByRole('complementary', { name: 'Current order' });
+    expect(await within(order).findByRole('alert')).toHaveTextContent("We couldn't confirm the order.");
+    expect(within(order).getByRole('textbox', { name: /Table/ })).toHaveValue('T3');
+    expect(await within(order).findByText('Tomato Soup')).toBeInTheDocument();
+    expect(within(order).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  it('hides the unclear order, but keeps it, when another user signs in on the same tab', async () => {
+    storeToken('stored-token');
+    writeAttempt(window.sessionStorage, {
+      userId: waiter.id,
+      key: 'kept-key-0002',
+      body: { items: [{ menuItemId: soupId, quantity: 1 }] },
+      firstAttemptAt: Date.now(),
+    });
+    const otherWaiter = userFor('WAITER', 'waiter02', 'Other Waiter');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(otherWaiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      return unexpected(method, path);
+    });
+
+    const order = await screen.findByRole('complementary', { name: 'Current order' });
+    await screen.findByRole('list', { name: 'Menu' });
+    expect(within(order).queryByRole('alert')).toBeNull();
+    expect(within(order).getByText('Add dishes from the menu.')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).not.toBeNull();
   });
 });

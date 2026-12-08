@@ -2,6 +2,7 @@ import type { AuditLogService } from '../api/auditLogService';
 import type { OrdersMode } from '../api/createOrdersService';
 import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
+import type { MenuService } from '../api/menuService';
 import type { OrdersService } from '../api/ordersService';
 import type { RecipesService } from '../api/recipesService';
 import type { Ingredient } from '../api/types';
@@ -28,13 +29,20 @@ export interface IngredientsDeps {
 
 const NO_INGREDIENTS: IngredientsDeps = { service: null, created: [], onCreated: () => undefined };
 
+/** What New order needs (#156): the menu (`GET /menu-items`) and Send to kitchen. */
+export interface NewOrderDeps {
+  menu: MenuService;
+  /** Created with an OrdersService that has `createOrder`; lives as long as the shell. */
+  submissions: OrderSubmissionStore;
+}
+
 /**
- * For New order without a submission store, which is http mode: the screen only says it isn't
- * connected there (no menu, no Send to kitchen), so nothing reaches this store.
+ * For New order without its services: the screen only says it isn't connected (no menu, no Send
+ * to kitchen), so nothing reaches this store.
  */
 const NOT_CONNECTED_SUBMISSIONS: OrderSubmissionStore = createOrderSubmissionStore(
-  { createOrder: () => Promise.reject(new Error('Send to kitchen is not connected in http mode')) },
-  { unloadTarget: null },
+  { createOrder: () => Promise.reject(new Error('Send to kitchen is not connected')) },
+  { unloadTarget: null, storage: null },
 );
 
 interface PageContentProps {
@@ -42,8 +50,8 @@ interface PageContentProps {
   service: OrdersService;
   mode: OrdersMode;
   ingredients?: IngredientsDeps;
-  /** Send to kitchen (#156); the demo passes its mock store. */
-  submissions?: OrderSubmissionStore;
+  /** Menu and Send to kitchen for New order; the demo passes its mock services, http mode the session's. */
+  newOrder?: NewOrderDeps;
   /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
   inventory?: InventoryService;
   /** http mode: current recipes and versions for Recipes (`GET /recipes`, read only). */
@@ -58,14 +66,20 @@ export function PageContent({
   service,
   mode,
   ingredients = NO_INGREDIENTS,
-  submissions = NOT_CONNECTED_SUBMISSIONS,
+  newOrder,
   inventory,
   recipes,
   auditLog,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
-      return <NewOrderPage mode={mode} submissions={submissions} />;
+      return (
+        <NewOrderPage
+          mode={mode}
+          submissions={newOrder?.submissions ?? NOT_CONNECTED_SUBMISSIONS}
+          menuService={newOrder?.menu ?? null}
+        />
+      );
     case 'waiter-orders':
       return <WaiterOrdersPage mode={mode} />;
     case 'chef-kitchen':
