@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
+import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
+import { createHttpAuditLogService } from '../api/httpAuditLogService';
 import { createHttpAuthService } from '../api/httpAuthService';
 import type { HttpClientOptions } from '../api/httpClient';
 import { createHttpInventoryService } from '../api/httpInventoryService';
@@ -34,6 +36,7 @@ interface Services {
   orders: OrdersService;
   inventory: InventoryService;
   recipes: RecipesService;
+  auditLog: AuditLogService;
 }
 
 /**
@@ -68,6 +71,7 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps
     orders: createHttpOrdersService(clientOptions),
     inventory: createHttpInventoryService(clientOptions),
     recipes: createHttpRecipesService(clientOptions),
+    auditLog: createHttpAuditLogService(clientOptions),
   };
 }
 
@@ -255,6 +259,7 @@ export function SessionShell(props: SessionShellProps) {
           service={services.orders}
           inventory={services.inventory}
           recipes={services.recipes}
+          auditLog={services.auditLog}
           mode="http"
         />
       </Fragment>

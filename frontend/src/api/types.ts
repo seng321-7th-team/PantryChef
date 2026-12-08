@@ -301,3 +301,9 @@ export interface AuditLogEntry {
   details?: Record<string, unknown>;
   occurredAt: string;
 }
+
+/** `AuditLogPage`: response of `GET /audit-logs`, newest first. */
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  page: PageMeta;
+}

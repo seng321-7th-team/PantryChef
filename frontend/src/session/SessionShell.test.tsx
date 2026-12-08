@@ -715,3 +715,22 @@ describe('Recipes in http mode (#135)', () => {
     expect(storedToken()).toBeNull();
   });
 });
+
+describe('Orders & audit in http mode (#135)', () => {
+  it('reads GET /audit-logs with the session token and no order list', async () => {
+    storeToken('stored-token');
+    const emptyPage = { items: [], page: { number: 1, size: 20, totalItems: 0, totalPages: 0 } };
+    const { calls } = renderApp('#/manager/orders', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/audit-logs') return json(emptyPage);
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByText('No audit entries yet.')).toBeInTheDocument();
+    expect(screen.getByText('This list is not connected to the API yet.')).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/audit-logs', 'Bearer stored-token'],
+    ]);
+  });
+});

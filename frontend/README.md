@@ -31,7 +31,7 @@ In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the 
 | Chef | Kitchen | `#/chef/kitchen` | `scr-03a` – `scr-03e` | Kitchen board with the orders service (see "Kitchen board behavior"). |
 | Manager | Inventory | `#/manager/inventory` | `scr-04a`, `scr-04d` – `scr-04f` | Stock table, low-stock banner, Low stock only filter. New ingredient works against an in-memory mock (see "New ingredient"). History, Edit and Adjust are disabled. In http mode the stock levels and History come from the API (see "Inventory in http mode"). |
 | Manager | Recipes | `#/manager/recipes` | `scr-06a` | Menu items, current recipe, version history; selecting a menu item works. New menu item and Edit recipe are disabled. In http mode the recipes come from the API (see "Recipes in http mode"). |
-| Manager | Orders & audit | `#/manager/orders` | `scr-05a` | Today's orders with recipe versions and the audit log. Cancel and Late cancel are disabled. |
+| Manager | Orders & audit | `#/manager/orders` | `scr-05a` | Today's orders with recipe versions and the audit log. Cancel and Late cancel are disabled. In http mode the audit log comes from the API and the order list isn't connected (see "Orders & audit in http mode"). |
 | Manager | Staff permissions | `#/manager/staff` | `scr-08a` (start state) | Active waiters and the late-cancel setting of Deniz Yilmaz. The toggle is disabled; nothing is saved. |
 
 An unknown address shows "Page not found" with a link to the role choice (in http mode, to the user's start page). Dialogs, error and result frames of Figma (for example `scr-04b`, `scr-05d`, `scr-06c`, `scr-04j`) are states of these screens and are not built yet, except New ingredient (`scr-04d` – `scr-04f`).
@@ -53,7 +53,7 @@ An unknown address shows "Page not found" with a link to the role choice (in htt
 | Mode | Setting | Kitchen board | Waiter and manager screens |
 |---|---|---|---|
 | `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New ingredient uses the in-memory ingredients mock, which starts with the same sample ingredients (`sampleIngredients()`). |
-| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | Inventory reads `GET /inventory` and `GET /inventory/movements`, and Recipes reads `GET /recipes` and its versions; the other screens say "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. |
+| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | Inventory reads `GET /inventory` and `GET /inventory/movements`, Recipes reads `GET /recipes` and its versions, and Orders & audit reads its audit log from `GET /audit-logs`; the other screens say "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. |
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
 
@@ -73,7 +73,7 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 - **Sample-data types** (`User`, `MenuItem`, `Recipe`, `RecipeLine`, `AuditLogEntry`) use the contract's names and required fields. No request for them exists yet.
 - **Stock types** (`InventoryItem`, `InventoryItemPage`, `StockMovement`, `StockMovementPage`, `StockMovementType`, `StockAdjustmentReason`) follow `api/openapi.yaml` on `develop` at `f274b37` and are read in http mode.
 - **Ingredient types** (`IngredientCreate`, `Ingredient`) were added from `api/openapi.yaml` 0.2.1 on `develop` at `ad4a654` (25 Nov 2026) for `POST /ingredients`. Only the in-memory mock uses them; no ingredient request is sent.
-- **Not in the contract, so not invented:** the keys of `AuditLogEntry.details` (the audit lines show the Figma text as sample display text), and ingredient lines for recipes other than Menemen (not drawn in Figma).
+- **Not in the contract, so not invented:** the keys of `AuditLogEntry.details` (the sample audit lines show the Figma text as display text; in http mode `details` isn't shown), and ingredient lines for recipes other than Menemen (not drawn in Figma).
 - **Added to the contract since:** API contract 0.3.0 (#158) has the "created by me" filter that was missing at `7270d63`: `createdBy` with a repeated `status`, plus `from` and `to` on the creation time. See "Order lists" for how they are meant to be used.
 
 ## Sources
@@ -87,6 +87,13 @@ Compared with `api/openapi.yaml` 0.2.1 on `develop` at `7270d63` (20 Nov 2026), 
 | Scope and evidence limits | PR #50, issue #48 |
 
 **Team decision and development tools.** React with TypeScript is the team decision (ADR-001, Accepted). The other tools of this folder and all exact versions are development choices of this skeleton: Vite 8.3.8, Vitest 5.1.1 with jsdom and Testing Library, ESLint 10.15.0 with typescript-eslint 8.73.0, TypeScript 6.0.3, React 19.3.1, plain CSS. On 21 Nov 2026 the technical lead (Ayşe Dural) replied informally that the task owner may continue with the tools she prefers. The reply did not name or review specific tools or versions, and it is not an ADR or a written team record. Version pinning for the project stays with the Sprint 3 skeleton (ADR-011, Proposed). TypeScript 7 is not used because typescript-eslint 8.73.0 supports TypeScript below 6.1. No router, UI library, CSS framework or state package is used; screen changes use the location hash. Exact versions are in `package.json` and `package-lock.json`.
+
+## Orders & audit in http mode (#135)
+
+- **Audit log:** `GET /audit-logs` (managers only), 20 entries per page, newest first, with Newer and Older. Each entry shows its time, the actor's name and username, the action, the entity type with the start of its id, and the previous status and reason when they are set. The contract has no entity name and doesn't define the keys of `details`, so neither is shown.
+- **States:** loading, empty, and errors with the Problem text and code. A failed first load offers Retry; a failed later page keeps the entries with a warning and Retry. A 401 ends the session (shared client), and a 403 says the role has no access, without Retry.
+- **Order list:** not connected. Which orders the manager's "Today's orders" shows (its date range) isn't decided; the waiter's and the kitchen's rules (#156, #181) don't cover this screen. No `GET /orders` request is sent here.
+- Cancel and Late cancel stay disabled, and mock mode keeps the sample orders and audit log. The HTTP adapter is tested with scripted `fetch` answers and the in-memory mock adapter (`mockAuditLogService`) with its own tests; no API was called.
 
 ## Kitchen board behavior
 
@@ -167,7 +174,7 @@ First part of S3-34. It works in mock mode only: the form calls `IngredientsServ
 
 ## Limits of this delivery
 
-- In http mode only the kitchen board, the Inventory stock levels and history, the Recipes screen, sign-in and the session call the API. The other waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient, which uses the in-memory mock in mock mode.
+- In http mode only the kitchen board, the Inventory stock levels and history, the Recipes screen, the audit log of Orders & audit, sign-in and the session call the API. The other waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient, which uses the in-memory mock in mock mode.
 - The kitchen board and My open orders don't follow the approved order-list rules; see "Order lists".
 - Mock mode has no sign-in (demo role preview). In http mode, sign-in, session and role routing are covered by tests with scripted responses; a check against a running API needs the setup under "Live verification".
 - Not built yet: dialogs and results (adjust stock, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
