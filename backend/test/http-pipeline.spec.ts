@@ -388,6 +388,7 @@ describe('HTTP pipeline', () => {
 
       const response = await request(server).get('/v1/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(200);
 
+      expect(response.headers['cache-control']).toBe('no-store');
       expect(response.body).toEqual({
         id: WAITER.id,
         username: 'waiter01',
