@@ -89,6 +89,8 @@ src/
                         password-hash.ts (scrypt)
   users/                UsersService: read-only staff accounts and permissions
   audit/                GET /v1/audit-logs; AuditService.record(): audit entry in the caller's transaction (S3-38)
+  catalog/ingredients/  /v1/ingredients, IngredientsService: create, read, update, deactivate (S3-37A)
+  catalog/menu-items/   POST and GET /v1/menu-items, MenuItemsService: create with recipe v1, read (S3-37A)
   catalog/recipes/      /v1/recipes, RecipesService: versioned recipes and availablePortions (S3-37B)
   inventory/            /v1/inventory, InventoryService: stock adjustments, stock rows, stock levels (S3-37B)
   orders/               GET /v1/orders, GET /v1/orders/{orderId}; OrderLookupModule for other modules
