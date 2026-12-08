@@ -11,7 +11,6 @@ import { ProblemException } from '../common/problem/problem-details';
 import { KYSELY } from '../database/database.constants';
 import type { Role } from '../database/database.types';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { OrderCreationModule } from './order-creation.module';
 import { OrdersService, type CreateOrderCommand, type CreateOrderResult } from './orders.service';
 
 /**
@@ -38,7 +37,7 @@ describe('OrderCreationController (HTTP)', () => {
 
   beforeAll(async () => {
     createOrder = jest.fn<Promise<CreateOrderResult>, [CreateOrderCommand]>();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule, OrderCreationModule] })
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(KYSELY)
       .useValue(reachableKysely())
       .overrideProvider(OrdersService)

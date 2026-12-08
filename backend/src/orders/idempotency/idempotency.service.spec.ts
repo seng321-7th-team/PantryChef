@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { kyselyWith } from '../../../test/support/fake-kysely';
-import { ScriptedDriver } from '../../../test/support/scripted-kysely';
+import { ResultScriptedDriver } from '../../../test/support/result-scripted-kysely';
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
 import {
@@ -47,10 +47,10 @@ const COMPLETED: SavedRecord = {
  * Answers the claim statements in turn: `inserts[n]` says whether the n-th INSERT returns a row;
  * `records[n]` is what the n-th SELECT finds.
  */
-function claimDriver(inserts: boolean[], records: Array<SavedRecord | undefined>): ScriptedDriver {
+function claimDriver(inserts: boolean[], records: Array<SavedRecord | undefined>): ResultScriptedDriver {
   let insert = 0;
   let select = 0;
-  return new ScriptedDriver((query) => {
+  return new ResultScriptedDriver((query) => {
     if (query.sql.startsWith('insert into "idempotency_records"')) {
       return { rows: inserts[insert++] ? [{ created_at: new Date() }] : [] };
     }
@@ -62,14 +62,14 @@ function claimDriver(inserts: boolean[], records: Array<SavedRecord | undefined>
   });
 }
 
-async function claimWith(driver: ScriptedDriver, claim: IdempotencyClaim = CLAIM) {
+async function claimWith(driver: ResultScriptedDriver, claim: IdempotencyClaim = CLAIM) {
   const service = new IdempotencyService();
   return kyselyWith(driver)
     .transaction()
     .execute((tx) => service.claim(tx, claim));
 }
 
-async function completeWith(driver: ScriptedDriver, completion: IdempotencyCompletion = COMPLETION) {
+async function completeWith(driver: ResultScriptedDriver, completion: IdempotencyCompletion = COMPLETION) {
   const service = new IdempotencyService();
   return kyselyWith(driver)
     .transaction()
@@ -201,7 +201,7 @@ describe('IdempotencyService', () => {
 
   describe('complete', () => {
     it('stores the response of the claimed record and requires exactly one IN_PROGRESS row', async () => {
-      const driver = new ScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
+      const driver = new ResultScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
 
       await expect(completeWith(driver)).resolves.toBeUndefined();
 
@@ -224,7 +224,7 @@ describe('IdempotencyService', () => {
     });
 
     it('stores a JSON array body as JSON text, not as a PostgreSQL array', async () => {
-      const driver = new ScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
+      const driver = new ResultScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
 
       await completeWith(driver, { ...COMPLETION, response: { status: 200, body: [1, 2], headers: {} } });
 
@@ -232,13 +232,13 @@ describe('IdempotencyService', () => {
     });
 
     it.each([0n, 2n])('fails when %s rows match instead of 1', async (count) => {
-      const driver = new ScriptedDriver(() => ({ rows: [], numAffectedRows: count }));
+      const driver = new ResultScriptedDriver(() => ({ rows: [], numAffectedRows: count }));
 
       await expect(completeWith(driver)).rejects.toThrow(`Expected to complete 1 claimed idempotency record, completed ${count}.`);
     });
 
     it.each([199, 300, 409, 500, 201.5])('refuses to store a non-2xx status (%s) and sends no query', async (status) => {
-      const driver = new ScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
+      const driver = new ResultScriptedDriver(() => ({ rows: [], numAffectedRows: 1n }));
 
       await expect(completeWith(driver, { ...COMPLETION, response: { ...COMPLETION.response, status } })).rejects.toThrow(
         `Only 2xx responses are stored for an idempotency key, not ${status}.`,

@@ -5,7 +5,6 @@ import { Pool } from 'pg';
 import { KYSELY } from '../../src/database/database.constants';
 import type { Database } from '../../src/database/database.types';
 import { OrderCreationModule } from '../../src/orders/order-creation.module';
-import { OrderCreationTestPortsModule } from './order-creation-ports';
 import { TEST_DATABASE_URL } from './test-database';
 import { testRunSchema } from './test-run';
 
@@ -106,13 +105,13 @@ export function apiKysely(label: string, options: { maxConnections: number; appl
 }
 
 /**
- * OrderCreationModule over `db`, with the two ports that production does not bind yet bound by
- * OrderCreationTestPortsModule. `imports` adds other modules over the same `db`, for example
- * OrdersModule for the status changes (S3-17/S3-18). Closing the module also closes `db`
+ * OrderCreationModule over `db`, with its production port bindings (CatalogModule,
+ * InventoryModule; order-creation.module.ts). `imports` adds other modules over the same `db`, for
+ * example OrdersModule for the status changes (S3-17/S3-18). Closing the module also closes `db`
  * (DatabaseModule).
  */
 export function compileOrderCreation(db: Kysely<Database>, imports: NonNullable<ModuleMetadata['imports']> = []): Promise<TestingModule> {
-  return Test.createTestingModule({ imports: [OrderCreationModule, OrderCreationTestPortsModule, ...imports] })
+  return Test.createTestingModule({ imports: [OrderCreationModule, ...imports] })
     .overrideProvider(KYSELY)
     .useValue(db)
     .compile();

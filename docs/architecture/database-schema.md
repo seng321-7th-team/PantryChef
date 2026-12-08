@@ -460,7 +460,7 @@ then the column, and keeps every row.
 | New recipe versions use only active ingredients | Service | `422 INGREDIENT_INACTIVE` |
 | Inactive menu items and recipes with inactive ingredients are not orderable | Service | `422 MENU_ITEM_UNAVAILABLE` |
 | Ingredient and its stock row are created together | Service | One transaction (section 7) |
-| Idempotency keys expire after 24 hours | Service | Scheduled cleanup on `created_at` |
+| Idempotency records are kept for at least 24 hours | Service | Hourly cleanup on `created_at` by the database clock (section 4) |
 
 ## 7. Transaction outlines
 

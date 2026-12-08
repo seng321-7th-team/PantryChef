@@ -2,23 +2,24 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Kysely } from 'kysely';
 import request from 'supertest';
 import type { App } from 'supertest/types';
+import { CatalogService } from '../../src/catalog/catalog.service';
+import { IngredientsService } from '../../src/catalog/ingredients/ingredients.service';
 import type { Database, Role } from '../../src/database/database.types';
-import { OrderCreationModule } from '../../src/orders/order-creation.module';
+import { INGREDIENTS_FOR_ORDER, MENU_ITEMS_FOR_ORDER } from '../../src/orders/order-ports';
 import type { Order } from '../../src/orders/order.types';
 import { startApi } from '../support/api-app';
 import { signTestToken } from '../support/auth-fixtures';
 import { orderSchemaViolations, problemSchemaViolations } from '../support/contract-shapes';
 import { insertIngredient, insertUser } from '../support/fixtures';
-import { OrderCreationTestPortsModule } from '../support/order-creation-ports';
 import { insertOrderableMenuItem, orderTableCounts, stockOf } from '../support/order-fixtures';
 import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
 /**
  * POST /v1/orders end to end on a real PostgreSQL server: real HTTP requests through the
  * application's own pipeline (AppModule with the global JwtAuthGuard and RolesGuard, real signed
- * JWTs, and configureApp: `/v1`, validation pipe, Problem Details filter) plus OrderCreationModule,
- * which AppModule does not import yet (S3-16 decision K10). The menu item and ingredient ports are
- * bound by OrderCreationTestPortsModule (test/support/order-creation-ports.ts).
+ * JWTs, and configureApp: `/v1`, validation pipe, Problem Details filter). AppModule imports
+ * OrderCreationModule, so every order port is bound as in production (order-creation.module.ts):
+ * the menu item and ingredient ports to CatalogService and IngredientsService of CatalogModule.
  */
 
 const PROBLEM_JSON = /^application\/problem\+json/;
@@ -42,7 +43,7 @@ describeWithDatabase('POST /v1/orders on PostgreSQL (HTTP)', () => {
   beforeAll(async () => {
     database = await createTestDatabase('orders_create_http');
     db = database.db;
-    app = await startApi(db, [OrderCreationModule, OrderCreationTestPortsModule]);
+    app = await startApi(db);
     server = app.getHttpServer();
     users.waiter = await insertUser(db, 'WAITER');
     users.chef = await insertUser(db, 'CHEF');
@@ -112,6 +113,22 @@ describeWithDatabase('POST /v1/orders on PostgreSQL (HTTP)', () => {
       { menuItemId: pizza, quantity: 2, note: 'Extra crispy' },
       { menuItemId: salad, quantity: 1 },
     ],
+  });
+
+  describe('production bindings', () => {
+    it('AppModule binds the menu item and ingredient ports to CatalogService and IngredientsService, and POST /v1/orders answers 201', async () => {
+      const menuItems: unknown = app.get(MENU_ITEMS_FOR_ORDER);
+      const ingredients: unknown = app.get(INGREDIENTS_FOR_ORDER);
+      expect(menuItems).toBeInstanceOf(CatalogService);
+      expect(menuItems).toBe(app.get(CatalogService));
+      expect(ingredients).toBeInstanceOf(IngredientsService);
+      expect(ingredients).toBe(app.get(IngredientsService));
+
+      const response = await post(twoItems(), nextKey());
+
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ status: 'PENDING', items: [{ menuItemId: pizza }, { menuItemId: salad }] });
+    });
   });
 
   describe('201 Created', () => {

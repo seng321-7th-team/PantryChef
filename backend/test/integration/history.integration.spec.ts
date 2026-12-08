@@ -177,9 +177,9 @@ describeWithDatabase('History reads on PostgreSQL', () => {
       expect(await ids({ ...FIRST_PAGE, ingredientId: randomUUID() })).toEqual([]);
 
       // `from` includes its own instant, `to` does not.
-      expect(await ids({ ...FIRST_PAGE, from: at(1) })).toEqual([waste.id, reserve.movementId]);
-      expect(await ids({ ...FIRST_PAGE, to: at(1) })).toEqual([purchase.id]);
-      expect(await ids({ ...FIRST_PAGE, from: at(1), to: at(2) })).toEqual([reserve.movementId]);
+      expect(await ids({ ...FIRST_PAGE, from: at(1).toISOString() })).toEqual([waste.id, reserve.movementId]);
+      expect(await ids({ ...FIRST_PAGE, to: at(1).toISOString() })).toEqual([purchase.id]);
+      expect(await ids({ ...FIRST_PAGE, from: at(1).toISOString(), to: at(2).toISOString() })).toEqual([reserve.movementId]);
 
       const second = await inventory.listStockMovements({ page: 2, size: 2 });
       expect(second.items.map((movement) => movement.id)).toEqual([purchase.id]);
@@ -429,8 +429,8 @@ describeWithDatabase('History reads on PostgreSQL', () => {
         }),
       ).toEqual([deactivated.id]);
       expect(await ids({ ...FIRST_PAGE, entityId: randomUUID() })).toEqual([]);
-      expect(await ids({ ...FIRST_PAGE, from: at(1) })).toEqual([cancelled.id, deactivated.id]);
-      expect(await ids({ ...FIRST_PAGE, to: at(1) })).toEqual([adjusted.id]);
+      expect(await ids({ ...FIRST_PAGE, from: at(1).toISOString() })).toEqual([cancelled.id, deactivated.id]);
+      expect(await ids({ ...FIRST_PAGE, to: at(1).toISOString() })).toEqual([adjusted.id]);
 
       const second = await auditLogs.listAuditLogs({ page: 2, size: 2 });
       expect(second.items.map((entry) => entry.id)).toEqual([adjusted.id]);
