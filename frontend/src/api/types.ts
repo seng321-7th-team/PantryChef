@@ -1,8 +1,11 @@
 // Subset of api/openapi.yaml used by this frontend.
 // Compared field by field with api/openapi.yaml 0.2.1 on develop (7270d63). The order schemas below
-// are used by the kitchen board requests (GET /orders, PATCH /orders/{orderId}/status). The schemas in
+// are used by the kitchen board requests (GET /orders, PATCH /orders/{orderId}/status). `OrderCreate`
+// and `OrderItemInput` (POST /orders) were compared with develop b940b91; only the mock sends them so far
+// (#156). The schemas in
 // the "Sample-data screens" section only type the read-only sample data of the waiter and manager
-// screens; no request for them exists in this build.
+// screens; no request for them exists in this build. `IngredientCreate` and `Ingredient` were added
+// from api/openapi.yaml 0.2.1 on develop (ad4a654) for the mock New ingredient form.
 
 export type OrderStatus = 'PENDING' | 'PREPARING' | 'READY' | 'CANCELLED';
 
@@ -77,11 +80,42 @@ export interface OrderStatusUpdate {
   reason?: string;
 }
 
+/** Query of `GET /orders` (contract 0.3.0). The server applies every filter before paging. */
 export interface ListOrdersQuery {
-  status: OrderStatus;
+  /**
+   * One status, or several (sent as a repeated `status` parameter). Left out, orders of every
+   * status are returned. A list must not be empty: the adapters reject it instead of sending
+   * no filter.
+   */
+  status?: OrderStatus | readonly OrderStatus[];
   sort: 'createdAt' | '-createdAt';
   page: number;
   size: number;
+  /** Only orders created by this user (`Order.createdBy.id`), for example the id from `GET /auth/me`. */
+  createdBy?: string;
+  /** Orders created at or after this time (RFC 3339 date-time with an offset). */
+  from?: string;
+  /** Orders created before this time (RFC 3339 date-time with an offset). */
+  to?: string;
+}
+
+/** `OrderItemInput`: one line of a new order. */
+export interface OrderItemInput {
+  menuItemId: string;
+  /** 1–50. */
+  quantity: number;
+  /** Note for the kitchen, at most 200 characters. */
+  note?: string;
+}
+
+/** `OrderCreate`: request body of `POST /orders`. */
+export interface OrderCreate {
+  /** Free-text table or seat label, at most 20 characters (#156). */
+  tableLabel?: string;
+  /** At most 500 characters. */
+  note?: string;
+  /** 1–50 lines. */
+  items: OrderItemInput[];
 }
 
 export interface FieldError {
@@ -112,6 +146,32 @@ export interface Problem {
   traceId?: string;
   errors?: FieldError[];
   shortages?: StockShortage[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ingredients (POST /ingredients). In this build only the mock ingredients service uses them.
+
+/** `IngredientCreate`: request body of `POST /ingredients`. */
+export interface IngredientCreate {
+  /**
+   * 1–100 characters in the contract. The server trims it first and the length applies to the
+   * trimmed name (#135; contract text proposed for 0.3.0 in #158). Case is kept (CR3-17 open).
+   */
+  name: string;
+  unit: Unit;
+  /** At least 0 in the contract. An alert is raised when `available` is at or below this value. */
+  lowStockThreshold: number;
+}
+
+/** `Ingredient`: response of `POST /ingredients` (201). The stock record starts with onHand 0 and reserved 0. */
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -178,6 +238,12 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
+export interface RecipePage {
+  items: Recipe[];
+  page: PageMeta;
+}
+
 export interface InventoryItem {
   ingredientId: string;
   ingredientName: string;
@@ -190,6 +256,49 @@ export interface InventoryItem {
   /** `true` when the ingredient is active and `available <= lowStockThreshold`. */
   lowStock: boolean;
   updatedAt: string;
+}
+
+/** `InventoryItemPage`: response of `GET /inventory`. */
+export interface InventoryItemPage {
+  items: InventoryItem[];
+  page: PageMeta;
+}
+
+/** `StockMovementType` in api/openapi.yaml. */
+export type StockMovementType = 'RESERVE' | 'RELEASE' | 'CONSUME' | 'ADJUSTMENT';
+
+/** `StockAdjustmentReason` in api/openapi.yaml. */
+export type StockAdjustmentReason =
+  | 'INITIAL_STOCK'
+  | 'PURCHASE_RECEIVED'
+  | 'PHYSICAL_COUNT_CORRECTION'
+  | 'WASTE'
+  | 'LATE_CANCELLATION_CORRECTION'
+  | 'OTHER';
+
+/** `StockMovement`: one immutable entry of the stock history. */
+export interface StockMovement {
+  id: string;
+  ingredientId: string;
+  type: StockMovementType;
+  /** Signed; never 0. */
+  quantity: number;
+  onHandAfter: number;
+  reservedAfter: number;
+  /** Set for RESERVE, RELEASE and CONSUME. */
+  orderId?: string;
+  reservationId?: string;
+  /** Set only for ADJUSTMENT. */
+  reason?: StockAdjustmentReason;
+  note?: string;
+  performedBy: UserSummary;
+  createdAt: string;
+}
+
+/** `StockMovementPage`: response of `GET /inventory/movements`, newest first. */
+export interface StockMovementPage {
+  items: StockMovement[];
+  page: PageMeta;
 }
 
 export type AuditAction =
@@ -212,4 +321,10 @@ export interface AuditLogEntry {
   /** Free-form object in the contract; its keys are not specified. */
   details?: Record<string, unknown>;
   occurredAt: string;
+}
+
+/** `AuditLogPage`: response of `GET /audit-logs`, newest first. */
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  page: PageMeta;
 }
