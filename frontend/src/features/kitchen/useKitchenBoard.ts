@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiProblemError, isAbortError, isUncertainOutcome } from '../../api/errors';
 import type { OrdersService } from '../../api/ordersService';
+
+/** The part of `OrdersService` the kitchen board uses. */
+export type KitchenOrdersService = Pick<OrdersService, 'listOrders' | 'updateOrderStatus'>;
 import type { KitchenTargetStatus, Order } from '../../api/types';
 import {
   actionFor,
@@ -93,7 +96,7 @@ function conflictNotice(order: Order, target: KitchenTargetStatus, error: ApiPro
   };
 }
 
-export function useKitchenBoard(service: OrdersService, options: UseKitchenBoardOptions = {}) {
+export function useKitchenBoard(service: KitchenOrdersService, options: UseKitchenBoardOptions = {}) {
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
   const createKey = options.createIdempotencyKey ?? randomKey;
 

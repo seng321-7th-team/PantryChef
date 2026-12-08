@@ -3,10 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockOrdersService, type MockOrdersService } from '../../api/mock/mockOrdersService';
 import { figmaSampleOrders, manyPendingOrders } from '../../api/mock/sampleOrders';
-import type { OrdersService } from '../../api/ordersService';
 import type { ListOrdersQuery, Order, OrderPage } from '../../api/types';
 import { KitchenBoardPage, STATUS_TABS_QUERY } from './KitchenBoardPage';
-import type { UseKitchenBoardOptions } from './useKitchenBoard';
+import type { KitchenOrdersService, UseKitchenBoardOptions } from './useKitchenBoard';
 
 const LONG_POLL = 60_000;
 
@@ -14,7 +13,7 @@ function mock(orders: Order[] = figmaSampleOrders()): MockOrdersService {
   return createMockOrdersService({ orders });
 }
 
-function renderBoard(service: OrdersService, options: UseKitchenBoardOptions = {}) {
+function renderBoard(service: KitchenOrdersService, options: UseKitchenBoardOptions = {}) {
   return render(<KitchenBoardPage service={service} options={{ pollIntervalMs: LONG_POLL, ...options }} />);
 }
 
@@ -103,7 +102,7 @@ describe('KitchenBoardPage', () => {
   it('locks only the card whose status change is in progress', async () => {
     const base = mock();
     const pending = new Map<string, Deferred<void>>();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       async updateOrderStatus(id, update, key, o) {
         const gate = deferred<void>();
@@ -150,7 +149,7 @@ describe('KitchenBoardPage', () => {
   ] as const)('retries an unknown result (%s) with the same key and body, and uses a new key for the next change', async (_name, fault) => {
     const base = mock();
     let holdLists = false;
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       // After the first load, list responses are held so the card keeps its retry state.
       listOrders: (q, o) => (holdLists ? new Promise<OrderPage>(() => undefined) : base.listOrders(q, o)),
       updateOrderStatus: (id, u, k, o) => base.updateOrderStatus(id, u, k, o),
@@ -204,7 +203,7 @@ describe('KitchenBoardPage', () => {
   it('reuses the key when the user retries after a network failure', async () => {
     const base = mock();
     const listGate: { held: boolean } = { held: false };
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       // Keep the board unchanged after the failure, so the retry button stays visible.
       listOrders: (q, o) => (listGate.held ? new Promise<OrderPage>(() => undefined) : base.listOrders(q, o)),
       updateOrderStatus: (id, u, k, o) => base.updateOrderStatus(id, u, k, o),
@@ -228,7 +227,7 @@ describe('KitchenBoardPage', () => {
     const base = mock();
     const held: Array<() => void> = [];
     let hold = false;
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       async listOrders(query, options) {
         const snapshot = await base.listOrders(query, options); // server view at request time
         if (!hold) return snapshot;
@@ -269,7 +268,7 @@ describe('KitchenBoardPage', () => {
   it('keeps the Start preparing lock and label when a poll moves the card before the PATCH response', async () => {
     const base = mock();
     const patchResponses = new Map<string, Deferred<void>>();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       async updateOrderStatus(id, update, key, options) {
         const result = await base.updateOrderStatus(id, update, key, options); // applied on the server
@@ -313,7 +312,7 @@ describe('KitchenBoardPage', () => {
     const base = mock();
     const patchResponse = deferred<void>();
     let holdLists = false;
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => (holdLists ? new Promise<OrderPage>(() => undefined) : base.listOrders(q, o)),
       async updateOrderStatus(id, update, key, options) {
         const result = await base.updateOrderStatus(id, update, key, options); // applied on the server
@@ -346,7 +345,7 @@ describe('KitchenBoardPage', () => {
     vi.useFakeTimers();
     const signals: AbortSignal[] = [];
     const calls: ListOrdersQuery[] = [];
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders(query, options) {
         calls.push(query);
         if (options?.signal) signals.push(options.signal);
@@ -423,7 +422,7 @@ describe('KitchenBoardPage', () => {
     const base = mock();
     let hold = false;
     const held: Array<() => void> = [];
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       async listOrders(query, options) {
         const result = await base.listOrders(query, options);
         if (!hold) return result;
@@ -490,7 +489,7 @@ describe('KitchenBoardPage', () => {
   });
 
   it('shows a loading state before the first response', () => {
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: () => new Promise<OrderPage>(() => undefined),
       updateOrderStatus: () => Promise.reject(new Error('not used')),
     };
@@ -616,7 +615,7 @@ describe('KitchenBoardPage on narrow screens', () => {
     const width = screenWidth(true);
     const base = mock();
     const gate = deferred<void>();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       async updateOrderStatus(id, update, key, o) {
         await gate.promise;
@@ -701,7 +700,7 @@ describe('KitchenBoardPage status change feedback', () => {
 
   it('does not report a move when a 2xx answer carries a different status', async () => {
     const base = mock();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       updateOrderStatus: async (id) => base.snapshot().find((order) => order.id === id)!,
     };
@@ -795,7 +794,7 @@ describe('KitchenBoardPage keyboard focus after a status change', () => {
   it('leaves focus where the user moved it while the request was running', async () => {
     const base = mock();
     const gate = deferred<void>();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       async updateOrderStatus(id, update, key, o) {
         await gate.promise;
@@ -820,7 +819,7 @@ describe('KitchenBoardPage keyboard focus after a status change', () => {
   it('does not pull focus back after the user clicks elsewhere on the page during the request', async () => {
     const base = mock();
     const gate = deferred<void>();
-    const service: OrdersService = {
+    const service: KitchenOrdersService = {
       listOrders: (q, o) => base.listOrders(q, o),
       async updateOrderStatus(id, update, key, o) {
         await gate.promise;
