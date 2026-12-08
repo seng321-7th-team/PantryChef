@@ -395,7 +395,7 @@ current Sprint 3 requirements draft.
 | FR-01 through FR-14 mappings | 14/14 PASS |
 | OpenAPI contract version identification | PASS |
 | Final approved documentation baseline | PENDING |
-| Operation-level OpenAPI reconciliation | PENDING |
+| OpenAPI operation ID reconciliation | 14/14 PASS |
 | Integrated application verification | PENDING |
 
 US-15 and US-16 remain outside the Sprint 3 MVP scope.
@@ -438,3 +438,42 @@ and OpenAPI contract.
 
 No integrated verification result or final reviewer
 approval is claimed by this documentation update.
+
+### 16.5 OpenAPI Operation Traceability Verification
+
+Verification date: 8 December 2026.
+
+The API operation mappings in the Sprint 3 Product
+Backlog and SRS drafts were compared using an automated
+PowerShell verification against OpenAPI 0.3.0.
+
+Verification baselines:
+
+- Product Backlog: 856faf2.
+- SRS: ba6fe4d.
+- Application baseline: 8582ee0.
+- OpenAPI contract: 0.3.0.
+
+| Verification Metric | Result |
+|---|---|
+| Product Backlog mappings | 14/14 PASS |
+| SRS mappings | 14/14 PASS |
+| Total OpenAPI operation IDs | 33 |
+| Referenced unique API operations | 27/27 PASS |
+| Missing operation IDs | 0 |
+| Cross-document mapping mismatches | 0 |
+| Overall operation ID traceability | PASS |
+
+All 14 MVP user story and functional requirement
+API mappings are consistent across the reviewed
+documentation drafts.
+
+The verification confirms operation ID existence
+and cross-document mapping consistency.
+
+It does not certify request and response behavior,
+authorization enforcement, transactional behavior,
+or successful end-to-end integration.
+
+Final reconciliation against approved documentation
+and integrated application evidence remains pending.
