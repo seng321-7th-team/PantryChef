@@ -10,6 +10,9 @@
  */
 import { Global, Injectable, Module } from '@nestjs/common';
 import type { Transaction } from 'kysely';
+import { AuditModule } from '../../src/audit/audit.module';
+import { AuditService } from '../../src/audit/audit.service';
+import { INGREDIENT_AUDIT } from '../../src/catalog/ingredients/ingredient-audit';
 import { IngredientsService } from '../../src/catalog/ingredients/ingredients.service';
 import { STOCK_RECORDS } from '../../src/catalog/ingredients/stock-records';
 import { DatabaseModule } from '../../src/database/database.module';
@@ -50,15 +53,17 @@ export class SqlMenuItemsForOrder implements MenuItemsForOrder {
  *
  * - MENU_ITEMS_FOR_ORDER: SqlMenuItemsForOrder.
  * - INGREDIENTS_FOR_ORDER: the real IngredientsService (#170), with its STOCK_RECORDS port bound to
- *   InventoryService as its own documentation asks (stock-records.ts).
+ *   InventoryService as its own documentation asks (stock-records.ts), and its INGREDIENT_AUDIT
+ *   port (#174) bound to AuditService as ingredient-audit.ts asks.
  */
 @Global()
 @Module({
-  imports: [DatabaseModule, InventoryModule],
+  imports: [DatabaseModule, AuditModule, InventoryModule],
   providers: [
     SqlMenuItemsForOrder,
     IngredientsService,
     { provide: STOCK_RECORDS, useExisting: InventoryService },
+    { provide: INGREDIENT_AUDIT, useExisting: AuditService },
     { provide: MENU_ITEMS_FOR_ORDER, useExisting: SqlMenuItemsForOrder },
     { provide: INGREDIENTS_FOR_ORDER, useExisting: IngredientsService },
   ],
