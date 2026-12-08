@@ -1,3 +1,4 @@
+import type { AuditLogService } from '../api/auditLogService';
 import type { OrdersMode } from '../api/createOrdersService';
 import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
@@ -31,10 +32,12 @@ interface PageContentProps {
   ingredients?: IngredientsDeps;
   /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
   inventory?: InventoryService;
+  /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
+  auditLog?: AuditLogService;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
-export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS, inventory }: PageContentProps) {
+export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS, inventory, auditLog }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
       return <NewOrderPage mode={mode} />;
@@ -56,7 +59,7 @@ export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS,
     case 'manager-recipes':
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
-      return <OrdersAuditPage mode={mode} />;
+      return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
     case 'manager-staff':
       return <StaffPermissionsPage mode={mode} />;
   }
