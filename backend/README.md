@@ -113,6 +113,8 @@ matched route, in this order:
 
 Guards run before pipes, so a request without a valid token gets `401` even when its body is
 invalid. An unknown route never reaches the guards and returns `404` with or without a token.
+Every `401` carries `WWW-Authenticate: Bearer`, with `error="invalid_token"` when the request
+sent a Bearer token that was rejected (RFC 6750); the Problem Details body is the same either way.
 
 ```ts
 import { CurrentUser, Public, Roles } from '../auth/decorators';
