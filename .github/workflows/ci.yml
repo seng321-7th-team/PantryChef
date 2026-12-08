@@ -207,6 +207,8 @@ jobs:
       # Every docker compose command needs it (S3-40, #144). It overrides the empty value
       # copied from .env.example. Throwaway value for this job only, not a real secret.
       JWT_SECRET: ci-only-signing-key-for-the-compose-check-0001
+      # Same idea: password of the demo accounts the seed creates (S3-11) in this job only.
+      DEMO_SEED_PASSWORD: ci-only-demo-password
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -240,6 +242,19 @@ jobs:
 
       - name: Load the web app
         run: curl -fsS http://localhost/ | grep -q '<div id="root"></div>'
+
+      - name: Load the demo data twice
+        # The README step, in the api image. The second run must keep the data (S3-11).
+        run: |
+          docker compose exec -T api npm run seed
+          docker compose exec -T api npm run seed
+
+      - name: Sign in as the demo manager and read the inventory
+        run: |
+          body=$(jq -n --arg password "$DEMO_SEED_PASSWORD" '{username: "demo_manager", password: $password}')
+          token=$(curl -fsS -X POST http://localhost/v1/auth/login -H 'Content-Type: application/json' -d "$body" | jq -er '.accessToken')
+          inventory=$(curl -fsS http://localhost/v1/inventory -H "Authorization: Bearer $token")
+          echo "$inventory" | jq -e '[.items[] | select(.ingredientName == "Tomato")] | length == 1'
 
       - name: Show the container logs
         if: failure()

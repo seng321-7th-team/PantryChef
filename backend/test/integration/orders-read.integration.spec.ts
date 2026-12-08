@@ -332,6 +332,26 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
       expect(numbersOf(page)).toEqual(numbers(O2, O3));
     });
 
+    it('accepts from and to with a fraction PostgreSQL cannot read; from stays inclusive, to exclusive', async () => {
+      const zeros = '0'.repeat(150);
+
+      const page = await get<OrderPage>(
+        `/v1/orders?from=2026-12-01T10:00:00.${zeros}Z&to=2026-12-01T12:00:00.${zeros}Z&sort=createdAt`,
+      );
+
+      expect(numbersOf(page)).toEqual(numbers(O2, O3, O4));
+      expect(page.page.totalItems).toBe(3);
+    });
+
+    it('reads a 150-digit fraction as its first nine digits', async () => {
+      const long = await get<OrderPage>(`/v1/orders?from=2026-12-01T09:00:00.${'1'.repeat(150)}Z&sort=createdAt`);
+      const nine = await get<OrderPage>('/v1/orders?from=2026-12-01T09:00:00.111111111Z&sort=createdAt');
+
+      expect(long).toEqual(nine);
+      // O1, created at 09:00:00 exactly, is before from.
+      expect(numbersOf(long)).toEqual(numbers(O2, O3, O4, O5));
+    });
+
     it('returns an empty page when from is later than to (K11)', async () => {
       const page = await get<OrderPage>('/v1/orders?from=2026-12-01T12:00:00Z&to=2026-12-01T09:00:00Z');
 

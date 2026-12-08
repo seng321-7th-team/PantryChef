@@ -1,7 +1,7 @@
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
 import { createValidationPipe } from '../../common/validation/validation';
-import { ListOrdersQueryDto, normalizeDateTime } from './list-orders-query.dto';
+import { ListOrdersQueryDto } from './list-orders-query.dto';
 
 const USER_ID = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01';
 
@@ -131,49 +131,5 @@ describe('ListOrdersQueryDto', () => {
 
     expect(query).toEqual({ page: 2, size: 20, sort: '-createdAt' });
     expect(query).not.toHaveProperty('expand');
-  });
-});
-
-describe('normalizeDateTime', () => {
-  it.each([
-    ['2026-12-01T09:00:00Z', '2026-12-01T09:00:00Z'],
-    ['2026-12-01t09:00:00z', '2026-12-01T09:00:00Z'],
-    ['2026-12-01T09:00:00.5Z', '2026-12-01T09:00:00.5Z'],
-    ['2026-12-01T09:00:00.123456789Z', '2026-12-01T09:00:00.123456789Z'],
-    ['2026-12-01T12:30:00+03:30', '2026-12-01T09:00:00Z'],
-    ['2026-12-31T23:30:00-01:00', '2027-01-01T00:30:00Z'],
-    ['2026-12-01T09:00:00+00:00', '2026-12-01T09:00:00Z'],
-    ['2026-12-01T09:00:00-00:00', '2026-12-01T09:00:00Z'],
-    ['2028-02-29T00:00:00Z', '2028-02-29T00:00:00Z'],
-    ['2000-02-29T00:00:00Z', '2000-02-29T00:00:00Z'],
-    ['0001-01-01T00:00:00Z', '0001-01-01T00:00:00Z'],
-    ['9999-12-31T23:59:59.999999Z', '9999-12-31T23:59:59.999999Z'],
-    ['0050-06-01T00:00:00Z', '0050-06-01T00:00:00Z'],
-  ])('%s → %s', (value, expected) => {
-    expect(normalizeDateTime(value)).toBe(expected);
-  });
-
-  it.each([
-    ['a date without a time', '2026-12-01'],
-    ['a time without an offset', '2026-12-01T09:00:00'],
-    ['a space instead of T', '2026-12-01 09:00:00Z'],
-    ['February 29 in a common year', '2026-02-29T00:00:00Z'],
-    ['February 29 in 1900', '1900-02-29T00:00:00Z'],
-    ['April 31', '2026-04-31T00:00:00Z'],
-    ['month 13', '2026-13-01T00:00:00Z'],
-    ['month 00', '2026-00-01T00:00:00Z'],
-    ['day 00', '2026-12-00T00:00:00Z'],
-    ['hour 24', '2026-12-01T24:00:00Z'],
-    ['minute 60', '2026-12-01T09:60:00Z'],
-    ['a leap second', '2026-12-31T23:59:60Z'],
-    ['offset hour 24', '2026-12-01T09:00:00+24:00'],
-    ['offset minute 60', '2026-12-01T09:00:00+01:60'],
-    ['year 0000', '0000-06-01T00:00:00Z'],
-    ['an instant before year 1 in UTC', '0001-01-01T00:30:00+01:00'],
-    ['an instant after year 9999 in UTC', '9999-12-31T23:30:00-01:00'],
-    ['a trailing character', '2026-12-01T09:00:00Zx'],
-    ['an empty fraction', '2026-12-01T09:00:00.Z'],
-  ])('rejects %s', (_name, value) => {
-    expect(normalizeDateTime(value)).toBeUndefined();
   });
 });

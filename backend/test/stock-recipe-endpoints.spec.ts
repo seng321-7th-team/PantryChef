@@ -4,12 +4,12 @@ import type { Role } from '../src/database/database.types';
 import { call, startApi } from './support/api-app';
 import { reachableKysely } from './support/fake-kysely';
 
-// Roles and parameter checks of the recipe and inventory endpoints, without a database. The
+// Roles and parameter checks of the recipe, inventory and audit log endpoints, without a database. The
 // answers themselves are checked on PostgreSQL in integration/stock-recipe-endpoints.integration.spec.ts.
 
 const ID = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51';
 
-describe('recipe and inventory endpoints', () => {
+describe('recipe, inventory and audit log endpoints', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
@@ -27,6 +27,8 @@ describe('recipe and inventory endpoints', () => {
     ['put', `/recipes/${ID}`, ['WAITER', 'CHEF']],
     ['post', '/inventory/adjustments', ['WAITER', 'CHEF']],
     ['get', '/inventory/low-stock-alerts', ['WAITER', 'CHEF']],
+    ['get', '/inventory/movements', ['WAITER', 'CHEF']],
+    ['get', '/audit-logs', ['WAITER', 'CHEF']],
   ] as const)('%s %s is 403 for %j', async (method, path, roles) => {
     for (const role of roles) {
       const response = await as(role, method, path);
@@ -49,6 +51,15 @@ describe('recipe and inventory endpoints', () => {
     ['/inventory?lowStock=1', 'lowStock'],
     [`/inventory?search=${'a'.repeat(101)}`, 'search'],
     ['/inventory?search=a%00', 'search'],
+    ['/inventory/movements?ingredientId=42', 'ingredientId'],
+    ['/inventory/movements?orderId=42', 'orderId'],
+    ['/inventory/movements?type=reserve', 'type'],
+    ['/inventory/movements?from=2026-12-01', 'from'],
+    ['/inventory/movements?to=2026-02-30T00:00:00Z', 'to'],
+    ['/audit-logs?action=LOGIN', 'action'],
+    ['/audit-logs?entityId=42', 'entityId'],
+    ['/audit-logs?from=yesterday', 'from'],
+    ['/audit-logs?size=101', 'size'],
     ['/ingredients/42/stock', 'ingredientId'],
     ['/recipes?ingredientId=42', 'ingredientId'],
     ['/recipes/42', 'menuItemId'],
