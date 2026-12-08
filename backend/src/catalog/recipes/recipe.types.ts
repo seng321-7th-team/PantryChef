@@ -1,6 +1,6 @@
 import type { Unit } from '../../database/database.types';
 import type { Page } from '../../common/pagination/page';
-import type { UserSummary } from '../../users/user-summary';
+import type { UserSummary } from '../../users/users.service';
 
 /** Input of the recipe service; `RecipeInputDto` after validation. */
 export interface RecipeInput {
