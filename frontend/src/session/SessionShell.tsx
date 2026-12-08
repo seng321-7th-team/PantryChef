@@ -6,8 +6,10 @@ import { createHttpAuthService } from '../api/httpAuthService';
 import type { HttpClientOptions } from '../api/httpClient';
 import { createHttpInventoryService } from '../api/httpInventoryService';
 import { createHttpOrdersService } from '../api/httpOrdersService';
+import { createHttpRecipesService } from '../api/httpRecipesService';
 import type { InventoryService } from '../api/inventoryService';
 import type { OrdersService } from '../api/ordersService';
+import type { RecipesService } from '../api/recipesService';
 import type { Role, TokenResponse } from '../api/types';
 import { AppHeader } from '../components/AppHeader';
 import { Banner } from '../components/Banner';
@@ -33,6 +35,7 @@ interface Services {
   auth: AuthService;
   orders: OrdersService;
   inventory: InventoryService;
+  recipes: RecipesService;
   auditLog: AuditLogService;
 }
 
@@ -67,6 +70,7 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps
     auth,
     orders: createHttpOrdersService(clientOptions),
     inventory: createHttpInventoryService(clientOptions),
+    recipes: createHttpRecipesService(clientOptions),
     auditLog: createHttpAuditLogService(clientOptions),
   };
 }
@@ -254,6 +258,7 @@ export function SessionShell(props: SessionShellProps) {
           page={route.item.page}
           service={services.orders}
           inventory={services.inventory}
+          recipes={services.recipes}
           auditLog={services.auditLog}
           mode="http"
         />

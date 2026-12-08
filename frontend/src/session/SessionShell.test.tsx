@@ -211,14 +211,14 @@ describe('restoring a stored token', () => {
   it('shows a checking state, then the page, using the stored token for GET /auth/me', async () => {
     storeToken('stored-token');
     let answer!: (response: Response) => void;
-    // Recipes isn't connected to the API, so the only request is the session check.
-    const { calls } = renderApp('#/manager/recipes', (method, path) =>
+    // The waiter's Orders screen isn't connected to the API, so the only request is the session check.
+    const { calls } = renderApp('#/waiter/orders', (method, path) =>
       path === '/auth/me' ? new Promise<Response>((resolve) => (answer = resolve)) : unexpected(method, path),
     );
 
     expect(screen.getByText('Checking your session…')).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveLength(1));
-    answer(json(manager));
+    answer(json(waiter));
 
     expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
     expect(calls[0]).toMatchObject({ method: 'GET', path: '/auth/me', authorization: 'Bearer stored-token' });
@@ -661,6 +661,52 @@ describe('Inventory in http mode (#135)', () => {
     renderApp('#/manager/inventory', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/inventory') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});
+
+describe('Recipes in http mode (#135)', () => {
+  const soupId = '00000000-0000-4000-8000-000000000101';
+  const soup = {
+    menuItemId: soupId,
+    menuItemName: 'Tomato Soup',
+    version: 1,
+    current: true,
+    lines: [{ ingredientId: '00000000-0000-4000-8000-000000000001', ingredientName: 'Tomato', unit: 'g', quantity: 300 }],
+    updatedAt: '2026-12-07T09:00:00Z',
+  };
+  const pageOf = (items: unknown[], size: number) => ({ items, page: { number: 1, size, totalItems: items.length, totalPages: 1 } });
+
+  it('reads GET /recipes, the first recipe and its versions with the session token', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/recipes', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/recipes') return json(pageOf([soup], 50));
+      if (path === `/recipes/${soupId}`) return json(soup);
+      if (path === `/recipes/${soupId}/versions`) return json(pageOf([soup], 20));
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeDisabled();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/recipes', 'Bearer stored-token'],
+      ['GET', `/recipes/${soupId}`, 'Bearer stored-token'],
+      ['GET', `/recipes/${soupId}/versions`, 'Bearer stored-token'],
+    ]);
+  });
+
+  it('ends the session when GET /recipes answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/recipes', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/recipes') return problem(401, 'UNAUTHENTICATED');
       return unexpected(method, path);
     });
 

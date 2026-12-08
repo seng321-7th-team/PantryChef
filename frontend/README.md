@@ -30,7 +30,7 @@ In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the 
 | Waiter | Orders | `#/waiter/orders` | `scr-05c` (without its 403 banner) | Today's orders. Cancel and Late cancel are disabled. |
 | Chef | Kitchen | `#/chef/kitchen` | `scr-03a` – `scr-03e` | Kitchen board with the orders service (see "Kitchen board behavior"). |
 | Manager | Inventory | `#/manager/inventory` | `scr-04a`, `scr-04d` – `scr-04f` | Stock table, low-stock banner, Low stock only filter. New ingredient works against an in-memory mock (see "New ingredient"). History, Edit and Adjust are disabled. In http mode the stock levels and History come from the API (see "Inventory in http mode"). |
-| Manager | Recipes | `#/manager/recipes` | `scr-06a` | Menu items, current recipe, version history; selecting a menu item works. New menu item and Edit recipe are disabled. |
+| Manager | Recipes | `#/manager/recipes` | `scr-06a` | Menu items, current recipe, version history; selecting a menu item works. New menu item and Edit recipe are disabled. In http mode the recipes come from the API (see "Recipes in http mode"). |
 | Manager | Orders & audit | `#/manager/orders` | `scr-05a` | Today's orders with recipe versions and the audit log. Cancel and Late cancel are disabled. In http mode the audit log comes from the API and the order list isn't connected (see "Orders & audit in http mode"). |
 | Manager | Staff permissions | `#/manager/staff` | `scr-08a` (start state) | Active waiters and the late-cancel setting of Deniz Yilmaz. The toggle is disabled; nothing is saved. |
 
@@ -53,7 +53,7 @@ An unknown address shows "Page not found" with a link to the role choice (in htt
 | Mode | Setting | Kitchen board | Waiter and manager screens |
 |---|---|---|---|
 | `mock` (default) | `VITE_ORDERS_MODE=mock` | In-memory sample orders #1039–#1043 (Pending 3 / Preparing 1 / Ready 1). `?mock=empty`, `?mock=many` (130 extra Pending orders) and `?mock=list-error` select other data sets. | Read-only sample data from the Figma frames (`src/api/mock/sampleScreens.ts`, `todaysSampleOrders()`). New ingredient uses the in-memory ingredients mock, which starts with the same sample ingredients (`sampleIngredients()`). |
-| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | Inventory reads `GET /inventory` and `GET /inventory/movements`, and Orders & audit reads its audit log from `GET /audit-logs`; the other screens say "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. |
+| `http` | `VITE_ORDERS_MODE=http`, `VITE_API_BASE_URL=/v1` | Sign-in first (see above). Calls the API with the session's bearer token; a 401 on a protected request ends the session. Checked with scripted responses; see "Live verification". | Inventory reads `GET /inventory` and `GET /inventory/movements`, Recipes reads `GET /recipes` and its versions, and Orders & audit reads its audit log from `GET /audit-logs`; the other screens say "This screen is not connected to the API yet." No fallback to sample data. There is no ingredients adapter yet, so New ingredient is not offered. |
 
 Copy `.env.example` to `.env.local` to change the mode. An unknown mode or scenario shows a configuration error; http mode never falls back to mock data.
 
@@ -133,6 +133,14 @@ Approved rules, using the `GET /orders` filters of API contract 0.3.0:
 - **Not changed:** Adjust, Edit and New ingredient stay disabled in http mode, and mock mode keeps the sample screen. `search` isn't sent: the screen has no search field, and how names are compared ignoring case (locale, Turkish I/ı/İ/i) is still open (#140).
 - The service (`inventoryService.ts`, `httpInventoryService.ts`, `mock/mockInventoryService.ts`) is tested with scripted `fetch` answers and the in-memory mock; no API was called.
 
+## Recipes in http mode (#135)
+
+- **Menu items:** `GET /recipes` (managers and chefs), the current version of each menu item's recipe, 50 per page with Previous and Next, in the server's order (the contract defines none). The first item is selected.
+- **Selected recipe:** `GET /recipes/{menuItemId}` for its lines, and `GET /recipes/{menuItemId}/versions`, 20 per page, newest first, with Newer and Older.
+- **States:** loading, empty, and errors with the Problem text and code, for the list, the recipe and the versions. A failed first load offers Retry; a failed later load keeps the loaded data with a warning and Retry. A 401 ends the session (shared client), and a 403 says the role has no access, without Retry.
+- **Read only:** New menu item and Edit recipe stay disabled; `PUT /recipes/{menuItemId}` waits for the ingredient endpoints (#219). Mock mode keeps the sample screen. `ingredientId` isn't sent: the screen has no ingredient filter.
+- The service (`recipesService.ts`, `httpRecipesService.ts`, `mock/mockRecipesService.ts`) is tested with scripted `fetch` answers and the in-memory mock; no API was called.
+
 ## New ingredient (S3-34, issue #135)
 
 First part of S3-34. It works in mock mode only: the form calls `IngredientsService.createIngredient` with the `POST /ingredients` body, and the only implementation is an in-memory mock (`src/api/mock/mockIngredientsService.ts`). No HTTP request is sent. The shared HTTP client (#134) is merged; the HTTP adapter for `POST /ingredients` is not written yet.
@@ -166,7 +174,7 @@ First part of S3-34. It works in mock mode only: the form calls `IngredientsServ
 
 ## Limits of this delivery
 
-- In http mode only the kitchen board, the Inventory stock levels and history, the audit log of Orders & audit, sign-in and the session call the API. The other waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient, which uses the in-memory mock in mock mode.
+- In http mode only the kitchen board, the Inventory stock levels and history, the Recipes screen, the audit log of Orders & audit, sign-in and the session call the API. The other waiter and manager screens are read-only sample data in mock mode and not connected in http mode; their actions are disabled and say so, except New ingredient, which uses the in-memory mock in mock mode.
 - The kitchen board and My open orders don't follow the approved order-list rules; see "Order lists".
 - Mock mode has no sign-in (demo role preview). In http mode, sign-in, session and role routing are covered by tests with scripted responses; a check against a running API needs the setup under "Live verification".
 - Not built yet: dialogs and results (adjust stock, edit ingredient, deactivate, cancel, late cancel, publish recipe, new menu item), inventory history (`scr-04j`, `scr-04k`), the common states of `scr-07a` outside the kitchen board, and the "Preview as" switch of the prototype.
