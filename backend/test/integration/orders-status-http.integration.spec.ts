@@ -3,13 +3,11 @@ import type { Kysely } from 'kysely';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import type { Database, Permission, Role } from '../../src/database/database.types';
-import { OrderCreationModule } from '../../src/orders/order-creation.module';
 import type { Order } from '../../src/orders/order.types';
 import { startApi } from '../support/api-app';
 import { signTestToken } from '../support/auth-fixtures';
 import { orderSchemaViolations, problemSchemaViolations } from '../support/contract-shapes';
 import { insertIngredient, insertUser } from '../support/fixtures';
-import { OrderCreationTestPortsModule } from '../support/order-creation-ports';
 import { insertOrderableMenuItem, orderTableCounts, stockOf } from '../support/order-fixtures';
 import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
@@ -17,8 +15,7 @@ import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../
  * PATCH /v1/orders/{orderId}/status end to end on a real PostgreSQL server: real HTTP requests
  * through AppModule (global JwtAuthGuard and RolesGuard, real signed JWTs, `/v1`, validation pipe,
  * Problem Details filter), where OrdersModule serves the status changes and cancellations (S3-17,
- * S3-18). OrderCreationModule and its test ports, which AppModule does not import yet (S3-16
- * decision K10), create the orders.
+ * S3-18) and OrderCreationModule, with its production port bindings, creates the orders.
  */
 
 const PROBLEM_JSON = /^application\/problem\+json/;
@@ -38,7 +35,7 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
   beforeAll(async () => {
     database = await createTestDatabase('orders_status_http');
     db = database.db;
-    app = await startApi(db, [OrderCreationModule, OrderCreationTestPortsModule]);
+    app = await startApi(db);
     server = app.getHttpServer();
     users.WAITER = await insertUser(db, 'WAITER');
     users.CHEF = await insertUser(db, 'CHEF');

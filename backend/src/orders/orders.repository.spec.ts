@@ -1,5 +1,5 @@
 import type { CompiledQuery, QueryResult } from 'kysely';
-import { scriptedKysely } from '../../test/support/scripted-kysely';
+import { resultScriptedKysely } from '../../test/support/result-scripted-kysely';
 import type { OrderStatusChange } from './order.types';
 import { OrdersRepository } from './orders.repository';
 
@@ -12,7 +12,7 @@ const ORDER_ID = '7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11';
 const CHEF_ID = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a03';
 
 function database(updatedRows = 1) {
-  return scriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
+  return resultScriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
     if (query.sql.startsWith('select')) {
       return { rows: [{ id: ORDER_ID, order_number: '1042', status: 'PENDING' }] };
     }

@@ -215,7 +215,7 @@ interface ResolveScript {
 /** Answers the four statements of consumeForOrder like PostgreSQL would for ACTIVE. */
 function resolveDatabase(script: ResolveScript = {}) {
   const resolved = script.resolved ?? ACTIVE;
-  return scriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
+  return resultScriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
     if (query.sql.startsWith('select "inventory"."ingredient_id" from "inventory"')) {
       return { rows: (script.locked ?? [FLOUR, MILK]).map((id) => ({ ingredient_id: id })) };
     }
@@ -232,19 +232,19 @@ function resolveDatabase(script: ResolveScript = {}) {
   });
 }
 
-async function consume(fake: { db: ReturnType<typeof scriptedKysely>['db'] }): Promise<void> {
+async function consume(fake: { db: ReturnType<typeof resultScriptedKysely>['db'] }): Promise<void> {
   const service = new ReservationsService();
   await fake.db.transaction().execute((tx) => service.consumeForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
 }
 
-async function release(fake: { db: ReturnType<typeof scriptedKysely>['db'] }): Promise<void> {
+async function release(fake: { db: ReturnType<typeof resultScriptedKysely>['db'] }): Promise<void> {
   const service = new ReservationsService();
   await fake.db.transaction().execute((tx) => service.releaseForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
 }
 
 describe('ReservationsService.consumeForOrder (S3-17)', () => {
   describe('writes', () => {
-    let driver: ScriptedDriver;
+    let driver: ResultScriptedDriver;
 
     beforeEach(async () => {
       const fake = resolveDatabase();
@@ -332,7 +332,7 @@ describe('ReservationsService.consumeForOrder (S3-17)', () => {
 });
 
 describe('ReservationsService.releaseForOrder (S3-18)', () => {
-  let driver: ScriptedDriver;
+  let driver: ResultScriptedDriver;
 
   beforeEach(async () => {
     const fake = resolveDatabase();
