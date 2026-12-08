@@ -1,0 +1,567 @@
+# Sprint 3 - MVP Product Owner Acceptance Review
+
+## 1. Document Information
+
+| Field | Value |
+|---|---|
+| Project | PantryChef |
+| Sprint | Sprint 3 |
+| Task | S3-06 |
+| GitHub Issue | #155 |
+| Version | 0.1 |
+| Owner | Burcu Ücük |
+| Reviewer | Beyzanur Alpay |
+| Preparation Date | 8 December 2026 |
+| Preparation Baseline | 7882339 |
+| Final Reviewed Revision | PENDING |
+| Status | Draft - Acceptance Preparation |
+
+## 2. Purpose
+
+This document defines and records the Product Owner
+acceptance review of the Sprint 3 PantryChef MVP.
+
+The review evaluates the integrated application against
+the agreed MVP scope, user stories, functional requirements,
+business rules and acceptance criteria.
+
+Product Owner acceptance complements and does not replace
+the QA Engineer's automated testing, quality verification,
+and release-level test evidence.
+
+## 3. Reference Documents
+
+- [Software Requirements Specification](../srs.md)
+- [Product Backlog](../product-backlog.md)
+- [Non-Functional Requirements](../non-functional-requirements.md)
+- [OpenAPI Contract](../../api/openapi.yaml)
+- [MVP Demo Scenario](../sprint3-demo-scenario.md)
+- [QA Test Plan](test-plan.md)
+- [QA Test Cases](test-cases.md)
+- [Requirements Traceability Matrix](traceability-matrix.md)
+- [Quality Metrics](quality-metrics.md)
+
+Related issues: #124, #125, #129, #153, #154, #150,
+#194, #195, #196, #197, #198 and #199.
+
+The final approved versions of the reference documents
+must be identified before acceptance execution.
+
+## 4. Acceptance Scope
+
+### 4.1 In Scope
+
+- Staff authentication and role-based authorization.
+- Ingredient management and zero-stock initialization.
+- Inventory visibility and stock adjustments.
+- Recipe management and recipe versioning.
+- WAITER-only order creation.
+- Atomic ingredient reservation.
+- Insufficient-stock rejection.
+- Chef order status transitions.
+- Exactly-once physical stock consumption.
+- Pending and exceptional late cancellation.
+- Low-stock alerts and operation history.
+- Role-specific interface consistency.
+
+### 4.2 Out of Scope
+
+- Dynamic staff account and permission administration.
+- Purchasing and purchase order management.
+- Goods receipt workflows.
+- Table reservation management.
+- Other functionality outside the approved Sprint 3 MVP.
+
+An optional order table label does not constitute
+table reservation functionality.
+
+## 5. Acceptance Status Definitions
+
+| Status | Meaning |
+|---|---|
+| PENDING | Verification has not yet been executed. |
+| PASS | Expected behavior was observed and evidence recorded. |
+| FAIL | Observed behavior does not meet the acceptance criteria. |
+| BLOCKED | A dependency or environment issue prevents execution. |
+| NOT APPLICABLE | The scenario is outside the approved acceptance scope. |
+
+Expected results must not be recorded as observed results.
+
+A successful automated test or historical component-level
+verification does not by itself constitute final Product
+Owner acceptance.
+
+## 6. Execution Readiness
+
+Final acceptance execution requires:
+
+- An identified integrated MVP revision.
+- Approved MVP requirements and backlog baseline.
+- Compatible frontend and backend implementations.
+- An identified OpenAPI contract revision.
+- A dedicated local acceptance database.
+- Successful database migrations and demo seed execution.
+- Available role-specific demo accounts.
+- Required QA verification evidence.
+- Successful application startup and health verification.
+
+Do not run destructive database operations against a shared
+or production database.
+
+Passwords, access tokens, JWT secrets and local database
+credentials must not be included in committed evidence.
+
+## 7. Environment and Revision Register
+
+| Property | Actual Value |
+|---|---|
+| Execution Date | PENDING |
+| Application Revision | PENDING |
+| Frontend Revision | PENDING |
+| Backend Revision | PENDING |
+| Approved Backlog Revision | PENDING |
+| Approved SRS Revision | PENDING |
+| OpenAPI Version | PENDING |
+| Operating System | PENDING |
+| Browser | PENDING |
+| Node.js Version | PENDING |
+| PostgreSQL Version | PENDING |
+| Acceptance Database | PENDING |
+| Application Mode | PENDING - integrated HTTP required |
+| Backend Health | PENDING |
+| Seed Verification | PENDING |
+| CI Reference | PENDING |
+
+The preparation baseline is not the final reviewed
+application revision.
+
+## 8. Demo Accounts
+
+Use the S3-11 demo accounts.
+
+| Account | Role | Additional Permission |
+|---|---|---|
+| demo_manager | MANAGER | None |
+| demo_chef | CHEF | None |
+| demo_waiter | WAITER | None |
+| demo_waiter_late_cancel | WAITER | ORDER_LATE_CANCEL |
+
+Credentials must be supplied securely through the
+approved local environment configuration.
+
+## 9. Acceptance Test Data
+
+The baseline fixture follows the S3-11 demo scenario.
+
+| Property | Expected Value |
+|---|---|
+| Ingredient | Tomato |
+| Measurement Unit | g |
+| Low-Stock Threshold | 200 g |
+| Menu Item | Tomato Soup |
+| Menu Item Price | 80.00 TRY |
+| Quantity per Portion | 300 g |
+| Initial Physical Stock | 0 g |
+| Initial Reserved Stock | 0 g |
+| Opening Stock Adjustment | 1000 g |
+| Opening Stock Reason | INITIAL_STOCK |
+
+The fixture must be verified before execution.
+
+Use isolated or independently prepared fixtures for
+scenarios that modify stock, orders or recipe versions.
+
+Do not assume that rerunning the seed resets stock.
+
+## 10. Core Stock Lifecycle
+
+| Stage | Physical (g) | Reserved (g) | Available (g) |
+|---|---:|---:|---:|
+| Opening Stock | 1000 | 0 | 1000 |
+| PENDING | 1000 | 300 | 700 |
+| PREPARING | 700 | 0 | 700 |
+| READY | 700 | 0 | 700 |
+
+The values above are expected results from the S3-11
+demo fixture, not observed final acceptance results.
+
+Available stock must equal physical stock minus reserved
+stock throughout the lifecycle.
+
+## 11. Acceptance Scenarios
+
+### PO-AC-01 - Environment and Baseline
+
+Related acceptance criterion: AC-01.
+
+Steps:
+
+1. Identify the final application revision.
+2. Record the execution environment and contract version.
+3. Verify database migrations, seed data and backend health.
+4. Confirm that the frontend uses the integrated backend.
+5. Identify relevant QA and CI evidence.
+
+Expected result:
+
+The reviewed MVP revision and environment are reproducible
+and clearly identified.
+
+Status: PENDING.
+
+### PO-AC-02 - Authentication and Role-Based Authorization
+
+Related acceptance criterion: AC-02.
+
+Traceability: US-01, FR-01.
+
+Steps:
+
+1. Sign in using each of the four demo accounts.
+2. Verify the authenticated user's role and permissions.
+3. Verify role-specific navigation and available actions.
+4. Attempt authentication with invalid credentials.
+5. Verify rejection of unauthorized protected operations.
+
+Expected result:
+
+Authentication and authorization follow the agreed
+role and permission model. Only the privileged waiter
+has the additional ORDER_LATE_CANCEL permission.
+
+Status: PENDING.
+
+### PO-AC-03 - WAITER-Only Order Creation
+
+Related acceptance criterion: AC-03.
+
+Traceability: US-06, FR-06.
+
+Steps:
+
+1. Create a valid order using an authenticated waiter.
+2. Attempt order creation as a chef.
+3. Attempt order creation as a manager.
+4. Attempt order creation without authentication.
+
+Expected result:
+
+Only authenticated WAITER accounts may create orders.
+Unauthorized requests do not create orders or reservations.
+
+Status: PENDING.
+
+### PO-AC-04 - Atomic Reservation and Insufficient Stock
+
+Related acceptance criterion: AC-04.
+
+Traceability: US-06, US-07, FR-06, FR-07.
+
+Steps:
+
+1. Confirm the opening stock of 1000/0/1000 g.
+2. Create an order for one portion of Tomato Soup.
+3. Verify the PENDING stock state.
+4. Attempt an order exceeding the remaining available stock.
+5. Verify that rejection leaves stock and orders unchanged.
+6. Verify the agreed duplicate-request behavior.
+
+Expected result:
+
+A valid order reserves 300 g atomically, producing
+1000/300/700 g without physical stock deduction.
+
+An insufficient-stock or rejected duplicate request
+must not produce partial or duplicate stock effects.
+
+Status: PENDING.
+
+### PO-AC-05 - Start Preparation and Exactly-Once Consumption
+
+Related acceptance criterion: AC-05.
+
+Traceability: US-08, US-09, FR-08, FR-09.
+
+Steps:
+
+1. Identify the PENDING order in the Chef interface.
+2. Start preparation.
+3. Verify the PREPARING status and inventory quantities.
+4. Verify that active reservations are consumed.
+5. Repeat the status action or retry according to the contract.
+
+Expected result:
+
+Physical stock and reserved stock decrease by 300 g,
+resulting in 700/0/700 g.
+
+The reservation becomes CONSUMED.
+
+Repeated requests must not deduct physical stock again.
+
+Status: PENDING.
+
+### PO-AC-06 - Ready Without Additional Deduction
+
+Related acceptance criterion: AC-06.
+
+Traceability: US-10, FR-10.
+
+Steps:
+
+1. Identify the PREPARING order.
+2. Mark it as READY.
+3. Verify the resulting stock quantities.
+4. Verify that no additional stock consumption occurs.
+
+Expected result:
+
+The order becomes READY and stock remains 700/0/700 g.
+
+Status: PENDING.
+
+### PO-AC-07 - Cancellation Rules
+
+Related acceptance criterion: AC-07.
+
+Traceability: US-11, US-12, FR-11, FR-12.
+
+Sub-scenarios:
+
+- PO-AC-07A: Cancel a PENDING order.
+- PO-AC-07B: Attempt late cancellation as a normal waiter.
+- PO-AC-07C: Perform authorized late cancellation.
+- PO-AC-07D: Attempt late cancellation without a valid reason.
+- PO-AC-07E: Repeat a cancellation request.
+
+Expected result:
+
+Pending cancellation releases the active reservation
+without deducting physical stock.
+
+Late cancellation requires a manager or an appropriately
+authorized waiter and a valid cancellation reason.
+
+Previously consumed stock is not restored.
+
+Rejected or repeated cancellation requests must not
+produce additional stock effects.
+
+Use independent fixtures for the cancellation variants.
+
+Status: PENDING.
+
+### PO-AC-08 - Manager Workflows
+
+Related acceptance criterion: AC-08.
+
+Traceability: US-02, US-03, US-04, US-05,
+FR-02, FR-03, FR-04, FR-05.
+
+Sub-scenarios:
+
+- PO-AC-08A: Create an ingredient with valid input.
+- PO-AC-08B: Reject invalid ingredient input.
+- PO-AC-08C: Verify zero-stock initialization.
+- PO-AC-08D: Record a valid inventory adjustment.
+- PO-AC-08E: Reject invalid inventory adjustments.
+- PO-AC-08F: Create or update a recipe.
+- PO-AC-08G: Reject invalid recipe references or quantities.
+- PO-AC-08H: Verify recipe version history and preservation
+  of existing order requirements.
+
+Expected result:
+
+Manager workflows follow the approved requirements
+and API validation rules.
+
+Stock remains consistent and non-negative.
+
+Invalid input does not create invalid persistent records.
+
+Recipe changes do not alter existing order snapshots.
+
+Status: PENDING.
+
+### PO-AC-09 - Low-Stock Alerts and Operation History
+
+Related acceptance criterion: AC-09.
+
+Traceability: US-13, US-14, FR-13, FR-14.
+
+Steps:
+
+1. Prepare a stock state below the configured threshold.
+2. Verify the corresponding low-stock alert.
+3. Verify the agreed inactive-ingredient exclusion behavior.
+4. Review inventory movements and relevant audit records.
+5. Verify actor, timestamp, event and related entity details.
+
+Expected result:
+
+Low-stock monitoring reflects available stock and
+the configured threshold.
+
+Relevant successful operations have consistent,
+traceable history records.
+
+Status: PENDING.
+
+### PO-AC-10 - MVP Scope and User Story Compliance
+
+Related acceptance criterion: AC-10.
+
+Traceability: US-01 through US-14, FR-01 through FR-14.
+
+Steps:
+
+1. Compare the integrated application with the approved
+   Product Backlog and SRS.
+2. Review role-specific interfaces and actions.
+3. Review the final S3-04 Figma consistency evidence.
+4. Verify that excluded features are not treated as
+   required Sprint 3 functionality.
+
+Expected result:
+
+Implemented functionality is consistent with the
+approved MVP scope and acceptance criteria.
+
+Status: PENDING.
+
+### PO-AC-11 - Defects and Acceptance Gaps
+
+Related acceptance criterion: AC-11.
+
+Steps:
+
+1. Record all failed or blocked acceptance scenarios.
+2. Document expected and observed behavior.
+3. Link the relevant existing issue or create an
+   appropriate follow-up issue when necessary.
+4. Record impact, ownership and disposition.
+
+Expected result:
+
+All identified acceptance gaps are traceable and
+their impact on MVP acceptance is documented.
+
+Status: PENDING.
+
+### PO-AC-12 - Final Results and Reviewer Approval
+
+Related acceptance criterion: AC-12.
+
+Steps:
+
+1. Complete the acceptance execution register.
+2. Confirm the final application revision.
+3. Reconcile supporting evidence and findings.
+4. Record the Product Owner acceptance decision.
+5. Obtain the assigned reviewer approval.
+
+Expected result:
+
+The final acceptance report contains sufficient
+evidence to support the documented acceptance decision.
+
+Status: PENDING.
+
+## 12. Acceptance Execution Register
+
+| Scenario | Actual Result | Evidence | Status |
+|---|---|---|---|
+| PO-AC-01 | Not executed | Pending | PENDING |
+| PO-AC-02 | Not executed | Pending | PENDING |
+| PO-AC-03 | Not executed | Pending | PENDING |
+| PO-AC-04 | Not executed | Pending | PENDING |
+| PO-AC-05 | Not executed | Pending | PENDING |
+| PO-AC-06 | Not executed | Pending | PENDING |
+| PO-AC-07 | Not executed | Pending | PENDING |
+| PO-AC-08 | Not executed | Pending | PENDING |
+| PO-AC-09 | Not executed | Pending | PENDING |
+| PO-AC-10 | Not executed | Pending | PENDING |
+| PO-AC-11 | Not executed | Pending | PENDING |
+| PO-AC-12 | Not executed | Pending | PENDING |
+
+## 13. Stock Verification Evidence
+
+| Stage | Expected Physical/Reserved/Available (g) | Observed | Evidence | Status |
+|---|---|---|---|---|
+| Opening Stock | 1000/0/1000 | Pending | Pending | PENDING |
+| PENDING | 1000/300/700 | Pending | Pending | PENDING |
+| PREPARING | 700/0/700 | Pending | Pending | PENDING |
+| READY | 700/0/700 | Pending | Pending | PENDING |
+
+Additional independent stock evidence must be recorded
+for insufficient-stock and cancellation scenarios.
+
+## 14. Evidence Register
+
+| Evidence ID | Scenario | Revision | Evidence Reference | Status |
+|---|---|---|---|---|
+| PO-E01 | Environment and baseline | Pending | Pending | PENDING |
+| PO-E02 | Authentication and authorization | Pending | Pending | PENDING |
+| PO-E03 | Order creation and reservation | Pending | Pending | PENDING |
+| PO-E04 | Preparation and Ready | Pending | Pending | PENDING |
+| PO-E05 | Cancellation | Pending | Pending | PENDING |
+| PO-E06 | Manager workflows | Pending | Pending | PENDING |
+| PO-E07 | Alerts and history | Pending | Pending | PENDING |
+| PO-E08 | Scope and UI consistency | Pending | Pending | PENDING |
+| PO-E09 | QA and CI evidence | Pending | Pending | PENDING |
+
+Evidence may include sanitized screenshots, API
+responses, relevant database observations, test reports
+and GitHub CI references.
+
+## 15. Findings Register
+
+| Finding ID | Scenario | Expected | Observed | Impact | Related Issue | Disposition |
+|---|---|---|---|---|---|---|
+
+No final acceptance findings have been recorded because
+acceptance execution has not yet started.
+
+This is not a claim that the application has no defects.
+
+## 16. Acceptance Criteria Checklist
+
+- [ ] Reviewed MVP version and environment identified.
+- [ ] Staff authentication and RBAC verified.
+- [ ] WAITER-only order creation verified.
+- [ ] Atomic reservation and insufficient-stock rejection verified.
+- [ ] Preparing transition and exactly-once consumption verified.
+- [ ] Ready transition without additional deduction verified.
+- [ ] Pending and exceptional late cancellation verified.
+- [ ] Ingredient, recipe and inventory workflows reviewed.
+- [ ] Low-stock alerts and operation history reviewed.
+- [ ] MVP scope and acceptance criteria compliance verified.
+- [ ] Defects and acceptance gaps documented and linked.
+- [ ] Final acceptance results documented and reviewer approved.
+
+## 17. Final Acceptance Summary
+
+| Metric | Current Result |
+|---|---|
+| Acceptance Criteria | 12 |
+| PASS | 0 |
+| FAIL | 0 |
+| BLOCKED | 0 |
+| PENDING | 12 |
+| Final Product Owner Decision | PENDING |
+| Reviewer Approval | PENDING |
+
+## 18. Conclusion
+
+The Product Owner acceptance preparation defines the
+scope, environment requirements, test fixtures,
+acceptance scenarios and evidence recording structure.
+
+Final acceptance execution remains pending until the
+integrated MVP and required supporting evidence are available.
+
+The preparation document does not certify successful
+MVP execution, final integration, release readiness,
+or reviewer approval.
+
+S3-06 is not complete at this stage.
