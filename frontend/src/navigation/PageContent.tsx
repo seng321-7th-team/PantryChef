@@ -82,8 +82,9 @@ export function PageContent({
         />
       );
     case 'manager-recipes':
-      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service.
-      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} />;
+      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service,
+      // and Edit recipe uses the inventory service for the active ingredients a line may use.
+      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} {...(inventory ? { inventory } : {})} />;
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
       return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
