@@ -1,5 +1,6 @@
 import type { Transaction } from 'kysely';
 import type { IngredientForOrder } from '../catalog/ingredients/ingredient.types';
+import type { LockedMenuItem } from '../catalog/menu-items/menu-item.types';
 import type { OrderRecipe } from '../catalog/recipes/recipe.types';
 import type { Database } from '../database/database.types';
 import type { StockRow } from '../inventory/inventory.types';
@@ -11,11 +12,9 @@ import type { StockRow } from '../inventory/inventory.types';
  *
  *   { provide: STOCK_ROWS_FOR_ORDER, useExisting: InventoryService }
  *
- * The recipe (#161), stock row (#162) and ingredient (#170) services are merged, and the ports use
- * their real result types. Only the menu item port still waits for its pull request (#175), which
- * binds it with one line once that pull request is merged; `LockedMenuItem` is therefore declared
- * here, with the fields of #175. No production adapter exists (S3-16 decision K10). Where each
- * port is bound is in order-creation.module.ts.
+ * The menu item (#175, merge commit ee66561), recipe (#161), stock row (#162) and ingredient (#170)
+ * services are merged, and the ports use their real result types. No adapter exists (S3-16
+ * decision K10). Where each port is bound is in order-creation.module.ts.
  *
  * Shared rules of every port:
  * - It runs in the caller's transaction `tx` and never commits or rolls back.
@@ -24,24 +23,16 @@ import type { StockRow } from '../inventory/inventory.types';
  * - An id that does not exist is missing from the map. What that means is the caller's decision.
  */
 
-/**
- * #175 (S3-37A) `6a6e678`, unchanged at head `265ea51`: `LockedMenuItem`,
- * backend/src/catalog/menu-items/menu-item.types.ts.
- */
-export interface LockedMenuItem {
-  active: boolean;
-  name: string;
-  /** `numeric(12,2)` as PostgreSQL returns it, for an exact order total. */
-  price: string;
-}
+/** The menu item port's result type, `LockedMenuItem` of the catalog module (#175). */
+export type { LockedMenuItem };
 
 /**
- * `CatalogService.lockMenuItemsForOrder` (#175, `6a6e678`; same signature at head `265ea51`): locks
- * the menu items `FOR SHARE` in ascending id order, so archiving and `replaceRecipe` wait for the
- * order to commit. Lock order is `menu_items` before `inventory`. Whether an archived item may be
- * ordered is the caller's decision (`active`).
+ * `CatalogService.lockMenuItemsForOrder` (#175, merged as `ee66561`): locks the menu items
+ * `FOR SHARE` in ascending id order, so archiving and `replaceRecipe` wait for the order to commit.
+ * Lock order is `menu_items` before `inventory`. Whether an archived item may be ordered is the
+ * caller's decision (`active`).
  *
- * Since `6a6e678` an unknown id is missing from the map; the order flow answers it with
+ * An unknown id is missing from the map; the order flow answers it with
  * `422 MENU_ITEM_UNAVAILABLE` (S3-16 decision K1, contract 0.4.0).
  */
 export interface MenuItemsForOrder {
