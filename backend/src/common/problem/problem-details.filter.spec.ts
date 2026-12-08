@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ErrorCode } from './error-code';
 import { ProblemException, serviceUnavailable } from './problem-details';
-import { ProblemDetailsFilter, retryAfterOf, toProblem } from './problem-details.filter';
+import { ProblemDetailsFilter, retryAfterOf, toProblem, wwwAuthenticateFor } from './problem-details.filter';
 
 /** An error shaped like the ones body-parser passes to Express. */
 function bodyParserError(status: number, message: string): Error {
@@ -114,15 +114,29 @@ describe('retryAfterOf', () => {
   });
 });
 
+describe('wwwAuthenticateFor', () => {
+  it.each([
+    ['UNAUTHENTICATED without an Authorization header', 'Bearer', ErrorCode.UNAUTHENTICATED, undefined],
+    ['UNAUTHENTICATED with another scheme', 'Bearer', ErrorCode.UNAUTHENTICATED, 'Basic d2FpdGVyMDE6eA=='],
+    ['UNAUTHENTICATED with the Bearer scheme but no token', 'Bearer', ErrorCode.UNAUTHENTICATED, 'Bearer '],
+    ['UNAUTHENTICATED with a Bearer token', 'Bearer error="invalid_token"', ErrorCode.UNAUTHENTICATED, 'Bearer abc.def.ghi'],
+    ['UNAUTHENTICATED with a lower-case scheme', 'Bearer error="invalid_token"', ErrorCode.UNAUTHENTICATED, 'bearer abc.def.ghi'],
+    ['INVALID_CREDENTIALS without an Authorization header', 'Bearer', ErrorCode.INVALID_CREDENTIALS, undefined],
+    ['INVALID_CREDENTIALS with a Bearer token', 'Bearer', ErrorCode.INVALID_CREDENTIALS, 'Bearer abc.def.ghi'],
+  ])('%s → %s', (_name, expected, code, authorization) => {
+    expect(wwwAuthenticateFor(code, authorization)).toBe(expected);
+  });
+});
+
 describe('ProblemDetailsFilter', () => {
-  function hostFor(url: string) {
+  function hostFor(url: string, headers: Record<string, string> = {}) {
     const response = {
       status: jest.fn().mockReturnThis(),
       type: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
       setHeader: jest.fn().mockReturnThis(),
     };
-    const request = { method: 'GET', originalUrl: url };
+    const request = { method: 'GET', originalUrl: url, headers };
     const host = {
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }),
     } as unknown as ArgumentsHost;
@@ -203,6 +217,31 @@ describe('ProblemDetailsFilter', () => {
     );
     expect(logWarn).toHaveBeenCalledTimes(1);
     expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('sends WWW-Authenticate with a 401, invalid_token only when a Bearer token was sent', () => {
+    const rejected = hostFor('/v1/auth/me', { authorization: 'Bearer abc.def.ghi' });
+    const missing = hostFor('/v1/auth/me');
+
+    new ProblemDetailsFilter().catch(
+      new ProblemException(401, ErrorCode.UNAUTHENTICATED, 'Unauthenticated'),
+      rejected.host,
+    );
+    new ProblemDetailsFilter().catch(new UnauthorizedException(), missing.host);
+
+    expect(rejected.response.status).toHaveBeenCalledWith(401);
+    expect(rejected.response.setHeader).toHaveBeenCalledWith('WWW-Authenticate', 'Bearer error="invalid_token"');
+    expect(missing.response.status).toHaveBeenCalledWith(401);
+    expect(missing.response.setHeader).toHaveBeenCalledWith('WWW-Authenticate', 'Bearer');
+  });
+
+  it('does not send WWW-Authenticate with a 403', () => {
+    const { host, response } = hostFor('/v1/orders', { authorization: 'Bearer abc.def.ghi' });
+
+    new ProblemDetailsFilter().catch(new ForbiddenException(), host);
+
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(response.setHeader).not.toHaveBeenCalled();
   });
 
   it('does not log client errors', () => {

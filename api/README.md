@@ -7,7 +7,7 @@
 | Consulted | Burcu Ücük (requirements), Beyzanur Alpay (testability), Emre Boz (CI), Tuğçe Çevik (integration) |
 | Sprint tasks | S3-14 (#142); earlier S1-08, S1-09, S1-10, S1-25 (API part) — see `docs/sprint1-task-board.md` |
 | Sources | `docs/srs.md`, `docs/non-functional-requirements.md`, `docs/architecture/architecture-decisions.md`, `docs/architecture/consistency-review.md` §8, S3-01 scope decision (#124); earlier `docs/project-proposal.md`, `docs/system-vision.md`, decision D-12 |
-| Status | Sprint 3 MVP contract — pending PR review (S3-14, #142) |
+| Status | Sprint 3 MVP contract — merged in PR #158 (S3-14, #142; `03d8796`) |
 
 ---
 
