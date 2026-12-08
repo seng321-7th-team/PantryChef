@@ -283,7 +283,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 **so that** the system can calculate inventory requirements automatically.
 
 - **Priority:** P0
-- **Story Points:** 5
+- **Story Points:** 8
 - **Proposed Owner:** Backend / Inventory Team
 - **Dependencies:** US-02
 
@@ -301,7 +301,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 7. **Given** an authorized Manager and valid menu item data, **when** a menu item is created, edited or archived, **then** the corresponding catalogue record is updated according to the reviewed API; existing orders retain their snapshots.
 8. **Given** a menu item with a current recipe, **when** the catalogue is retrieved, **then** the available portion count reflects the current recipe and available inventory.
 
-Menu catalogue acceptance coverage is included here for review with the SRS/API owners under S3-14; the existing US-05 identifier and estimate are retained pending team agreement.
+Menu catalogue acceptance coverage is included here for review with the SRS/API owners under S3-14. The US-05 identifier and P0 priority are preserved. Its estimate was revised from 5 to 8 Story Points following development team coordination in Issue #125 on 8 December 2026.
 
 **Implementation Tasks**
 
@@ -673,7 +673,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 | US-02 | Manage Ingredients | P0 | 5 | US-01 |
 | US-03 | View Available Stock | P0 | 3 | US-02 |
 | US-04 | Record Inventory Adjustments | P0 | 5 | US-01, US-02, US-03 |
-| US-05 | Manage Recipes | P0 | 5 | US-02 |
+| US-05 | Manage Recipes | P0 | 8 | US-02 |
 | US-06 | Create an Order | P0 | 5 | US-01, US-05 |
 | US-07 | Reserve Ingredients Atomically | P0 | 8 | US-03, US-05, US-06 |
 | US-08 | View Pending Orders | P0 | 3 | US-06, US-07 |
@@ -686,11 +686,11 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 | US-15 | Create Purchase Orders | P1 | 5 | US-02 |
 | US-16 | Receive Goods Without Duplicate Stock Updates | P1 | 8 | US-02, US-15 |
 
-**Estimated P0 Total:** 68 Story Points  
+**Estimated P0 Total:** 71 Story Points
 **Estimated P1 Total:** 13 Story Points  
-**Estimated Overall Total:** 81 Story Points
+**Estimated Overall Total:** 84 Story Points
 
-These estimates are preliminary and require team review. They represent the planned backlog, not a confirmed Sprint 3 capacity commitment. Existing estimates and priorities are retained pending team review.
+These estimates represent the planned backlog, not a confirmed Sprint 3 capacity commitment. Following team coordination in Issue #125, US-05 has been revised from 5 to 8 Story Points to reflect recipe versioning, order snapshots, frontend recipe workflows, integration, and testing effort. All other story point estimates and existing priorities are preserved.
 
 ## 8. Suggested Implementation Order
 
@@ -788,7 +788,7 @@ The following is a topic-level mapping using this backlog’s existing business-
 - Verify implementation and test evidence for the idempotency rules defined in OpenAPI 0.3.0: `Idempotency-Key` is required for order creation and optional for order status updates. Successful responses are replayed for the same key and request body; key reuse with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. Verify duplicate-order prevention and exactly-once stock consumption under US-07 and US-09.
 - Confirm implementation and audit handling of the seed-provisioned `ORDER_LATE_CANCEL` permission with the API owner.
 - Confirm how recipe snapshots/versioning and low-stock thresholds are represented in the data model.
-- Confirm story points, proposed owners, priorities, and dependencies with the development team.
+- Record the agreed US-05 estimation revision and confirm remaining proposed owners, priorities, and dependencies with the development team.
 - Keep P1 procurement explicitly outside the MVP unless a formally approved scope change is recorded.
 
 
@@ -858,7 +858,7 @@ Authentication and menu item acceptance coverage are included in US-01 and US-05
 
 Staff administration remains outside the Sprint 3 MVP according to the scope decision recorded in Issue #124. Corresponding API alignment is tracked under S3-14 (#142).
 
-Existing epic identifiers, user story identifiers, priorities, story point estimates and established business rules remain unchanged by this traceability update.
+Existing epic identifiers, user story identifiers, priorities and established business rules remain unchanged. Story point estimates are preserved except for the agreed US-05 revision from 5 to 8 points documented in Issue #125.
 
 No implementation completion, successful test execution, or final reviewer approval is claimed.
 
