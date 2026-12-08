@@ -101,7 +101,26 @@ export function retryAfterOf(exception: unknown): string | undefined {
   return String(Math.max(1, Math.ceil(seconds)));
 }
 
-/** Global filter: every error leaves the API as application/problem+json (RFC 9457). */
+/** A Bearer credential: the scheme (case-insensitive, RFC 9110) followed by a token. */
+const BEARER_CREDENTIAL = /^Bearer +\S/i;
+
+/**
+ * `WWW-Authenticate` challenge for a `401` (RFC 9110 §15.5.2, RFC 6750 §3). Bearer is the
+ * only scheme the API accepts. A request that sent a Bearer token which was then rejected
+ * (malformed, wrongly signed or expired, or its account no longer exists or is inactive)
+ * gets `error="invalid_token"`; a request without one (no Authorization header, another
+ * scheme) and `INVALID_CREDENTIALS` from `POST /auth/login`, which never checks a token,
+ * get the bare challenge. No `error_description`: the Problem Details body explains it.
+ */
+export function wwwAuthenticateFor(code: ErrorCode, authorization: string | undefined): string {
+  const sentBearerToken = authorization !== undefined && BEARER_CREDENTIAL.test(authorization);
+  return code === ErrorCode.UNAUTHENTICATED && sentBearerToken ? 'Bearer error="invalid_token"' : 'Bearer';
+}
+
+/**
+ * Global filter: every error leaves the API as application/problem+json (RFC 9457).
+ * A `401` also carries `WWW-Authenticate` (see wwwAuthenticateFor).
+ */
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsFilter.name);
@@ -133,6 +152,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const retryAfter = retryAfterOf(exception);
     if (retryAfter !== undefined) {
       response.setHeader('Retry-After', retryAfter);
+    }
+    if (problem.status === 401) {
+      response.setHeader('WWW-Authenticate', wwwAuthenticateFor(problem.code, request.headers.authorization));
     }
     response.status(problem.status).type(PROBLEM_CONTENT_TYPE).json(problem);
   }

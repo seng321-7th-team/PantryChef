@@ -350,14 +350,19 @@ describe('sample-data screens', () => {
       active: true,
       createdAt: '2026-11-01T09:00:00Z',
     };
-    const fetchImpl = vi.fn<typeof fetch>(async () =>
-      new Response(JSON.stringify(manager), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    // GET /inventory answers an empty page: the screen must not fill it with the sample stock.
+    const emptyPage = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+    const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+      new Response(JSON.stringify(String(input).startsWith('/v1/inventory') ? emptyPage : manager), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
     );
     const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
     window.location.hash = '#/manager/inventory';
     render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
 
-    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No ingredients yet.')).toBeInTheDocument();
     expect(screen.queryByText('Tomatoes')).toBeNull();
     expect(screen.getByText('API /v1')).toBeInTheDocument();
   });

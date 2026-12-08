@@ -1,10 +1,15 @@
+import type { AuditLogService } from '../api/auditLogService';
 import type { OrdersMode } from '../api/createOrdersService';
 import type { IngredientsService } from '../api/ingredientsService';
+import type { InventoryService } from '../api/inventoryService';
 import type { OrdersService } from '../api/ordersService';
+import type { RecipesService } from '../api/recipesService';
 import type { Ingredient } from '../api/types';
 import { KitchenBoardPage } from '../features/kitchen/KitchenBoardPage';
 import { InventoryPage } from '../features/manager/InventoryPage';
+import { InventoryStockPage } from '../features/manager/InventoryStockPage';
 import { OrdersAuditPage } from '../features/manager/OrdersAuditPage';
+import { RecipesHttpPage } from '../features/manager/RecipesHttpPage';
 import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
@@ -27,10 +32,24 @@ interface PageContentProps {
   service: OrdersService;
   mode: OrdersMode;
   ingredients?: IngredientsDeps;
+  /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
+  inventory?: InventoryService;
+  /** http mode: current recipes and versions for Recipes (`GET /recipes`, read only). */
+  recipes?: RecipesService;
+  /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
+  auditLog?: AuditLogService;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
-export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS }: PageContentProps) {
+export function PageContent({
+  page,
+  service,
+  mode,
+  ingredients = NO_INGREDIENTS,
+  inventory,
+  recipes,
+  auditLog,
+}: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
       return <NewOrderPage mode={mode} />;
@@ -39,6 +58,8 @@ export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS 
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':
+      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service.
+      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} />;
       return (
         <InventoryPage
           mode={mode}
@@ -48,9 +69,11 @@ export function PageContent({ page, service, mode, ingredients = NO_INGREDIENTS 
         />
       );
     case 'manager-recipes':
+      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service.
+      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} />;
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
-      return <OrdersAuditPage mode={mode} />;
+      return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
     case 'manager-staff':
       return <StaffPermissionsPage mode={mode} />;
   }

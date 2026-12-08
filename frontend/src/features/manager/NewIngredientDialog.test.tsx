@@ -202,13 +202,13 @@ describe('New ingredient', () => {
     });
     const { user, openButton } = renderPage(rejectingService(error).service);
     await user.click(openButton);
-    await fillForm(user, '', 'g', '-1');
+    await fillForm(user, 'Bulgur', 'g', '10');
     await user.click(submitButton());
 
     expect(await within(dialog()).findByText('Name is required.')).toBeInTheDocument();
     expect(field('Name')).toHaveFocus();
     expect(field(/^Low-stock threshold/)).toHaveAccessibleDescription('Starts with 0 stock. Add stock using Adjust. Must be 0 or more.');
-    expect(field(/^Low-stock threshold/)).toHaveValue(-1);
+    expect(field(/^Low-stock threshold/)).toHaveValue(10);
     expect(within(dialog()).queryByRole('alert')).toBeNull();
   });
 
@@ -340,5 +340,73 @@ describe('validation extension point (S3-05)', () => {
       'Starts with 0 stock. Add stock using Adjust. Enter a threshold of 0 or more.',
     );
     expect(service.calls).toEqual([]);
+  });
+});
+
+describe('Ingredient form client-side validation (S3-05)', () => {
+  it('blocks an empty name and focuses the Name field without sending a request', async () => {
+    const service = mockService();
+    const { user, openButton } = renderPage(service);
+
+    await user.click(openButton);
+    await fillForm(user, '', 'g', '10');
+    await user.click(submitButton());
+
+    expect(service.calls).toEqual([]);
+    expect(field('Name')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Name')).toHaveAccessibleDescription('Name is required.');
+    expect(field('Name')).toHaveFocus();
+    expect(dialog()).toHaveAttribute('open');
+  });
+
+  it('blocks a negative threshold and preserves the entered form values', async () => {
+    const service = mockService();
+    const { user, openButton } = renderPage(service);
+
+    await user.click(openButton);
+    await fillForm(user, 'Bulgur', 'g', '-1');
+    await user.click(submitButton());
+
+    expect(service.calls).toEqual([]);
+    expect(field('Name')).toHaveValue('Bulgur');
+    expect(field(/^Low-stock threshold/)).toHaveValue(-1);
+    expect(field(/^Low-stock threshold/)).toHaveAttribute('aria-invalid', 'true');
+    expect(field(/^Low-stock threshold/)).toHaveAccessibleDescription(
+      'Starts with 0 stock. Add stock using Adjust. Must be 0 or more.',
+    );
+    expect(field(/^Low-stock threshold/)).toHaveFocus();
+    expect(dialog()).toHaveAttribute('open');
+  });
+
+  it('allows submission after invalid fields are corrected', async () => {
+    const { service, calls, pending } = controlledService();
+    const { user, openButton } = renderPage(service);
+
+    await user.click(openButton);
+    await fillForm(user, '', 'g', '-1');
+    await user.click(submitButton());
+
+    expect(calls).toHaveLength(0);
+    expect(field('Name')).toHaveAttribute('aria-invalid', 'true');
+    expect(field(/^Low-stock threshold/)).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Name')).toHaveFocus();
+
+    await user.type(field('Name'), 'Bulgur');
+    await user.clear(field(/^Low-stock threshold/));
+    await user.type(field(/^Low-stock threshold/), '2000');
+
+    expect(field('Name')).not.toHaveAttribute('aria-invalid');
+    expect(field(/^Low-stock threshold/)).not.toHaveAttribute('aria-invalid');
+
+    await user.click(submitButton());
+
+    expect(calls).toEqual([
+      { name: 'Bulgur', unit: 'g', lowStockThreshold: 2000 },
+    ]);
+
+    await act(async () => pending[0]!.resolve(BULGUR));
+
+    expect(dialog()).not.toHaveAttribute('open');
+    expect(screen.getByRole('rowheader', { name: 'Bulgur' })).toBeInTheDocument();
   });
 });

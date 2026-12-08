@@ -4,6 +4,7 @@
  * covered by the integration test job planned in sprint3-readiness §3.
  */
 import { Body, Controller, Get, Module, Param, Post, Query } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Transform } from 'class-transformer';
@@ -25,7 +26,7 @@ import { HealthModule } from '../src/health/health.module';
 import { InventoryModule } from '../src/inventory/inventory.module';
 import { OrdersModule } from '../src/orders/orders.module';
 import { UsersModule } from '../src/users/users.module';
-import { accountRows, signTestToken, tokenHeader, usersTable, WAITER } from './support/auth-fixtures';
+import { accountRows, signTestToken, testJwtSecret, tokenHeader, usersTable, WAITER } from './support/auth-fixtures';
 import { kyselyReturning, reachableKysely, unreachableKysely } from './support/fake-kysely';
 
 // DATABASE_URL and JWT_SECRET for ConfigModule come from test/setup-env.ts (Jest setupFiles).
@@ -388,6 +389,7 @@ describe('HTTP pipeline', () => {
 
       const response = await request(server).get('/v1/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(200);
 
+      expect(response.headers['cache-control']).toBe('no-store');
       expect(response.body).toEqual({
         id: WAITER.id,
         username: 'waiter01',
@@ -436,6 +438,89 @@ describe('HTTP pipeline', () => {
     it('checks the token before the body: an invalid body without a token is 401', async () => {
       const response = await request(server).post('/v1/test-protected/managers').send({ unknown: 1 }).expect(401);
       expect(response.body).toMatchObject({ code: 'UNAUTHENTICATED' });
+    });
+
+    describe('WWW-Authenticate (RFC 9110 §15.5.2, RFC 6750 §3)', () => {
+      const CHALLENGE = 'Bearer';
+      const INVALID_TOKEN = 'Bearer error="invalid_token"';
+      const UNKNOWN_ID = '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b';
+
+      function me(authorization?: string) {
+        const pending = request(server).get('/v1/auth/me');
+        return authorization === undefined ? pending : pending.set('Authorization', authorization);
+      }
+
+      async function expiredToken(): Promise<string> {
+        const now = Math.floor(Date.now() / 1000);
+        return new JwtService({ secret: testJwtSecret() }).signAsync(
+          { sub: WAITER.id, role: 'WAITER', permissions: [], iat: now - 7200, exp: now - 60 },
+          { algorithm: 'HS256' },
+        );
+      }
+
+      it.each([
+        ['without an Authorization header', undefined],
+        ['for another scheme', 'Basic d2FpdGVyMDE6UzNjdXJlLVBhc3N3MHJk'],
+        ['for the Bearer scheme without a token', 'Bearer'],
+      ])('GET /v1/auth/me 401 carries the bare Bearer challenge %s', async (_name, authorization) => {
+        const response = await me(authorization).expect(401);
+
+        expect(response.headers['www-authenticate']).toBe(CHALLENGE);
+      });
+
+      it.each([
+        ['a malformed token', () => Promise.resolve('not-a-jwt')],
+        ['an expired token', expiredToken],
+        ['a token of an inactive account', () => signTestToken({ sub: inactive.id, role: 'WAITER', permissions: [] })],
+        ['a token of an unknown account', () => signTestToken({ sub: UNKNOWN_ID, role: 'WAITER', permissions: [] })],
+      ])('GET /v1/auth/me 401 carries error="invalid_token" for %s', async (_name, token) => {
+        const response = await me(`Bearer ${await token()}`).expect(401);
+
+        expect(response.body).toMatchObject({ code: 'UNAUTHENTICATED' });
+        expect(response.headers['www-authenticate']).toBe(INVALID_TOKEN);
+      });
+
+      it('applies to every protected route, not only /auth/me', async () => {
+        const missing = await request(server).post('/v1/test-protected/managers').send({}).expect(401);
+        const rejected = await request(server)
+          .get('/v1/test-protected/any-role')
+          .set('Authorization', 'Bearer not-a-jwt')
+          .expect(401);
+
+        expect(missing.headers['www-authenticate']).toBe(CHALLENGE);
+        expect(rejected.headers['www-authenticate']).toBe(INVALID_TOKEN);
+      });
+
+      it('POST /v1/auth/login 401 INVALID_CREDENTIALS carries the bare challenge, even with a Bearer token', async () => {
+        const stale = await signTestToken({ sub: WAITER.id, role: 'WAITER', permissions: [] });
+
+        const plain = await login(WAITER.username, 'Wrong-Passw0rd').expect(401);
+        const withToken = await request(server)
+          .post('/v1/auth/login')
+          .set('Authorization', `Bearer ${stale}`)
+          .send({ username: WAITER.username, password: 'Wrong-Passw0rd' })
+          .expect(401);
+
+        expect(plain.headers['www-authenticate']).toBe(CHALLENGE);
+        expect(withToken.body).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+        expect(withToken.headers['www-authenticate']).toBe(CHALLENGE);
+      });
+
+      it('is not sent with 403 or 200 responses', async () => {
+        const waiter = await signTestToken({ sub: WAITER.id, role: 'WAITER', permissions: [] });
+
+        const forbidden = await request(server)
+          .get('/v1/test-protected/managers')
+          .set('Authorization', `Bearer ${waiter}`)
+          .expect(403);
+        const signedIn = await login(WAITER.username, WAITER.password).expect(200);
+        const { accessToken } = signedIn.body as { accessToken: string };
+        const profile = await me(`Bearer ${accessToken}`).expect(200);
+
+        expect(forbidden.headers['www-authenticate']).toBeUndefined();
+        expect(signedIn.headers['www-authenticate']).toBeUndefined();
+        expect(profile.headers['www-authenticate']).toBeUndefined();
+      });
     });
   });
 

@@ -217,6 +217,12 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
+export interface RecipePage {
+  items: Recipe[];
+  page: PageMeta;
+}
+
 export interface InventoryItem {
   ingredientId: string;
   ingredientName: string;
@@ -229,6 +235,49 @@ export interface InventoryItem {
   /** `true` when the ingredient is active and `available <= lowStockThreshold`. */
   lowStock: boolean;
   updatedAt: string;
+}
+
+/** `InventoryItemPage`: response of `GET /inventory`. */
+export interface InventoryItemPage {
+  items: InventoryItem[];
+  page: PageMeta;
+}
+
+/** `StockMovementType` in api/openapi.yaml. */
+export type StockMovementType = 'RESERVE' | 'RELEASE' | 'CONSUME' | 'ADJUSTMENT';
+
+/** `StockAdjustmentReason` in api/openapi.yaml. */
+export type StockAdjustmentReason =
+  | 'INITIAL_STOCK'
+  | 'PURCHASE_RECEIVED'
+  | 'PHYSICAL_COUNT_CORRECTION'
+  | 'WASTE'
+  | 'LATE_CANCELLATION_CORRECTION'
+  | 'OTHER';
+
+/** `StockMovement`: one immutable entry of the stock history. */
+export interface StockMovement {
+  id: string;
+  ingredientId: string;
+  type: StockMovementType;
+  /** Signed; never 0. */
+  quantity: number;
+  onHandAfter: number;
+  reservedAfter: number;
+  /** Set for RESERVE, RELEASE and CONSUME. */
+  orderId?: string;
+  reservationId?: string;
+  /** Set only for ADJUSTMENT. */
+  reason?: StockAdjustmentReason;
+  note?: string;
+  performedBy: UserSummary;
+  createdAt: string;
+}
+
+/** `StockMovementPage`: response of `GET /inventory/movements`, newest first. */
+export interface StockMovementPage {
+  items: StockMovement[];
+  page: PageMeta;
 }
 
 export type AuditAction =
@@ -251,4 +300,10 @@ export interface AuditLogEntry {
   /** Free-form object in the contract; its keys are not specified. */
   details?: Record<string, unknown>;
   occurredAt: string;
+}
+
+/** `AuditLogPage`: response of `GET /audit-logs`, newest first. */
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  page: PageMeta;
 }
