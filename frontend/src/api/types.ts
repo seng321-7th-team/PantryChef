@@ -217,6 +217,12 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
+export interface RecipePage {
+  items: Recipe[];
+  page: PageMeta;
+}
+
 export interface InventoryItem {
   ingredientId: string;
   ingredientName: string;
