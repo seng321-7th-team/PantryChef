@@ -238,6 +238,12 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
+export interface RecipePage {
+  items: Recipe[];
+  page: PageMeta;
+}
+
 export interface InventoryItem {
   ingredientId: string;
   ingredientName: string;
@@ -315,4 +321,10 @@ export interface AuditLogEntry {
   /** Free-form object in the contract; its keys are not specified. */
   details?: Record<string, unknown>;
   occurredAt: string;
+}
+
+/** `AuditLogPage`: response of `GET /audit-logs`, newest first. */
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  page: PageMeta;
 }
