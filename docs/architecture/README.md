@@ -27,7 +27,7 @@ date with the code in the second phase of S3-19 (#148).
 | Task | Document | Status |
 |---|---|---|
 | S2-15, S3-15 | [`database-schema.md`](database-schema.md) – tables, DDL, migrations and transaction outlines | Merged (PR #66); migrations in PR #157 and PR #180 |
-| S2-16, S3-19 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-013 | Merged (PR #64); ADR-012 in PR #149, ADR-013 in S3-19 (#148) |
+| S2-16, S3-19 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-013 | Merged (PR #64); ADR-012 in PR #149, ADR-013 in PR #217 (S3-19, #148) |
 | S2-17, S3-14 | [`consistency-review.md`](consistency-review.md) – Architecture–SRS–OpenAPI review | Merged (PR #68); Sprint 3 review (section 8) in PR #158 |
 | S2-23 | [`infrastructure-requirements.md`](infrastructure-requirements.md) and the [deployment view](deployment-view.png) (Emre Boz) | Merged (PR #36) |
 

@@ -6,7 +6,7 @@
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0; S3-19 in the Sprint 3 task table) |
 | Date | 2026-11-18; statuses checked against `develop` on 2026-12-07 (S3-19) |
-| Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updates the statuses and adds ADR-013. Each record below has its own status: Accepted, Proposed or Rejected |
+| Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updated the statuses and added ADR-013 in PR #217 (`2bad79f`). Each record below has its own status: Accepted, Proposed or Rejected |
 | Related artifacts | [`api/openapi.yaml`](../../api/openapi.yaml), C4 / UML / ER diagrams under [`docs/architecture/`](README.md), [`docs/system-vision.md`](../system-vision.md), [`docs/sprint1-meeting-notes.md`](../sprint1-meeting-notes.md), [`docs/architecture/infrastructure-requirements.md`](infrastructure-requirements.md) (S2-23), `docs/non-functional-requirements.md` (S2-03, PR #51) |
 
 This document records the architecture decisions behind PantryChef: what was decided, why, which
@@ -36,7 +36,7 @@ of each record names the pull requests that implement it and what it still waits
 | [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed (order modules in #209 and #210, open) | C4 Container and Component, NFR-11 |
 | [ADR-003](#adr-003-api-first-rest-contract) | API-first REST contract in OpenAPI 3.1, validated in CI | Accepted | PR #25, PR #6 |
 | [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed (implementation in #209 and #210, open; D-02 to D-06 and D-11 not confirmed) | D-02 to D-06, D-11, NFR-03, NFR-04 |
-| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed (implementation in #209 and #213, open) | FR-15, FR-16, NFR-05 |
+| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed (cleanup merged in #213; key claim and replay in #209, open) | FR-15, FR-16, NFR-05 |
 | [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
 | [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed (order snapshots in #209, open; D-07 not confirmed) | D-07 |
 | [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02 AC 8, PR #62 |
@@ -223,9 +223,9 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
 
 ## ADR-005: Persistent idempotency keys
 
-**Status:** Proposed – implementation design for the contract's `Idempotency-Key` rules. The key claim
-and replay come with #209 (S3-16) and the 24-hour cleanup with #213, both open; the record can change
-to Accepted when both are merged.
+**Status:** Proposed – implementation design for the contract's `Idempotency-Key` rules. The 24-hour
+cleanup is merged in #213 (`3b604ff`); the key claim and replay come with #209 (S3-16), which is open.
+The record can change to Accepted when #209 is merged.
 
 ### Context
 Waiters on weak Wi-Fi retry requests. A retried `POST /orders` must not create a second order, and a
@@ -258,7 +258,7 @@ at least 24 hours.
 
 ### Consequences
 - Every write that uses a key costs one extra row in the same transaction.
-- The cleanup task must exist before production-like demos; S2-27 (PR #37) plans it.
+- The cleanup task planned in S2-27 (PR #37) exists since #213 (`IdempotencyCleanupService`).
 
 ---
 
@@ -571,8 +571,9 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   everyone out, because tokens signed with the old value are rejected.
 - The guards run before validation, so a request without a valid token gets `401` even when its body
   is invalid.
-- Known gaps on `develop` (2026-12-07): `GET /auth/me` does not send `Cache-Control: no-store` (only
-  `POST /auth/login` does), and a `401` response has no `WWW-Authenticate` header.
+- The two gaps found on `develop` on 2026-12-07 are closed by PR #218 (`5c26178`, S3-40 follow-up):
+  `GET /auth/me` also sends `Cache-Control: no-store`, and every `401` sends `WWW-Authenticate: Bearer`,
+  with `error="invalid_token"` when the request sent a Bearer token that was rejected (RFC 6750).
 - S3-40 also maps an unreachable database and the two `pg-pool` connection timeouts to
   `503 SERVICE_UNAVAILABLE` with `Retry-After: 5` (PR #173, PR #186). That follows the contract's
   error model and is not part of this record.
