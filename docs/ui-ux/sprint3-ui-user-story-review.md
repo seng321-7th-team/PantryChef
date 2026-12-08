@@ -364,3 +364,77 @@ S3-04 remains In Progress.
 Final approval is pending integrated verification,
 resolution or assignment of relevant findings,
 and review by the assigned reviewer.
+
+## 16. Follow-up Documentation Reconciliation
+
+### 16.1 Review Baseline
+
+Follow-up review date: 8 December 2026.
+
+| Reference | Revision or Version |
+|---|---|
+| Original visual review | 5bd070a |
+| Updated develop baseline | 8582ee0 |
+| Sprint 3 Product Backlog draft (PR #128) | 856faf2 |
+| Sprint 3 Requirements draft (PR #130) | ba6fe4d |
+| OpenAPI contract version | 0.3.0 |
+
+The original visual observations remain historical evidence
+and are not represented as observations of the updated
+application revision.
+
+### 16.2 User Story and Requirement Traceability
+
+All 14 MVP user story identifiers were compared against
+the functional requirement traceability table in the
+current Sprint 3 requirements draft.
+
+| Verification | Result |
+|---|---|
+| US-01 through US-14 identifiers | 14/14 PASS |
+| FR-01 through FR-14 mappings | 14/14 PASS |
+| OpenAPI contract version identification | PASS |
+| Final approved documentation baseline | PENDING |
+| Operation-level OpenAPI reconciliation | PENDING |
+| Integrated application verification | PENDING |
+
+US-15 and US-16 remain outside the Sprint 3 MVP scope.
+
+The backlog and requirements references are draft revisions.
+Final reconciliation must be performed against the approved
+documentation baseline.
+
+### 16.3 Updated Implementation Inventory
+
+The updated develop baseline includes the following
+frontend components and supporting modules:
+
+| Area | Implementation Reference |
+|---|---|
+| Authentication | SignInPage.tsx |
+| Inventory | InventoryStockPage.tsx |
+| Stock history | StockHistory.tsx |
+| Recipe management | RecipesHttpPage.tsx |
+| Audit history | AuditLogPanel.tsx |
+| Order submission | orderSubmissionStore.ts |
+| Ingredient validation | ingredientForm.ts |
+| Kitchen board | KitchenBoardPage.tsx |
+
+These references establish implementation availability
+at the source-file level only.
+
+They do not establish successful runtime behavior,
+authorization enforcement, transactional consistency,
+or final acceptance.
+
+### 16.4 Findings and Remaining Verification
+
+All eight preliminary findings remain traceable to
+their existing related implementation issues.
+
+Final findings dispositions require current application
+evidence and verification against the approved requirements
+and OpenAPI contract.
+
+No integrated verification result or final reviewer
+approval is claimed by this documentation update.
