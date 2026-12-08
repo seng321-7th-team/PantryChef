@@ -192,6 +192,136 @@ These counts exclude pull requests and do not represent the overall implementati
 - [Demo scenario PR — #151](https://github.com/seng321-7th-team/PantryChef/pull/151)
 - [Inventory and recipe integration clarification](https://github.com/seng321-7th-team/PantryChef/issues/150#issuecomment-7441356471)
 
+### 4.5 Progress update — December 6, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Bilgesu Nacak, Emre Boz
+
+#### Progress
+
+- Recipe, inventory and related backend dependencies were integrated into the demo seed branch.
+- The demo ingredient, inventory record, menu item and initial recipe were verified.
+- Four demo accounts were successfully authenticated.
+- The manager-authorized INITIAL_STOCK adjustment was verified through the running backend API.
+- Opening stock was verified as 1,000 g physical, 0 g reserved and 1,000 g available.
+- Repeated seed execution preserved existing stock quantities.
+- Fresh-database regression verification was completed.
+- Six PostgreSQL seed integration tests passed.
+- All 47 backend test suites and 672 backend tests passed locally.
+- Backend line coverage reached 96.59%.
+- GitHub CI succeeded for commit `fa0b1b2`.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference |
+| --- | --- | --- |
+| Complete review of the demo seed implementation. | Bilgesu, Tuğçe | #151 |
+| Integrate remaining menu and order write operations. | Designated implementation owners | #175, #209, #210 |
+| Execute the complete order lifecycle and verify actual stock values. | Bilgesu | #150 |
+| Continue tracking integration dependencies and review status. | Bilgesu | #139 |
+
+**Evidence:**
+
+- [Demo scenario issue](https://github.com/seng321-7th-team/PantryChef/issues/150)
+- [Demo seed implementation PR](https://github.com/seng321-7th-team/PantryChef/pull/151)
+- [GitHub CI verification](https://github.com/seng321-7th-team/PantryChef/actions/runs/47698212323)
+
+### 4.6 Progress update — December 7, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Bilgesu Nacak, Emre Boz, Tuğçe Çevik, Burcu Ücük
+
+#### Milestone snapshot
+
+| Metric | Count |
+| --- | ---: |
+| Planned tasks | 41 |
+| Issues assigned to the Sprint 3 milestone | 41 |
+| Closed issues | 9 |
+| Open issues | 32 |
+| Missing task issues | 0 |
+
+This snapshot reflects the December 7 milestone reconciliation. Pull requests are excluded from task counts. Issue closure counts do not represent overall MVP completion.
+
+#### Progress and coordination decisions
+
+- Sprint 3 task coverage was reconciled against the planned 41 tasks.
+- Project board tracking and blocker records were updated under #123 and #139.
+- A preliminary review of the Figma documentation PR #207 was recorded without granting final approval.
+- Emre proposed integrating the demo seed implementation before completing the full order lifecycle to unblock S3-29 (#117).
+- Bilgesu agreed to the staged integration approach.
+- PR #151 was updated to reference #150 without automatically closing it.
+- Full order lifecycle verification and recorded demo evidence remain part of #150.
+- Tuğçe reviewed PR #151 and requested a case-insensitive ingredient lookup correction and a corresponding integration regression test.
+- Optional password preservation, UUID collision prevention and documentation improvements were also addressed.
+- The latest develop revision `f274b37` was integrated into the seed branch.
+- Review corrections were committed and pushed in commit `2c430d5`.
+- Build, ESLint and TypeScript typecheck passed.
+- All nine seed integration tests passed.
+- All 48 backend test suites and 706 backend tests passed locally.
+- Backend line coverage reached 96.71%.
+- GitHub CI succeeded for commit `2c430d5`.
+- PR #151 was updated with the latest verification evidence and a re-review was requested from Tuğçe.
+- Tuğçe approved the updated seed implementation at commit `2c430d5`.
+- PR #151 was successfully merged into develop at commit `5dd0c89`.
+- Emre was notified that the seed implementation is available for S3-29 (#117).
+- Menu service PR #175 was merged into develop at commit `ee66561`.
+- The remaining order lifecycle integration dependencies are #209 and #210.
+- Ingredient update and deactivation PR #174 was merged into develop at commit `54ecf0c`.
+- The integration introduced an unresolved `INGREDIENT_AUDIT` dependency in CatalogModule, causing backend CI and API startup failures.
+- PR #214 resolved the missing dependency binding and was merged at commit `ec272d8`.
+- Ingredient DTO and validation PR #152 was merged at commit `9fa8eda`.
+- Develop CI recovery at commit `9fa8eda` was reported by Tuğçe, with workflow run `47883676989`.
+- The develop dependency injection blocker is resolved; PR #215 requires separate CI verification before approval.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference | Status |
+| --- | --- | --- | --- |
+| Re-review the updated demo seed implementation. | Tuğçe | #151 | Approved — Resolved |
+| Integrate the approved seed implementation to unblock deployment setup. | Bilgesu, Emre | #151, #117 | Merged — Seed dependency resolved |
+| Integrate menu services. | Tuğçe | #175 | Merged — Resolved |
+| Integrate ingredient update and deactivation services. | Tuğçe | #174 | Merged |
+| Resolve the IngredientAudit dependency binding. | Tuğçe | #214 | Merged — Resolved |
+| Integrate ingredient DTOs and validation. | Tuğçe | #152 | Merged |
+| Verify the Docker seed integration after the dependency fix. | Emre, Bilgesu | #215 | Re-verification pending |
+| Complete remaining order operation integration. | Ayşe | #209, #210 | Integration pending |
+| Execute and record the complete order and stock lifecycle. | Bilgesu | #150 | Dependency pending |
+| Continue final deliverable consistency checks. | Bilgesu | #167 | In progress |
+| Record Sprint Review and Retrospective outcomes. | Bilgesu, Team 7 | #131 | Discussions pending |
+| Prepare final submission evidence. | Bilgesu | #168 | Pending |
+
+#### Decisions
+
+- Keep #150 open until all demo acceptance criteria are satisfied.
+- Merge the seed implementation only after the required reviewer approval and successful CI verification.
+- Complete the remaining demo evidence through a follow-up documentation PR.
+- Preserve the distinction between verified opening stock and expected order lifecycle stock values.
+- Continue documenting asynchronous coordination without representing it as a synchronous meeting.
+
+**Evidence:**
+
+- [Sprint 3 project board tracking](https://github.com/seng321-7th-team/PantryChef/issues/123)
+- [Sprint 3 blocker tracking](https://github.com/seng321-7th-team/PantryChef/issues/139)
+- [Seed integration coordination](https://github.com/seng321-7th-team/PantryChef/pull/151#issuecomment-7483408643)
+- [Approved and merged seed PR](https://github.com/seng321-7th-team/PantryChef/pull/151)
+- [Merged menu services PR](https://github.com/seng321-7th-team/PantryChef/pull/175)
+- [Seed integration handoff to Emre](https://github.com/seng321-7th-team/PantryChef/issues/117#issuecomment-7489439407)
+- [Reviewer-requested corrections](https://github.com/seng321-7th-team/PantryChef/pull/151#issuecomment-7489002444)
+- [Seed PR CI — commit 2c430d5](https://github.com/seng321-7th-team/PantryChef/actions/runs/47867523996)
+- [Ingredient update and deactivation PR](https://github.com/seng321-7th-team/PantryChef/pull/174)
+- [IngredientAudit dependency fix](https://github.com/seng321-7th-team/PantryChef/pull/214)
+- [Ingredient DTO and validation PR](https://github.com/seng321-7th-team/PantryChef/pull/152)
+- [Develop CI — commit 9fa8eda](https://github.com/seng321-7th-team/PantryChef/actions/runs/47883676989)
+- [Docker seed integration PR](https://github.com/seng321-7th-team/PantryChef/pull/215)
+- [Preliminary Figma review](https://github.com/seng321-7th-team/PantryChef/pull/207#pullrequestreview-6224942051)
+
 **Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level test coverage verification, Sprint Review and Retrospective outcomes are pending.
 
 ## 5. Sprint Review

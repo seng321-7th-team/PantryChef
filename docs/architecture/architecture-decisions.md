@@ -217,7 +217,7 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
 Waiters on weak Wi-Fi retry requests. A retried `POST /orders` must not create a second order, and a
 retried `PREPARING` request must not deduct stock twice (FR-15, FR-16, NFR-05). The contract requires
 the header on `POST /orders`, makes it optional on `PATCH /orders/{orderId}/status` and keeps keys for
-24 hours.
+at least 24 hours.
 
 ### Decision
 - Keys are stored in `idempotency_records` with primary key `(user_id, operation_scope,
@@ -232,6 +232,9 @@ the header on `POST /orders`, makes it optional on `PATCH /orders/{orderId}/stat
   PR #82, D-04).
 - A rollback also removes the claim, so a failed request never leaves a permanently locked key.
 - Records older than 24 hours are removed by a scheduled task in the `api` container (S2-23, S2-27).
+  S3-16 (decision K8) implements it as `IdempotencyCleanupService`, a `setInterval` timer in the API
+  process that runs once at start-up and then every hour, measures age with the database clock
+  (`database-schema.md` §4) and relies on the single API process of ADR-002.
 
 ### Alternatives considered
 - **In-memory cache (for example Redis):** fast, but adds a component and loses keys on restart; it
