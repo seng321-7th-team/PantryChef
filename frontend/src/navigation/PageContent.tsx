@@ -13,6 +13,7 @@ import { RecipesHttpPage } from '../features/manager/RecipesHttpPage';
 import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
+import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
 import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
 import type { PageId } from './routes';
 
@@ -27,11 +28,22 @@ export interface IngredientsDeps {
 
 const NO_INGREDIENTS: IngredientsDeps = { service: null, created: [], onCreated: () => undefined };
 
+/**
+ * For New order without a submission store, which is http mode: the screen only says it isn't
+ * connected there (no menu, no Send to kitchen), so nothing reaches this store.
+ */
+const NOT_CONNECTED_SUBMISSIONS: OrderSubmissionStore = createOrderSubmissionStore(
+  { createOrder: () => Promise.reject(new Error('Send to kitchen is not connected in http mode')) },
+  { unloadTarget: null },
+);
+
 interface PageContentProps {
   page: PageId;
   service: OrdersService;
   mode: OrdersMode;
   ingredients?: IngredientsDeps;
+  /** Send to kitchen (#156); the demo passes its mock store. */
+  submissions?: OrderSubmissionStore;
   /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
   inventory?: InventoryService;
   /** http mode: current recipes and versions for Recipes (`GET /recipes`, read only). */
@@ -46,13 +58,14 @@ export function PageContent({
   service,
   mode,
   ingredients = NO_INGREDIENTS,
+  submissions = NOT_CONNECTED_SUBMISSIONS,
   inventory,
   recipes,
   auditLog,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
-      return <NewOrderPage mode={mode} />;
+      return <NewOrderPage mode={mode} submissions={submissions} />;
     case 'waiter-orders':
       return <WaiterOrdersPage mode={mode} />;
     case 'chef-kitchen':
