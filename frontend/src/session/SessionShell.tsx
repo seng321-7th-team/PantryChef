@@ -1,9 +1,15 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
+import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
+import { createHttpAuditLogService } from '../api/httpAuditLogService';
 import { createHttpAuthService } from '../api/httpAuthService';
 import type { HttpClientOptions } from '../api/httpClient';
+import { createHttpInventoryService } from '../api/httpInventoryService';
 import { createHttpOrdersService } from '../api/httpOrdersService';
+import { createHttpRecipesService } from '../api/httpRecipesService';
+import type { InventoryService } from '../api/inventoryService';
 import type { OrdersService } from '../api/ordersService';
+import type { RecipesService } from '../api/recipesService';
 import type { Role, TokenResponse } from '../api/types';
 import { AppHeader } from '../components/AppHeader';
 import { Banner } from '../components/Banner';
@@ -28,6 +34,9 @@ interface Services {
   session: Session;
   auth: AuthService;
   orders: OrdersService;
+  inventory: InventoryService;
+  recipes: RecipesService;
+  auditLog: AuditLogService;
 }
 
 /**
@@ -56,7 +65,14 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps
   };
   const auth = createHttpAuthService(clientOptions);
   holder.auth = auth;
-  return { session, auth, orders: createHttpOrdersService(clientOptions) };
+  return {
+    session,
+    auth,
+    orders: createHttpOrdersService(clientOptions),
+    inventory: createHttpInventoryService(clientOptions),
+    recipes: createHttpRecipesService(clientOptions),
+    auditLog: createHttpAuditLogService(clientOptions),
+  };
 }
 
 /**
@@ -238,7 +254,14 @@ export function SessionShell(props: SessionShellProps) {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
     content = (
       <Fragment key={route.item.page}>
-        <PageContent page={route.item.page} service={services.orders} mode="http" />
+        <PageContent
+          page={route.item.page}
+          service={services.orders}
+          inventory={services.inventory}
+          recipes={services.recipes}
+          auditLog={services.auditLog}
+          mode="http"
+        />
       </Fragment>
     );
   }
