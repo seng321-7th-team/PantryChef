@@ -33,16 +33,16 @@ of each record names the pull requests that implement it and what it still waits
 | ID | Decision | Status | Main sources |
 |---|---|---|---|
 | [ADR-001](#adr-001-technology-stack) | React, NestJS (TypeScript) and PostgreSQL | Accepted (versions in ADR-012) | Team technology choice |
-| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed (order modules in #209 and #210, open) | C4 Container and Component, NFR-11 |
+| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed (order modules in #209 and #210, open TODO(#209-merge) TODO(#210-merge)) | C4 Container and Component, NFR-11 |
 | [ADR-003](#adr-003-api-first-rest-contract) | API-first REST contract in OpenAPI 3.1, validated in CI | Accepted | PR #25, PR #6 |
-| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed (implementation in #209 and #210, open; D-02 to D-06 and D-11 not confirmed) | D-02 to D-06, D-11, NFR-03, NFR-04 |
-| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed (cleanup merged in #213; key claim and replay in #209, open) | FR-15, FR-16, NFR-05 |
+| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed (implementation in #209 and #210, open TODO(#209-merge) TODO(#210-merge); D-02 to D-06 and D-11 not confirmed) | D-02 to D-06, D-11, NFR-03, NFR-04 |
+| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed (cleanup merged in #213; key claim and replay in #209, open TODO(#209-merge)) | FR-15, FR-16, NFR-05 |
 | [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
-| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed (order snapshots in #209, open; D-07 not confirmed) | D-07 |
+| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed (order snapshots in #209, open TODO(#209-merge); D-07 not confirmed) | D-07 |
 | [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02 AC 8, PR #62 |
 | [ADR-009](#adr-009-initial-stock-entered-at-ingredient-creation) | Initial stock entered at ingredient creation | Rejected – opening stock is a separate `INITIAL_STOCK` adjustment | SRS FR-02, US-02, CR-01 (PR #68) |
 | [ADR-010](#adr-010-kitchen-board-refresh-by-polling) | Kitchen board refreshes by polling, not WebSockets | Accepted (team decision recorded in S2-23) | `infrastructure-requirements.md` |
-| [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Proposed (`postgres:18` is not an exact image tag) | S2-23, S2-27 |
+| [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Proposed (`postgres:18` is not an exact image tag TODO(#220-merge)) | S2-23, S2-27 |
 | [ADR-012](#adr-012-backend-versions-and-data-access) | Node.js 26, PostgreSQL 18, Kysely with its Migrator for data access and migrations | Accepted (PR #149) | S3-39 (#141), ADR-001, ADR-004, ADR-011 |
 | [ADR-013](#adr-013-authentication-and-authorization-implementation) | Sign-in with scrypt password hashes, HS256 access tokens and global guards | Proposed | S3-40 (#144), PR #173, PR #186, ADR-006, NFR-17 |
 
@@ -92,7 +92,7 @@ frontend framework and backend language to this ADR.
 
 **Status:** Proposed. The S3-39 backend skeleton (PR #149, `d6ea09e`) and the module pull requests on
 `develop` follow it. The order write modules are still open: `OrderCreationModule` and
-`ReservationsService` in #209, `IdempotencyModule` in #210. The record can change to Accepted when
+`ReservationsService` in #209 TODO(#209-merge), `IdempotencyModule` in #210 TODO(#210-merge). The record can change to Accepted when
 both are merged and the module table below still matches the code.
 
 ### Context
@@ -120,6 +120,8 @@ On `develop` (2026-12-07) the NestJS modules are `AuthModule`, `UsersModule`, `C
 `InventoryModule`, `OrdersModule` with `OrderLookupModule`, and `AuditModule`, plus `DatabaseModule`
 and `HealthModule`. In the Sprint 3 MVP the staff scope is sign-in only: accounts, roles and
 `ORDER_LATE_CANCEL` come from seed data and `UsersModule` only reads them (S3-01, #124 option A).
+The order pull requests add `OrderCreationModule` and `ReservationsService` (in `InventoryModule`)
+in #209 and `IdempotencyModule` in #210 TODO(#209-merge) TODO(#210-merge).
 
 ### Alternatives considered
 - **Microservices:** independent deployment and scaling, but stock consistency across services would
@@ -173,7 +175,7 @@ shared description of operations, payloads, errors and permissions.
 **Status:** Proposed. The business rules come from decisions D-02 to D-06 and D-11, which are still
 marked "pending confirmation" in `docs/sprint1-meeting-notes.md`. The locking strategy is a technical
 recommendation. On `develop` the retry helper of item 6 exists (PR #185); order creation is in #209
-(S3-16) and the status transitions are in #210 (S3-17, S3-18), both open. The record can change to
+(S3-16) and the status transitions are in #210 (S3-17, S3-18), both open TODO(#209-merge) TODO(#210-merge). The record can change to
 Accepted when #209 and #210 are merged and the confirmation of D-02 to D-06 and D-11 is recorded
 (CR3-24).
 
@@ -224,7 +226,7 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
 ## ADR-005: Persistent idempotency keys
 
 **Status:** Proposed – implementation design for the contract's `Idempotency-Key` rules. The 24-hour
-cleanup is merged in #213 (`3b604ff`); the key claim and replay come with #209 (S3-16), which is open.
+cleanup is merged in #213 (`3b604ff`); the key claim and replay come with #209 (S3-16), which is open TODO(#209-merge).
 The record can change to Accepted when #209 is merged.
 
 ### Context
@@ -303,7 +305,7 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
 ## ADR-007: Immutable recipe versions and order snapshots
 
 **Status:** Proposed. Based on decision D-07 (pending confirmation). Recipe versions are implemented
-on `develop` (S3-37B, PR #161); the order snapshots come with #209 (S3-16), which is open. The record
+on `develop` (S3-37B, PR #161); the order snapshots come with #209 (S3-16), which is open TODO(#209-merge). The record
 can change to Accepted when #209 is merged and the confirmation of D-07 is recorded (CR3-24).
 
 ### Context
@@ -414,7 +416,7 @@ text named `PENDING` only). No WebSocket or server-sent events in the MVP.
 
 **Status:** Proposed – depends on S2-23 and S2-27 (Emre Boz). The containers run on `develop`
 (`docker-compose.yml`, S3-29: PR #122 and PR #171) with the versions of ADR-012. One point is still
-open: the `db` service and the CI database use `postgres:18`, a major-version tag, while the decision
+open: the `db` service and the CI database use `postgres:18`, a major-version tag TODO(#220-merge), while the decision
 below asks for exact image tags (`docs/devops/sprint3-readiness.md` §5 pins PostgreSQL by major
 version).
 
@@ -503,7 +505,7 @@ unit tests replace with a fake.
 - S3-26 and S3-29 (Emre Boz) filled in the versions: the root `.nvmrc` is `26.14.0`; the CI jobs
   that set up Node.js read it (`node-version-file: .nvmrc`), and both Dockerfiles use the same value
   (`ARG NODE_VERSION=26.14.0`, image `node:26.14.0-alpine3.24`), which the `Docker Compose check` job
-  compares with `.nvmrc`. The `db` service and the CI database use `postgres:18`. The versions table
+  compares with `.nvmrc`. The `db` service and the CI database use `postgres:18` TODO(#220-merge). The versions table
   in `docs/devops/sprint3-readiness.md` §5 lists the same values.
 
 ---
@@ -549,7 +551,7 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 - **Late cancellation:** `ORDER_LATE_CANCEL` is not checked by a guard, because the rule depends on
   the order's status. `canLateCancel(user)` (`backend/src/auth/authenticated-user.ts`) is true for a
   MANAGER and for a WAITER with the permission; the order status service returns
-  `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, in #210, open).
+  `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, in #210, open TODO(#210-merge)).
 - **`GET /auth/me`:** returns the profile from the database, not from the token; an account that no
   longer exists or is inactive gets `401 UNAUTHENTICATED`.
 
@@ -599,3 +601,5 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 | 0.5 | 2026-11-21 | Ayşe Dural | Document status changed from draft to merged; the status of each record is unchanged |
 | 0.6 | 2026-12-01 | Ayşe Dural | ADR-012 (Proposed): Node.js 26, PostgreSQL 18, Kysely and the Kysely Migrator, for the S3-39 backend skeleton (#141) |
 | 0.7 | 2026-12-02 | Ayşe Dural | ADR-006: password hashing (scrypt) and access tokens (HS256, `@nestjs/jwt`, at most 3600 seconds) for S3-40 (#144); `JWT_SECRET` required |
+| TODO(number) | 2026-12-07 | Ayşe Dural | S3-19 (#148): statuses checked against `develop`; ADR-012 Accepted (PR #149); ADR-001 points to ADR-012 for versions; ADR-002, ADR-004, ADR-005, ADR-007 and ADR-011 stay Proposed and name what they wait for; ADR-013 (Proposed) records the S3-40 authentication implementation (#144, PR #173, PR #186), moved from ADR-006; ADR-002 and ADR-006 state the S3-01 scope (#124); ADR-004 item 6 states the `503` after exhausted retries; ADR-008 cites US-02 AC 8; ADR-010 names the repeated `status` filter (consistency review §8.4 item 9) |
+| TODO(number) | 2026-12-08 | Ayşe Dural | S3-19 (#148) phase 2: ADR-005 and the index record the 24-hour cleanup merged in #213 (`3b604ff`); ADR-013 records the gaps closed by PR #218 (`5c26178`); ADR-002 names the modules that #209 and #210 add; the statuses of ADR-002, ADR-004, ADR-005, ADR-007, ADR-011, ADR-012 and ADR-013 mark what changes when #209, #210 and #220 are merged TODO(#209-merge) TODO(#210-merge) TODO(#220-merge) |
