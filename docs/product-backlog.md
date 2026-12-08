@@ -2,17 +2,17 @@
 
 **Project:** PantryChef — Restaurant Order and Inventory Management System  
 **Course:** BM 321 / SENG 321 — Software Engineering  
-**Baseline:** Sprint 2 — Requirements & Architecture (PR #55)  
-**Current Sprint:** Sprint 3 — MVP & CI/CD  
-**Document:** Product Backlog — Sprint 3 Refinement  
+**Baseline:** Sprint 2 — Requirements & Architecture (PR #55)\
+**Current Sprint:** Sprint 3 — MVP & CI/CD\
+**Document:** Product Backlog — Sprint 3 Refinement\
 **File:** `docs/product-backlog.md`  
 **Responsible:** Burcu Ücük — Product Owner / Requirements Engineer  
 **QA Reviewer:** Beyzanur Alpay  
 **API Reviewer:** Ayşe  
 **Scope Reviewer:** Tuğçe  
-**Version:** 3.1 — Sprint 3 Scope and Backlog Refinement  
-**Date:** 1 December 2026  
-**Tracking:** [S3-02 — Issue #125](https://github.com/seng321-7th-team/PantryChef/issues/125); [S3-01 — Issue #124](https://github.com/seng321-7th-team/PantryChef/issues/124)  
+**Version:** 3.1 — Sprint 3 Scope and Backlog Refinement\
+**Date:** 1 December 2026\
+**Tracking:** [S3-02 — Issue #125](https://github.com/seng321-7th-team/PantryChef/issues/125); [S3-01 — Issue #124](https://github.com/seng321-7th-team/PantryChef/issues/124)\
 **Status:** Draft — Pending QA, API, scope, and team review
 
 ---
@@ -147,7 +147,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 #### US-01 — Role-Based Authorization
 
 **As a** restaurant manager,  
-**I want** staff to authenticate and system operations to be restricted according to staff roles,  
+**I want** staff to authenticate and system operations to be restricted according to staff roles,\
 **so that** only authorized employees can perform sensitive actions.
 
 - **Priority:** P0
@@ -157,7 +157,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 **Acceptance Criteria**
 
-**Given** a staff account with a defined role and permissions,  
+**Given** a staff account with a defined role and permissions,\
 **When** the account attempts the relevant protected operation, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** The system recognizes the Waiter, Chef, and Restaurant Manager roles.
@@ -195,7 +195,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 **Acceptance Criteria**
 
-**Given** an ingredient management request and the relevant actor,  
+**Given** an ingredient management request and the relevant actor,\
 **When** the request is submitted or the resulting record is inspected, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A manager can create an ingredient with a name, unit, and low-stock threshold.
@@ -229,7 +229,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 **Acceptance Criteria**
 
-**Given** an ingredient with physical and reserved quantities,  
+**Given** an ingredient with physical and reserved quantities,\
 **When** inventory is retrieved or an order operation occurs, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Physical and reserved quantities are stored or reliably derived.
@@ -256,7 +256,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 **Acceptance Criteria**
 
-**Given** an inventory adjustment request and existing reservations,  
+**Given** an inventory adjustment request and existing reservations,\
 **When** the adjustment is submitted, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Only authorized managers can adjust physical stock.
@@ -289,7 +289,7 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 
 **Acceptance Criteria**
 
-**Given** a recipe or recipe update request,  
+**Given** a recipe or recipe update request,\
 **When** the recipe is saved or an existing order is inspected, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A manager can create and update recipes.
@@ -328,7 +328,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order creation request with an actor and menu items,  
+**Given** an order creation request with an actor and menu items,\
 **When** the request is submitted, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Only authenticated users with the `WAITER` role can create orders with valid menu items and positive portion quantities; no separate order-creation permission is required. Manager, Chef and unauthenticated requests are rejected without creating orders, reservations or stock changes.
@@ -359,7 +359,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order request and current ingredient availability,  
+**Given** an order request and current ingredient availability,\
 **When** reservation is attempted or the request is retried, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Ingredient requirements are calculated using recipes and ordered portions.
@@ -398,7 +398,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** orders in the system and a staff actor,  
+**Given** orders in the system and a staff actor,\
 **When** the kitchen queue is retrieved or a kitchen action is attempted, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Authorized kitchen staff can view pending orders.
@@ -425,7 +425,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order and its reservations,  
+**Given** an order and its reservations,\
 **When** start preparation is requested, including retries or failures, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Only an authorized chef can start preparation.
@@ -458,7 +458,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order and a staff actor,  
+**Given** an order and a staff actor,\
 **When** mark ready is requested or the resulting state is inspected, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Only authorized kitchen staff can mark an order as `Ready`.
@@ -490,7 +490,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order and its reservations,  
+**Given** an order and its reservations,\
 **When** early cancellation is requested or retried, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A waiter or manager can cancel a `Pending` order.
@@ -520,7 +520,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an order after preparation and an actor with or without permission,  
+**Given** an order after preparation and an actor with or without permission,\
 **When** late cancellation is requested or retried, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** A restaurant manager may cancel an order in `Preparing` or `Ready`.
@@ -553,7 +553,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** order and inventory events and a staff actor,  
+**Given** order and inventory events and a staff actor,\
 **When** events occur or history access is attempted, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Significant order transitions are recorded.
@@ -586,7 +586,7 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 
 **Acceptance Criteria**
 
-**Given** an ingredient with a threshold and current availability,  
+**Given** an ingredient with a threshold and current availability,\
 **When** stock changes or alerts are retrieved, the following expected outcomes apply to the relevant positive or negative scenario:
 
 1. **Then:** Each ingredient has a configurable low-stock threshold.
