@@ -116,14 +116,14 @@ describe('retryAfterOf', () => {
 
 describe('wwwAuthenticateFor', () => {
   it.each([
-    ['UNAUTHENTICATED without an Authorization header', ErrorCode.UNAUTHENTICATED, undefined, 'Bearer'],
-    ['UNAUTHENTICATED with another scheme', ErrorCode.UNAUTHENTICATED, 'Basic d2FpdGVyMDE6eA==', 'Bearer'],
-    ['UNAUTHENTICATED with the Bearer scheme but no token', ErrorCode.UNAUTHENTICATED, 'Bearer ', 'Bearer'],
-    ['UNAUTHENTICATED with a Bearer token', ErrorCode.UNAUTHENTICATED, 'Bearer abc.def.ghi', 'Bearer error="invalid_token"'],
-    ['UNAUTHENTICATED with a lower-case scheme', ErrorCode.UNAUTHENTICATED, 'bearer abc.def.ghi', 'Bearer error="invalid_token"'],
-    ['INVALID_CREDENTIALS without an Authorization header', ErrorCode.INVALID_CREDENTIALS, undefined, 'Bearer'],
-    ['INVALID_CREDENTIALS with a Bearer token', ErrorCode.INVALID_CREDENTIALS, 'Bearer abc.def.ghi', 'Bearer'],
-  ])('%s → %p', (_name, code, authorization, expected) => {
+    ['UNAUTHENTICATED without an Authorization header', 'Bearer', ErrorCode.UNAUTHENTICATED, undefined],
+    ['UNAUTHENTICATED with another scheme', 'Bearer', ErrorCode.UNAUTHENTICATED, 'Basic d2FpdGVyMDE6eA=='],
+    ['UNAUTHENTICATED with the Bearer scheme but no token', 'Bearer', ErrorCode.UNAUTHENTICATED, 'Bearer '],
+    ['UNAUTHENTICATED with a Bearer token', 'Bearer error="invalid_token"', ErrorCode.UNAUTHENTICATED, 'Bearer abc.def.ghi'],
+    ['UNAUTHENTICATED with a lower-case scheme', 'Bearer error="invalid_token"', ErrorCode.UNAUTHENTICATED, 'bearer abc.def.ghi'],
+    ['INVALID_CREDENTIALS without an Authorization header', 'Bearer', ErrorCode.INVALID_CREDENTIALS, undefined],
+    ['INVALID_CREDENTIALS with a Bearer token', 'Bearer', ErrorCode.INVALID_CREDENTIALS, 'Bearer abc.def.ghi'],
+  ])('%s → %s', (_name, expected, code, authorization) => {
     expect(wwwAuthenticateFor(code, authorization)).toBe(expected);
   });
 });
