@@ -43,7 +43,7 @@
         <mxCell id="ready" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Mark Order Ready" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="900" as="geometry" />
         </mxCell>
-        <mxCell id="users" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Manage Users" vertex="1">
+        <mxCell id="users" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;dashed=1;dashPattern=8 4;" value="Manage Users (Final stage)" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="1000" as="geometry" />
         </mxCell>
         <mxCell id="ingredients" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Manage Ingredients" vertex="1">
@@ -199,7 +199,7 @@
             <mxPoint x="700" y="630" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="mBranchusers" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;">
+        <mxCell id="mBranchusers" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=8 4;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="800" y="1030" as="sourcePoint" />
             <mxPoint x="700" y="1030" as="targetPoint" />
@@ -240,6 +240,9 @@
             <mxPoint x="800" y="1630" as="sourcePoint" />
             <mxPoint x="700" y="1630" as="targetPoint" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="scopeNote" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Manage Users (dashed) is planned for the Final stage. In the Sprint 3 MVP, accounts, roles and ORDER_LATE_CANCEL come from seed data; the manager does not manage staff (S3-01, #124)." vertex="1">
+          <mxGeometry height="65" width="780" x="220" y="2010" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
