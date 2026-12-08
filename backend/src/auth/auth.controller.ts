@@ -21,6 +21,7 @@ export class AuthController {
 
   /** GET /v1/auth/me (operationId getCurrentUser). */
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   me(@CurrentUser() user: AuthenticatedUser): Promise<UserProfile> {
     return this.auth.currentUser(user);
   }
