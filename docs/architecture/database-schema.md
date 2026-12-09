@@ -539,9 +539,10 @@ writes nothing (no history row, movement, audit entry or key record).
 7. Read the order back with the queries of `GET /orders/{orderId}`; with a key, save it
    (`COMPLETED`, `200`, no headers); commit.
 
-Every time a transition writes (`updated_at`, `preparation_started_at`, `ready_at`, `cancelled_at`,
-`changed_at`, `resolved_at`, the movements' `created_at` and the audit `occurred_at`) is the
-transaction's `now()`.
+The times of `orders` and `order_status_history` that a transition writes (`updated_at`,
+`preparation_started_at`, `ready_at`, `cancelled_at`, `changed_at`) are one `clock_timestamp()` value read
+after the order lock, so the history follows the order in which requests take the lock. `resolved_at`, the
+movements' `created_at` and the audit `occurred_at` are the transaction's `now()`.
 
 | Target | From | Roles | Stock effect (step 4) | Target columns (step 5) | Audit (step 6) |
 |---|---|---|---|---|---|

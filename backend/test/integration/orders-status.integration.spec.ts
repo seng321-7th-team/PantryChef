@@ -222,12 +222,13 @@ describeWithDatabase('PATCH /orders/{orderId}/status flow on PostgreSQL (S3-17, 
     expect(row.preparation_started_at).toEqual(row.updated_at);
     const resolved = await reservationsOf(order.id);
     expect(resolved.map((r) => r.status)).toEqual(['CONSUMED', 'CONSUMED', 'CONSUMED']);
-    // One transition, one time: the transaction's now() everywhere.
+    // The reservations and movements take the transaction's now(); the order and its history take
+    // clock_timestamp() read after the order lock, so they are never earlier.
     for (const reservation of resolved) {
-      expect(reservation.resolved_at).toEqual(row.preparation_started_at);
+      expect(reservation.resolved_at?.getTime()).toBeLessThanOrEqual(row.preparation_started_at?.getTime() ?? Number.NaN);
     }
     for (const movement of consumed) {
-      expect(movement.created_at).toEqual(row.preparation_started_at);
+      expect(movement.created_at.getTime()).toBeLessThanOrEqual(row.preparation_started_at?.getTime() ?? Number.NaN);
     }
     expect((await reservationsOf(other.id)).map((r) => r.status)).toEqual(['ACTIVE', 'ACTIVE']);
 
@@ -494,13 +495,13 @@ describeWithDatabase('PATCH /orders/{orderId}/status flow on PostgreSQL (S3-17, 
     const fromGet = await moduleRef.get(OrderQueriesService, { strict: false }).getOrder(order.id);
     expect(fromGet.statusHistory).toEqual(outcome.body?.statusHistory);
     expect(sequence(fromGet)).toEqual(expected);
-    // Microseconds, as stored: the JSON timestamps only have milliseconds.
-    const stored = await sql<{ changed_at: string }>`
-      SELECT changed_at::text AS changed_at FROM order_status_history WHERE order_id = ${order.id} ORDER BY id`.execute(db);
-    const times = stored.rows.map((row) => row.changed_at);
-    expect(times).toHaveLength(3);
-    expect([...times].sort()).toEqual(times);
-    expect(new Set(times).size).toBe(3);
+    // Compared in the database, in microseconds: the JSON timestamps only have milliseconds.
+    const stored = await sql<{ rising: boolean | null }>`
+      SELECT changed_at > lag(changed_at) OVER (ORDER BY step) AS rising
+      FROM (SELECT changed_at, array_position(ARRAY['PENDING', 'PREPARING', 'READY'], to_status::text) AS step
+            FROM order_status_history WHERE order_id = ${order.id}) AS history
+      ORDER BY step`.execute(db);
+    expect(stored.rows.map((row) => row.rising)).toEqual([null, true, true]);
     // One deduction, made by PREPARING.
     expect(await stockNumbers(ingredientId)).toEqual([3, 0, 3]);
   });

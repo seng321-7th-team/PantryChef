@@ -207,12 +207,16 @@ export class OrdersRepository {
    * Writes a status change checked under the order lock: `status`, `updated_at` and the columns of the
    * target (`preparation_started_at`, `ready_at`, or for `CANCELLED` the cancellation columns that
    * `ck_orders_cancellation` requires: `late_cancellation` is true from `PREPARING` or `READY`), and
-   * one `order_status_history` row. Every time is the transaction's
-   * `now()`. The `WHERE status = from` guard must match exactly one row; anything else means the
+   * one `order_status_history` row. Every time of these two tables is one `clock_timestamp()` value read
+   * here, after the caller took the order lock: the history then follows the order in which requests
+   * get the lock, not the order in which their transactions start (`now()` is the transaction's start).
+   * The `WHERE status = from` guard must match exactly one row; anything else means the
    * caller did not hold the lock (a programming error).
    */
   async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
-    const now = sql<Date>`now()`;
+    // The text keeps the microseconds that a JavaScript Date would lose.
+    const { rows } = await sql<{ ts: string }>`select clock_timestamp()::text as ts`.execute(executor);
+    const now = sql<Date>`${rows[0].ts}::timestamptz`;
     const reason = change.reason ?? null;
     const target =
       change.to === 'PREPARING'
@@ -239,7 +243,7 @@ export class OrdersRepository {
 
     await executor
       .insertInto('order_status_history')
-      .values({ order_id: change.orderId, from_status: change.from, to_status: change.to, changed_by: change.changedBy, reason })
+      .values({ order_id: change.orderId, from_status: change.from, to_status: change.to, changed_by: change.changedBy, reason, changed_at: now })
       .execute();
   }
 

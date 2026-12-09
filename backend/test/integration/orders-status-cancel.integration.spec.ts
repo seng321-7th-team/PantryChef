@@ -220,7 +220,8 @@ describeWithDatabase('Order cancellation on PostgreSQL (S3-18, OrderStatusServic
       expect(row.cancelled_at).toEqual(row.updated_at);
       expect((await reservationsOf(order.id)).map((r) => r.status)).toEqual(['RELEASED', 'RELEASED', 'RELEASED']);
       for (const reservation of await reservationsOf(order.id)) {
-        expect(reservation.resolved_at).toEqual(row.cancelled_at);
+        // The reservations and the audit entry take the transaction's now(), the order clock_timestamp() after its lock.
+        expect(reservation.resolved_at?.getTime()).toBeLessThanOrEqual(row.cancelled_at?.getTime() ?? Number.NaN);
       }
       expect((await reservationsOf((other.body as Order).id)).map((r) => r.status)).toEqual(['ACTIVE', 'ACTIVE']);
 
@@ -234,7 +235,7 @@ describeWithDatabase('Order cancellation on PostgreSQL (S3-18, OrderStatusServic
         reason: 'Customer left',
         details: {},
       });
-      expect(entry.occurred_at).toEqual(row.cancelled_at);
+      expect(entry.occurred_at.getTime()).toBeLessThanOrEqual(row.cancelled_at?.getTime() ?? Number.NaN);
 
       expect(outcome.body?.cancellation).toEqual({
         previousStatus: 'PENDING',
@@ -335,7 +336,7 @@ describeWithDatabase('Order cancellation on PostgreSQL (S3-18, OrderStatusServic
         previous_status: from,
         reason: 'Customer left',
       });
-      expect(entry.occurred_at).toEqual(row.cancelled_at);
+      expect(entry.occurred_at.getTime()).toBeLessThanOrEqual(row.cancelled_at?.getTime() ?? Number.NaN);
       expect(outcome.body?.cancellation).toMatchObject({ previousStatus: from, late: true, reason: 'Customer left', cancelledBy: { id: user.id } });
     });
 

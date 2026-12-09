@@ -10,9 +10,14 @@ import { OrdersRepository } from './orders.repository';
 
 const ORDER_ID = '7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11';
 const CHEF_ID = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a03';
+/** What `select clock_timestamp()::text` returns: microseconds are kept. */
+const AT = '2026-12-09 20:41:07.123456+00';
 
 function database(updatedRows = 1) {
   return resultScriptedKysely((query: CompiledQuery): QueryResult<unknown> => {
+    if (query.sql.startsWith('select clock_timestamp()')) {
+      return { rows: [{ ts: AT }] };
+    }
     if (query.sql.startsWith('select')) {
       return { rows: [{ id: ORDER_ID, order_number: '1042', status: 'PENDING' }] };
     }
@@ -44,26 +49,28 @@ describe('OrdersRepository status changes', () => {
   it.each<[OrderStatusChange, string, unknown[]]>([
     [
       { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID },
-      'update "orders" set "status" = $1, "updated_at" = now(), "preparation_started_at" = now() where "orders"."id" = $2 and "orders"."status" = $3',
-      ['PREPARING', ORDER_ID, 'PENDING'],
+      'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "preparation_started_at" = $3::timestamptz where "orders"."id" = $4 and "orders"."status" = $5',
+      ['PREPARING', AT, AT, ORDER_ID, 'PENDING'],
     ],
     [
       { orderId: ORDER_ID, from: 'PREPARING', to: 'READY', changedBy: CHEF_ID },
-      'update "orders" set "status" = $1, "updated_at" = now(), "ready_at" = now() where "orders"."id" = $2 and "orders"."status" = $3',
-      ['READY', ORDER_ID, 'PREPARING'],
+      'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "ready_at" = $3::timestamptz where "orders"."id" = $4 and "orders"."status" = $5',
+      ['READY', AT, AT, ORDER_ID, 'PREPARING'],
     ],
   ])('writes %j: the target column, guarded by the previous status', async (change, updateSql, parameters) => {
     const fake = database();
 
     await fake.db.transaction().execute((tx) => repository.changeStatus(tx, change));
 
-    const [update, history] = fake.driver.queries;
+    const [clock, update, history] = fake.driver.queries;
+    // The time is read once, after the caller's order lock, and used for every column below.
+    expect(clock.sql).toBe('select clock_timestamp()::text as ts');
     expect(update.sql).toBe(updateSql);
     expect(update.parameters).toEqual(parameters);
     expect(history.sql).toBe(
-      'insert into "order_status_history" ("order_id", "from_status", "to_status", "changed_by", "reason") values ($1, $2, $3, $4, $5)',
+      'insert into "order_status_history" ("order_id", "from_status", "to_status", "changed_by", "reason", "changed_at") values ($1, $2, $3, $4, $5, $6::timestamptz)',
     );
-    expect(history.parameters).toEqual([ORDER_ID, change.from, change.to, CHEF_ID, null]);
+    expect(history.parameters).toEqual([ORDER_ID, change.from, change.to, CHEF_ID, null, AT]);
   });
 
   it.each<[string, OrderStatusChange, boolean]>([
@@ -74,13 +81,13 @@ describe('OrdersRepository status changes', () => {
 
     await fake.db.transaction().execute((tx) => repository.changeStatus(tx, change));
 
-    const [update, history] = fake.driver.queries;
+    const [, update, history] = fake.driver.queries;
     expect(update.sql).toBe(
-      'update "orders" set "status" = $1, "updated_at" = now(), "cancelled_by" = $2, "cancelled_at" = now(), ' +
-        '"cancel_reason" = $3, "previous_status" = $4, "late_cancellation" = $5 where "orders"."id" = $6 and "orders"."status" = $7',
+      'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "cancelled_by" = $3, "cancelled_at" = $4::timestamptz, ' +
+        '"cancel_reason" = $5, "previous_status" = $6, "late_cancellation" = $7 where "orders"."id" = $8 and "orders"."status" = $9',
     );
-    expect(update.parameters).toEqual(['CANCELLED', CHEF_ID, change.reason ?? null, change.from, late, ORDER_ID, change.from]);
-    expect(history.parameters).toEqual([ORDER_ID, change.from, 'CANCELLED', CHEF_ID, change.reason ?? null]);
+    expect(update.parameters).toEqual(['CANCELLED', AT, CHEF_ID, AT, change.reason ?? null, change.from, late, ORDER_ID, change.from]);
+    expect(history.parameters).toEqual([ORDER_ID, change.from, 'CANCELLED', CHEF_ID, change.reason ?? null, AT]);
   });
 
   it('stores a sent reason in the history row', async () => {
@@ -90,7 +97,7 @@ describe('OrdersRepository status changes', () => {
       repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID, reason: 'Rush order' }),
     );
 
-    expect(fake.driver.queries[1].parameters).toEqual([ORDER_ID, 'PENDING', 'PREPARING', CHEF_ID, 'Rush order']);
+    expect(fake.driver.queries[2].parameters).toEqual([ORDER_ID, 'PENDING', 'PREPARING', CHEF_ID, 'Rush order', AT]);
   });
 
   it('fails, and writes no history, when the status guard does not match exactly one row', async () => {
@@ -99,6 +106,6 @@ describe('OrdersRepository status changes', () => {
     await expect(
       fake.db.transaction().execute((tx) => repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID })),
     ).rejects.toThrow('Expected to change the status of 1 order from PENDING, changed 0.');
-    expect(fake.driver.queries).toHaveLength(1);
+    expect(fake.driver.queries).toHaveLength(2); // the clock read and the guarded update
   });
 });
