@@ -27,7 +27,8 @@ function setUp(env: Record<string, string | undefined>): Setup {
     if (config.mode === 'http') return { mode: 'http', apiBaseUrl: config.apiBaseUrl };
     const service = createOrdersService(config, getDemoAccessToken);
     // Send to kitchen in the demo (#156). Lives as long as the app; the demo has no user, so nothing
-    // clears it. http mode doesn't connect New order yet (see PageContent).
+    // calls setUser() or clear() and nothing is stored. http mode doesn't connect New order yet (see
+    // PageContent); when it does, the session owner calls setUser() and clear() (see the store).
     const submissions = createOrderSubmissionStore(service);
     return { mode: 'mock', service, submissions, ingredients: createIngredientsService(config.mode) };
   } catch (error) {
