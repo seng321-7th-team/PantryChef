@@ -928,7 +928,7 @@ describe('New order in http mode (#156)', () => {
     page: { number: 1, size: 100, totalItems: 1, totalPages: 1 },
   };
 
-  it('loads the menu, sends POST /orders with the token and a key, keeps an unclear order for the user and deletes it on sign-out', async () => {
+  it('loads the menu, sends POST /orders with the token and a key, keeps an unclear order for the user and deletes it on Sign out anyway', async () => {
     storeToken('stored-token');
     const { calls, fetchImpl } = renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
@@ -958,8 +958,128 @@ describe('New order in http mode (#156)', () => {
     expect(stored.key).toBe(headers.get('Idempotency-Key'));
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    const warning = screen.getByRole('alertdialog', { name: 'Sign out with an unconfirmed order?' });
+    await user.click(within(warning).getByRole('button', { name: 'Sign out anyway' }));
     expect(await screen.findByLabelText('Username')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).toBeNull();
+    expect(storedToken()).toBeNull();
+  });
+
+  /** A waiter with an unclear send: no answer to POST /orders. */
+  async function unclearSend() {
+    storeToken('stored-token');
+    const result = renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add Tomato Soup' }));
+    await user.type(screen.getByRole('textbox', { name: /Table/ }), 'T7');
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    await screen.findByRole('button', { name: 'Retry' });
+    return { ...result, user };
+  }
+
+  it('warns before signing out with an unclear order; Stay keeps the session and the order', async () => {
+    const { user, calls } = await unclearSend();
+    const signOutButton = screen.getByRole('button', { name: 'Sign out' });
+    await user.click(signOutButton);
+
+    const warning = screen.getByRole('alertdialog', { name: 'Sign out with an unconfirmed order?' });
+    expect(warning).toHaveAccessibleDescription(
+      "Your last order isn't confirmed. It may already have reached the kitchen. If you sign out, the order is removed from this device and Retry is lost.",
+    );
+    expect(within(warning).getByRole('button', { name: 'Stay' })).toHaveFocus();
+
+    await user.click(within(warning).getByRole('button', { name: 'Stay' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(signOutButton).toHaveFocus();
+    expect(storedToken()).toMatchObject({ accessToken: 'stored-token' });
+    expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).not.toBeNull();
+    const order = screen.getByRole('complementary', { name: 'Current order' });
+    expect(within(order).getByRole('textbox', { name: /Table/ })).toHaveValue('T7');
+    expect(within(order).getByText('Tomato Soup')).toBeInTheDocument();
+    expect(within(order).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    // Nothing was sent again or signed out.
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('treats a dialog closed by the browser (Escape) as Stay', async () => {
+    const { user } = await unclearSend();
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    const warning = screen.getByRole<HTMLDialogElement>('alertdialog');
+    act(() => warning.close());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Waiter menu' })).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).not.toBeNull();
+  });
+
+  it('warns while the order is still being sent', async () => {
+    storeToken('stored-token');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'POST' && path === '/orders') return new Promise<Response>(() => undefined);
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add Tomato Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(screen.getByRole('alertdialog', { name: 'Sign out with an unconfirmed order?' })).toBeInTheDocument();
+    expect(storedToken()).toMatchObject({ accessToken: 'stored-token' });
+  });
+
+  it('signs out at once when no order is being sent or unclear', async () => {
+    storeToken('stored-token');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    // A draft that was never sent doesn't count.
+    await user.click(await screen.findByRole('button', { name: 'Add Tomato Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByLabelText('Username')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+
+  it('keeps the unclear order, without a warning, when the session expires while the warning is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    storeToken('stored-token', Date.now() + 60_000);
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (path === '/auth/login') return json(tokenFor(waiter));
+      if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(await screen.findByRole('button', { name: 'Add Tomato Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    await screen.findByRole('button', { name: 'Retry' });
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    // Hidden, not deleted (#156 retention policy).
+    expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).not.toBeNull();
+
+    // Signing in again brings the order back, and the warning doesn't reopen by itself.
+    signInNow('waiter01');
+    const order = await screen.findByRole('complementary', { name: 'Current order' });
+    expect(await within(order).findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it("shows the user's own unclear order again after the session is restored", async () => {

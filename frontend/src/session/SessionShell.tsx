@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
 import { createHttpAuditLogService } from '../api/httpAuditLogService';
@@ -29,7 +29,8 @@ import { href, parseRoute, ROLE_NAV, startPath, type PageId, type Route, type Ro
 import { useHashRoute } from '../navigation/useHashRoute';
 import { safeReturnPath } from './returnPath';
 import { protectedHttpOptions } from './protectedHttpOptions';
-import { createSession, type Session } from './session';
+import { createSession, type Session, type SessionState } from './session';
+import { SignOutWarningDialog } from './SignOutWarningDialog';
 import { createSessionStorageTokenStore, type TokenStore } from './tokenStore';
 
 interface SessionShellProps {
@@ -62,7 +63,7 @@ interface Services {
  * must stay stateless, except the submission store of New order (#156). That store keeps an
  * unclear order per user, so it follows the session: `setUser(user.id)` when a user is signed in
  * (sign-in or restore), `setUser(null)` otherwise (expiry, restore failure), and `clear()` on
- * manual sign-out (see `signOut` below; the warning before it is not built yet).
+ * manual sign-out, after a warning while an order is being sent or unclear (see `signOut` below).
  */
 function createServices({ apiBaseUrl, fetchImpl, tokenStore, submissionOptions }: SessionShellProps): Services {
   const holder: { auth?: AuthService } = {};
@@ -149,6 +150,11 @@ export function SessionShell(props: SessionShellProps) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const route = useHashRoute();
   const [signInProblem, setSignInProblem] = useState<string | null>(null);
+  // The signed-in state the sign-out warning was opened in. A restore or sign-in creates a new
+  // state, so an expiry while the warning is open drops it and a later sign-in doesn't show it again.
+  const [signOutWarningFor, setSignOutWarningFor] = useState<SessionState | null>(null);
+  // The control that asked to sign out (Sign out in the header); focus returns to it after Stay.
+  const signOutOpener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     void session.start();
@@ -226,12 +232,25 @@ export function SessionShell(props: SessionShellProps) {
 
   const { user } = state;
   const roleNav = httpRoleNav(user.role);
-  const signOut = () => {
+  const signOutNow = () => {
+    setSignOutWarningFor(null);
     navigate('/');
-    // Manual sign-out deletes the user's unclear order (#156 retention policy). The warning that
-    // should come first while an order is running or unclear is not built yet (see the README).
+    // Manual sign-out deletes the user's unclear order (#156 retention policy).
     services.submissions.clear();
     session.signOut();
+  };
+  // While an order is being sent or its result is unclear, ask first: it may have reached the kitchen.
+  const signOut = () => {
+    if (services.submissions.getSnapshot().state.phase === 'editing') {
+      signOutNow();
+      return;
+    }
+    signOutOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSignOutWarningFor(state);
+  };
+  const stay = () => {
+    setSignOutWarningFor(null);
+    signOutOpener.current?.focus();
   };
 
   let content;
@@ -312,6 +331,7 @@ export function SessionShell(props: SessionShellProps) {
         account={{ fullName: user.fullName, roleLabel: roleNav.label, onSignOut: signOut }}
       />
       {content}
+      {signOutWarningFor === state ? <SignOutWarningDialog onStay={stay} onSignOut={signOutNow} /> : null}
     </>
   );
 }
