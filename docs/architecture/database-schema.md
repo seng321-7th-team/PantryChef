@@ -6,16 +6,16 @@
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
 | Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
-| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157) and `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) TODO(#209-merge) |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) and `202612040640_order_items_line_no` (S3-16, PR #209) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.3.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #158, CR3-23) TODO(#209-merge), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
 constraints, the rules that the database enforces and the rules that the service must enforce, and the
 PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
 opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
 contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
-CR3-25b) TODO(#209-merge).
+CR3-25b) and contract v0.4.0 (items in request order, `order_items.line_no`, #209).
 
 > The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
 > applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
@@ -596,7 +596,7 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 
 **Not yet done**
 - Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
-  (S3-16) and #210 (S3-17, S3-18), which are open TODO(#209-merge) TODO(#210-merge).
+  (S3-16, merged, `fd84aac`) and #210 (S3-17, S3-18), which is open TODO(#210-merge).
 
 **Open points**
 

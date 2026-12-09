@@ -18,9 +18,7 @@ in the submission ZIP without draw.io.
 | S2-15 | ER – identity, history and reliability tables | same file, page 2 | [Support ER](database/PantryChef_ER-2-support-er.png) |
 | S2-15 | Database constraints and transaction rules | same file, page 3 | [Constraints](database/PantryChef_ER-3-constraints-and-rules.png) |
 
-The diagrams were drawn for API contract v0.2.1 (Sprint 2) and updated in S3-19 (#148) to the code
-on `develop` and to the order pull requests #209 (S3-16) and #210 (S3-17, S3-18), which bring API
-contract v0.4.0. On `develop` the contract [`api/openapi.yaml`](../../api/openapi.yaml) is v0.3.0 TODO(#209-merge).
+The diagrams follow API contract v0.4.0 and the code on `develop` (S3-19, #148).
 
 ## Related documents
 
