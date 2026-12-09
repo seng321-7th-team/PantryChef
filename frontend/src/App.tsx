@@ -7,6 +7,7 @@ import type { Ingredient } from './api/types';
 import { AppHeader } from './components/AppHeader';
 import { StateMessage } from './components/StateMessage';
 import { RoleSelectPage } from './features/roles/RoleSelectPage';
+import { createOrderSubmissionStore, type OrderSubmissionStore } from './features/waiter/orderSubmissionStore';
 import { PageContent } from './navigation/PageContent';
 import { href, ROLE_NAV, type Route } from './navigation/routes';
 import { useHashRoute } from './navigation/useHashRoute';
@@ -15,7 +16,7 @@ import { SessionShell } from './session/SessionShell';
 import type { TokenStore } from './session/tokenStore';
 
 type Setup =
-  | { mode: 'mock'; service: OrdersService; ingredients: IngredientsService | null }
+  | { mode: 'mock'; service: OrdersService; submissions: OrderSubmissionStore; ingredients: IngredientsService | null }
   | { mode: 'http'; apiBaseUrl: string }
   | { error: string };
 
@@ -24,11 +25,11 @@ function setUp(env: Record<string, string | undefined>): Setup {
     const config = readOrdersConfig(env, window.location.search);
     // http mode signs in first; its services are created together with the session (SessionShell).
     if (config.mode === 'http') return { mode: 'http', apiBaseUrl: config.apiBaseUrl };
-    return {
-      mode: 'mock',
-      service: createOrdersService(config, getDemoAccessToken),
-      ingredients: createIngredientsService(config.mode),
-    };
+    const service = createOrdersService(config, getDemoAccessToken);
+    // Send to kitchen in the demo (#156). Lives as long as the app; the demo has no user, so nothing
+    // clears it. http mode doesn't connect New order yet (see PageContent).
+    const submissions = createOrderSubmissionStore(service);
+    return { mode: 'mock', service, submissions, ingredients: createIngredientsService(config.mode) };
   } catch (error) {
     if (error instanceof ConfigurationError) return { error: error.message };
     throw error;
@@ -119,6 +120,7 @@ function DemoShell({ setup }: { setup: Exclude<Setup, { mode: 'http' }> }) {
           page={route.item.page}
           service={setup.service}
           mode="mock"
+          submissions={setup.submissions}
           ingredients={{ service: setup.ingredients, created: createdIngredients, onCreated: addCreatedIngredient }}
         />
       </Fragment>

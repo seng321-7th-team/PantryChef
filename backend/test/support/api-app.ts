@@ -27,7 +27,7 @@ export async function startApi(db: Kysely<Database>, imports: NonNullable<Module
 export async function call(
   app: NestExpressApplication,
   user: { id: string; role: Role },
-  method: 'get' | 'post' | 'put',
+  method: 'get' | 'post' | 'put' | 'delete',
   path: string,
   body?: object,
 ): Promise<request.Response> {

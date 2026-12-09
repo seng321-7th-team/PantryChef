@@ -2,21 +2,24 @@
 
 | Field | Value |
 |---|---|
-| Task | S2-15 ER Diagram & Database Schema |
+| Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18 |
-| Status | Implemented – migration in `backend/src/database/migrations/` (S3-15, #143) |
+| Date | 2026-11-18; header checked against `develop` on 2026-12-07 |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157) and `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` and API contract v0.2.1 (PR #62, CR3-23), [`api/openapi.yaml`](../../api/openapi.yaml), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; to be updated in S3-19 phase 2), API contract v0.3.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #158, CR3-23), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
-constraints, the rules that the database enforces and the rules that the service must enforce, and a
-proposed PostgreSQL DDL. It follows the API contract v0.2.0 (ingredient soft delete, opening stock
-through a separate `INITIAL_STOCK` adjustment, order creation by WAITER).
+constraints, the rules that the database enforces and the rules that the service must enforce, and the
+PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
+opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
+contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
+CR3-25b).
 
-> This is a proposed schema. The DDL has been run once on PostgreSQL 16.4 during review; it is not yet
-> a project migration (see [section 10](#10-validation-and-open-points)).
+> The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
+> applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
+> [section 10](#10-validation-and-open-points)).
 
 ## 1. Conventions
 
@@ -542,7 +545,7 @@ fill the cancellation columns with `late_cancellation = true` and the reason; hi
 
 | Index | Serves |
 |---|---|
-| `ix_orders_status_created_at` | Kitchen board `GET /orders?status=PENDING&sort=createdAt`, order lists |
+| `ix_orders_status_created_at` | Kitchen board `GET /orders?status=PENDING&status=PREPARING&sort=createdAt` (CR3-06), order lists |
 | `ix_reservations_active_ingredient` | Finding active reservations of an ingredient |
 | `ix_recipe_lines_ingredient_id` | `GET /recipes?ingredientId=…`; recipes affected by a deactivation |
 | `ix_stock_movements_ingredient_time` | `GET /inventory/movements?ingredientId=…` newest first |
@@ -583,10 +586,17 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
   break the rules above. 24 were rejected by the expected constraint; the one gap, an `ADJUSTMENT` row
   with `reason = NULL` passing `ck_stock_movements_reason`, is fixed by the `reason IS NOT NULL` term.
 
+**Run in Sprint 3 (CI check `Backend build and test`, PostgreSQL 18 service container)**
+- The DDL of section 5 is the first migration (S3-15, PR #157). `initial-schema.integration.spec.ts`
+  applies it and finds the 83 constraints and 36 indexes above; unit tests check that each migration
+  runs its sql block of section 5 unchanged.
+- Row locks and parallel transactions are tested for stock adjustments (PR #162: two `INITIAL_STOCK`
+  requests at the same time, two adjustments of the same stock), recipe changes (PR #161), the menu item
+  locks for orders (PR #175) and the deadlock retry of `runInTransaction` (PR #185).
+
 **Not yet done**
-- Row locks and parallel transactions (ADR-004) were not tested. The DDL should be applied as the first
-  migration of the Sprint 3 backend skeleton and covered by integration tests on a PostgreSQL service
-  container (S2-21, S2-27).
+- Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
+  (S3-16) and #210 (S3-17, S3-18), which are open.
 
 **Open points**
 
