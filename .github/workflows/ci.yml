@@ -94,8 +94,8 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        # Same major version as docker-compose.yml (ADR-011, ADR-012).
-        image: postgres:18
+        # Same tag as docker-compose.yml (ADR-011, ADR-012); the Docker Compose check compares them.
+        image: postgres:18.7
         env:
           # Throwaway values for this job's container only, not a real secret.
           POSTGRES_USER: pantrychef
@@ -207,6 +207,8 @@ jobs:
       # Every docker compose command needs it (S3-40, #144). It overrides the empty value
       # copied from .env.example. Throwaway value for this job only, not a real secret.
       JWT_SECRET: ci-only-signing-key-for-the-compose-check-0001
+      # Same idea: password of the demo accounts the seed creates (S3-11) in this job only.
+      DEMO_SEED_PASSWORD: ci-only-demo-password
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -217,6 +219,16 @@ jobs:
             grep -qx "ARG NODE_VERSION=$(cat .nvmrc)" "$file" \
               || { echo "::error file=$file::ARG NODE_VERSION is not $(cat .nvmrc) (.nvmrc)"; exit 1; }
           done
+
+      - name: CI and docker compose use the same PostgreSQL image
+        run: |
+          compose=$(grep -E '^ +image: postgres:' docker-compose.yml | awk '{print $2}')
+          ci=$(grep -E '^ +image: postgres:' .github/workflows/ci.yml | awk '{print $2}')
+          echo "docker-compose.yml: $compose; ci.yml: $ci"
+          echo "$compose" | grep -qxE 'postgres:[0-9]+\.[0-9]+' \
+            || { echo "::error file=docker-compose.yml::$compose is not an exact PostgreSQL tag (ADR-011)"; exit 1; }
+          [ "$compose" = "$ci" ] \
+            || { echo "::error file=.github/workflows/ci.yml::The CI database uses $ci, docker-compose.yml uses $compose"; exit 1; }
 
       - name: Build and start the containers
         run: |
@@ -240,6 +252,19 @@ jobs:
 
       - name: Load the web app
         run: curl -fsS http://localhost/ | grep -q '<div id="root"></div>'
+
+      - name: Load the demo data twice
+        # The README step, in the api image. The second run must keep the data (S3-11).
+        run: |
+          docker compose exec -T api npm run seed
+          docker compose exec -T api npm run seed
+
+      - name: Sign in as the demo manager and read the inventory
+        run: |
+          body=$(jq -n --arg password "$DEMO_SEED_PASSWORD" '{username: "demo_manager", password: $password}')
+          token=$(curl -fsS -X POST http://localhost/v1/auth/login -H 'Content-Type: application/json' -d "$body" | jq -er '.accessToken')
+          inventory=$(curl -fsS http://localhost/v1/inventory -H "Authorization: Bearer $token")
+          echo "$inventory" | jq -e '[.items[] | select(.ingredientName == "Tomato")] | length == 1'
 
       - name: Show the container logs
         if: failure()

@@ -34,6 +34,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
+| Docker Compose check | Every PR | Builds and starts `web`, `api` and `db` from `docker-compose.yml`, checks that every migration was applied, calls `/v1/health` and the web app through nginx, runs the demo seed twice and signs in as `demo_manager` | No (S3-29, PRs #122, #171) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
 | SonarQube analysis | Every PR | Code smells, duplication, technical debt | Final |
 
@@ -50,7 +51,7 @@ On both sides the gate is a threshold in the test config (`coverageThreshold` in
 
 The frontend gate is active since S3-27. It counts every file under `frontend/src` except tests and `src/test/`, so the mock services and sample data are included for now. The backend gate is active since S3-27 too. It counts every file under `backend/src` except tests, including `main.ts` and the modules, and the PostgreSQL integration tests count towards it. The final scope and metric come from S3-23.
 
-**Why integration tests need a real database.** Order creation and "start preparation" use row locks and `CHECK` constraints (ADR-004). Mocks or an in-memory database cannot show that two parallel orders for the last portion behave correctly. These tests run against the same PostgreSQL major version as `docker-compose.yml`.
+**Why integration tests need a real database.** Order creation and "start preparation" use row locks and `CHECK` constraints (ADR-004). Mocks or an in-memory database cannot show that two parallel orders for the last portion behave correctly. These tests run against the same PostgreSQL image tag as `docker-compose.yml`.
 
 ## 4. Docker plan
 
@@ -58,7 +59,7 @@ The frontend gate is active since S3-27. It counts every file under `frontend/sr
 |---|---|
 | `backend/Dockerfile` | Multi-stage build: `npm ci` and `npm run build`, then a small Node.js runtime image with production dependencies only, running as a non-root user |
 | `frontend/Dockerfile` | Builds the React app to static files, then serves them with nginx, which also forwards `/v1` to the backend |
-| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume and seed data, the same three containers as ADR-011 |
+| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume, the same three containers as ADR-011. Demo data: `docker compose exec api npm run seed` (S3-11) |
 | `.env.example` | Every variable the containers need, with dummy values |
 
 Two backend jobs run inside the `api` container, so no extra container is needed:
@@ -75,7 +76,7 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 | What | Rule (ADR-011) | Pinned in | Version |
 |---|---|---|---|
 | Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | 26.14.0 (ADR-012, `.nvmrc`) |
-| PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | 18 (`postgres:18`, S3-29) |
+| PostgreSQL | A major version still supported by the PostgreSQL project, exact image tag | `docker-compose.yml` and the CI service container; the `Docker Compose check` job fails if the two tags differ | 18.7 (`postgres:18.7`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
 | nginx | A current stable release | `frontend/Dockerfile` (web container) | 1.30.8 (`nginx:1.30.8-alpine3.24`, S3-29) |
 | Base images | Exact tags, the same Alpine release for all | `backend/Dockerfile`, `frontend/Dockerfile` | `node:26.14.0-alpine3.24` (build and api), `nginx:1.30.8-alpine3.24` (web) |

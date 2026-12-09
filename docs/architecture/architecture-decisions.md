@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Task | S2-16 Architecture Decision Records (ADR) |
+| Task | S2-16 Architecture Decision Records (ADR); updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
-| Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18 |
-| Status | Merged (PR #64, statuses updated in PR #87). Each record below has its own status: Accepted, Proposed or Rejected |
+| Reviewer | Emre Boz (Sprint 2 final task table v2.0; S3-19 in the Sprint 3 task table) |
+| Date | 2026-11-18; statuses checked against `develop` on 2026-12-07 (S3-19) |
+| Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updates the statuses and adds ADR-013. Each record below has its own status: Accepted, Proposed or Rejected |
 | Related artifacts | [`api/openapi.yaml`](../../api/openapi.yaml), C4 / UML / ER diagrams under [`docs/architecture/`](README.md), [`docs/system-vision.md`](../system-vision.md), [`docs/sprint1-meeting-notes.md`](../sprint1-meeting-notes.md), [`docs/architecture/infrastructure-requirements.md`](infrastructure-requirements.md) (S2-23), `docs/non-functional-requirements.md` (S2-03, PR #51) |
 
 This document records the architecture decisions behind PantryChef: what was decided, why, which
@@ -25,25 +25,26 @@ trade-offs so that later changes can be judged against the original reasons.
 A record is never edited to say something different after it is accepted. A change of mind is a new
 record that supersedes the old one.
 
-Nothing in this document has been implemented or load-tested yet. Sprint 2 is a requirements and
-architecture sprint; verification happens when the backend is built (Sprint 3 onwards).
+The records were written in Sprint 2, before any code existed. Sprint 3 implements them; the status
+of each record names the pull requests that implement it and what it still waits for.
 
 ## Index
 
 | ID | Decision | Status | Main sources |
 |---|---|---|---|
-| [ADR-001](#adr-001-technology-stack) | React, NestJS (TypeScript) and PostgreSQL | Accepted (versions open, see ADR-011) | Team technology choice |
-| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed | C4 Container and Component, NFR-11 |
+| [ADR-001](#adr-001-technology-stack) | React, NestJS (TypeScript) and PostgreSQL | Accepted (versions in ADR-012) | Team technology choice |
+| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed (order modules in #209 and #210, open) | C4 Container and Component, NFR-11 |
 | [ADR-003](#adr-003-api-first-rest-contract) | API-first REST contract in OpenAPI 3.1, validated in CI | Accepted | PR #25, PR #6 |
-| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed | D-02 to D-06, D-11, NFR-03, NFR-04 |
-| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed | FR-15, FR-16, NFR-05 |
+| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed (implementation in #209 and #210, open; D-02 to D-06 and D-11 not confirmed) | D-02 to D-06, D-11, NFR-03, NFR-04 |
+| [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Proposed (implementation in #209 and #213, open) | FR-15, FR-16, NFR-05 |
 | [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
-| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed | D-07 |
-| [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02, PR #62 |
+| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed (order snapshots in #209, open; D-07 not confirmed) | D-07 |
+| [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02 AC 8, PR #62 |
 | [ADR-009](#adr-009-initial-stock-entered-at-ingredient-creation) | Initial stock entered at ingredient creation | Rejected – opening stock is a separate `INITIAL_STOCK` adjustment | SRS FR-02, US-02, CR-01 (PR #68) |
 | [ADR-010](#adr-010-kitchen-board-refresh-by-polling) | Kitchen board refreshes by polling, not WebSockets | Accepted (team decision recorded in S2-23) | `infrastructure-requirements.md` |
-| [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Proposed | S2-23, S2-27 |
-| [ADR-012](#adr-012-backend-versions-and-data-access) | Node.js 26, PostgreSQL 18, Kysely with its Migrator for data access and migrations | Proposed | S3-39 (#141), ADR-001, ADR-004, ADR-011 |
+| [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Proposed (`postgres:18` is not an exact image tag) | S2-23, S2-27 |
+| [ADR-012](#adr-012-backend-versions-and-data-access) | Node.js 26, PostgreSQL 18, Kysely with its Migrator for data access and migrations | Accepted (PR #149) | S3-39 (#141), ADR-001, ADR-004, ADR-011 |
+| [ADR-013](#adr-013-authentication-and-authorization-implementation) | Sign-in with scrypt password hashes, HS256 access tokens and global guards | Proposed | S3-40 (#144), PR #173, PR #186, ADR-006, NFR-17 |
 
 ---
 
@@ -51,7 +52,7 @@ architecture sprint; verification happens when the backend is built (Sprint 3 on
 
 **Status:** Accepted – team technology choice, reported by the technical lead. The choice is not yet
 written in a meeting record; it is to be added to `docs/sprint2-meeting-notes.md` (S2-08). Exact versions
-are open (see ADR-011).
+are pinned in ADR-012.
 
 ### Context
 Six students build a web MVP with three role-based screens (waiter, chef, restaurant manager). Orders,
@@ -89,7 +90,10 @@ frontend framework and backend language to this ADR.
 
 ## ADR-002: Modular monolith
 
-**Status:** Proposed – waits for team review.
+**Status:** Proposed. The S3-39 backend skeleton (PR #149, `d6ea09e`) and the module pull requests on
+`develop` follow it. The order write modules are still open: `OrderCreationModule` and
+`ReservationsService` in #209, `IdempotencyModule` in #210. The record can change to Accepted when
+both are merged and the module table below still matches the code.
 
 ### Context
 Accepting an order must reserve every required ingredient or nothing at all, and starting preparation
@@ -102,7 +106,7 @@ One NestJS backend, deployed as one process, split into modules with explicit se
 
 | Module | Responsibility |
 |---|---|
-| Auth / Users | JWT, staff accounts, roles and permissions |
+| Auth / Users | Sign-in, JWT, role and permission checks; reads staff accounts (no staff management in the MVP, see below) |
 | Catalog / Recipes | Menu items, ingredients, versioned recipes |
 | Orders | Orders, status transitions, idempotency, transaction orchestration |
 | Inventory / Reservations | Stock levels, reservations, stock movements, low-stock alerts |
@@ -111,6 +115,11 @@ One NestJS backend, deployed as one process, split into modules with explicit se
 Modules call each other only through their services and never write another module's tables directly.
 All modules share one PostgreSQL database and one transaction context, so an order and its stock
 effects commit or roll back together. This is the structure shown in the C4 Component diagram.
+
+On `develop` (2026-12-07) the NestJS modules are `AuthModule`, `UsersModule`, `CatalogModule`,
+`InventoryModule`, `OrdersModule` with `OrderLookupModule`, and `AuditModule`, plus `DatabaseModule`
+and `HealthModule`. In the Sprint 3 MVP the staff scope is sign-in only: accounts, roles and
+`ORDER_LATE_CANCEL` come from seed data and `UsersModule` only reads them (S3-01, #124 option A).
 
 ### Alternatives considered
 - **Microservices:** independent deployment and scaling, but stock consistency across services would
@@ -163,7 +172,10 @@ shared description of operations, payloads, errors and permissions.
 
 **Status:** Proposed. The business rules come from decisions D-02 to D-06 and D-11, which are still
 marked "pending confirmation" in `docs/sprint1-meeting-notes.md`. The locking strategy is a technical
-recommendation.
+recommendation. On `develop` the retry helper of item 6 exists (PR #185); order creation is in #209
+(S3-16) and the status transitions are in #210 (S3-17, S3-18), both open. The record can change to
+Accepted when #209 and #210 are merged and the confirmation of D-02 to D-06 and D-11 is recorded
+(CR3-24).
 
 ### Context
 `available = onHand - reserved`. Two waiters can order the last portion at the same time. A chef can
@@ -174,7 +186,9 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
    `SELECT … FOR UPDATE` in a stable order (ascending ingredient id), re-checks `available` for every
    ingredient, then saves the `PENDING` order, one `ACTIVE` reservation per order item and ingredient
    and the higher `reserved`. If any ingredient is short, everything rolls back and the API returns
-   `409 INSUFFICIENT_STOCK`.
+   `409 INSUFFICIENT_STOCK`. Lock order (S3-16): the ordered `menu_items` rows `FOR SHARE` (ascending
+   id), then the `inventory` rows `FOR UPDATE` (ascending ingredient id); `ingredients` rows are read
+   without a lock (`database-schema.md` §7).
 2. **Start preparation (`PENDING → PREPARING`):** one transaction locks the order row and then the
    stock rows in the same stable order, checks the current status, changes `ACTIVE` reservations to
    `CONSUMED` and lowers `onHand` and `reserved` by the same amount. A repeat with the same
@@ -187,7 +201,9 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
 5. The invariant `onHand >= reserved >= 0` is enforced by `CHECK` constraints; a partial unique index
    on `stock_movements(reservation_id) WHERE type = 'CONSUME'` prevents a second consumption.
 6. A deadlock or serialization failure retries the whole transaction a bounded number of times; no
-   partial effect is ever committed.
+   partial effect is ever committed. `runInTransaction` (`backend/src/database/transaction.ts`) makes
+   at most three attempts; when the last one fails the same way, the API returns
+   `503 SERVICE_UNAVAILABLE` with `Retry-After: 5` (contract 0.3.0, `ServiceUnavailable`; CR3-26).
 
 ### Alternatives considered
 - **Optimistic locking (version column and retry):** fewer locks, but many retries when popular items
@@ -209,13 +225,15 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
 
 ## ADR-005: Persistent idempotency keys
 
-**Status:** Proposed – implementation design for the contract's `Idempotency-Key` rules.
+**Status:** Proposed – implementation design for the contract's `Idempotency-Key` rules. The key claim
+and replay come with #209 (S3-16) and the 24-hour cleanup with #213, both open; the record can change
+to Accepted when both are merged.
 
 ### Context
 Waiters on weak Wi-Fi retry requests. A retried `POST /orders` must not create a second order, and a
 retried `PREPARING` request must not deduct stock twice (FR-15, FR-16, NFR-05). The contract requires
 the header on `POST /orders`, makes it optional on `PATCH /orders/{orderId}/status` and keeps keys for
-24 hours.
+at least 24 hours.
 
 ### Decision
 - Keys are stored in `idempotency_records` with primary key `(user_id, operation_scope,
@@ -230,6 +248,9 @@ the header on `POST /orders`, makes it optional on `PATCH /orders/{orderId}/stat
   PR #82, D-04).
 - A rollback also removes the claim, so a failed request never leaves a permanently locked key.
 - Records older than 24 hours are removed by a scheduled task in the `api` container (S2-23, S2-27).
+  S3-16 (decision K8) implements it as `IdempotencyCleanupService`, a `setInterval` timer in the API
+  process that runs once at start-up and then every hour, measures age with the database clock
+  (`database-schema.md` §4) and relies on the single API process of ADR-002.
 
 ### Alternatives considered
 - **In-memory cache (for example Redis):** fast, but adds a component and loses keys on restart; it
@@ -263,16 +284,11 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
   hiding is never the protection.
 - Late cancellations, stock adjustments, recipe changes and permission changes write immutable audit
   entries; API v0.2.0 (PR #62) adds ingredient deactivation and reactivation to this list.
-- Passwords (S3-40, #144): scrypt from `node:crypto`, no extra package. Parameters N = 2^15
-  (`ln=15`), r = 8, p = 3, a 16-byte random salt and a 64-byte key, stored in `users.password_hash`
-  as `$scrypt$ln=15,r=8,p=3$<salt>$<hash>` (standard base64 without padding). Verification reads
-  the parameters from the stored value and compares in constant time
-  (`backend/src/auth/password-hash.ts`).
-- Access tokens (S3-40, #144): JWT signed with HS256 through `@nestjs/jwt`; verification accepts
-  HS256 only (`algorithms: ['HS256']`), so `alg: none` and other algorithms are rejected. Tokens
-  carry the user ID (`sub`), role and permissions and live at most 3600 seconds (NFR-17,
-  `JWT_EXPIRES_IN_SECONDS`). A global guard checks them on every route that is not public; Passport
-  is not used.
+- Sprint 3 MVP scope (S3-01, #124 option A): sign-in only. Accounts, roles and `ORDER_LATE_CANCEL`
+  come from seed data (S3-11); there is no staff management, so `USER_PERMISSIONS_CHANGED` has no
+  writer in the MVP (consistency review CR3-09).
+- How S3-40 (#144) implements sign-in, password hashing, access tokens and the guards is recorded in
+  [ADR-013](#adr-013-authentication-and-authorization-implementation).
 
 ### Alternatives considered
 - **A separate "Senior Waiter" role:** clearer in the UI, but more role combinations to test and
@@ -283,18 +299,14 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
 ### Consequences
 - Authorization tests must cover each role and the permission flag (positive and negative cases).
 - Changing who may create orders (PR #62) also requires the SRS, use case diagram and tests to agree.
-- `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without
-  it. CI, `docker-compose.yml` and the root `.env.example` must provide it (S3-26 and S3-29, Emre
-  Boz).
-- Role and permissions are read from the token, so a role or permission change takes effect at the
-  latest when the user's current token expires (at most one hour). `GET /auth/me` reads the
-  database and rejects an account that no longer exists or is inactive.
 
 ---
 
 ## ADR-007: Immutable recipe versions and order snapshots
 
-**Status:** Proposed. Based on decision D-07 (pending confirmation).
+**Status:** Proposed. Based on decision D-07 (pending confirmation). Recipe versions are implemented
+on `develop` (S3-37B, PR #161); the order snapshots come with #209 (S3-16), which is open. The record
+can change to Accepted when #209 is merged and the confirmation of D-07 is recorded (CR3-24).
 
 ### Context
 Managers change recipes while orders are open. An order must keep the quantities it was accepted with,
@@ -324,7 +336,8 @@ and history must stay readable after a menu item or ingredient is renamed.
 ### Context
 Orders, reservations, stock movements and audit entries refer to users, menu items and ingredients.
 Deleting a referenced row would either fail on a foreign key or break history. Backlog US-02 asks for
-ingredients to be deactivated, and AC 6 says deactivation must not invalidate historical orders.
+ingredients to be deactivated, and AC 8 (AC 6 before the backlog refinement; CR3-16) says deactivation
+must not invalidate historical orders.
 
 ### Decision
 - Users are deactivated (`active: false`), menu items are archived, ingredients are deactivated with
@@ -381,8 +394,10 @@ change.
 The chef's screen has to show new `PENDING` orders. The MVP has a handful of concurrent users.
 
 ### Decision
-The kitchen board polls `GET /v1/orders?status=PENDING&sort=createdAt` every 15 to 30 seconds. No
-WebSocket or server-sent events in the MVP.
+The kitchen board polls `GET /v1/orders` every 15 to 30 seconds for the `PENDING` and `PREPARING`
+orders (FR-08). The `status` filter can be repeated, for example
+`GET /v1/orders?status=PENDING&status=PREPARING&sort=createdAt` (contract 0.3.0, CR3-06; the Sprint 2
+text named `PENDING` only). No WebSocket or server-sent events in the MVP.
 
 ### Alternatives considered
 - **WebSockets or server-sent events:** instant updates, but extra connection handling in the backend
@@ -390,6 +405,8 @@ WebSocket or server-sent events in the MVP.
 
 ### Consequences
 - A new order can take up to the polling interval to appear in the kitchen; acceptable for the MVP.
+- The Sprint 3 kitchen board (`frontend/src/features/kitchen/kitchenModel.ts`) polls every 20 seconds
+  with one query per column: `PENDING` and `PREPARING` oldest first, `READY` newest first.
 - If the delay becomes a problem, server-sent events can be added later without changing the REST
   contract.
 
@@ -397,7 +414,11 @@ WebSocket or server-sent events in the MVP.
 
 ## ADR-011: Container-based deployment and version pinning
 
-**Status:** Proposed – depends on S2-23 and S2-27 (Emre Boz).
+**Status:** Proposed – depends on S2-23 and S2-27 (Emre Boz). The containers run on `develop`
+(`docker-compose.yml`, S3-29: PR #122 and PR #171) with the versions of ADR-012. One point is still
+open: the `db` service and the CI database use `postgres:18`, a major-version tag, while the decision
+below asks for exact image tags (`docs/devops/sprint3-readiness.md` §5 pins PostgreSQL by major
+version).
 
 ### Context
 The final demo must start on a clean machine (IR-01). The infrastructure requirements leave the
@@ -425,8 +446,9 @@ PostgreSQL version and container image open and point to this ADR.
 
 ## ADR-012: Backend versions and data access
 
-**Status:** Proposed – part of the Sprint 3 backend skeleton (S3-39, Issue #141); waits for review.
-Follows ADR-011 and closes the ORM question left open by ADR-001.
+**Status:** Accepted – implemented by the Sprint 3 backend skeleton (S3-39, Issue #141, PR #149,
+`d6ea09e`); the CI and container versions follow it (S3-26, S3-29). Follows ADR-011 and closes the ORM
+question left open by ADR-001.
 
 ### Context
 ADR-011 pins the Node.js and PostgreSQL versions in the Sprint 3 skeleton: a Node.js release in
@@ -480,8 +502,82 @@ unit tests replace with a fake.
   template.
 - The migrator adds two bookkeeping tables, `kysely_migration` and `kysely_migration_lock`. The lock
   table keeps two `api` containers from migrating at the same time.
-- The versions table in `docs/devops/sprint3-readiness.md` §5, the root `.nvmrc`, the CI Node.js
-  version (currently 24) and the PostgreSQL image tag are filled in by S3-26 and S3-29 (Emre Boz).
+- S3-26 and S3-29 (Emre Boz) filled in the versions: the root `.nvmrc` is `26.14.0`; the CI jobs
+  that set up Node.js read it (`node-version-file: .nvmrc`), and both Dockerfiles use the same value
+  (`ARG NODE_VERSION=26.14.0`, image `node:26.14.0-alpine3.24`), which the `Docker Compose check` job
+  compares with `.nvmrc`. The `db` service and the CI database use `postgres:18`. The versions table
+  in `docs/devops/sprint3-readiness.md` §5 lists the same values.
+
+---
+
+## ADR-013: Authentication and authorization implementation
+
+**Status:** Proposed – implemented in S3-40 (#144) by PR #173 (`f70c640`); PR #186 (`e5d4627`)
+completed the error mapping of the same task. The team reviews this record in S3-19 (#148). ADR-006
+keeps the role and permission decision; this record describes how the backend implements it.
+
+### Context
+ADR-006 decides the three roles, the `ORDER_LATE_CANCEL` permission and that every check runs on the
+server. The contract requires a JWT bearer token on every operation except `GET /health` and
+`POST /auth/login` (ADR-003), and NFR-17 limits an access token to one hour. The Sprint 3 MVP has
+sign-in only; accounts, roles and the permission come from seed data (S3-01, #124 option A).
+
+### Decision
+- **Passwords:** scrypt from `node:crypto`, no extra package (`backend/src/auth/password-hash.ts`).
+  N = 2^15 (`ln=15`), r = 8, p = 3, a 16-byte random salt and a 64-byte key, stored in
+  `users.password_hash` as `$scrypt$ln=15,r=8,p=3$<salt>$<hash>` (standard base64 without padding).
+  Verification reads the parameters from the stored value, accepts only `ln` 10–20, `r` 1–32,
+  `p` 1–16, a 16–64-byte salt and a 32–64-byte key, limits scrypt memory to 64 MiB, compares in
+  constant time and returns `false` instead of an error for a malformed value. The file has no NestJS
+  dependency, so the seed script uses it too.
+- **Sign-in (`POST /auth/login`, public):** a wrong password, an unknown username and an inactive
+  account all return the same `401 INVALID_CREDENTIALS`. An unknown username is checked against a
+  dummy hash made once per process, so the response time does not show which usernames exist.
+  Usernames are matched exactly. The response is sent with `Cache-Control: no-store`.
+- **Access tokens:** JWT signed with HS256 through `@nestjs/jwt`; verification accepts HS256 only
+  (`algorithms: ['HS256']`), so `alg: none` and every other algorithm are rejected. The claims are
+  `sub` (user ID), `role`, `permissions`, `iat` and `exp`; a token without `exp`, or with an unknown
+  role or permission, is rejected. The lifetime is `JWT_EXPIRES_IN_SECONDS`, 1–3600 seconds, default
+  3600 (NFR-17).
+- **Signing key:** `JWT_SECRET` from the environment, at least 32 bytes (UTF-8, after trimming) and
+  without a default: the API does not start without it, and the error names the variable, never the
+  value. The CI jobs set a test value; `docker-compose.yml` reads it from `.env` and stops when it is
+  missing; the root `.env.example` leaves it empty and shows a command that generates one.
+- **Route protection:** `AuthModule` registers two global guards (`APP_GUARD`) that run in this order.
+  `JwtAuthGuard` requires `Authorization: Bearer <token>` on every route that is not marked
+  `@Public()` (only `GET /health` and `POST /auth/login` are); every failure is the same
+  `401 UNAUTHENTICATED`. `RolesGuard` returns `403 FORBIDDEN` when the route's `@Roles(...)` does not
+  list the caller's role; a route without `@Roles` is open to every signed-in user.
+- **Late cancellation:** `ORDER_LATE_CANCEL` is not checked by a guard, because the rule depends on
+  the order's status. `canLateCancel(user)` (`backend/src/auth/authenticated-user.ts`) is true for a
+  MANAGER and for a WAITER with the permission; the order status service returns
+  `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, in #210, open).
+- **`GET /auth/me`:** returns the profile from the database, not from the token; an account that no
+  longer exists or is inactive gets `401 UNAUTHENTICATED`.
+
+### Alternatives considered
+- **Passport with a JWT strategy (`@nestjs/passport`):** the usual NestJS pattern. Not used (PR #173):
+  the global guard calls `JwtService.verifyAsync` with an explicit algorithm list, which needs no
+  package beyond `@nestjs/jwt`.
+- **A password-hashing package (for example bcrypt or argon2):** not needed, because scrypt is part of
+  `node:crypto` (PR #173: no extra dependency).
+
+### Consequences
+- Every route is protected unless it is marked `@Public()`; a new public route also needs
+  `security: []` in the contract.
+- Role and permissions are read from the token, so a role or permission change takes effect at the
+  latest when the user's current token expires (at most one hour). `GET /auth/me` reads the database
+  and rejects an account that no longer exists or is inactive.
+- `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without it.
+  Every environment sets its own value (CI, `.env` for Docker Compose; S3-26, S3-29). Changing it signs
+  everyone out, because tokens signed with the old value are rejected.
+- The guards run before validation, so a request without a valid token gets `401` even when its body
+  is invalid.
+- Known gaps on `develop` (2026-12-07): `GET /auth/me` does not send `Cache-Control: no-store` (only
+  `POST /auth/login` does), and a `401` response has no `WWW-Authenticate` header.
+- S3-40 also maps an unreachable database and the two `pg-pool` connection timeouts to
+  `503 SERVICE_UNAVAILABLE` with `Retry-After: 5` (PR #173, PR #186). That follows the contract's
+  error model and is not part of this record.
 
 ---
 

@@ -2,21 +2,24 @@
 
 | Field | Value |
 |---|---|
-| Task | S2-15 ER Diagram & Database Schema |
+| Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18 |
-| Status | Implemented – migration in `backend/src/database/migrations/` (S3-15, #143) |
+| Date | 2026-11-18; header checked against `develop` on 2026-12-07 |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157) and `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` and API contract v0.2.1 (PR #62, CR3-23), [`api/openapi.yaml`](../../api/openapi.yaml), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; to be updated in S3-19 phase 2), API contract v0.3.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #158, CR3-23), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
-constraints, the rules that the database enforces and the rules that the service must enforce, and a
-proposed PostgreSQL DDL. It follows the API contract v0.2.0 (ingredient soft delete, opening stock
-through a separate `INITIAL_STOCK` adjustment, order creation by WAITER).
+constraints, the rules that the database enforces and the rules that the service must enforce, and the
+PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
+opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
+contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
+CR3-25b).
 
-> This is a proposed schema. The DDL has been run once on PostgreSQL 16.4 during review; it is not yet
-> a project migration (see [section 10](#10-validation-and-open-points)).
+> The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
+> applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
+> [section 10](#10-validation-and-open-points)).
 
 ## 1. Conventions
 
@@ -97,7 +100,9 @@ is cancelled and are then all required (`previous_status`, `late_cancellation`, 
 `cancelled_at`); a late cancellation also requires a reason of 3–500 characters.
 
 **`order_items`** – Stores `menu_item_name_snapshot`, `unit_price` and `recipe_version` at ordering
-time. `UNIQUE (order_id, id)` exists so that reservations can reference the pair.
+time. `UNIQUE (order_id, id)` exists so that reservations can reference the pair. `line_no` is the
+item's position in the `POST /orders` request, starting at 1, and is unique per order
+(`uq_order_items_order_id_line_no`, `ck_order_items_line_no`; S3-16, #145).
 
 **`reservations`** – One row per order item and ingredient. Snapshots of ingredient name and unit
 keep history readable after an ingredient is renamed or deactivated. `resolved_at` is `NULL` exactly
@@ -419,6 +424,25 @@ Its down migration drops both indexes and adds `uq_ingredients_name UNIQUE (name
 changes nothing, if two existing names differ only in letter case or an ingredient already has two
 `INITIAL_STOCK` adjustments.
 
+```sql
+-- 202612040640_order_items_line_no (S3-16, #145)
+
+-- Position of the item in the POST /orders request, starting at 1.
+ALTER TABLE order_items ADD COLUMN line_no smallint;
+UPDATE order_items
+    SET line_no = numbered.line_no
+    FROM (SELECT id, row_number() OVER (PARTITION BY order_id ORDER BY id) AS line_no
+          FROM order_items) AS numbered
+    WHERE order_items.id = numbered.id;
+ALTER TABLE order_items ALTER COLUMN line_no SET NOT NULL;
+ALTER TABLE order_items ADD CONSTRAINT uq_order_items_order_id_line_no UNIQUE (order_id, line_no);
+ALTER TABLE order_items ADD CONSTRAINT ck_order_items_line_no CHECK (line_no >= 1);
+```
+
+Existing rows are numbered 1..n within each order, in `id` order, before the column becomes
+`NOT NULL`. Its down migration drops `ck_order_items_line_no`, then `uq_order_items_order_id_line_no`,
+then the column, and keeps every row.
+
 ## 6. Database rules and service rules
 
 | Rule | Enforced by | How |
@@ -439,7 +463,7 @@ changes nothing, if two existing names differ only in letter case or an ingredie
 | New recipe versions use only active ingredients | Service | `422 INGREDIENT_INACTIVE` |
 | Inactive menu items and recipes with inactive ingredients are not orderable | Service | `422 MENU_ITEM_UNAVAILABLE` |
 | Ingredient and its stock row are created together | Service | One transaction (section 7) |
-| Idempotency keys expire after 24 hours | Service | Scheduled cleanup on `created_at` |
+| Idempotency records are kept for at least 24 hours | Service | Hourly cleanup on `created_at` by the database clock (section 4) |
 
 ## 7. Transaction outlines
 
@@ -453,14 +477,44 @@ transaction.
 3. The opening stock is a separate request: the stock adjustment below with reason `INITIAL_STOCK`
    (SRS FR-02, backlog US-02 AC 1, consistency review CR-01).
 
-**Create order (`POST /orders`, WAITER)**
-1. Claim the idempotency key (`INSERT ... ON CONFLICT DO NOTHING`); replay or reject if it exists.
-2. Read the current recipe versions; reject inactive menu items or recipes with inactive ingredients.
-3. `SELECT ... FROM inventory WHERE ingredient_id = ANY(...) ORDER BY ingredient_id FOR UPDATE`.
-4. If any `available` is too low: roll back, `409 INSUFFICIENT_STOCK`.
-5. Insert `orders` (`PENDING`), `order_items`, `reservations` (`ACTIVE`), `RESERVE` stock movements and
-   the first `order_status_history` row; increase `inventory.reserved`.
-6. Save the response in `idempotency_records` (`COMPLETED`) and commit.
+**Create order (`POST /orders`, WAITER)** – `OrdersService.createOrder` (S3-16). The steps run in this
+order; the first failure rolls everything back, the key claim included, so a failed request stores
+nothing.
+1. Claim the idempotency key (`INSERT ... ON CONFLICT DO NOTHING`). A request with the same key in
+   another open transaction waits here until that transaction ends. If a record exists: same body →
+   its saved response (`Idempotent-Replayed: true`) and no other statement; other body →
+   `422 IDEMPOTENCY_KEY_REUSED`.
+2. Lock the ordered menu items: `SELECT ... FROM menu_items WHERE id IN (...) ORDER BY id FOR SHARE`
+   (`CatalogService.lockMenuItemsForOrder`). Unknown or archived → `422 MENU_ITEM_UNAVAILABLE`. Archiving
+   (an `UPDATE` of the row) and a recipe change (`FOR UPDATE` on the row) conflict with `FOR SHARE`, so
+   they wait for the order, and the current recipe version cannot change during the transaction.
+3. Read the current recipe versions and lines (`RecipesService.getCurrentRecipesForOrder`, no lock).
+   No current recipe → `422 MENU_ITEM_UNAVAILABLE`.
+4. Lock the stock rows of every ingredient: `SELECT ... FROM inventory WHERE ingredient_id IN (...)
+   ORDER BY ingredient_id FOR UPDATE` (`InventoryService.lockStockRows`). A missing stock row breaks
+   an invariant: `500`.
+5. Read name, unit and `active` of the ingredients without a lock
+   (`IngredientsService.getIngredientsForOrder`). An inactive ingredient in a current recipe →
+   `422 MENU_ITEM_UNAVAILABLE`.
+6. Demand per ingredient = Σ recipe quantity × ordered quantity over all items (the same menu item may
+   appear in several items), compared with the locked `available`, both in `numeric`. Any shortage →
+   `409 INSUFFICIENT_STOCK` with every short ingredient in `shortages[]`.
+7. Insert `orders` (`PENDING`, `total_price` = Σ price × quantity in `numeric`), `order_items` (`line_no`
+   1…n in request order; name, price and recipe version as snapshots) and the first
+   `order_status_history` row (`NULL → PENDING`).
+8. `ReservationsService.reserveForOrder`: one `ACTIVE` reservation per order item and ingredient, one
+   `RESERVE` movement each (`on_hand_after = on_hand`, `reserved_after` = the running total of the
+   ingredient in `line_no` order), `inventory.reserved` increased; `on_hand` unchanged.
+9. Read the order back with the queries of `GET /orders/{orderId}`, save it in `idempotency_records`
+   (`COMPLETED`, `201`, `Location`) and commit.
+
+Lock order of order creation: `menu_items` (`FOR SHARE`, ascending id) → `inventory` (`FOR UPDATE`,
+ascending `ingredient_id`). `ingredients` rows are not locked (S3-16 decision K4). The contract lets
+`PENDING` orders created before a deactivation continue, so an order that read an ingredient as active
+may commit after a concurrent deactivation as if it had come first; a lock would only make the two
+wait for each other without changing an outcome the contract allows. The foreign key from `reservations` takes `FOR KEY SHARE` on the
+ingredient row, which conflicts only with key changes and deletes (none happen, ADR-008), not with
+`UPDATE ingredients SET active = false`.
 
 **Start preparation (`PENDING → PREPARING`, CHEF)**
 1. `SELECT ... FROM orders WHERE id = $1 FOR UPDATE`; status must be `PENDING`, otherwise `409`.
@@ -491,7 +545,7 @@ fill the cancellation columns with `late_cancellation = true` and the reason; hi
 
 | Index | Serves |
 |---|---|
-| `ix_orders_status_created_at` | Kitchen board `GET /orders?status=PENDING&sort=createdAt`, order lists |
+| `ix_orders_status_created_at` | Kitchen board `GET /orders?status=PENDING&status=PREPARING&sort=createdAt` (CR3-06), order lists |
 | `ix_reservations_active_ingredient` | Finding active reservations of an ingredient |
 | `ix_recipe_lines_ingredient_id` | `GET /recipes?ingredientId=…`; recipes affected by a deactivation |
 | `ix_stock_movements_ingredient_time` | `GET /inventory/movements?ingredientId=…` newest first |
@@ -532,10 +586,17 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
   break the rules above. 24 were rejected by the expected constraint; the one gap, an `ADJUSTMENT` row
   with `reason = NULL` passing `ck_stock_movements_reason`, is fixed by the `reason IS NOT NULL` term.
 
+**Run in Sprint 3 (CI check `Backend build and test`, PostgreSQL 18 service container)**
+- The DDL of section 5 is the first migration (S3-15, PR #157). `initial-schema.integration.spec.ts`
+  applies it and finds the 83 constraints and 36 indexes above; unit tests check that each migration
+  runs its sql block of section 5 unchanged.
+- Row locks and parallel transactions are tested for stock adjustments (PR #162: two `INITIAL_STOCK`
+  requests at the same time, two adjustments of the same stock), recipe changes (PR #161), the menu item
+  locks for orders (PR #175) and the deadlock retry of `runInTransaction` (PR #185).
+
 **Not yet done**
-- Row locks and parallel transactions (ADR-004) were not tested. The DDL should be applied as the first
-  migration of the Sprint 3 backend skeleton and covered by integration tests on a PostgreSQL service
-  container (S2-21, S2-27).
+- Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
+  (S3-16) and #210 (S3-17, S3-18), which are open.
 
 **Open points**
 
@@ -556,3 +617,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.4 | 2026-11-20 | Ayşe Dural | `ck_stock_movements_reason` rejects an `ADJUSTMENT` without a reason; section 10 records Emre's PostgreSQL run |
 | 0.5 | 2026-12-01 | Ayşe Dural | S3-15 (#143): section 5 DDL applied unchanged as migration `202612011200_initial_schema.ts`; status Implemented; PostgreSQL 18 and the migration tool resolved by ADR-012; header refers to ADR-012 and API contract v0.2.1 (CR3-23); case-insensitive ingredient names wait for Burcu (CR3-17) |
 | 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |
+| 0.7 | 2026-12-04 | Ayşe Dural | S3-16 (#145): migration `202612040640_order_items_line_no` adds `order_items.line_no` (position of the item in the `POST /orders` request, from 1; existing rows numbered in `id` order) with `uq_order_items_order_id_line_no` and `ck_order_items_line_no`, for contract 0.4.0 (`Order.items` in request order); sections 4 and 5 updated; section 7 describes the order creation flow and its lock order (`menu_items` FOR SHARE → `inventory` FOR UPDATE, `ingredients` not locked) |
