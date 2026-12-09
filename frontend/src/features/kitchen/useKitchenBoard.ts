@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiProblemError, isAbortError, isUncertainOutcome } from '../../api/errors';
 import type { OrdersService } from '../../api/ordersService';
+
+/** The part of `OrdersService` the kitchen board uses. */
+export type KitchenOrdersService = Pick<OrdersService, 'listOrders' | 'updateOrderStatus'>;
 import type { KitchenTargetStatus, Order } from '../../api/types';
 import {
   actionFor,
   BOARD_STATUSES,
   type BoardData,
   type BoardStatus,
-  columnQueries,
+  columnQuery,
   columnText,
   DEFAULT_POLL_INTERVAL_MS,
   type ErrorView,
   findLoadedStatus,
   isBoardStatus,
   moveOrder,
+  PAGE_SIZE,
   toErrorView,
 } from './kitchenModel';
 
@@ -47,14 +51,24 @@ export interface KitchenBoardState {
    * example "Order #1042 moved to Preparing." Only the user's own action sets it; refreshes do not.
    */
   moveMessage: string | null;
+  /** Columns whose next page was requested with Load more and isn't shown yet. */
+  loadingMore: Record<BoardStatus, boolean>;
 }
 
 export interface UseKitchenBoardOptions {
   pollIntervalMs?: number;
   createIdempotencyKey?: () => string;
+  /** The current time, for the restaurant day of the Ready column. Tests pass a fixed clock. */
+  now?: () => Date;
 }
 
+type ColumnPages = Record<BoardStatus, number>;
+
+const FIRST_PAGES: ColumnPages = { PENDING: 1, PREPARING: 1, READY: 1 };
+const NOT_LOADING: Record<BoardStatus, boolean> = { PENDING: false, PREPARING: false, READY: false };
+
 const randomKey = () => crypto.randomUUID();
+const systemClock = () => new Date();
 
 const initialState: KitchenBoardState = {
   data: null,
@@ -65,6 +79,7 @@ const initialState: KitchenBoardState = {
   actions: {},
   notice: null,
   moveMessage: null,
+  loadingMore: NOT_LOADING,
 };
 
 /** Drops unresolved card actions that a fresh server view shows as completed or moved on. */
@@ -81,6 +96,18 @@ function reconcileActions(actions: Record<string, CardAction>, board: BoardData)
   return next;
 }
 
+/**
+ * Pages of each column that the shown board was built from, and the column's `page.totalPages`
+ * in that answer. Kept apart from the cards: a status change removes cards and overlapping pages
+ * are merged, so the number of cards doesn't tell which page comes next.
+ */
+interface LoadedPages {
+  pages: ColumnPages;
+  totalPages: ColumnPages;
+}
+
+const NOTHING_LOADED: LoadedPages = { pages: FIRST_PAGES, totalPages: FIRST_PAGES };
+
 function conflictNotice(order: Order, target: KitchenTargetStatus, error: ApiProblemError): BoardNotice {
   const code = error.code ?? 'INVALID_STATUS_TRANSITION';
   if (target === 'PREPARING') {
@@ -93,11 +120,17 @@ function conflictNotice(order: Order, target: KitchenTargetStatus, error: ApiPro
   };
 }
 
-export function useKitchenBoard(service: OrdersService, options: UseKitchenBoardOptions = {}) {
+export function useKitchenBoard(service: KitchenOrdersService, options: UseKitchenBoardOptions = {}) {
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
   const createKey = options.createIdempotencyKey ?? randomKey;
+  const now = options.now ?? systemClock;
 
   const [state, setState] = useState<KitchenBoardState>(initialState);
+  // The latest state, for event handlers such as Load more.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
 
   const mounted = useRef(false);
   const mutationEpoch = useRef(0);
@@ -108,6 +141,12 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
   const mutationControllers = useRef(new Set<AbortController>());
   const actionsRef = useRef<Record<string, CardAction>>({});
   const refreshRef = useRef<() => void>(() => undefined);
+  /** Pages per column that each refresh loads, from page 1 (Load more adds one). */
+  const pagesWanted = useRef<ColumnPages>(FIRST_PAGES);
+  /** What the shown board was loaded from; updated only when a refresh is shown. */
+  const loaded = useRef<LoadedPages>(NOTHING_LOADED);
+  /** Columns with a Load more that no shown refresh has answered yet; blocks repeated clicks. */
+  const moreRequested = useRef<Record<BoardStatus, boolean>>(NOT_LOADING);
 
   const updateActions = useCallback((change: (current: Record<string, CardAction>) => Record<string, CardAction>) => {
     actionsRef.current = change(actionsRef.current);
@@ -127,22 +166,53 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
     const controller = new AbortController();
     listController.current = controller;
     const startedAtEpoch = mutationEpoch.current;
+    const pages = pagesWanted.current;
+    const at = now();
+
+    // One column: its pages from 1 up to the pages wanted, one after another. Every refresh starts
+    // again at page 1, so an order that changed status between two page requests isn't skipped
+    // for long (paging is by offset).
+    const loadColumn = async (status: BoardStatus) => {
+      const orders: Order[] = [];
+      let totalItems = 0;
+      let totalPages = 0;
+      let pagesLoaded = 0;
+      for (let page = 1; page <= pages[status]; page += 1) {
+        const result = await service.listOrders(columnQuery(status, page, at), { signal: controller.signal });
+        totalItems = result.page.totalItems;
+        totalPages = result.page.totalPages;
+        pagesLoaded = page;
+        orders.push(...result.items);
+        if (page >= result.page.totalPages) break;
+      }
+      // An order can appear twice when the list moved between two pages; only this column's
+      // status belongs here (CANCELLED orders are never active kitchen tasks).
+      const seen = new Set<string>();
+      const shown = orders.filter((order) => order.status === status && !seen.has(order.id) && seen.add(order.id));
+      return { column: { orders: shown, totalItems }, pagesLoaded, totalPages };
+    };
+
+    // A status change succeeded, or Load more asked for another page, while this group was in
+    // flight: its answers belong to an older query.
+    const outdated = () => startedAtEpoch !== mutationEpoch.current || pages !== pagesWanted.current;
 
     try {
-      // Three separate requests; together they are not one atomic server snapshot.
-      const pages = await Promise.all(
-        BOARD_STATUSES.map((status) => service.listOrders(columnQueries[status], { signal: controller.signal })),
-      );
+      // Separate requests per column; together they are not one atomic server snapshot.
+      const columns = await Promise.all(BOARD_STATUSES.map((status) => loadColumn(status)));
       if (!mounted.current || controller.signal.aborted) return;
-      if (startedAtEpoch !== mutationEpoch.current) {
-        // A status change succeeded while this group was in flight: the response may be older
-        // than the local update, so it is discarded and a new group is requested.
+      if (outdated()) {
+        // Discarded; a new group is requested.
         refreshAgain.current = true;
         return;
       }
-      const data = Object.fromEntries(
-        BOARD_STATUSES.map((status, i) => [status, { orders: pages[i]!.items, totalItems: pages[i]!.page.totalItems }]),
-      ) as BoardData;
+      const data = Object.fromEntries(BOARD_STATUSES.map((status, i) => [status, columns[i]!.column])) as BoardData;
+      const fromColumns = (pick: (i: number) => number) =>
+        Object.fromEntries(BOARD_STATUSES.map((status, i) => [status, pick(i)])) as ColumnPages;
+      loaded.current = {
+        pages: fromColumns((i) => Math.max(1, columns[i]!.pagesLoaded)),
+        totalPages: fromColumns((i) => columns[i]!.totalPages),
+      };
+      moreRequested.current = NOT_LOADING;
       actionsRef.current = reconcileActions(actionsRef.current, data);
       const actions = actionsRef.current;
       setState((s) => ({
@@ -153,13 +223,26 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
         loadError: null,
         refreshWarning: null,
         lastUpdatedAt: new Date(),
+        loadingMore: NOT_LOADING,
       }));
     } catch (error) {
       controller.abort();
       if (isAbortError(error) || !mounted.current) return;
+      if (outdated()) {
+        // A newer query (a status change or Load more) is waiting; it runs next and decides what is
+        // shown. Its pages and Load more state are kept.
+        refreshAgain.current = true;
+        return;
+      }
       const view = toErrorView(error);
+      // The cards and the page range they were loaded from stay; a failed Load more can be tried
+      // again, and the next refresh loads the same pages.
+      pagesWanted.current = loaded.current.pages;
+      moreRequested.current = NOT_LOADING;
       setState((s) =>
-        s.data ? { ...s, refreshWarning: view } : { ...s, loadState: 'error', loadError: view },
+        s.data
+          ? { ...s, refreshWarning: view, loadingMore: NOT_LOADING }
+          : { ...s, loadState: 'error', loadError: view, loadingMore: NOT_LOADING },
       );
     } finally {
       if (listController.current === controller) listController.current = null;
@@ -173,7 +256,7 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
         }
       }
     }
-  }, [service, pollIntervalMs]);
+  }, [service, pollIntervalMs, now]);
 
   useEffect(() => {
     refreshRef.current = () => void refresh();
@@ -229,7 +312,11 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
         // reported as the requested move.
         const moveMessage =
           updated.status === target ? `Order #${order.orderNumber} moved to ${columnText[target].title}.` : null;
-        setState((s) => ({ ...s, ...(s.data ? { data: moveOrder(s.data, updated, from) } : {}), moveMessage }));
+        // Only the pages shown; a Load more still in flight adds nothing yet.
+        const limit = (status: BoardStatus) => loaded.current.pages[status] * PAGE_SIZE;
+        // The Ready day is the one current when the answer is applied, as in the refresh below.
+        const appliedAt = now();
+        setState((s) => ({ ...s, ...(s.data ? { data: moveOrder(s.data, updated, from, appliedAt, limit) } : {}), moveMessage }));
         refreshRef.current();
       } catch (error) {
         if (isAbortError(error) || !mounted.current) return;
@@ -250,7 +337,7 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
         mutationControllers.current.delete(controller);
       }
     },
-    [service, createKey, updateActions],
+    [service, createKey, updateActions, now],
   );
 
   const retryLoad = useCallback(() => {
@@ -260,5 +347,24 @@ export function useKitchenBoard(service: OrdersService, options: UseKitchenBoard
 
   const dismissNotice = useCallback(() => setState((s) => ({ ...s, notice: null })), []);
 
-  return { state, runAction, retryLoad, dismissNotice };
+  /**
+   * Asks for the page after the last one loaded. Cards removed by a status change or duplicates
+   * dropped between pages don't change which page comes next. When every page the server reported
+   * is loaded but cards are still missing (an order moved between two page requests), the column
+   * is reloaded from page 1 instead, never past `totalPages`. The refresh loads every column from
+   * page 1; until it is shown, further clicks do nothing.
+   */
+  const loadMore = useCallback((status: BoardStatus) => {
+    const column = stateRef.current.data?.[status];
+    if (!column || column.orders.length >= column.totalItems || moreRequested.current[status]) return;
+    moreRequested.current = { ...moreRequested.current, [status]: true };
+    const { pages, totalPages } = loaded.current;
+    if (pages[status] < totalPages[status]) {
+      pagesWanted.current = { ...pagesWanted.current, [status]: pages[status] + 1 };
+    }
+    setState((s) => ({ ...s, loadingMore: { ...s.loadingMore, [status]: true } }));
+    refreshRef.current();
+  }, []);
+
+  return { state, runAction, retryLoad, dismissNotice, loadMore };
 }
