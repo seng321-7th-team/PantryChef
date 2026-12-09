@@ -1,12 +1,14 @@
 import { Logger } from '@nestjs/common';
 import type { TestingModule } from '@nestjs/testing';
-import type { ControlledTransaction, Kysely } from 'kysely';
+import { sql, type ControlledTransaction, type Kysely } from 'kysely';
 import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import type { Database, Role } from '../../src/database/database.types';
 import { InventoryService } from '../../src/inventory/inventory.service';
 import type { CreateOrderDto } from '../../src/orders/dto/create-order.dto';
 import type { OrderStatusUpdateDto } from '../../src/orders/dto/order-status-update.dto';
+import { IdempotencyService, updateOrderStatusScope } from '../../src/orders/idempotency/idempotency.service';
+import { requestHash } from '../../src/orders/idempotency/request-hash';
 import { OrderQueriesService } from '../../src/orders/order-queries.service';
 import { OrderStatusService } from '../../src/orders/order-status.service';
 import type { Order } from '../../src/orders/order.types';
@@ -457,5 +459,49 @@ describeWithDatabase('PATCH /orders/{orderId}/status flow on PostgreSQL (S3-17, 
     const fromGet = await moduleRef.get(OrderQueriesService, { strict: false }).getOrder(order.id);
     expect(preparing.body).toEqual(fromGet);
     expect(fromGet.statusHistory[1]).toMatchObject({ fromStatus: 'PENDING', toStatus: 'PREPARING', reason: 'Rush order' });
+  });
+
+  it('11. the history follows the order of the order lock: READY starts first, waits at its key claim while PREPARING commits', async () => {
+    const { ingredientId, menuItemId } = await dish(5);
+    const order = await orderOf(menuItemId, 2);
+    const key = nextKey();
+    const ready: OrderStatusUpdateDto = { status: 'READY' };
+
+    // A helper connection holds the key's claim uncommitted, so the READY transaction (and its start time)
+    // begins first but cannot reach the order lock: the claim is its first statement.
+    const helper = await db.startTransaction().execute();
+    open.push(helper);
+    const claim = await moduleRef
+      .get(IdempotencyService, { strict: false })
+      .claim(helper, { userId: users.chef, scope: updateOrderStatusScope(order.id), key, requestHash: requestHash(ready) });
+    expect(claim).toEqual({ outcome: 'claimed' });
+    const readyRequest = change(order.id, ready, { key });
+    await waitUntilLockWaiters(db, APP_NAME, 1, { pending: [readyRequest] });
+
+    const preparing = await change(order.id, { status: 'PREPARING' });
+    expect(preparing).toMatchObject({ status: 200, body: { status: 'PREPARING' } });
+    await helper.rollback().execute();
+    const outcome = await readyRequest;
+
+    expect(outcome).toMatchObject({ status: 200, replayed: false, body: { id: order.id, status: 'READY' } });
+    const sequence = (body?: Order) => body?.statusHistory.map((entry) => [entry.fromStatus, entry.toStatus]);
+    const expected = [
+      [undefined, 'PENDING'],
+      ['PENDING', 'PREPARING'],
+      ['PREPARING', 'READY'],
+    ];
+    expect(sequence(outcome.body)).toEqual(expected);
+    const fromGet = await moduleRef.get(OrderQueriesService, { strict: false }).getOrder(order.id);
+    expect(fromGet.statusHistory).toEqual(outcome.body?.statusHistory);
+    expect(sequence(fromGet)).toEqual(expected);
+    // Microseconds, as stored: the JSON timestamps only have milliseconds.
+    const stored = await sql<{ changed_at: string }>`
+      SELECT changed_at::text AS changed_at FROM order_status_history WHERE order_id = ${order.id} ORDER BY id`.execute(db);
+    const times = stored.rows.map((row) => row.changed_at);
+    expect(times).toHaveLength(3);
+    expect([...times].sort()).toEqual(times);
+    expect(new Set(times).size).toBe(3);
+    // One deduction, made by PREPARING.
+    expect(await stockNumbers(ingredientId)).toEqual([3, 0, 3]);
   });
 });
