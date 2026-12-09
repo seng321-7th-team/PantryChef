@@ -51,7 +51,7 @@ On both sides the gate is a threshold in the test config (`coverageThreshold` in
 
 The frontend gate is active since S3-27. It counts every file under `frontend/src` except tests and `src/test/`, so the mock services and sample data are included for now. The backend gate is active since S3-27 too. It counts every file under `backend/src` except tests, including `main.ts` and the modules, and the PostgreSQL integration tests count towards it. The final scope and metric come from S3-23.
 
-**Why integration tests need a real database.** Order creation and "start preparation" use row locks and `CHECK` constraints (ADR-004). Mocks or an in-memory database cannot show that two parallel orders for the last portion behave correctly. These tests run against the same PostgreSQL major version as `docker-compose.yml`.
+**Why integration tests need a real database.** Order creation and "start preparation" use row locks and `CHECK` constraints (ADR-004). Mocks or an in-memory database cannot show that two parallel orders for the last portion behave correctly. These tests run against the same PostgreSQL image tag as `docker-compose.yml`.
 
 ## 4. Docker plan
 
@@ -76,7 +76,7 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 | What | Rule (ADR-011) | Pinned in | Version |
 |---|---|---|---|
 | Node.js | Active LTS at the start of Sprint 3 | `.nvmrc`, read by CI (`actions/setup-node`) and used as the base image tag in both Dockerfiles | 26.14.0 (ADR-012, `.nvmrc`) |
-| PostgreSQL | A major version still supported by the PostgreSQL project | `docker-compose.yml` and the CI service container | 18 (`postgres:18`, S3-29) |
+| PostgreSQL | A major version still supported by the PostgreSQL project, exact image tag | `docker-compose.yml` and the CI service container; the `Docker Compose check` job fails if the two tags differ | 18.7 (`postgres:18.7`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
 | nginx | A current stable release | `frontend/Dockerfile` (web container) | 1.30.8 (`nginx:1.30.8-alpine3.24`, S3-29) |
 | Base images | Exact tags, the same Alpine release for all | `backend/Dockerfile`, `frontend/Dockerfile` | `node:26.14.0-alpine3.24` (build and api), `nginx:1.30.8-alpine3.24` (web) |

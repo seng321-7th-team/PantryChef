@@ -85,8 +85,9 @@ export function PageContent({
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':
-      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service.
-      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} />;
+      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service,
+      // and offers New ingredient when it also passes an ingredients service.
+      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} ingredients={ingredients.service} />;
       return (
         <InventoryPage
           mode={mode}
@@ -96,8 +97,9 @@ export function PageContent({
         />
       );
     case 'manager-recipes':
-      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service.
-      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} />;
+      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service,
+      // and Edit recipe uses the inventory service for the active ingredients a line may use.
+      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} {...(inventory ? { inventory } : {})} />;
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
       return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
