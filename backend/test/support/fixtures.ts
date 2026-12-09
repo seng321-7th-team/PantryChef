@@ -83,6 +83,7 @@ export async function insertOrderItem(
       menu_item_name_snapshot: 'Snapshot',
       quantity: 1,
       unit_price: '100.00',
+      line_no: 1,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

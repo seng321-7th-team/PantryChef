@@ -693,7 +693,7 @@ describe('Recipes in http mode (#135)', () => {
     });
 
     expect(await screen.findByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeEnabled();
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/recipes', 'Bearer stored-token'],
@@ -732,5 +732,165 @@ describe('Orders & audit in http mode (#135)', () => {
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/audit-logs', 'Bearer stored-token'],
     ]);
+  });
+});
+
+describe('New ingredient in http mode (#135)', () => {
+  const emptyStock = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+  const basil = {
+    ingredientId: '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51',
+    ingredientName: 'Basil',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 0,
+    reserved: 0,
+    available: 0,
+    lowStockThreshold: 50,
+    lowStock: true,
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+  const createdBasil = {
+    id: basil.ingredientId,
+    name: 'Basil',
+    unit: 'g',
+    lowStockThreshold: 50,
+    active: true,
+    createdAt: '2026-12-08T09:00:00Z',
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+
+  async function createBasil(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: '+ New ingredient' }));
+    const dialog = document.querySelector('dialog')!;
+    await user.type(within(dialog).getByLabelText('Name'), ' Basil ');
+    await user.type(within(dialog).getByLabelText(/^Low-stock threshold/), '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Create ingredient' }));
+    return dialog;
+  }
+
+  it('sends POST /ingredients with the session token and loads the stock levels again', async () => {
+    storeToken('stored-token');
+    let created = false;
+    const { calls, fetchImpl } = renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') {
+        return json(created ? { items: [basil], page: { number: 1, size: 50, totalItems: 1, totalPages: 1 } } : emptyStock);
+      }
+      if (method === 'POST' && path === '/ingredients') {
+        created = true;
+        return json(createdBasil, 201);
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('No ingredients yet.')).toBeInTheDocument();
+
+    await createBasil(user);
+
+    expect(await screen.findByText('Basil created. It starts with 0 stock.')).toBeInTheDocument();
+    expect(await within(screen.getByRole('region', { name: 'Stock' })).findByRole('rowheader', { name: 'Basil' })).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['POST', '/ingredients', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+    ]);
+    const post = fetchImpl.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]?.body))).toEqual({ name: ' Basil ', unit: 'g', lowStockThreshold: 50 });
+  });
+
+  it('shows a 409 name conflict under Name and keeps the dialog open', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(emptyStock);
+      if (method === 'POST' && path === '/ingredients') return problem(409, 'DUPLICATE_RESOURCE');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+
+    const dialog = await createBasil(user);
+
+    const name = within(dialog).getByLabelText('Name');
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(name).toHaveAccessibleDescription(expect.stringContaining('An ingredient with this name already exists.'));
+    expect(name).toHaveValue(' Basil ');
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('ends the session when POST /ingredients answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(emptyStock);
+      if (method === 'POST' && path === '/ingredients') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+
+    await createBasil(userEvent.setup());
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});
+
+describe('Edit recipe in http mode (#135)', () => {
+  const soupId = '00000000-0000-4000-8000-000000000101';
+  const tomato = '00000000-0000-4000-8000-000000000001';
+  const v1 = {
+    menuItemId: soupId,
+    menuItemName: 'Tomato Soup',
+    version: 1,
+    current: true,
+    lines: [{ ingredientId: tomato, ingredientName: 'Tomato', unit: 'g', quantity: 300 }],
+    updatedAt: '2026-12-07T09:00:00Z',
+  };
+  const v2 = { ...v1, version: 2, lines: [{ ...v1.lines[0]!, quantity: 250 }], updatedAt: '2026-12-08T09:00:00Z' };
+  const pageOf = (items: unknown[], size: number) => ({ items, page: { number: 1, size, totalItems: items.length, totalPages: 1 } });
+  const tomatoStock = {
+    ingredientId: tomato,
+    ingredientName: 'Tomato',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 1000,
+    reserved: 0,
+    available: 1000,
+    lowStockThreshold: 0,
+    lowStock: false,
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+
+  it('publishes with PUT /recipes/{menuItemId} and the session token, then reads the recipe and versions again', async () => {
+    storeToken('stored-token');
+    let published = false;
+    const { calls, fetchImpl } = renderApp('#/manager/recipes', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/recipes') return json(pageOf([published ? v2 : v1], 50));
+      if (method === 'GET' && path === `/recipes/${soupId}`) return json(published ? v2 : v1);
+      if (method === 'GET' && path === `/recipes/${soupId}/versions`) return json(pageOf(published ? [v2, { ...v1, current: false }] : [v1], 20));
+      if (method === 'GET' && path === '/inventory') return json(pageOf([tomatoStock], 100));
+      if (method === 'PUT' && path === `/recipes/${soupId}`) {
+        published = true;
+        return json(v2);
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit recipe' }));
+    const dialog = document.querySelector('dialog')!;
+    await within(dialog).findByRole('option', { name: 'Tomato (g)' });
+    const quantity = within(dialog).getByRole('spinbutton', { name: /^Quantity per portion/ });
+    await user.clear(quantity);
+    await user.type(quantity, '250');
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(await screen.findByText('Version 2 published. New orders use it.')).toBeInTheDocument();
+    expect(await screen.findByText('Current: v2')).toBeInTheDocument();
+    const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+    expect(JSON.parse(String(put[1]?.body))).toEqual({ lines: [{ ingredientId: tomato, quantity: 250 }] });
+    const afterPut = calls.slice(calls.findIndex((call) => call.method === 'PUT'));
+    expect(afterPut[0]).toMatchObject({ method: 'PUT', path: `/recipes/${soupId}`, authorization: 'Bearer stored-token' });
+    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
   });
 });
