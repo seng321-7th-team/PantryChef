@@ -735,6 +735,105 @@ describe('Orders & audit in http mode (#135)', () => {
   });
 });
 
+describe('New ingredient in http mode (#135)', () => {
+  const emptyStock = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+  const basil = {
+    ingredientId: '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51',
+    ingredientName: 'Basil',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 0,
+    reserved: 0,
+    available: 0,
+    lowStockThreshold: 50,
+    lowStock: true,
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+  const createdBasil = {
+    id: basil.ingredientId,
+    name: 'Basil',
+    unit: 'g',
+    lowStockThreshold: 50,
+    active: true,
+    createdAt: '2026-12-08T09:00:00Z',
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+
+  async function createBasil(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: '+ New ingredient' }));
+    const dialog = document.querySelector('dialog')!;
+    await user.type(within(dialog).getByLabelText('Name'), ' Basil ');
+    await user.type(within(dialog).getByLabelText(/^Low-stock threshold/), '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Create ingredient' }));
+    return dialog;
+  }
+
+  it('sends POST /ingredients with the session token and loads the stock levels again', async () => {
+    storeToken('stored-token');
+    let created = false;
+    const { calls, fetchImpl } = renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') {
+        return json(created ? { items: [basil], page: { number: 1, size: 50, totalItems: 1, totalPages: 1 } } : emptyStock);
+      }
+      if (method === 'POST' && path === '/ingredients') {
+        created = true;
+        return json(createdBasil, 201);
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('No ingredients yet.')).toBeInTheDocument();
+
+    await createBasil(user);
+
+    expect(await screen.findByText('Basil created. It starts with 0 stock.')).toBeInTheDocument();
+    expect(await within(screen.getByRole('region', { name: 'Stock' })).findByRole('rowheader', { name: 'Basil' })).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['POST', '/ingredients', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+    ]);
+    const post = fetchImpl.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(post[1]?.body))).toEqual({ name: ' Basil ', unit: 'g', lowStockThreshold: 50 });
+  });
+
+  it('shows a 409 name conflict under Name and keeps the dialog open', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(emptyStock);
+      if (method === 'POST' && path === '/ingredients') return problem(409, 'DUPLICATE_RESOURCE');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+
+    const dialog = await createBasil(user);
+
+    const name = within(dialog).getByLabelText('Name');
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(name).toHaveAccessibleDescription(expect.stringContaining('An ingredient with this name already exists.'));
+    expect(name).toHaveValue(' Basil ');
+    expect(dialog).toHaveAttribute('open');
+  });
+
+  it('ends the session when POST /ingredients answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(emptyStock);
+      if (method === 'POST' && path === '/ingredients') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+
+    await createBasil(userEvent.setup());
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});
+
 describe('Edit recipe in http mode (#135)', () => {
   const soupId = '00000000-0000-4000-8000-000000000101';
   const tomato = '00000000-0000-4000-8000-000000000001';

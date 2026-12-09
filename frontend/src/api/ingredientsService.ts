@@ -3,7 +3,7 @@ import type { Ingredient, IngredientCreate } from './types';
 
 /**
  * The ingredient operations that screens use. Only `createIngredient` exists so far (New ingredient
- * form). The only implementation in this build is the in-memory mock; there is no HTTP adapter yet.
+ * form). Implementations: the in-memory mock and the HTTP adapter (`httpIngredientsService.ts`).
  */
 export interface IngredientsService {
   /** `POST /ingredients`. Rejects with the errors of `./errors` (for example `ApiProblemError`). */

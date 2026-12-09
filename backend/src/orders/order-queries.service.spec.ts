@@ -44,6 +44,7 @@ function itemRow(order: OrderRow): OrderItemRow {
     quantity: 1,
     unit_price: '240.00',
     note: null,
+    line_no: 1,
   };
 }
 
@@ -267,6 +268,11 @@ describe('OrderQueriesService', () => {
       expect(driver.queries).toHaveLength(4);
       expect(driver.queries[0].sql).toBe('select "orders".* from "orders" where "orders"."id" = $1');
       expect(driver.queries[0].parameters).toEqual([order.id]);
+      // Items in request order (line_no), not by ID.
+      expect(driver.queries[1].sql).toBe(
+        'select "order_items".* from "order_items" where "order_items"."order_id" in ($1)' +
+          ' order by "order_items"."order_id", "order_items"."line_no"',
+      );
       expect(driver.transactions).toEqual([
         { settings: { isolationLevel: 'repeatable read', accessMode: 'read only' }, outcome: 'commit' },
       ]);
