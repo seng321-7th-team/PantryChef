@@ -37,4 +37,22 @@ Release evidence requires passing critical cases, an actual MVP smoke result, an
 
 ## Observed baseline and planned work
 
-[CI run 47663639760](https://github.com/seng321-7th-team/PantryChef/actions/runs/47663639760) on develop commit 9f5b9b0700adfd03e3fe3cc596b0b0f6cf4b1210 passed the existing backend, frontend, OpenAPI, links and Compose checks. The PostgreSQL tests in that run cover migrations. The order creation and status/cancellation tests in [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) and [#210](https://github.com/seng321-7th-team/PantryChef/pull/210) are unmerged PR evidence. Order lifecycle, authorization on the new order endpoints, concurrent last stock and demo smoke execution await [order implementation](https://github.com/seng321-7th-team/PantryChef/issues/145), [status](https://github.com/seng321-7th-team/PantryChef/issues/146), [cancellation](https://github.com/seng321-7th-team/PantryChef/issues/147), and the [demo seed and integration](https://github.com/seng321-7th-team/PantryChef/issues/150).
+[CI run 47663639760](https://github.com/seng321-7th-team/PantryChef/actions/runs/47663639760) on develop commit 9f5b9b0700adfd03e3fe3cc596b0b0f6cf4b1210 passed the existing backend, frontend, OpenAPI, links and Compose checks. The PostgreSQL tests in that run cover migrations. The order creation tests from [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) now have develop evidence, recorded below. Status and cancellation tests in [#210](https://github.com/seng321-7th-team/PantryChef/pull/210) remain PR evidence. Order lifecycle, authorization on the new order endpoints, concurrent last stock and demo smoke execution await [order implementation](https://github.com/seng321-7th-team/PantryChef/issues/145), [status](https://github.com/seng321-7th-team/PantryChef/issues/146), [cancellation](https://github.com/seng321-7th-team/PantryChef/issues/147), and the [demo seed and integration](https://github.com/seng321-7th-team/PantryChef/issues/150).
+
+## S3-21 order reservation unit evidence
+
+[S3-21 #195](https://github.com/seng321-7th-team/PantryChef/issues/195) was verified on develop commit [`3b9e5d5`](https://github.com/seng321-7th-team/PantryChef/commit/3b9e5d57e814693e8e4c8b3e0167388edf89516f) after [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) merged. The targeted unit run used the backend lockfile and ran without `TEST_DATABASE_URL`.
+
+| Acceptance criterion | Existing Jest evidence |
+|---|---|
+| Shared ingredients and portion scaling | [Order service spec](../../backend/src/orders/orders.service.spec.ts) checks the demand for every item and recipe line, including repeated menu items and the same ingredient across different items. [Reservation service spec](../../backend/src/inventory/reservations.service.spec.ts) verifies quantity multiplication and the per-ingredient reserved total. |
+| Complete reservation | The order service spec verifies one reservation line per order item and ingredient with the locked stock rows. The reservation service spec checks ACTIVE rows, reserve movements and the inventory update within the caller's transaction. |
+| Insufficient stock creates no order or partial reservation | The order service spec checks `409 INSUFFICIENT_STOCK` and verifies that execution stops at `findShortfalls` before order or reservation writes. |
+
+From `backend/`:
+
+```sh
+npm test -- --runInBand --runTestsByPath src/orders/orders.service.spec.ts src/inventory/reservations.service.spec.ts
+```
+
+Result: 2 suites and 43 tests passed. [Develop CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48289038328) separately ran PostgreSQL integration tests against the same commit. The unit result covers the reservation decisions and port calls. The PostgreSQL run provides persisted-state evidence.
