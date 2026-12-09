@@ -1,7 +1,9 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { InventoryService } from '../../api/inventoryService';
 import type { RecipesService } from '../../api/recipesService';
 import type { Recipe } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
+import { EditRecipeDialog } from './EditRecipeDialog';
 import { describeLoadError, type LoadErrorView } from './loadErrors';
 import { useLoadedPage } from './useLoadedPage';
 
@@ -57,11 +59,12 @@ function StaleWarning({ error, retry, what }: { error: LoadErrorView; retry: () 
 
 /**
  * scr-06a in http mode: the current recipes of `GET /recipes`, the selected recipe from
- * `GET /recipes/{menuItemId}` and its versions from `GET /recipes/{menuItemId}/versions`. Read only:
- * New menu item and Edit recipe are not connected in this build. The order of the list is the
- * server's; the contract doesn't define one.
+ * `GET /recipes/{menuItemId}` and its versions from `GET /recipes/{menuItemId}/versions`. Edit recipe
+ * publishes a new version with `PUT /recipes/{menuItemId}` when `inventory` is passed (the active
+ * ingredients a line may use). New menu item is not connected in this build. The order of the list
+ * is the server's; the contract doesn't define one.
  */
-export function RecipesHttpPage({ service }: { service: RecipesService }) {
+export function RecipesHttpPage({ service, inventory }: { service: RecipesService; inventory?: InventoryService }) {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const load = useCallback(
@@ -148,15 +151,31 @@ export function RecipesHttpPage({ service }: { service: RecipesService }) {
         </section>
 
         <div className="split__main">
-          {selected ? <RecipeDetails key={selected.menuItemId} service={service} menuItemId={selected.menuItemId} /> : null}
+          {selected ? (
+            <RecipeDetails
+              key={selected.menuItemId}
+              service={service}
+              inventory={inventory}
+              menuItemId={selected.menuItemId}
+              onPublished={list.retry}
+            />
+          ) : null}
         </div>
       </div>
     </main>
   );
 }
 
-/** The selected menu item: its current recipe and its version history. */
-function RecipeDetails({ service, menuItemId }: { service: RecipesService; menuItemId: string }) {
+interface RecipeDetailsProps {
+  service: RecipesService;
+  inventory: InventoryService | undefined;
+  menuItemId: string;
+  /** After a publish (or an unclear one), so the list shows the current version numbers. */
+  onPublished: () => void;
+}
+
+/** The selected menu item: its current recipe, Edit recipe and its version history. */
+function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDetailsProps) {
   const loadRecipe = useCallback((signal: AbortSignal) => service.getRecipe(menuItemId, { signal }), [service, menuItemId]);
   const recipe = useLoadedPage(loadRecipe);
   const recipeError = recipe.error === null ? null : describeLoadError(recipe.error, 'this recipe');
@@ -169,6 +188,30 @@ function RecipeDetails({ service, menuItemId }: { service: RecipesService; menuI
   const versions = useLoadedPage(loadVersions);
   const versionsError = versions.error === null ? null : describeLoadError(versions.error, 'the version history');
   const versionMeta = versions.data?.page;
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  // Focus goes back to Edit recipe whenever the dialog closes.
+  useEffect(() => {
+    if (wasOpen.current && !editOpen) editButtonRef.current?.focus();
+    wasOpen.current = editOpen;
+  }, [editOpen]);
+
+  /** Reads the recipe, the newest versions and the list again. */
+  function reload() {
+    recipe.retry();
+    setVersionPage(1);
+    versions.retry();
+    onPublished();
+  }
+
+  function handleSaved(saved: Recipe) {
+    setEditOpen(false);
+    setFeedback(`Version ${saved.version} published. New orders use it.`);
+    reload();
+  }
 
   let recipeBody: ReactNode;
   const current = recipe.data;
@@ -186,7 +229,17 @@ function RecipeDetails({ service, menuItemId }: { service: RecipesService; menuI
             </h2>
             <p className="small muted">Last published {published(current)}</p>
           </div>
-          <button type="button" className="btn btn--outline-quiet" disabled title="Not connected in this build">
+          <button
+            ref={editButtonRef}
+            type="button"
+            className="btn btn--outline-quiet"
+            disabled={!inventory}
+            title={inventory ? undefined : 'Not connected in this build'}
+            onClick={() => {
+              setFeedback('');
+              setEditOpen(true);
+            }}
+          >
             Edit recipe
           </button>
         </div>
@@ -248,6 +301,23 @@ function RecipeDetails({ service, menuItemId }: { service: RecipesService; menuI
 
   return (
     <>
+      {/* Always present, so screen readers announce new text politely. Empty until a publish succeeds. */}
+      <p className="page-feedback" aria-live="polite" aria-atomic="true">
+        {feedback}
+      </p>
+      {editOpen && current !== null && inventory ? (
+        // Mounted per opening, so the form starts with the current lines. It stays mounted while the
+        // recipe is read again after an unclear answer, so its notice and the edited lines stay.
+        <EditRecipeDialog
+          open
+          recipe={current}
+          service={service}
+          inventory={inventory}
+          onOpenChange={setEditOpen}
+          onSaved={handleSaved}
+          onUncertain={reload}
+        />
+      ) : null}
       <section className="panel panel--flush" aria-label="Recipe" aria-busy={recipe.loading}>
         {recipeBody}
       </section>

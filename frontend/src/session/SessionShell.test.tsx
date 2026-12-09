@@ -693,7 +693,7 @@ describe('Recipes in http mode (#135)', () => {
     });
 
     expect(await screen.findByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeEnabled();
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/recipes', 'Bearer stored-token'],
@@ -831,5 +831,66 @@ describe('New ingredient in http mode (#135)', () => {
 
     expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
     expect(storedToken()).toBeNull();
+  });
+});
+
+describe('Edit recipe in http mode (#135)', () => {
+  const soupId = '00000000-0000-4000-8000-000000000101';
+  const tomato = '00000000-0000-4000-8000-000000000001';
+  const v1 = {
+    menuItemId: soupId,
+    menuItemName: 'Tomato Soup',
+    version: 1,
+    current: true,
+    lines: [{ ingredientId: tomato, ingredientName: 'Tomato', unit: 'g', quantity: 300 }],
+    updatedAt: '2026-12-07T09:00:00Z',
+  };
+  const v2 = { ...v1, version: 2, lines: [{ ...v1.lines[0]!, quantity: 250 }], updatedAt: '2026-12-08T09:00:00Z' };
+  const pageOf = (items: unknown[], size: number) => ({ items, page: { number: 1, size, totalItems: items.length, totalPages: 1 } });
+  const tomatoStock = {
+    ingredientId: tomato,
+    ingredientName: 'Tomato',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 1000,
+    reserved: 0,
+    available: 1000,
+    lowStockThreshold: 0,
+    lowStock: false,
+    updatedAt: '2026-12-08T09:00:00Z',
+  };
+
+  it('publishes with PUT /recipes/{menuItemId} and the session token, then reads the recipe and versions again', async () => {
+    storeToken('stored-token');
+    let published = false;
+    const { calls, fetchImpl } = renderApp('#/manager/recipes', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/recipes') return json(pageOf([published ? v2 : v1], 50));
+      if (method === 'GET' && path === `/recipes/${soupId}`) return json(published ? v2 : v1);
+      if (method === 'GET' && path === `/recipes/${soupId}/versions`) return json(pageOf(published ? [v2, { ...v1, current: false }] : [v1], 20));
+      if (method === 'GET' && path === '/inventory') return json(pageOf([tomatoStock], 100));
+      if (method === 'PUT' && path === `/recipes/${soupId}`) {
+        published = true;
+        return json(v2);
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit recipe' }));
+    const dialog = document.querySelector('dialog')!;
+    await within(dialog).findByRole('option', { name: 'Tomato (g)' });
+    const quantity = within(dialog).getByRole('spinbutton', { name: /^Quantity per portion/ });
+    await user.clear(quantity);
+    await user.type(quantity, '250');
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(await screen.findByText('Version 2 published. New orders use it.')).toBeInTheDocument();
+    expect(await screen.findByText('Current: v2')).toBeInTheDocument();
+    const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+    expect(JSON.parse(String(put[1]?.body))).toEqual({ lines: [{ ingredientId: tomato, quantity: 250 }] });
+    const afterPut = calls.slice(calls.findIndex((call) => call.method === 'PUT'));
+    expect(afterPut[0]).toMatchObject({ method: 'PUT', path: `/recipes/${soupId}`, authorization: 'Bearer stored-token' });
+    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
   });
 });

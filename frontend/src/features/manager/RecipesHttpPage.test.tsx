@@ -24,6 +24,7 @@ function scripted() {
     getRecipe: (menuItemId) => new Promise((resolve, reject) => recipes.push({ query: menuItemId, resolve, reject })),
     listRecipeVersions: (menuItemId, query) =>
       new Promise((resolve, reject) => versions.push({ query: { menuItemId, ...query }, resolve, reject })),
+    replaceRecipe: () => Promise.reject(new Error('Edit recipe is not used by these read tests')),
   };
   return { service, lists, recipes, versions };
 }
