@@ -31,6 +31,32 @@ describe('createHttpOrdersService', () => {
     expect(headers.get('Accept')).toContain('application/problem+json');
   });
 
+  it("lists a waiter's open orders with repeated status, createdBy and from", async () => {
+    const { service, fetchImpl } = setup();
+    await service.listOrders({
+      status: ['PENDING', 'PREPARING', 'READY'],
+      sort: '-createdAt',
+      page: 1,
+      size: 20,
+      createdBy: '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01',
+      from: '2026-12-03T00:00:00Z',
+    });
+
+    const { url, init } = requestOf(fetchImpl);
+    expect(url).toBe(
+      '/v1/orders?status=PENDING&status=PREPARING&status=READY&sort=-createdAt&page=1&size=20' +
+        '&createdBy=3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01&from=2026-12-03T00%3A00%3A00Z',
+    );
+    expect(new URL(url, 'http://x').searchParams.getAll('status')).toEqual(['PENDING', 'PREPARING', 'READY']);
+    expect(init.method).toBe('GET');
+  });
+
+  it('rejects an empty status list without sending a request', async () => {
+    const { service, fetchImpl } = setup();
+    await expect(service.listOrders({ status: [], sort: '-createdAt', page: 1, size: 20 })).rejects.toBeInstanceOf(RangeError);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('sends no Authorization header when no token is available', async () => {
     const { service, fetchImpl } = setup(null);
     await service.listOrders({ status: 'PENDING', sort: 'createdAt', page: 1, size: 100 });

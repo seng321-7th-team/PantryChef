@@ -235,10 +235,11 @@ export function SessionShell(props: SessionShellProps) {
       </main>
     );
   } else {
-    // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
+    // The key remounts a screen when the route or the user changes, so polling stops on leave and
+    // nothing loaded for one user stays on screen for another.
     content = (
-      <Fragment key={route.item.page}>
-        <PageContent page={route.item.page} service={services.orders} mode="http" />
+      <Fragment key={`${user.id}:${route.item.page}`}>
+        <PageContent page={route.item.page} service={services.orders} mode="http" userId={user.id} />
       </Fragment>
     );
   }

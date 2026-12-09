@@ -4,7 +4,9 @@ import { todaysSampleOrders } from '../../api/mock/sampleOrders';
 import { SAMPLE_DRAFT, SAMPLE_MY_OPEN_ORDER_NUMBERS, sampleMenuItems } from '../../api/mock/sampleScreens';
 import type { MenuItem } from '../../api/types';
 import { SampleDataPage } from '../../components/SampleDataPage';
-import { OrderStatusBadge } from '../../components/StatusBadge';
+import { StateMessage } from '../../components/StateMessage';
+import { MyOpenOrdersPanel, MyOrderRow } from './MyOpenOrdersPanel';
+import type { MyOrdersService } from './useMyOpenOrders';
 
 /** Portions at or below this number are shown as a warning, as in scr-02a (Köfte Plate). */
 const FEW_PORTIONS = 5;
@@ -15,8 +17,20 @@ function portionsText(item: MenuItem): { text: string; tone: 'normal' | 'warning
   return { text, tone: item.availablePortions <= FEW_PORTIONS ? 'warning' : 'normal' };
 }
 
-/** scr-02a-waiter-default. The draft can be edited on the page; sending is not connected. */
-export function NewOrderPage({ mode }: { mode: OrdersMode }) {
+interface NewOrderPageProps {
+  mode: OrdersMode;
+  /**
+   * http mode: the orders service and the signed-in user's id for "My open orders". Mock mode
+   * keeps the Figma sample rows and doesn't use it.
+   */
+  myOrders?: { service: MyOrdersService; userId: string };
+}
+
+/**
+ * scr-02a-waiter-default. The draft can be edited on the page; sending is not connected. In http
+ * mode only "My open orders" is loaded from the API; the menu and the draft aren't shown.
+ */
+export function NewOrderPage({ mode, myOrders }: NewOrderPageProps) {
   const menu = useMemo(() => sampleMenuItems(), []);
   const openOrders = useMemo(
     () => todaysSampleOrders().filter((order) => SAMPLE_MY_OPEN_ORDER_NUMBERS.includes(order.orderNumber)),
@@ -56,6 +70,14 @@ export function NewOrderPage({ mode }: { mode: OrdersMode }) {
       title="New order"
       mode={mode}
       notImplemented="The order is kept on this page only: Send to kitchen and Cancel are not connected in this build."
+      httpDetail="Taking orders isn't connected yet: the menu with available portions and Send to kitchen need API requests that this build doesn't make. Your open orders below are read from the API."
+      httpContent={
+        myOrders ? (
+          <MyOpenOrdersPanel service={myOrders.service} userId={myOrders.userId} />
+        ) : (
+          <StateMessage tone="error" title="Your open orders can't be loaded." detail="The signed-in user is not known." />
+        )
+      }
     >
       <div className="split split--waiter">
         <div className="split__main">
@@ -97,23 +119,7 @@ export function NewOrderPage({ mode }: { mode: OrdersMode }) {
             </h2>
             <ul className="row-list">
               {openOrders.map((order) => (
-                <li key={order.id} className="row-list__row">
-                  <strong>#{order.orderNumber}</strong>
-                  <span className="muted">Table {order.tableLabel}</span>
-                  <span className="row-list__grow">
-                    {order.items.map((line) => `${line.quantity}× ${line.menuItemName}`).join(', ')}
-                  </span>
-                  <OrderStatusBadge status={order.status} />
-                  <span className="row-list__action">
-                    {order.status === 'PENDING' ? (
-                      <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-                        Cancel
-                      </button>
-                    ) : (
-                      <span className="muted small">Ask a manager to cancel</span>
-                    )}
-                  </span>
-                </li>
+                <MyOrderRow key={order.id} order={order} />
               ))}
             </ul>
           </section>

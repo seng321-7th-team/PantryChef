@@ -8,15 +8,20 @@ interface SampleDataPageProps {
   mode: OrdersMode;
   /** What this screen cannot do yet, shown under the title. */
   notImplemented: string;
+  /** Why http mode shows no sample content, when the screen has a more specific reason than the default. */
+  httpDetail?: string;
+  /** http mode only: the parts of the screen that use the API, shown after the message. */
+  httpContent?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /**
- * Frame for the waiter and manager screens. They have no API requests yet: mock mode shows the
- * Figma sample data read-only, and http mode says so instead of falling back to sample data.
+ * Frame for the waiter and manager screens. Mock mode shows the Figma sample data read-only. http
+ * mode never falls back to sample data: it says what isn't connected and shows only the parts that
+ * read from the API (`httpContent`).
  */
-export function SampleDataPage({ title, subtitle, mode, notImplemented, actions, children }: SampleDataPageProps) {
+export function SampleDataPage({ title, subtitle, mode, notImplemented, httpDetail, httpContent, actions, children }: SampleDataPageProps) {
   return (
     <main className="page">
       <div className="page__title-row">
@@ -27,11 +32,17 @@ export function SampleDataPage({ title, subtitle, mode, notImplemented, actions,
         {mode === 'mock' && actions ? <div className="page__actions">{actions}</div> : null}
       </div>
       {mode === 'http' ? (
-        <StateMessage
-          tone="neutral"
-          title="This screen is not connected to the API yet."
-          detail="Only the kitchen board sends API requests in this build. Use mock mode to see this screen with sample data."
-        />
+        <>
+          <StateMessage
+            tone="neutral"
+            title="This screen is not connected to the API yet."
+            detail={
+              httpDetail ??
+              'Only the kitchen board sends API requests in this build. Use mock mode to see this screen with sample data.'
+            }
+          />
+          {httpContent}
+        </>
       ) : (
         <>
           <p className="preview-note" role="note">

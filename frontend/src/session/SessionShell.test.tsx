@@ -128,7 +128,12 @@ describe('signing in', () => {
   });
 
   it('signs in, stores only the token and its expiry, and opens the role start page', async () => {
-    const { calls } = renderApp('#/', (method, path) => (method === 'POST' && path === '/auth/login' ? json(tokenFor(waiter)) : unexpected(method, path)));
+    const { calls } = renderApp('#/', (method, path) => {
+      if (method === 'POST' && path === '/auth/login') return json(tokenFor(waiter));
+      // The waiter's start page reads "My open orders".
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
+      return unexpected(method, path);
+    });
 
     await signIn('waiter01');
 
@@ -137,7 +142,11 @@ describe('signing in', () => {
     expect(screen.getByText('Demo Waiter')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     expect(Object.keys(storedToken() as object).sort()).toEqual(['accessToken', 'expiresAt']);
-    expect(calls).toEqual([expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null })]);
+    expect(calls.filter((call) => call.path === '/auth/login')).toEqual([
+      expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
+    ]);
+    await waitFor(() => expect(calls.filter((call) => call.path === '/orders')).toHaveLength(2));
+    expect(calls.filter((call) => call.path === '/orders').every((call) => call.authorization === 'Bearer token-waiter01')).toBe(true);
   });
 
   it.each([
@@ -165,6 +174,7 @@ describe('an unusable sign-in answer', () => {
     );
     let attempt = 0;
     const { calls } = renderApp('#/', (method, path) => {
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       if (method !== 'POST' || path !== '/auth/login') return unexpected(method, path);
       attempt += 1;
       // expiresIn 0 passes the login adapter, but the session rejects it (InvalidTokenResponseError).
@@ -200,10 +210,12 @@ describe('an unusable sign-in answer', () => {
     expect(screen.getByText('Demo Waiter')).toBeInTheDocument();
     expect(storedToken()).toMatchObject({ accessToken: 'token-waiter01' });
     expect(reported).toHaveLength(1);
-    expect(calls).toEqual([
+    expect(calls.filter((call) => call.path === '/auth/login')).toEqual([
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
     ]);
+    // Nothing was read for the failed sign-in; only the signed-in waiter's page reads orders.
+    expect(calls.filter((call) => call.path === '/orders').every((call) => call.authorization === 'Bearer token-waiter01')).toBe(true);
   });
 });
 
@@ -634,5 +646,55 @@ describe('MVP scope in http mode (#124 option A)', () => {
 
     await waitFor(() => expect(window.location.hash).toBe('#/manager/inventory'));
     expect(screen.queryByText("This screen isn't part of this version.")).toBeNull();
+  });
+});
+
+describe('"My open orders" across sign-out and a change of user (#156)', () => {
+  const waiter2 = userFor('WAITER', 'waiter02', 'Second Waiter');
+  const ownOrder = (user: User, orderNumber: number) => ({
+    ...figmaSampleOrders()[0]!,
+    id: `00000000-0000-4000-8000-${String(orderNumber).padStart(12, '0')}`,
+    orderNumber,
+    status: 'PENDING' as const,
+    createdBy: { id: user.id, username: user.username, fullName: user.fullName },
+  });
+  const pageOf = (items: unknown[]) => ({ items, page: { number: 1, size: 50, totalItems: items.length, totalPages: items.length ? 1 : 0 } });
+
+  it("reads with the signed-in waiter's token and never shows the previous waiter's orders", async () => {
+    let next = waiter;
+    const heldForSecond: Array<() => void> = [];
+    const { calls } = renderApp('#/', (method, path, authorization) => {
+      if (method === 'POST' && path === '/auth/login') return json(tokenFor(next));
+      if (method === 'GET' && path === '/orders') {
+        if (authorization === 'Bearer token-waiter01') return json(pageOf([ownOrder(waiter, 801)]));
+        if (authorization === 'Bearer token-waiter02') {
+          return new Promise<Response>((resolve) => heldForSecond.push(() => resolve(json(pageOf([ownOrder(waiter2, 802)])))));
+        }
+      }
+      return unexpected(method, path);
+    });
+
+    await signIn('waiter01');
+    expect(await screen.findByText('#801')).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByLabelText('Username');
+    expect(screen.queryByText('#801')).toBeNull();
+
+    next = waiter2;
+    await signIn('waiter02');
+    expect(await screen.findByText('Second Waiter')).toBeInTheDocument();
+    expect(screen.queryByText('#801')).toBeNull();
+    expect(screen.getByText('Loading your orders…')).toBeInTheDocument();
+
+    await waitFor(() => expect(heldForSecond.length).toBeGreaterThan(0));
+    await act(async () => heldForSecond.splice(0).forEach((release) => release()));
+    expect(await screen.findAllByText('#802')).not.toHaveLength(0);
+    expect(screen.queryByText('#801')).toBeNull();
+    const orderCalls = calls.filter((call) => call.path === '/orders');
+    expect(orderCalls.every((call) => call.authorization === 'Bearer token-waiter01' || call.authorization === 'Bearer token-waiter02')).toBe(true);
+    // Requests of the first waiter end with sign-out; none is sent for them afterwards.
+    const signOutIndex = calls.findIndex((call, i) => i > 0 && call.path === '/auth/login');
+    expect(calls.slice(signOutIndex).some((call) => call.authorization === 'Bearer token-waiter01')).toBe(false);
   });
 });

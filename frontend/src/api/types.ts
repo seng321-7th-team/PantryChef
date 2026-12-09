@@ -77,11 +77,27 @@ export interface OrderStatusUpdate {
   reason?: string;
 }
 
+/**
+ * Query of `GET /orders`. `status`, `sort`, `page`, `size`, `from` and `to` are in the contract on
+ * develop; the repeated `status` and `createdBy` come from contract 0.3.0 (#158), agreed for "My
+ * open orders" in #156 and listed in S3-16 (#145).
+ */
 export interface ListOrdersQuery {
-  status: OrderStatus;
+  /**
+   * One status, or several (sent as a repeated `status` parameter). Left out, orders of every
+   * status are returned. A list must not be empty: the adapters reject it instead of sending
+   * no filter.
+   */
+  status?: OrderStatus | readonly OrderStatus[];
   sort: 'createdAt' | '-createdAt';
   page: number;
   size: number;
+  /** Only orders created by this user (`Order.createdBy.id`): the signed-in user's id from `GET /auth/me`. */
+  createdBy?: string;
+  /** Orders created at or after this time (ISO 8601 date-time). */
+  from?: string;
+  /** Orders created before this time (ISO 8601 date-time). */
+  to?: string;
 }
 
 export interface FieldError {

@@ -13,13 +13,15 @@ interface PageContentProps {
   page: PageId;
   service: OrdersService;
   mode: OrdersMode;
+  /** http mode: the signed-in user's id (`GET /auth/me`). The mock demo has no signed-in user. */
+  userId?: string;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
-export function PageContent({ page, service, mode }: PageContentProps) {
+export function PageContent({ page, service, mode, userId }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
-      return <NewOrderPage mode={mode} />;
+      return <NewOrderPage mode={mode} {...(mode === 'http' && userId ? { myOrders: { service, userId } } : {})} />;
     case 'waiter-orders':
       return <WaiterOrdersPage mode={mode} />;
     case 'chef-kitchen':
