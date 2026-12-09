@@ -71,8 +71,9 @@ export function PageContent({
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':
-      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service.
-      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} />;
+      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service,
+      // and offers New ingredient when it also passes an ingredients service.
+      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} ingredients={ingredients.service} />;
       return (
         <InventoryPage
           mode={mode}
