@@ -26,6 +26,8 @@ interface SeedUser {
 }
 
 interface SeedItem {
+  /** Set it to make the ID order differ from the request order (`line_no`). */
+  id?: string;
   menuItemId: string;
   name: string;
   quantity: number;
@@ -118,6 +120,7 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
       const row = await db
         .insertInto('order_items')
         .values({
+          ...(item.id !== undefined && { id: item.id }),
           order_id: id,
           menu_item_id: item.menuItemId,
           recipe_version: 1,
@@ -125,6 +128,7 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
           quantity: item.quantity,
           unit_price: item.unitPrice,
           note: item.note ?? null,
+          line_no: itemIds.length + 1,
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -186,8 +190,16 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
         tableLabel: 'T1',
         note: 'No onions',
         items: [
-          { menuItemId: menu.pizza, name: 'Margherita Pizza', quantity: 2, unitPrice: '120.50', note: 'Extra crispy' },
-          { menuItemId: menu.salad, name: 'Garden Salad', quantity: 1, unitPrice: '75.25' },
+          // The first item has the greater ID, so ID order and request order differ.
+          {
+            id: 'f0000000-0000-4000-8000-000000000001',
+            menuItemId: menu.pizza,
+            name: 'Margherita Pizza',
+            quantity: 2,
+            unitPrice: '120.50',
+            note: 'Extra crispy',
+          },
+          { id: '00000000-0000-4000-8000-000000000002', menuItemId: menu.salad, name: 'Garden Salad', quantity: 1, unitPrice: '75.25' },
         ],
         history: [{ from: null, to: 'PENDING', by: waiter, at: '2026-12-01T09:00:00Z' }],
       }),
@@ -406,7 +418,7 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
   });
 
   describe('GET /v1/orders/{orderId}', () => {
-    it('returns the Order schema field by field, numeric columns as numbers', async () => {
+    it('returns the Order schema field by field, numeric columns as numbers, items in request order', async () => {
       const { id, orderNumber, itemIds } = orders[O1];
 
       const order = await get<Order>(`/v1/orders/${id}`, 'CHEF');
@@ -435,7 +447,7 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
             unitPrice: 75.25,
             recipeVersion: 1,
           },
-        ].sort((a, b) => (a.id < b.id ? -1 : 1)), // items come sorted by ID (no position column)
+        ], // in request order (line_no), although the second item has the smaller ID
         totalPrice: 316.25,
         createdBy: summary(users.waiter),
         createdAt: '2026-12-01T09:00:00.000Z',
