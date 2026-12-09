@@ -151,6 +151,8 @@ export interface OrderItemsTable {
   /** numeric(12,2) */
   unit_price: Numeric;
   note: string | null;
+  /** smallint: position in the `POST /orders` request, from 1, unique per order (migration 202612040640_order_items_line_no). */
+  line_no: number;
 }
 
 export interface ReservationsTable {
