@@ -35,6 +35,42 @@ export const QUANTITY_POSITIVE = 'Quantity per portion must be greater than 0.';
 export const INGREDIENT_REPEATED = 'This ingredient is already in the recipe.';
 export const INGREDIENT_NOT_ACTIVE = 'This ingredient is inactive. Choose another one.';
 
+export const INVALID_INGREDIENT_ID = 'Choose an ingredient with a valid identifier.';
+
+/**
+ * UUID format validation aligned with the backend's IsUUID('all').
+ * Matches validator 13.15.35: UUID v1-v8, RFC variant, nil and max.
+ */
+const INGREDIENT_UUID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i;
+
+export interface RecipeValidationContext {
+  /**
+   * Successfully loaded active ingredient IDs.
+   * Omit when the ingredient list is unavailable or being refreshed.
+   */
+  activeIngredientIds?: ReadonlySet<string>;
+}
+
+export type RecipeInvalidField =
+  | { field: 'form' }
+  | { field: 'ingredient' | 'quantity'; rowIndex: number };
+
+/** Returns the first invalid field in visual form order. */
+export function firstInvalidRecipeField(
+  errors: RecipeFormErrors,
+): RecipeInvalidField | undefined {
+  if (errors.form !== undefined) return { field: 'form' };
+
+  const indices = Object.keys(errors.rows).map(Number).sort((a, b) => a - b);
+
+  for (const rowIndex of indices) {
+    const row = errors.rows[rowIndex];
+    if (row?.ingredient !== undefined) return { field: 'ingredient', rowIndex };
+    if (row?.quantity !== undefined) return { field: 'quantity', rowIndex };
+  }
+
+  return undefined;
+}
 let nextKey = 0;
 export function newRowKey(): string {
   nextKey += 1;
@@ -51,20 +87,37 @@ export function hasErrors(errors: RecipeFormErrors): boolean {
 }
 
 /**
- * The client checks, the same rules as the backend's `RecipeInput` (contract 0.3.0): at least one
+ * The client checks, the same rules as the backend's `RecipeInput` (contract 0.4.0): at least one
  * line, an ingredient on every line and each ingredient only once, and a quantity per portion that
- * is a finite number greater than 0. The server checks again and decides whether an ingredient is
+ * is a finite number greater than 0. Loaded active ingredient references are checked when available. The server remains authoritative and decides whether an ingredient is
  * still active.
  */
-export function validateRecipeRows(rows: readonly RecipeRow[]): RecipeFormErrors {
+export function validateRecipeRows(
+  rows: readonly RecipeRow[],
+  context: RecipeValidationContext = {},
+): RecipeFormErrors {
   const errors: RecipeFormErrors = { rows: {} };
   if (rows.length === 0) errors.form = AT_LEAST_ONE_INGREDIENT;
+  const activeIds = context.activeIngredientIds === undefined
+    ? undefined
+    : new Set(Array.from(context.activeIngredientIds, (id) => id.toLowerCase()));
   const seen = new Set<string>();
   rows.forEach((row, index) => {
     const rowErrors: RowErrors = {};
-    if (row.ingredientId === '') rowErrors.ingredient = CHOOSE_INGREDIENT;
-    else if (seen.has(row.ingredientId.toLowerCase())) rowErrors.ingredient = INGREDIENT_REPEATED;
-    else seen.add(row.ingredientId.toLowerCase());
+    const ingredientId = row.ingredientId.toLowerCase();
+
+    if (ingredientId.trim() === '') {
+      rowErrors.ingredient = CHOOSE_INGREDIENT;
+    } else if (!INGREDIENT_UUID.test(ingredientId)) {
+      rowErrors.ingredient = INVALID_INGREDIENT_ID;
+    } else if (seen.has(ingredientId)) {
+      rowErrors.ingredient = INGREDIENT_REPEATED;
+    } else {
+      seen.add(ingredientId);
+      if (activeIds !== undefined && !activeIds.has(ingredientId)) {
+        rowErrors.ingredient = INGREDIENT_NOT_ACTIVE;
+      }
+    }
     const text = row.quantity.trim();
     const quantity = Number(text);
     if (text === '' || !Number.isFinite(quantity) || quantity <= 0) rowErrors.quantity = QUANTITY_POSITIVE;
