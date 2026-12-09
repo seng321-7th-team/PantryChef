@@ -2,11 +2,13 @@ import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
 import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
 import { createHttpAuditLogService } from '../api/httpAuditLogService';
+import { createIngredientsService } from '../api/createIngredientsService';
 import { createHttpAuthService } from '../api/httpAuthService';
 import type { HttpClientOptions } from '../api/httpClient';
 import { createHttpInventoryService } from '../api/httpInventoryService';
 import { createHttpOrdersService } from '../api/httpOrdersService';
 import { createHttpRecipesService } from '../api/httpRecipesService';
+import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
 import type { OrdersService } from '../api/ordersService';
 import type { RecipesService } from '../api/recipesService';
@@ -15,7 +17,7 @@ import { AppHeader } from '../components/AppHeader';
 import { Banner } from '../components/Banner';
 import { StateMessage } from '../components/StateMessage';
 import { SignInPage } from '../features/auth/SignInPage';
-import { PageContent } from '../navigation/PageContent';
+import { PageContent, type IngredientsDeps } from '../navigation/PageContent';
 import { href, parseRoute, ROLE_NAV, startPath, type PageId, type Route, type RoleNav } from '../navigation/routes';
 import { useHashRoute } from '../navigation/useHashRoute';
 import { safeReturnPath } from './returnPath';
@@ -35,6 +37,7 @@ interface Services {
   auth: AuthService;
   orders: OrdersService;
   inventory: InventoryService;
+  ingredients: IngredientsService | null;
   recipes: RecipesService;
   auditLog: AuditLogService;
 }
@@ -70,6 +73,7 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps
     auth,
     orders: createHttpOrdersService(clientOptions),
     inventory: createHttpInventoryService(clientOptions),
+    ingredients: createIngredientsService('http', clientOptions),
     recipes: createHttpRecipesService(clientOptions),
     auditLog: createHttpAuditLogService(clientOptions),
   };
@@ -117,6 +121,8 @@ function title(route: Route, signedIn: boolean): string {
 export function SessionShell(props: SessionShellProps) {
   const [services] = useState(() => createServices(props));
   const { session } = services;
+  // http mode lists ingredients from GET /inventory, so it keeps no list of created ones here.
+  const [ingredientDeps] = useState<IngredientsDeps>(() => ({ service: services.ingredients, created: [], onCreated: () => undefined }));
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const route = useHashRoute();
   const [signInProblem, setSignInProblem] = useState<string | null>(null);
@@ -258,6 +264,7 @@ export function SessionShell(props: SessionShellProps) {
           page={route.item.page}
           service={services.orders}
           inventory={services.inventory}
+          ingredients={ingredientDeps}
           recipes={services.recipes}
           auditLog={services.auditLog}
           mode="http"

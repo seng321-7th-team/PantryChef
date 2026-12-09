@@ -1,7 +1,10 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { IngredientsService } from '../../api/ingredientsService';
 import type { InventoryService, ListInventoryQuery } from '../../api/inventoryService';
+import type { Ingredient } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
 import { describeLoadError } from './loadErrors';
+import { NewIngredientDialog } from './NewIngredientDialog';
 import { StockHistory } from './StockHistory';
 import { StockTable } from './StockTable';
 import { useLoadedPage } from './useLoadedPage';
@@ -15,20 +18,33 @@ const ACTIVE_PARAM: Record<ActiveFilter, boolean | undefined> = { all: undefined
 
 interface InventoryStockPageProps {
   service: InventoryService;
+  /** `POST /ingredients` for New ingredient. Left out, the button stays disabled. */
+  ingredients?: IngredientsService | null;
 }
 
 /**
  * scr-04a in http mode: the stock levels of `GET /inventory`, with the `active` and `lowStock`
- * filters and paging, and History from `GET /inventory/movements`. Adjust, Edit and New ingredient
- * are not connected in this build. The order of the rows is the server's; the contract doesn't
- * define one.
+ * filters and paging, and History from `GET /inventory/movements`. New ingredient opens the same
+ * form as in mock mode and, after a create, loads the stock levels again so the new ingredient
+ * shows with 0 stock. Adjust and Edit are not connected in this build. The order of the rows is the
+ * server's; the contract doesn't define one.
  */
-export function InventoryStockPage({ service }: InventoryStockPageProps) {
+export function InventoryStockPage({ service, ingredients = null }: InventoryStockPageProps) {
   const [page, setPage] = useState(1);
   const [lowOnly, setLowOnly] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const newButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const filterId = useId();
+
+  // Focus goes back to "+ New ingredient" whenever the dialog closes.
+  useEffect(() => {
+    if (wasOpen.current && !dialogOpen) newButtonRef.current?.focus();
+    wasOpen.current = dialogOpen;
+  }, [dialogOpen]);
 
   const load = useCallback(
     (signal: AbortSignal) => {
@@ -45,6 +61,13 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
   const meta = stock.data?.page;
   const error = stock.error === null ? null : describeLoadError(stock.error, 'stock levels');
   const alerts = items.filter((item) => item.ingredientActive && item.lowStock);
+
+  function handleCreated(ingredient: Ingredient) {
+    setFeedback(`${ingredient.name} created. It starts with 0 stock.`);
+    setDialogOpen(false);
+    // The new ingredient has a stock row now; read the current page again to show it.
+    stock.retry();
+  }
 
   let body;
   if (stock.data === null && error !== null) {
@@ -118,11 +141,30 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
             <option value="active">Active only</option>
             <option value="inactive">Inactive only</option>
           </select>
-          <button type="button" className="btn btn--primary" disabled title="Not connected in this build">
+          <button
+            ref={newButtonRef}
+            type="button"
+            className="btn btn--primary"
+            disabled={!ingredients}
+            title={ingredients ? undefined : 'Not connected in this build'}
+            onClick={() => {
+              setFeedback('');
+              setDialogOpen(true);
+            }}
+          >
             + New ingredient
           </button>
         </div>
       </div>
+
+      {/* Always present, so screen readers announce new text politely. Empty until a create succeeds. */}
+      <p className="page-feedback" aria-live="polite" aria-atomic="true">
+        {feedback}
+      </p>
+
+      {ingredients ? (
+        <NewIngredientDialog open={dialogOpen} service={ingredients} onOpenChange={setDialogOpen} onCreated={handleCreated} />
+      ) : null}
 
       {stock.data !== null && error !== null ? (
         <div className="alert-banner" role="alert">

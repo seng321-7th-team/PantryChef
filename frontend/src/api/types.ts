@@ -238,6 +238,18 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipeLineInput`: one line of a new recipe version (contract 0.3.0). */
+export interface RecipeLineInput {
+  ingredientId: string;
+  /** Quantity per portion in the ingredient's unit; greater than 0. */
+  quantity: number;
+}
+
+/** `RecipeInput`: request body of `PUT /recipes/{menuItemId}`. At least one line, each ingredient once. */
+export interface RecipeInput {
+  lines: RecipeLineInput[];
+}
+
 /** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
 export interface RecipePage {
   items: Recipe[];

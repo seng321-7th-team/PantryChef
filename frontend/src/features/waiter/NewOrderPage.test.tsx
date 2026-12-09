@@ -7,7 +7,13 @@ import { sampleMenuItems } from '../../api/mock/sampleScreens';
 import type { OrdersService } from '../../api/ordersService';
 import type { Order, OrderCreate } from '../../api/types';
 import { NewOrderPage } from './NewOrderPage';
-import { createOrderSubmissionStore, type OrderSubmissionStore } from './orderSubmissionStore';
+import {
+  createOrderSubmissionStore,
+  type OrderSubmissionStore,
+  type OrderSubmissionStoreOptions,
+  type RetryTimers,
+} from './orderSubmissionStore';
+import { RETRY_WINDOW_MS, type AttemptStorage } from './unresolvedAttemptStorage';
 
 // These tests drive the screen with the in-memory mock service. They show what the screen sends
 // and how it reacts to each kind of answer; they are not API integration tests. Leaving the screen
@@ -32,7 +38,7 @@ function deferred(): Deferred {
  * The mock service behind a gate: each createOrder waits until the test releases it, so the
  * screen can be checked while the request is in flight. `sent` records what reached the service.
  */
-function controlledService() {
+function controlledService(storeOptions: Pick<OrderSubmissionStoreOptions, 'now' | 'timers' | 'storage'> = {}) {
   const base: MockOrdersService = createMockOrdersService({ orders: [], menuItems: menu });
   const gates: Deferred[] = [];
   const sent: Array<{ body: OrderCreate; key: string }> = [];
@@ -60,8 +66,11 @@ function controlledService() {
     });
   }
   let n = 0;
-  const store = createOrderSubmissionStore(service, { createIdempotencyKey: () => `key-${++n}`, unloadTarget: null });
-  return { base, service, store, sent, answer, rejectNext: (error: unknown) => rejections.push(error) };
+  /** A new store on the same service, as after a page reload. */
+  const load = () =>
+    createOrderSubmissionStore(service, { createIdempotencyKey: () => `key-${++n}`, unloadTarget: null, ...storeOptions });
+  const store = load();
+  return { base, service, store, load, sent, answer, rejectNext: (error: unknown) => rejections.push(error) };
 }
 
 function renderPage(store: OrderSubmissionStore) {
@@ -440,6 +449,101 @@ describe('NewOrderPage, leaving the screen during a send', () => {
     expect(again.sendButton()).toHaveAccessibleName('Send to kitchen');
     expect(again.sendButton()).toBeEnabled();
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('NewOrderPage, retry window and recovery (#156)', () => {
+  // A controlled clock and timers, and an in-memory stand-in for sessionStorage.
+  function controlledTime() {
+    let time = Date.UTC(2026, 11, 6, 12, 0, 0);
+    const pending: Array<{ at: number; callback: () => void; handle: number }> = [];
+    let handles = 0;
+    const timers: RetryTimers = {
+      setTimeout(callback, ms) {
+        pending.push({ at: time + ms, callback, handle: ++handles });
+        return handles;
+      },
+      clearTimeout(handle) {
+        const index = pending.findIndex((entry) => entry.handle === handle);
+        if (index >= 0) pending.splice(index, 1);
+      },
+    };
+    const start = time;
+    function advance(ms: number) {
+      act(() => {
+        time += ms;
+        for (const entry of pending.filter((e) => e.at <= time)) {
+          pending.splice(pending.indexOf(entry), 1);
+          entry.callback();
+        }
+      });
+    }
+    const entries = new Map<string, string>();
+    const storage: AttemptStorage = {
+      getItem: (name) => entries.get(name) ?? null,
+      setItem: (name, value) => void entries.set(name, value),
+      removeItem: (name) => void entries.delete(name),
+    };
+    return { now: () => time, timers, storage, advance, start };
+  }
+
+  const clock = (time: number) => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  it('shows until when Retry is possible, then replaces it with a check-your-orders message and keeps the duplicate warning', async () => {
+    const time = controlledTime();
+    const { base, store, sent, answer } = controlledService(time);
+    const { user, order, sendButton } = renderPage(store);
+    base.failNextCreate('network-after-apply');
+    await user.click(sendButton()!);
+    await answer();
+
+    const alert = within(order()).getByRole('alert');
+    expect(alert).toHaveTextContent(`You can retry until ${clock(time.start + RETRY_WINDOW_MS)}.`);
+    expect(within(order()).getByRole('button', { name: 'Retry' })).toHaveFocus();
+
+    time.advance(RETRY_WINDOW_MS);
+    expect(within(order()).queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(alert).toHaveTextContent("It's too late to send this order again.");
+    expect(alert).toHaveTextContent('It may still have reached the kitchen: check your open orders before you take it again.');
+    expect(alert).not.toHaveTextContent(/was not created|wasn't created|not in the kitchen/i);
+    expect(sendButton()).toBeNull();
+    const startNew = within(order()).getByRole('button', { name: 'Start a new order…' });
+    expect(startNew).toHaveFocus();
+
+    await user.click(startNew);
+    expect(within(order()).getByRole('group', { name: 'Start a new order' })).toHaveTextContent('This may create a duplicate order.');
+    await user.click(within(order()).getByRole('button', { name: 'Start a new order' }));
+    expect(sendButton()).toBeEnabled();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('shows the same locked order after a reload for the same user, and Retry sends the stored body and key', async () => {
+    const time = controlledTime();
+    const { base, store, load, sent, answer } = controlledService(time);
+    act(() => store.setUser('u-ayse'));
+    const first = renderPage(store);
+    base.failNextCreate('network-after-apply');
+    await first.user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
+    await first.user.click(first.sendButton()!);
+    await answer();
+    first.view.unmount();
+
+    time.advance(4 * 60_000);
+    const reloaded = load();
+    act(() => reloaded.setUser('u-ayse'));
+    const again = renderPage(reloaded);
+    expect(again.table()).toHaveAttribute('readonly');
+    expect(within(again.order()).getByText('Lentil Soup')).toBeInTheDocument();
+    const alert = within(again.order()).getByRole('alert');
+    expect(alert).toHaveTextContent('This order was sent, but its result is not known');
+    expect(alert).toHaveTextContent(`You can retry until ${clock(time.start + RETRY_WINDOW_MS)}.`);
+
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Retry' }));
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+    await answer();
+    expect(within(again.order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
+    expect(base.snapshot()).toHaveLength(1);
   });
 });
 

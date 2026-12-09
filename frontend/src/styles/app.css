@@ -863,6 +863,26 @@ button {
   margin-top: 24px;
 }
 
+/* Edit recipe (scr-06b): one line per ingredient, Remove at the end of the line. */
+.recipe-edit__lines {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.recipe-edit__line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+@media (max-width: 640px) {
+  .recipe-edit__line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .btn--primary[aria-disabled='true'] {
   opacity: 0.55;
   cursor: progress;
