@@ -48,6 +48,17 @@ describe('routes', () => {
     expect(parseRoute('#/chef/kitchen')).toMatchObject({ kind: 'page', role: 'CHEF' });
     expect(parseRoute('#/manager/kitchen')).toEqual({ kind: 'not-found', path: '/manager/kitchen' });
   });
+
+  it('maps New menu item to a page of its own inside the Recipes menu entry', () => {
+    expect(parseRoute('#/manager/recipes/new/')).toMatchObject({
+      kind: 'page',
+      role: 'MANAGER',
+      item: { page: 'manager-recipes', path: '/manager/recipes' },
+      sub: { view: 'new-menu-item', path: '/manager/recipes/new', title: 'New menu item' },
+    });
+    expect(parseRoute('#/manager/recipes')).not.toHaveProperty('sub');
+    expect(parseRoute('#/manager/recipes/edit')).toEqual({ kind: 'not-found', path: '/manager/recipes/edit' });
+  });
 });
 
 describe('App role preview and navigation', () => {

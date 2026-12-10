@@ -723,6 +723,52 @@ describe('Recipes in http mode (#135)', () => {
     ]);
   });
 
+  it('opens New menu item at #/manager/recipes/new with Recipes selected and posts the item with the session token', async () => {
+    storeToken('stored-token');
+    const rice = { ...soup.lines[0]!, ingredientName: 'Rice' };
+    const stockRow = {
+      ingredientId: rice.ingredientId,
+      ingredientName: 'Rice',
+      ingredientActive: true,
+      unit: 'g',
+      onHand: 1000,
+      reserved: 0,
+      available: 1000,
+      lowStockThreshold: 0,
+      lowStock: false,
+      updatedAt: '2026-12-10T09:00:00Z',
+    };
+    const created = { id: soupId, name: 'Rice Bowl', price: 90, active: true, availablePortions: 10, createdAt: soup.updatedAt, updatedAt: soup.updatedAt };
+    const { calls } = renderApp('#/manager/recipes/new', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/inventory') return json(pageOf([stockRow], 100));
+      if (method === 'POST' && path === '/menu-items') return json(created, 201);
+      if (path === `/recipes/${soupId}`) return json({ ...soup, menuItemName: 'Rice Bowl', lines: [rice] });
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'New menu item' })).toBeInTheDocument();
+    expect(document.title).toBe('PantryChef – New menu item');
+    const recipesLink = within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Recipes' });
+    expect(recipesLink).toHaveAttribute('aria-current', 'page');
+
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'Rice (g)' });
+    await user.type(screen.getByLabelText('Name *'), 'Rice Bowl');
+    await user.type(screen.getByLabelText('Price (TRY) *'), '90');
+    await user.selectOptions(screen.getByLabelText('Ingredient 1'), rice.ingredientId);
+    await user.type(screen.getByLabelText('Quantity per portion'), '300');
+    await user.click(screen.getByRole('button', { name: 'Create menu item' }));
+
+    expect(await screen.findByRole('heading', { name: 'Initial recipe - v1' })).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['POST', '/menu-items', 'Bearer stored-token'],
+      ['GET', `/recipes/${soupId}`, 'Bearer stored-token'],
+    ]);
+  });
+
   it('ends the session when GET /recipes answers 401', async () => {
     storeToken('stored-token');
     renderApp('#/manager/recipes', (method, path) => {

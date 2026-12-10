@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { InventoryService } from '../../api/inventoryService';
+import type { MenuService } from '../../api/menuService';
 import type { RecipesService } from '../../api/recipesService';
 import type { Recipe } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
+import { href, SUB_PAGES } from '../../navigation/routes';
 import { EditRecipeDialog } from './EditRecipeDialog';
 import { describeLoadError, type LoadErrorView } from './loadErrors';
 import { useLoadedPage } from './useLoadedPage';
@@ -11,6 +13,8 @@ import { useLoadedPage } from './useLoadedPage';
 export const RECIPES_PAGE_SIZE = 50;
 /** Versions per page of `GET /recipes/{menuItemId}/versions` (newest first). */
 export const VERSIONS_PAGE_SIZE = 20;
+
+const NEW_MENU_ITEM_PATH = SUB_PAGES.find((sub) => sub.view === 'new-menu-item')!.path;
 
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short' });
 const plainNumber = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 3 });
@@ -61,10 +65,10 @@ function StaleWarning({ error, retry, what }: { error: LoadErrorView; retry: () 
  * scr-06a in http mode: the current recipes of `GET /recipes`, the selected recipe from
  * `GET /recipes/{menuItemId}` and its versions from `GET /recipes/{menuItemId}/versions`. Edit recipe
  * publishes a new version with `PUT /recipes/{menuItemId}` when `inventory` is passed (the active
- * ingredients a line may use). New menu item is not connected in this build. The order of the list
- * is the server's; the contract doesn't define one.
+ * ingredients a line may use). New menu item opens its own page (scr-06c) when `menu` can create
+ * items. The order of the list is the server's; the contract doesn't define one.
  */
-export function RecipesHttpPage({ service, inventory }: { service: RecipesService; inventory?: InventoryService }) {
+export function RecipesHttpPage({ service, inventory, menu }: { service: RecipesService; inventory?: InventoryService; menu?: MenuService }) {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const load = useCallback(
@@ -111,9 +115,15 @@ export function RecipesHttpPage({ service, inventory }: { service: RecipesServic
           <h1 className="page__title">Recipes</h1>
         </div>
         <div className="page__actions">
-          <button type="button" className="btn btn--outline-quiet" disabled title="Not connected in this build">
-            New menu item
-          </button>
+          {menu?.createMenuItem && inventory ? (
+            <a className="btn btn--primary" href={href(NEW_MENU_ITEM_PATH)}>
+              New menu item
+            </a>
+          ) : (
+            <button type="button" className="btn btn--outline-quiet" disabled title="Not connected in this build">
+              New menu item
+            </button>
+          )}
         </div>
       </div>
 
