@@ -4,12 +4,9 @@ import type { AuthenticatedUser } from '../auth/authenticated-user';
 import { CurrentUser, Roles } from '../auth/decorators';
 import type { JsonValue } from '../database/database.types';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { IdempotencyKey } from './idempotency/idempotency-key.decorator';
+import { IDEMPOTENT_REPLAYED_HEADER, IdempotencyKey } from './idempotency/idempotency-key.decorator';
 import type { Order } from './order.types';
 import { OrdersService } from './orders.service';
-
-/** `true` on a replayed response only (contract `IdempotentReplayed`). */
-export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
 
 /** Tag `Orders` in api/openapi.yaml (contract 0.4.0): order creation. */
 @Controller('orders')
