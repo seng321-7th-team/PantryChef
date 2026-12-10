@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiProblemError } from '../../api/errors';
 import { createMockOrdersService, type MockOrdersService } from '../../api/mock/mockOrdersService';
 import { createMockMenuService } from '../../api/mock/mockMenuService';
+import { figmaSampleOrders } from '../../api/mock/sampleOrders';
 import { sampleMenuItems } from '../../api/mock/sampleScreens';
 import type { MenuService } from '../../api/menuService';
 import type { OrdersService } from '../../api/ordersService';
@@ -763,5 +764,52 @@ describe('NewOrderPage, an editable draft after the menu changed (#156)', () => 
     const { order } = await newAttemptWithMenu(['Lentil Soup'], menu);
     expect(within(order()).getAllByRole('listitem')).toHaveLength(3);
     expect(within(order()).queryByText(/no longer on the menu and won't be sent/)).toBeNull();
+  });
+});
+
+describe('NewOrderPage, My open orders (#156)', () => {
+  const WAITER = { id: '00000000-0000-4000-8000-000000000201', username: 'waiter01', fullName: 'Demo Waiter' };
+  const OTHER = { id: '00000000-0000-4000-8000-000000000202', username: 'waiter02', fullName: 'Other Waiter' };
+  const myOrdersList = () => screen.getByRole('list', { name: 'My open orders' });
+
+  it("in http mode shows the signed-in waiter's orders from GET /orders with createdBy", async () => {
+    const [first, second] = figmaSampleOrders();
+    const orders = createMockOrdersService({
+      orders: [
+        { ...first!, status: 'PENDING', createdBy: WAITER },
+        { ...second!, status: 'PENDING', createdBy: OTHER },
+      ],
+    });
+    const { store } = controlledService();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={store}
+        menuService={createMockMenuService({ items: menu })}
+        myOrders={{ service: orders, userId: WAITER.id }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await within(await screen.findByRole('list', { name: 'My open orders' })).findByText(`#${first!.orderNumber}`);
+
+    expect(within(myOrdersList()).queryByText(`#${second!.orderNumber}`)).toBeNull();
+    expect(orders.calls.list.map((query) => query.createdBy)).toEqual([WAITER.id, WAITER.id]);
+    expect(screen.queryByText("Your open orders aren't loaded from the API yet.")).toBeNull();
+    expect(screen.getByRole('note')).toHaveTextContent('Cancel is not connected in this build.');
+    expect(screen.getByRole('note')).not.toHaveTextContent('My open orders');
+  });
+
+  it('in mock mode shows the Figma sample rows without Cancel', async () => {
+    const { store } = controlledService();
+    await renderPage(store);
+    const rows = within(myOrdersList()).getAllByRole('listitem');
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual(['#1042', '#1041']);
+    expect(rows[0]).toHaveTextContent('Table 7');
+    expect(rows[0]).toHaveTextContent('2× Lentil Soup');
+    expect(rows[0]).toHaveTextContent('Pending');
+    expect(rows[1]).toHaveTextContent('Preparing');
+    expect(within(myOrdersList()).queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/Ask a manager to cancel/)).toBeNull();
+    expect(screen.getByText(/Sample data \(Figma, 20 Nov 2026\)/)).toHaveTextContent('Cancel is not connected in this build.');
   });
 });

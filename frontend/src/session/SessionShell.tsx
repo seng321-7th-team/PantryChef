@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
 import { createHttpAuditLogService } from '../api/httpAuditLogService';
@@ -146,8 +146,17 @@ export function SessionShell(props: SessionShellProps) {
   const { session } = services;
   // http mode lists ingredients from GET /inventory, so it keeps no list of created ones here.
   const [ingredientDeps] = useState<IngredientsDeps>(() => ({ service: services.ingredients, created: [], onCreated: () => undefined }));
-  const [newOrder] = useState(() => ({ menu: services.menu, submissions: services.submissions }));
   const state = useSyncExternalStore(session.subscribe, session.getState);
+  const signedInUserId = state.status === 'signed-in' ? state.user.id : null;
+  // My open orders reads the signed-in user's orders (`createdBy`), so it follows the user.
+  const newOrder = useMemo(
+    () => ({
+      menu: services.menu,
+      submissions: services.submissions,
+      ...(signedInUserId !== null ? { myOrders: { service: services.orders, userId: signedInUserId } } : {}),
+    }),
+    [services, signedInUserId],
+  );
   const route = useHashRoute();
   const [signInProblem, setSignInProblem] = useState<string | null>(null);
   // The signed-in state the sign-out warning was opened in. A restore or sign-in creates a new

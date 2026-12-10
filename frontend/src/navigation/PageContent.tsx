@@ -15,6 +15,7 @@ import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
 import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
+import type { MyOrdersService } from '../features/waiter/useMyOpenOrders';
 import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
 import type { PageId } from './routes';
 
@@ -29,11 +30,13 @@ export interface IngredientsDeps {
 
 const NO_INGREDIENTS: IngredientsDeps = { service: null, created: [], onCreated: () => undefined };
 
-/** What New order needs (#156): the menu (`GET /menu-items`) and Send to kitchen. */
+/** What New order needs (#156): the menu (`GET /menu-items`), Send to kitchen and My open orders. */
 export interface NewOrderDeps {
   menu: MenuService;
   /** Created with an OrdersService that has `createOrder`; lives as long as the shell. */
   submissions: OrderSubmissionStore;
+  /** http mode: `GET /orders` with `createdBy` for the signed-in user. The mock demo has no user. */
+  myOrders?: { service: MyOrdersService; userId: string };
 }
 
 /**
@@ -78,6 +81,7 @@ export function PageContent({
           mode={mode}
           submissions={newOrder?.submissions ?? NOT_CONNECTED_SUBMISSIONS}
           menuService={newOrder?.menu ?? null}
+          myOrders={newOrder?.myOrders ?? null}
         />
       );
     case 'waiter-orders':
