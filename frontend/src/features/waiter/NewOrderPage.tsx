@@ -351,11 +351,14 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
           <h1 className="page__title">New order</h1>
         </div>
       </div>
-      <p className="preview-note" role="note">
-        {mode === 'mock'
-          ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. Cancel is not connected in this build.'
-          : 'Cancel is not connected in this build.'}
-      </p>
+      {/* In http mode with cancel support, My open orders cancels orders itself, so there is nothing to note. */}
+      {mode === 'mock' || !myOrders?.cancel ? (
+        <p className="preview-note" role="note">
+          {mode === 'mock'
+            ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. Cancel is not connected in this build.'
+            : 'Cancel is not connected in this build.'}
+        </p>
+      ) : null}
       <div className="split split--waiter">
         <div className="split__main">
           <p className="section-hint">Portions available now</p>
