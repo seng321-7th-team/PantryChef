@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { figmaSampleOrders } from '../../api/mock/sampleOrders';
@@ -114,5 +114,36 @@ describe('useMyOpenOrders Load more', () => {
       ['PENDING+PREPARING p1', 'PENDING+PREPARING p2', 'READY p1', 'READY p2'].sort(),
     );
     expect(click.every(({ signal }) => signal !== undefined && !signal.aborted)).toBe(true);
+  });
+});
+
+describe('useMyOpenOrders clock option', () => {
+  it('does not send another request when re-rendered with a new inline now, and the next refresh uses the latest clock', async () => {
+    const queries: ListOrdersQuery[] = [];
+    const service: MyOrdersService = {
+      listOrders: (query) => {
+        queries.push(query);
+        return Promise.resolve({ items: [], page: { number: query.page, size: query.size, totalItems: 0, totalPages: 0 } });
+      },
+    };
+    const panel = (clock: Date) => (
+      <MyOpenOrdersPanel service={service} userId={WAITER} options={{ now: () => clock, pollIntervalMs: 3_600_000 }} />
+    );
+    const user = userEvent.setup();
+    const view = render(panel(NOON_10_DEC));
+    expect(await screen.findByText('You have no open orders.')).toBeInTheDocument();
+    expect(queries).toHaveLength(2);
+
+    // A new function on every render, as an inline option would give.
+    view.rerender(panel(NOON_10_DEC));
+    view.rerender(panel(AFTER_MIDNIGHT_11_DEC));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(queries).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(queries).toHaveLength(4));
+    expect(queries.slice(2).find((query) => query.status?.includes('READY'))?.from).toBe('2026-12-11T00:00:00+03:00');
   });
 });

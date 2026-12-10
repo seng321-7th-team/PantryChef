@@ -105,6 +105,14 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
   const shownData = useRef<MyOrdersData | null>(null);
   /** The latest `refresh`, for timers and event handlers. */
   const refreshRef = useRef<() => Promise<void>>(async () => undefined);
+  /**
+   * The latest clock. Kept out of `refresh`'s dependencies, so a caller that passes a new
+   * function on each render doesn't restart the refresh; each refresh reads the clock it has then.
+   */
+  const nowRef = useRef(now);
+  useEffect(() => {
+    nowRef.current = now;
+  });
 
   const refresh = useCallback(async () => {
     clearTimeout(pollTimer.current);
@@ -116,7 +124,7 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
     const ownGeneration = generation.current;
     const current = () => ownGeneration === generation.current;
     const pages = pagesWanted.current;
-    const at = now();
+    const at = nowRef.current();
 
     const loadList = async (list: MyOrderList) => {
       const orders: Order[] = [];
@@ -184,7 +192,7 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
         pollTimer.current = setTimeout(() => void refreshRef.current(), pollIntervalMs);
       }
     }
-  }, [service, userId, pageSize, pollIntervalMs, now]);
+  }, [service, userId, pageSize, pollIntervalMs]);
 
   useEffect(() => {
     refreshRef.current = refresh;
