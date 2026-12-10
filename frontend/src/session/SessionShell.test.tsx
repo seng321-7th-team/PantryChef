@@ -1139,6 +1139,105 @@ describe('New order in http mode (#156)', () => {
   });
 });
 
+describe('Edit ingredient and Deactivate in http mode (#135)', () => {
+  const rice = {
+    ingredientId: '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a52',
+    ingredientName: 'Rice',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 0,
+    reserved: 0,
+    available: 0,
+    lowStockThreshold: 500,
+    lowStock: true,
+    updatedAt: '2026-12-10T09:00:00Z',
+  };
+  const stock = (item: typeof rice) => ({ items: [item], page: { number: 1, size: 50, totalItems: 1, totalPages: 1 } });
+  const ingredient = (overrides: Record<string, unknown> = {}) => ({
+    id: rice.ingredientId,
+    name: 'Rice',
+    unit: 'g',
+    lowStockThreshold: 500,
+    active: true,
+    createdAt: '2026-12-10T09:00:00Z',
+    updatedAt: '2026-12-10T09:00:00Z',
+    ...overrides,
+  });
+  const problem = (status: number, code: string) =>
+    new Response(JSON.stringify({ type: 'about:blank', title: code, status, code, detail: `Answered ${status}.` }), {
+      status,
+      headers: { 'Content-Type': 'application/problem+json' },
+    });
+
+  async function openEdit(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Edit ingredient: Rice' }));
+    return screen.getByRole('dialog', { name: 'Edit ingredient: Rice' });
+  }
+
+  it('sends PUT /ingredients/{id} with the session token and the full body, then reads the stock levels again', async () => {
+    storeToken('stored-token');
+    let saved = false;
+    const { calls, fetchImpl } = renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(saved ? { ...rice, lowStockThreshold: 800 } : rice));
+      if (method === 'PUT' && path === `/ingredients/${rice.ingredientId}`) {
+        saved = true;
+        return json(ingredient({ lowStockThreshold: 800 }));
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.clear(within(dialog).getByLabelText(/^Low-stock threshold/));
+    await user.type(within(dialog).getByLabelText(/^Low-stock threshold/), '800');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Changes to Rice saved.')).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['PUT', `/ingredients/${rice.ingredientId}`, 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+    ]);
+    const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+    expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rice', unit: 'g', lowStockThreshold: 800, active: true });
+  });
+
+  it('keeps the session on a 403 and shows it in the form', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(rice));
+      if (method === 'PUT') return problem(403, 'FORBIDDEN');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Code: FORBIDDEN');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(storedToken()).toMatchObject({ accessToken: 'stored-token' });
+  });
+
+  it('ends the session when DELETE /ingredients/{id} answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(rice));
+      if (method === 'DELETE') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }));
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});
+
 describe('My open orders in http mode (#156)', () => {
   const waiter2 = userFor('WAITER', 'waiter02', 'Second Waiter');
   const ownOrder = (user: User, orderNumber: number) => ({
