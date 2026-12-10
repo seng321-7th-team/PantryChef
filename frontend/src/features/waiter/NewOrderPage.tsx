@@ -6,11 +6,12 @@ import { SAMPLE_DRAFT, SAMPLE_MY_OPEN_ORDER_NUMBERS } from '../../api/mock/sampl
 import type { MenuItem, OrderCreate } from '../../api/types';
 import { SampleDataPage } from '../../components/SampleDataPage';
 import { StateMessage } from '../../components/StateMessage';
-import { OrderStatusBadge } from '../../components/StatusBadge';
 import { describeLoadError, type LoadErrorView } from '../manager/loadErrors';
 import { useLoadedPage } from '../manager/useLoadedPage';
+import { MyOpenOrdersPanel, MyOrderRow } from './MyOpenOrdersPanel';
 import { buildOrderBody, tableLabelProblem, type OutcomeView } from './orderSubmission';
 import { type OrderSubmissionStore, type SubmissionSnapshot, useOrderSubmission } from './orderSubmissionStore';
+import type { MyOrdersService } from './useMyOpenOrders';
 
 /** Portions at or below this number are shown as a warning, as in scr-02a (Köfte Plate). */
 const FEW_PORTIONS = 5;
@@ -121,14 +122,19 @@ interface NewOrderPageProps {
   submissions: OrderSubmissionStore;
   /** `GET /menu-items` (#178), read with `loadWaiterMenu`. `null`: no menu source, so the screen isn't connected. */
   menuService: MenuService | null;
+  /**
+   * http mode: "My open orders" from `GET /orders` with `createdBy` (#156), for the signed-in user.
+   * Left out, http mode says the list isn't loaded; mock mode shows the Figma sample rows.
+   */
+  myOrders?: { service: MyOrdersService; userId: string } | null;
 }
 
 /**
  * scr-02a to scr-02c. The menu comes from `menuService` (the mock menu in mock mode, `GET /menu-items`
  * in http mode), and Send to kitchen goes through `submissions` (#156). "My open orders" is sample
- * data in mock mode and not connected in http mode.
+ * data in mock mode and the signed-in user's orders from `GET /orders` in http mode (`myOrders`).
  */
-export function NewOrderPage({ mode, submissions, menuService }: NewOrderPageProps) {
+export function NewOrderPage({ mode, submissions, menuService, myOrders = null }: NewOrderPageProps) {
   if (menuService === null) {
     return (
       <SampleDataPage
@@ -141,10 +147,10 @@ export function NewOrderPage({ mode, submissions, menuService }: NewOrderPagePro
       </SampleDataPage>
     );
   }
-  return <NewOrderScreen mode={mode} submissions={submissions} menuService={menuService} />;
+  return <NewOrderScreen mode={mode} submissions={submissions} menuService={menuService} myOrders={myOrders} />;
 }
 
-function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & { menuService: MenuService }) {
+function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: NewOrderPageProps & { menuService: MenuService }) {
   const loadMenu = useCallback((signal: AbortSignal) => loadWaiterMenu(menuService, { signal }), [menuService]);
   const menuLoad = useLoadedPage(loadMenu);
   const menu = useMemo(() => menuLoad.data ?? [], [menuLoad.data]);
@@ -346,8 +352,8 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
       </div>
       <p className="preview-note" role="note">
         {mode === 'mock'
-          ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. My open orders and Cancel are not connected in this build.'
-          : 'My open orders and Cancel are not connected in this build.'}
+          ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. Cancel is not connected in this build.'
+          : 'Cancel is not connected in this build.'}
       </p>
       <div className="split split--waiter">
         <div className="split__main">
@@ -356,33 +362,24 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
             {menuBody}
           </section>
 
-          <section className="panel" aria-labelledby="my-open-orders">
-            <h2 id="my-open-orders" className="panel__title">
-              My open orders
-            </h2>
-            {mode === 'http' ? <p className="muted">Your open orders aren&apos;t loaded from the API yet.</p> : null}
-            <ul className="row-list">
-              {openOrders.map((order) => (
-                <li key={order.id} className="row-list__row">
-                  <strong>#{order.orderNumber}</strong>
-                  <span className="muted">Table {order.tableLabel}</span>
-                  <span className="row-list__grow">
-                    {order.items.map((line) => `${line.quantity}× ${line.menuItemName}`).join(', ')}
-                  </span>
-                  <OrderStatusBadge status={order.status} />
-                  <span className="row-list__action">
-                    {order.status === 'PENDING' ? (
-                      <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-                        Cancel
-                      </button>
-                    ) : (
-                      <span className="muted small">Ask a manager to cancel</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {mode === 'http' && myOrders ? (
+            <MyOpenOrdersPanel service={myOrders.service} userId={myOrders.userId} />
+          ) : (
+            <section className="panel" aria-labelledby="my-open-orders">
+              <h2 id="my-open-orders" className="panel__title">
+                My open orders
+              </h2>
+              {mode === 'http' ? (
+                <p className="muted">Your open orders aren&apos;t loaded from the API yet.</p>
+              ) : (
+                <ul className="row-list" aria-label="My open orders">
+                  {openOrders.map((order) => (
+                    <MyOrderRow key={order.id} order={order} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
 
         <aside

@@ -5,17 +5,17 @@
 | Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18; header checked against `develop` on 2026-12-07 |
-| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157) and `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) |
+| Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) and `202612040640_order_items_line_no` (S3-16, PR #209) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; to be updated in S3-19 phase 2), API contract v0.3.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #158, CR3-23), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
 constraints, the rules that the database enforces and the rules that the service must enforce, and the
 PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
 opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
 contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
-CR3-25b).
+CR3-25b) and contract v0.4.0 (items in request order, `order_items.line_no`, #209).
 
 > The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
 > applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
@@ -643,10 +643,8 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 - Row locks and parallel transactions are tested for stock adjustments (PR #162: two `INITIAL_STOCK`
   requests at the same time, two adjustments of the same stock), recipe changes (PR #161), the menu item
   locks for orders (PR #175) and the deadlock retry of `runInTransaction` (PR #185).
-
-**Not yet done**
 - Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
-  (S3-16) and #210 (S3-17, S3-18), which are open.
+  (S3-16, `fd84aac`) and #210 (S3-17, S3-18, `1e96b9c`).
 
 **Open points**
 
@@ -669,3 +667,5 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |
 | 0.7 | 2026-12-04 | Ayşe Dural | S3-16 (#145): migration `202612040640_order_items_line_no` adds `order_items.line_no` (position of the item in the `POST /orders` request, from 1; existing rows numbered in `id` order) with `uq_order_items_order_id_line_no` and `ck_order_items_line_no`, for contract 0.4.0 (`Order.items` in request order); sections 4 and 5 updated; section 7 describes the order creation flow and its lock order (`menu_items` FOR SHARE → `inventory` FOR UPDATE, `ingredients` not locked) |
 | 0.8 | 2026-12-07 | Ayşe Dural | S3-17 (#146) and S3-18 (#147): section 7 describes `PATCH /orders/{orderId}/status` (idempotency claim, order lock, the contract's error precedence, stock effect, cancellation columns, history row, audit entry), `ReservationsService.consumeForOrder` and `releaseForOrder`, and the lock order of status changes (decision K13: `orders` FOR UPDATE → `inventory` FOR UPDATE in ascending `ingredient_id`); no schema change |
+| 0.9 | 2026-12-07 | Ayşe Dural | S3-19 (#148): header (both migrations, API contract v0.3.0, ER diagram drawn for v0.2.1), introduction and note describe the migrations instead of a proposed schema; section 8 names the kitchen query with `PENDING` and `PREPARING` (CR3-06); section 10 records the Sprint 3 test status |
+| 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |
