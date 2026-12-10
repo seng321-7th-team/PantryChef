@@ -158,6 +158,8 @@ export interface OrderStatusChange {
   changedBy: string;
   /** `order_status_history.reason` (and `orders.cancel_reason`); NULL when not sent. */
   reason?: string;
+  /** The time of the change, as `OrdersRepository.readStatusChangeTime` returned it after the order lock. */
+  at: string;
 }
 
 // ---------- Rows (snake_case, as pg returns them) ----------

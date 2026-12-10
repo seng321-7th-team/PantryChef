@@ -48,12 +48,12 @@ describe('OrdersRepository status changes', () => {
 
   it.each<[OrderStatusChange, string, unknown[]]>([
     [
-      { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID },
+      { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID, at: AT },
       'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "preparation_started_at" = $3::timestamptz where "orders"."id" = $4 and "orders"."status" = $5',
       ['PREPARING', AT, AT, ORDER_ID, 'PENDING'],
     ],
     [
-      { orderId: ORDER_ID, from: 'PREPARING', to: 'READY', changedBy: CHEF_ID },
+      { orderId: ORDER_ID, from: 'PREPARING', to: 'READY', changedBy: CHEF_ID, at: AT },
       'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "ready_at" = $3::timestamptz where "orders"."id" = $4 and "orders"."status" = $5',
       ['READY', AT, AT, ORDER_ID, 'PREPARING'],
     ],
@@ -62,9 +62,7 @@ describe('OrdersRepository status changes', () => {
 
     await fake.db.transaction().execute((tx) => repository.changeStatus(tx, change));
 
-    const [clock, update, history] = fake.driver.queries;
-    // The time is read once, after the caller's order lock, and used for every column below.
-    expect(clock.sql).toBe('select clock_timestamp()::text as ts');
+    const [update, history] = fake.driver.queries;
     expect(update.sql).toBe(updateSql);
     expect(update.parameters).toEqual(parameters);
     expect(history.sql).toBe(
@@ -74,14 +72,14 @@ describe('OrdersRepository status changes', () => {
   });
 
   it.each<[string, OrderStatusChange, boolean]>([
-    ['a PENDING cancellation', { orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: CHEF_ID }, false],
-    ['a late cancellation', { orderId: ORDER_ID, from: 'READY', to: 'CANCELLED', changedBy: CHEF_ID, reason: 'Customer left' }, true],
+    ['a PENDING cancellation', { orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: CHEF_ID, at: AT }, false],
+    ['a late cancellation', { orderId: ORDER_ID, from: 'READY', to: 'CANCELLED', changedBy: CHEF_ID, reason: 'Customer left', at: AT }, true],
   ])('fills the cancellation columns of %s (ck_orders_cancellation)', async (_case, change, late) => {
     const fake = database();
 
     await fake.db.transaction().execute((tx) => repository.changeStatus(tx, change));
 
-    const [, update, history] = fake.driver.queries;
+    const [update, history] = fake.driver.queries;
     expect(update.sql).toBe(
       'update "orders" set "status" = $1, "updated_at" = $2::timestamptz, "cancelled_by" = $3, "cancelled_at" = $4::timestamptz, ' +
         '"cancel_reason" = $5, "previous_status" = $6, "late_cancellation" = $7 where "orders"."id" = $8 and "orders"."status" = $9',
@@ -90,22 +88,31 @@ describe('OrdersRepository status changes', () => {
     expect(history.parameters).toEqual([ORDER_ID, change.from, 'CANCELLED', CHEF_ID, change.reason ?? null, AT]);
   });
 
+  it('reads one clock_timestamp() value as text, so the microseconds stay', async () => {
+    const fake = database();
+
+    const at = await fake.db.transaction().execute((tx) => repository.readStatusChangeTime(tx));
+
+    expect(at).toBe(AT);
+    expect(fake.driver.queries.map((query) => query.sql)).toEqual(['select clock_timestamp()::text as ts']);
+  });
+
   it('stores a sent reason in the history row', async () => {
     const fake = database();
 
     await fake.db.transaction().execute((tx) =>
-      repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID, reason: 'Rush order' }),
+      repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID, reason: 'Rush order', at: AT }),
     );
 
-    expect(fake.driver.queries[2].parameters).toEqual([ORDER_ID, 'PENDING', 'PREPARING', CHEF_ID, 'Rush order', AT]);
+    expect(fake.driver.queries[1].parameters).toEqual([ORDER_ID, 'PENDING', 'PREPARING', CHEF_ID, 'Rush order', AT]);
   });
 
   it('fails, and writes no history, when the status guard does not match exactly one row', async () => {
     const fake = database(0);
 
     await expect(
-      fake.db.transaction().execute((tx) => repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID })),
+      fake.db.transaction().execute((tx) => repository.changeStatus(tx, { orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: CHEF_ID, at: AT })),
     ).rejects.toThrow('Expected to change the status of 1 order from PENDING, changed 0.');
-    expect(fake.driver.queries).toHaveLength(2); // the clock read and the guarded update
+    expect(fake.driver.queries).toHaveLength(1);
   });
 });

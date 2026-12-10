@@ -222,13 +222,12 @@ describeWithDatabase('PATCH /orders/{orderId}/status flow on PostgreSQL (S3-17, 
     expect(row.preparation_started_at).toEqual(row.updated_at);
     const resolved = await reservationsOf(order.id);
     expect(resolved.map((r) => r.status)).toEqual(['CONSUMED', 'CONSUMED', 'CONSUMED']);
-    // The reservations and movements take the transaction's now(); the order and its history take
-    // clock_timestamp() read after the order lock, so they are never earlier.
+    // One transition, one time: the clock_timestamp() read after the order lock, everywhere but the audit.
     for (const reservation of resolved) {
-      expect(reservation.resolved_at?.getTime()).toBeLessThanOrEqual(row.preparation_started_at?.getTime() ?? Number.NaN);
+      expect(reservation.resolved_at).toEqual(row.preparation_started_at);
     }
     for (const movement of consumed) {
-      expect(movement.created_at.getTime()).toBeLessThanOrEqual(row.preparation_started_at?.getTime() ?? Number.NaN);
+      expect(movement.created_at).toEqual(row.preparation_started_at);
     }
     expect((await reservationsOf(other.id)).map((r) => r.status)).toEqual(['ACTIVE', 'ACTIVE']);
 

@@ -24,6 +24,9 @@ const LINES: ReservationLine[] = [
   { orderItemId: PANCAKE_ITEM, ingredientId: MILK, ingredientName: 'Milk', unit: 'ml', quantityPerPortion: '0.1', portions: 3 },
 ];
 
+/** What `OrdersRepository.readStatusChangeTime` returns: microseconds are kept. */
+const AT = '2026-12-09 20:41:07.123456+00';
+
 function input(overrides: Partial<ReserveForOrderInput> = {}): ReserveForOrderInput {
   return {
     orderId: ORDER_ID,
@@ -234,12 +237,12 @@ function resolveDatabase(script: ResolveScript = {}) {
 
 async function consume(fake: { db: ReturnType<typeof resultScriptedKysely>['db'] }): Promise<void> {
   const service = new ReservationsService();
-  await fake.db.transaction().execute((tx) => service.consumeForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
+  await fake.db.transaction().execute((tx) => service.consumeForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID, at: AT }));
 }
 
 async function release(fake: { db: ReturnType<typeof resultScriptedKysely>['db'] }): Promise<void> {
   const service = new ReservationsService();
-  await fake.db.transaction().execute((tx) => service.releaseForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID }));
+  await fake.db.transaction().execute((tx) => service.releaseForOrder(tx, { orderId: ORDER_ID, performedBy: WAITER_ID, at: AT }));
 }
 
 describe('ReservationsService.consumeForOrder (S3-17)', () => {
@@ -268,27 +271,27 @@ describe('ReservationsService.consumeForOrder (S3-17)', () => {
       expect(lock.parameters).toEqual([ORDER_ID, 'ACTIVE']);
     });
 
-    it('then marks every ACTIVE reservation of the order CONSUMED with resolved_at = now()', () => {
+    it('then marks every ACTIVE reservation of the order CONSUMED with resolved_at = the time of the change', () => {
       const update = driver.queries[1];
 
       expect(update.sql).toBe(
-        'update "reservations" set "status" = $1, "resolved_at" = now() where "order_id" = $2 and "status" = $3 returning "id", "ingredient_id"',
+        'update "reservations" set "status" = $1, "resolved_at" = $2::timestamptz where "order_id" = $3 and "status" = $4 returning "id", "ingredient_id"',
       );
-      expect(update.parameters).toEqual(['CONSUMED', ORDER_ID, 'ACTIVE']);
+      expect(update.parameters).toEqual(['CONSUMED', AT, ORDER_ID, 'ACTIVE']);
     });
 
     it('adds one CONSUME movement per reservation: negative quantity, on_hand and reserved both lower by the running total', () => {
       const movements = driver.queries[2];
 
       expect(compact(movements.sql)).toBe(
-        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by) ' +
+        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
           "SELECT r.ingredient_id, r.order_id, r.id, 'CONSUME', -r.quantity, " +
-          'inv.on_hand - sum(r.quantity) OVER running, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid) ' +
+          'inv.on_hand - sum(r.quantity) OVER running, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid), cast($2 as timestamptz) ' +
           'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
-          'WHERE r.id = ANY(cast($2 as uuid[])) ' +
+          'WHERE r.id = ANY(cast($3 as uuid[])) ' +
           'WINDOW running AS (PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)',
       );
-      expect(movements.parameters).toEqual([WAITER_ID, RESERVATION_IDS]);
+      expect(movements.parameters).toEqual([WAITER_ID, AT, RESERVATION_IDS]);
     });
 
     it('lowers on_hand and reserved by the same total per ingredient, so available does not change', () => {
@@ -346,22 +349,22 @@ describe('ReservationsService.releaseForOrder (S3-18)', () => {
     expect(driver.transactions).toEqual([{ settings: {}, outcome: 'commit' }]);
   });
 
-  it('marks every ACTIVE reservation of the order RELEASED with resolved_at = now()', () => {
-    expect(driver.queries[1].parameters).toEqual(['RELEASED', ORDER_ID, 'ACTIVE']);
+  it('marks every ACTIVE reservation of the order RELEASED with resolved_at = the time of the change', () => {
+    expect(driver.queries[1].parameters).toEqual(['RELEASED', AT, ORDER_ID, 'ACTIVE']);
   });
 
   it('adds one RELEASE movement per reservation: negative quantity, on_hand unchanged, reserved lower by the running total', () => {
     const movements = driver.queries[2];
 
     expect(compact(movements.sql)).toBe(
-      'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by) ' +
+      'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
         "SELECT r.ingredient_id, r.order_id, r.id, 'RELEASE', -r.quantity, " +
-        'inv.on_hand, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid) ' +
+        'inv.on_hand, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid), cast($2 as timestamptz) ' +
         'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
-        'WHERE r.id = ANY(cast($2 as uuid[])) ' +
+        'WHERE r.id = ANY(cast($3 as uuid[])) ' +
         'WINDOW running AS (PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)',
     );
-    expect(movements.parameters).toEqual([WAITER_ID, RESERVATION_IDS]);
+    expect(movements.parameters).toEqual([WAITER_ID, AT, RESERVATION_IDS]);
   });
 
   it('lowers only reserved; on_hand is not touched', () => {

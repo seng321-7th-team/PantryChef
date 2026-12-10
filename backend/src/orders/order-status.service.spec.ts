@@ -23,6 +23,8 @@ import type { OrdersRepository } from './orders.repository';
 
 const USER_ID = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01';
 const ORDER_ID = '7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11';
+/** What `OrdersRepository.readStatusChangeTime` returns: the one time of a change. */
+const AT = '2026-12-09 20:41:07.123456+00';
 const KEY = 'status-key-0001';
 
 /** The steps the service took, in order. */
@@ -89,6 +91,7 @@ function harness(state: World) {
       seen.lockedIds.push(orderId);
       return step('lockOrder', tx, state.locked);
     },
+    readStatusChangeTime: () => Promise.resolve(AT),
     changeStatus: (tx: unknown, change: OrderStatusChange) => {
       seen.changes.push(change);
       return step('changeStatus', tx, undefined);
@@ -160,8 +163,8 @@ describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
       expect(steps).toEqual(['lockOrder', 'consumeForOrder', 'changeStatus', 'findOrder']);
       expect(seen.transactions.every((executor) => executor === trx)).toBe(true);
       expect(seen.lockedIds).toEqual([ORDER_ID]);
-      expect(seen.consumed).toEqual([{ orderId: ORDER_ID, performedBy: USER_ID }]);
-      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: USER_ID }]);
+      expect(seen.consumed).toEqual([{ orderId: ORDER_ID, performedBy: USER_ID, at: AT }]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: USER_ID, at: AT }]);
       expect(seen.readBack).toEqual([ORDER_ID]);
       expect(result).toEqual({ status: 200, body: state.order, headers: {}, replayed: false });
     });
@@ -181,7 +184,7 @@ describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
 
       await service.updateStatus(command({ status: 'PREPARING', reason: 'Rush order' }));
 
-      expect(seen.changes[0]).toEqual({ orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: USER_ID, reason: 'Rush order' });
+      expect(seen.changes[0]).toEqual({ orderId: ORDER_ID, from: 'PENDING', to: 'PREPARING', changedBy: USER_ID, at: AT, reason: 'Rush order' });
     });
   });
 
@@ -193,7 +196,7 @@ describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
 
       expect(steps).toEqual(['lockOrder', 'changeStatus', 'findOrder']);
       expect(seen.consumed).toEqual([]);
-      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PREPARING', to: 'READY', changedBy: USER_ID }]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PREPARING', to: 'READY', changedBy: USER_ID, at: AT }]);
       expect(result.status).toBe(200);
     });
   });
@@ -290,9 +293,9 @@ describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
 
       expect(steps).toEqual(['lockOrder', 'releaseForOrder', 'changeStatus', 'audit', 'findOrder']);
       expect(seen.transactions.every((executor) => executor === trx)).toBe(true);
-      expect(seen.released).toEqual([{ orderId: ORDER_ID, performedBy: USER_ID }]);
+      expect(seen.released).toEqual([{ orderId: ORDER_ID, performedBy: USER_ID, at: AT }]);
       expect(seen.consumed).toEqual([]);
-      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: USER_ID }]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from: 'PENDING', to: 'CANCELLED', changedBy: USER_ID, at: AT }]);
       expect(seen.audits).toEqual([
         { action: 'ORDER_CANCELLED', entityType: 'ORDER', entityId: ORDER_ID, actorId: USER_ID, previousStatus: 'PENDING' },
       ]);
@@ -331,7 +334,7 @@ describe('OrderStatusService.updateStatus (S3-17, S3-18)', () => {
       expect(steps).toEqual(['lockOrder', 'changeStatus', 'audit', 'findOrder']);
       expect(seen.consumed).toEqual([]);
       expect(seen.released).toEqual([]);
-      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from, to: 'CANCELLED', changedBy: USER_ID, reason: 'Customer left' }]);
+      expect(seen.changes).toEqual([{ orderId: ORDER_ID, from, to: 'CANCELLED', changedBy: USER_ID, at: AT, reason: 'Customer left' }]);
       expect(seen.audits).toEqual([
         {
           action: 'ORDER_LATE_CANCELLED',

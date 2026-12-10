@@ -204,19 +204,27 @@ export class OrdersRepository {
   }
 
   /**
+   * The time of one status change: a single `clock_timestamp()` value. Read it after the order lock,
+   * and give it to every write of the change. Text, so the microseconds that a JavaScript Date would
+   * lose stay.
+   */
+  async readStatusChangeTime(executor: Kysely<Database>): Promise<string> {
+    const { rows } = await sql<{ ts: string }>`select clock_timestamp()::text as ts`.execute(executor);
+    return rows[0].ts;
+  }
+
+  /**
    * Writes a status change checked under the order lock: `status`, `updated_at` and the columns of the
    * target (`preparation_started_at`, `ready_at`, or for `CANCELLED` the cancellation columns that
    * `ck_orders_cancellation` requires: `late_cancellation` is true from `PREPARING` or `READY`), and
-   * one `order_status_history` row. Every time of these two tables is one `clock_timestamp()` value read
-   * here, after the caller took the order lock: the history then follows the order in which requests
-   * get the lock, not the order in which their transactions start (`now()` is the transaction's start).
-   * The `WHERE status = from` guard must match exactly one row; anything else means the
+   * one `order_status_history` row. Every time of these two tables is `change.at`, the value that
+   * `readStatusChangeTime` returned after the caller took the order lock: the history then follows the
+   * order in which requests get the lock, not the order in which their transactions start (`now()` is
+   * the transaction's start). The `WHERE status = from` guard must match exactly one row; anything else means the
    * caller did not hold the lock (a programming error).
    */
   async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
-    // The text keeps the microseconds that a JavaScript Date would lose.
-    const { rows } = await sql<{ ts: string }>`select clock_timestamp()::text as ts`.execute(executor);
-    const now = sql<Date>`${rows[0].ts}::timestamptz`;
+    const now = sql<Date>`${change.at}::timestamptz`;
     const reason = change.reason ?? null;
     const target =
       change.to === 'PREPARING'

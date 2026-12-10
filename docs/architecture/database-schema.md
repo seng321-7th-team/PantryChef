@@ -533,16 +533,17 @@ writes nothing (no history row, movement, audit entry or key record).
    from the token, ADR-006) → `403 LATE_CANCEL_NOT_PERMITTED`; a late cancellation without a reason →
    `422 CANCELLATION_REASON_REQUIRED`.
 4. The stock effect of the target (below), in `ReservationsService`.
-5. `UPDATE orders SET status, updated_at = now(), <target columns> WHERE id = $1 AND status = <from>`
+5. `UPDATE orders SET status, updated_at = <time>, <target columns> WHERE id = $1 AND status = <from>`
    (exactly one row) and one `order_status_history` row (`from → to`, `changed_by`, the reason if sent).
 6. A cancellation writes its audit entry with `AuditService.record` in the same transaction.
 7. Read the order back with the queries of `GET /orders/{orderId}`; with a key, save it
    (`COMPLETED`, `200`, no headers); commit.
 
-The times of `orders` and `order_status_history` that a transition writes (`updated_at`,
-`preparation_started_at`, `ready_at`, `cancelled_at`, `changed_at`) are one `clock_timestamp()` value read
-after the order lock, so the history follows the order in which requests take the lock. `resolved_at`, the
-movements' `created_at` and the audit `occurred_at` are the transaction's `now()`.
+`<time>` is one `clock_timestamp()` value, read after the order lock and before step 4. The times of
+`orders`, `order_status_history`, `reservations` and `stock_movements` that a transition writes
+(`updated_at`, `preparation_started_at`, `ready_at`, `cancelled_at`, `changed_at`, `resolved_at`, the
+movements' `created_at`) are that value, so the history follows the order in which requests take the
+lock. The audit `occurred_at` stays the transaction's `now()`.
 
 | Target | From | Roles | Stock effect (step 4) | Target columns (step 5) | Audit (step 6) |
 |---|---|---|---|---|---|
@@ -561,12 +562,13 @@ previous status and the reason (if any); `details` stays empty.
 1. Lock the stock rows of the order's `ACTIVE` reservations: `SELECT … FROM inventory WHERE
    ingredient_id IN (SELECT ingredient_id FROM reservations WHERE order_id = $1 AND status = 'ACTIVE')
    ORDER BY ingredient_id FOR UPDATE OF inventory`.
-2. `UPDATE reservations SET status = 'CONSUMED'` (or `'RELEASED'`), `resolved_at = now()` for every
-   `ACTIVE` reservation of the order. A `PENDING` order without one breaks an invariant: `500`.
+2. `UPDATE reservations SET status = 'CONSUMED'` (or `'RELEASED'`), `resolved_at = <time>` (the `<time>` of
+   step 5) for every `ACTIVE` reservation of the order. A `PENDING` order without one breaks an invariant: `500`.
 3. One movement per reservation: `CONSUME` with `quantity = -q`, `on_hand_after = on_hand - running
    total`, `reserved_after = reserved - running total`; or `RELEASE` with `quantity = -q`,
    `on_hand_after = on_hand`, `reserved_after = reserved - running total`. The running total is the
-   sum of this order's reservations of the ingredient in `order_items.line_no` order, in `numeric`.
+   sum of this order's reservations of the ingredient in `order_items.line_no` order, in `numeric`. Each movement's
+   `created_at` is the same `<time>`.
 4. `UPDATE inventory`: `CONSUME` lowers `on_hand` and `reserved` by the total of each ingredient, so
    `available` does not change again; `RELEASE` lowers only `reserved`, so `available` grows.
 

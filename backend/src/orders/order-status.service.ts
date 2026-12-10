@@ -49,6 +49,8 @@ export interface UpdateOrderStatusResult {
  *    `409 INVALID_STATUS_TRANSITION`; late cancellation by a WAITER without `ORDER_LATE_CANCEL` →
  *    `403 LATE_CANCEL_NOT_PERMITTED`; late cancellation without a reason →
  *    `422 CANCELLATION_REASON_REQUIRED`;
+ * 3b. read the time of the change once (`readStatusChangeTime`, a `clock_timestamp()` after the lock);
+ *    the stock effect and the `orders` and history rows below all use it;
  * 4. the stock effect: `PREPARING` consumes the reservations (`ReservationsService.consumeForOrder`),
  *    a `PENDING` cancellation releases them (`releaseForOrder`); `READY` and a late cancellation
  *    move no stock;
@@ -107,8 +109,12 @@ export class OrderStatusService {
     }
     const transition = decideTransition(command.user, { orderNumber: locked.order_number, status: locked.status }, command.update);
 
-    await this.applyEffect(trx, locked.id, command.user, transition);
+    // One time for the whole change, read after the order lock (not the transaction's start).
+    const at = await this.orders.readStatusChangeTime(trx);
+
+    await this.applyEffect(trx, locked.id, command.user, transition, at);
     await this.orders.changeStatus(trx, {
+      at,
       orderId: locked.id,
       from: transition.from,
       to: transition.to,
@@ -125,13 +131,13 @@ export class OrderStatusService {
   }
 
   /** Step 4: the inventory side of the transition. */
-  private async applyEffect(trx: Transaction<Database>, orderId: string, user: AuthenticatedUser, transition: StatusTransition): Promise<void> {
+  private async applyEffect(trx: Transaction<Database>, orderId: string, user: AuthenticatedUser, transition: StatusTransition, at: string): Promise<void> {
     switch (transition.kind) {
       case 'START_PREPARATION':
-        await this.reservations.consumeForOrder(trx, { orderId, performedBy: user.id });
+        await this.reservations.consumeForOrder(trx, { orderId, performedBy: user.id, at });
         return;
       case 'CANCEL_PENDING':
-        await this.reservations.releaseForOrder(trx, { orderId, performedBy: user.id });
+        await this.reservations.releaseForOrder(trx, { orderId, performedBy: user.id, at });
         return;
       case 'MARK_READY':
       case 'CANCEL_LATE':

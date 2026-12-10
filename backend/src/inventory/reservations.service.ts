@@ -35,6 +35,8 @@ export interface ResolveReservationsInput {
   orderId: string;
   /** The user who changes the order's status: `stock_movements.performed_by`. */
   performedBy: string;
+  /** The time of the change (`OrdersRepository.readStatusChangeTime`): `reservations.resolved_at` and `stock_movements.created_at`. */
+  at: string;
 }
 
 /** How a status change resolves the `ACTIVE` reservations of an order. */
@@ -136,7 +138,7 @@ export class ReservationsService {
    *
    * 1. locks the `inventory` rows of the order's `ACTIVE` reservations FOR UPDATE, in ascending
    *    ingredient id (the order of `InventoryService.lockStockRows`);
-   * 2. every `ACTIVE` reservation of the order becomes `CONSUMED` with `resolved_at = now()`;
+   * 2. every `ACTIVE` reservation of the order becomes `CONSUMED` with `resolved_at = input.at`;
    * 3. one `CONSUME` stock movement per reservation, with `quantity = -reservation quantity`,
    *    `on_hand_after` and `reserved_after` = the row's values minus the running total of this
    *    order's reservations of that ingredient, in the order of the items (`order_items.line_no`);
@@ -170,7 +172,7 @@ export class ReservationsService {
 
     const reservations = await tx
       .updateTable('reservations')
-      .set({ status: resolution.status, resolved_at: sql<Date>`now()` })
+      .set({ status: resolution.status, resolved_at: sql<Date>`${input.at}::timestamptz` })
       .where('order_id', '=', input.orderId)
       .where('status', '=', 'ACTIVE')
       .returning(['id', 'ingredient_id'])
@@ -182,11 +184,12 @@ export class ReservationsService {
     const onHandAfter = resolution.deductsOnHand ? sql`inv.on_hand - sum(r.quantity) OVER running` : sql`inv.on_hand`;
     const movements = await sql`
       INSERT INTO stock_movements
-          (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by)
+          (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at)
       SELECT r.ingredient_id, r.order_id, r.id, ${sql.lit(resolution.movement)}, -r.quantity,
              ${onHandAfter},
              inv.reserved - sum(r.quantity) OVER running,
-             cast(${input.performedBy} as uuid)
+             cast(${input.performedBy} as uuid),
+             cast(${input.at} as timestamptz)
       FROM reservations AS r
       JOIN order_items AS oi ON oi.id = r.order_item_id
       JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id
