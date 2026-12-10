@@ -71,6 +71,7 @@ export function firstInvalidRecipeField(
 
   return undefined;
 }
+
 let nextKey = 0;
 export function newRowKey(): string {
   nextKey += 1;
@@ -89,8 +90,9 @@ export function hasErrors(errors: RecipeFormErrors): boolean {
 /**
  * The client checks, the same rules as the backend's `RecipeInput` (contract 0.4.0): at least one
  * line, an ingredient on every line and each ingredient only once, and a quantity per portion that
- * is a finite number greater than 0. Loaded active ingredient references are checked when available. The server remains authoritative and decides whether an ingredient is
- * still active.
+ * is a finite number greater than 0. Loaded active ingredient references are
+ * checked when available. The server remains authoritative and decides whether
+ * an ingredient is still active.
  */
 export function validateRecipeRows(
   rows: readonly RecipeRow[],
