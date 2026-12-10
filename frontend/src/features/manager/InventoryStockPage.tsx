@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { IngredientsService } from '../../api/ingredientsService';
 import type { InventoryService, ListInventoryQuery } from '../../api/inventoryService';
-import type { Ingredient } from '../../api/types';
+import type { Ingredient, InventoryItem, StockAdjustmentInput, StockMovement } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
+import { AdjustStockDialog } from './AdjustStockDialog';
 import { describeLoadError } from './loadErrors';
 import { NewIngredientDialog } from './NewIngredientDialog';
 import { StockHistory } from './StockHistory';
@@ -13,6 +14,9 @@ import { useLoadedPage } from './useLoadedPage';
 export const INVENTORY_PAGE_SIZE = 50;
 
 type ActiveFilter = 'all' | 'active' | 'inactive';
+
+const plainNumber = new Intl.NumberFormat('en-US', { useGrouping: false });
+const signedNumber = new Intl.NumberFormat('en-US', { useGrouping: false, signDisplay: 'exceptZero' });
 
 const ACTIVE_PARAM: Record<ActiveFilter, boolean | undefined> = { all: undefined, active: true, inactive: false };
 
@@ -26,8 +30,10 @@ interface InventoryStockPageProps {
  * scr-04a in http mode: the stock levels of `GET /inventory`, with the `active` and `lowStock`
  * filters and paging, and History from `GET /inventory/movements`. New ingredient opens the same
  * form as in mock mode and, after a create, loads the stock levels again so the new ingredient
- * shows with 0 stock. Adjust and Edit are not connected in this build. The order of the rows is the
- * server's; the contract doesn't define one.
+ * shows with 0 stock. Adjust opens Adjust stock for the row when the service has `adjustStock`
+ * (`POST /inventory/adjustments`); after a recorded or possibly recorded adjustment the stock levels
+ * and the history are loaded again. Edit is not connected in this build. The order of the rows is
+ * the server's; the contract doesn't define one.
  */
 export function InventoryStockPage({ service, ingredients = null }: InventoryStockPageProps) {
   const [page, setPage] = useState(1);
@@ -38,6 +44,11 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const [feedback, setFeedback] = useState('');
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const [adjusting, setAdjusting] = useState<InventoryItem | null>(null);
+  const adjustButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasAdjusting = useRef(false);
+  // Remounting the history reads GET /inventory/movements again from its first page.
+  const [historyKey, setHistoryKey] = useState(0);
   const filterId = useId();
 
   // Focus goes back to "+ New ingredient" whenever the dialog closes.
@@ -45,6 +56,17 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
     if (wasOpen.current && !dialogOpen) newButtonRef.current?.focus();
     wasOpen.current = dialogOpen;
   }, [dialogOpen]);
+
+  // Focus goes back to the row's Adjust button when Adjust stock closes, or to New ingredient if
+  // the row is gone after the reload.
+  useEffect(() => {
+    if (wasAdjusting.current && adjusting === null) {
+      const button = adjustButtonRef.current;
+      if (button?.isConnected) button.focus();
+      else newButtonRef.current?.focus();
+    }
+    wasAdjusting.current = adjusting !== null;
+  }, [adjusting]);
 
   const load = useCallback(
     (signal: AbortSignal) => {
@@ -61,6 +83,28 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const meta = stock.data?.page;
   const error = stock.error === null ? null : describeLoadError(stock.error, 'stock levels');
   const alerts = items.filter((item) => item.ingredientActive && item.lowStock);
+
+  const adjustStock = service.adjustStock;
+  const adjust = adjustStock ? (input: StockAdjustmentInput) => adjustStock.call(service, input) : null;
+  // The row as last loaded, so the numbers under the dialog title follow a reload.
+  const adjustItem = adjusting ? (items.find((item) => item.ingredientId === adjusting.ingredientId) ?? adjusting) : null;
+
+  function reloadStock() {
+    stock.retry();
+    setHistoryKey((key) => key + 1);
+  }
+
+  function handleAdjusted(movement: StockMovement) {
+    const item = adjustItem;
+    if (item) {
+      setFeedback(
+        `Stock of ${item.ingredientName} adjusted by ${signedNumber.format(movement.quantity)} ${item.unit}. ` +
+          `On hand is now ${plainNumber.format(movement.onHandAfter)} ${item.unit}.`,
+      );
+    }
+    setAdjusting(null);
+    reloadStock();
+  }
 
   function handleCreated(ingredient: Ingredient) {
     setFeedback(`${ingredient.name} created. It starts with 0 stock.`);
@@ -95,7 +139,20 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
       </p>
     );
   } else {
-    body = <StockTable items={items} />;
+    body = (
+      <StockTable
+        items={items}
+        onAdjust={
+          adjust
+            ? (item, button) => {
+                adjustButtonRef.current = button;
+                setFeedback('');
+                setAdjusting(item);
+              }
+            : undefined
+        }
+      />
+    );
   }
 
   return (
@@ -157,13 +214,23 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         </div>
       </div>
 
-      {/* Always present, so screen readers announce new text politely. Empty until a create succeeds. */}
+      {/* Always present, so screen readers announce new text politely. Empty until a create or an adjustment succeeds. */}
       <p className="page-feedback" aria-live="polite" aria-atomic="true">
         {feedback}
       </p>
 
       {ingredients ? (
         <NewIngredientDialog open={dialogOpen} service={ingredients} onOpenChange={setDialogOpen} onCreated={handleCreated} />
+      ) : null}
+
+      {adjust && adjustItem ? (
+        <AdjustStockDialog
+          item={adjustItem}
+          adjustStock={adjust}
+          onClose={() => setAdjusting(null)}
+          onAdjusted={handleAdjusted}
+          onReload={reloadStock}
+        />
       ) : null}
 
       {stock.data !== null && error !== null ? (
@@ -217,7 +284,7 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         ) : null}
       </section>
 
-      {historyOpen ? <StockHistory id="stock-history" service={service} ingredients={items} /> : null}
+      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} ingredients={items} /> : null}
     </main>
   );
 }
