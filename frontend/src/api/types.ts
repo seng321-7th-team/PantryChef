@@ -288,6 +288,16 @@ export type StockAdjustmentReason =
   | 'LATE_CANCELLATION_CORRECTION'
   | 'OTHER';
 
+/** `StockAdjustmentInput`: body of `POST /inventory/adjustments`. */
+export interface StockAdjustmentInput {
+  ingredientId: string;
+  /** Positive adds stock, negative removes it; never 0. Must be positive for `INITIAL_STOCK`. */
+  quantityDelta: number;
+  reason: StockAdjustmentReason;
+  /** At most 500 characters. Left out when empty (the contract type is string, not null). */
+  note?: string;
+}
+
 /** `StockMovement`: one immutable entry of the stock history. */
 export interface StockMovement {
   id: string;
