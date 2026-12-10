@@ -122,3 +122,92 @@ describe('createHttpIngredientsService', () => {
     expect(isUncertainOutcome(error)).toBe(true);
   });
 });
+
+describe('createHttpIngredientsService update and deactivate', () => {
+  const ID = created.id;
+  const update = { name: ' Buffalo Mozzarella ', unit: 'g' as const, lowStockThreshold: 500, active: true };
+
+  function setupRaw(answer: () => Response | Promise<Response>) {
+    const fetchImpl = vi.fn<typeof fetch>(async () => answer());
+    const onUnauthorized = vi.fn();
+    const service = createHttpIngredientsService({ baseUrl: '/v1', getAccessToken: () => 'jwt', onUnauthorized, fetchImpl });
+    const sent = () => {
+      const [input, init] = fetchImpl.mock.calls[0]!;
+      const headers = new Headers(init?.headers);
+      return {
+        url: String(input),
+        method: init?.method,
+        authorization: headers.get('Authorization'),
+        idempotencyKey: headers.get('Idempotency-Key'),
+        body: init?.body === undefined ? undefined : (JSON.parse(String(init.body)) as unknown),
+      };
+    };
+    return { service, onUnauthorized, sent };
+  }
+
+  it('sends PUT /ingredients/{id} with exactly the four fields of IngredientUpdate and the token', async () => {
+    const { service, sent } = setupRaw(() => json({ ...created, name: 'Buffalo Mozzarella', lowStockThreshold: 500 }));
+    const extra = { ...update, onHand: 3 } as never;
+
+    await expect(service.updateIngredient!(ID, extra)).resolves.toMatchObject({ name: 'Buffalo Mozzarella', lowStockThreshold: 500 });
+    expect(sent()).toEqual({
+      url: `/v1/ingredients/${ID}`,
+      method: 'PUT',
+      authorization: 'Bearer jwt',
+      idempotencyKey: null,
+      body: { name: ' Buffalo Mozzarella ', unit: 'g', lowStockThreshold: 500, active: true },
+    });
+  });
+
+  it('sends DELETE /ingredients/{id} without a body and accepts the 200 answer with the inactive ingredient', async () => {
+    const { service, sent } = setupRaw(() => json({ ...created, active: false }));
+
+    await expect(service.deactivateIngredient!(ID)).resolves.toMatchObject({ id: ID, active: false });
+    expect(sent()).toMatchObject({ url: `/v1/ingredients/${ID}`, method: 'DELETE', authorization: 'Bearer jwt', body: undefined, idempotencyKey: null });
+  });
+
+  it('accepts the same 200 answer when the ingredient was already inactive', async () => {
+    const already = { ...created, active: false, updatedAt: '2026-12-01T09:00:00Z' };
+    const { service } = setupRaw(() => json(already));
+    await expect(service.deactivateIngredient!(ID)).resolves.toEqual(already);
+  });
+
+  it.each([
+    ['a 200 that still shows the ingredient active', () => json(created)],
+    ['a 204 with no body', () => new Response(null, { status: 204 })],
+  ])('treats %s from DELETE as an unclear answer', async (_label, answer) => {
+    const { service } = setupRaw(answer);
+    const error = await service.deactivateIngredient!(ID).catch((e: unknown) => e);
+    expect(isUncertainOutcome(error)).toBe(true);
+  });
+
+  it('treats a PUT 200 without an ingredient as an unclear answer', async () => {
+    const { service } = setupRaw(() => json({ ok: true }));
+    const error = await service.updateIngredient!(ID, update).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnexpectedResponseError);
+    expect(isUncertainOutcome(error)).toBe(true);
+  });
+
+  it.each([
+    [409, 'DUPLICATE_RESOURCE'],
+    [409, 'RESOURCE_IN_USE'],
+    [422, 'VALIDATION_FAILED'],
+    [404, 'RESOURCE_NOT_FOUND'],
+    [403, 'FORBIDDEN'],
+  ])('rejects %i %s with the Problem and keeps the session', async (status, code) => {
+    const { service, onUnauthorized } = setupRaw(() => problem(status, code));
+    await expect(service.updateIngredient!(ID, update)).rejects.toMatchObject({ status, code });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('passes a 401 to the session handler', async () => {
+    const { service, onUnauthorized } = setupRaw(() => problem(401, 'UNAUTHENTICATED'));
+    await expect(service.deactivateIngredient!(ID)).rejects.toBeInstanceOf(ApiProblemError);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports no answer as a NetworkError', async () => {
+    const { service } = setupRaw(() => Promise.reject(new TypeError('offline')));
+    await expect(service.updateIngredient!(ID, update)).rejects.toBeInstanceOf(NetworkError);
+  });
+});

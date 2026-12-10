@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { IngredientsService } from '../../api/ingredientsService';
 import type { InventoryService, ListInventoryQuery } from '../../api/inventoryService';
-import type { Ingredient, InventoryItem, StockAdjustmentInput, StockMovement } from '../../api/types';
+import type { Ingredient, IngredientUpdate, InventoryItem, StockAdjustmentInput, StockMovement } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
 import { AdjustStockDialog } from './AdjustStockDialog';
+import { EditIngredientDialog, type IngredientChange } from './EditIngredientDialog';
 import { describeLoadError } from './loadErrors';
 import { NewIngredientDialog } from './NewIngredientDialog';
 import { StockHistory } from './StockHistory';
@@ -22,7 +23,10 @@ const ACTIVE_PARAM: Record<ActiveFilter, boolean | undefined> = { all: undefined
 
 interface InventoryStockPageProps {
   service: InventoryService;
-  /** `POST /ingredients` for New ingredient. Left out, the button stays disabled. */
+  /**
+   * `POST /ingredients` for New ingredient, and `PUT`/`DELETE /ingredients/{ingredientId}` for Edit
+   * and Deactivate when the service has them. Left out, those buttons stay disabled.
+   */
   ingredients?: IngredientsService | null;
 }
 
@@ -32,8 +36,11 @@ interface InventoryStockPageProps {
  * form as in mock mode and, after a create, loads the stock levels again so the new ingredient
  * shows with 0 stock. Adjust opens Adjust stock for the row when the service has `adjustStock`
  * (`POST /inventory/adjustments`); after a recorded or possibly recorded adjustment the stock levels
- * and the history are loaded again. Edit is not connected in this build. The order of the rows is
- * the server's; the contract doesn't define one.
+ * and the history are loaded again. Edit opens Edit ingredient (scr-04g, with Deactivate and
+ * Reactivate) when the ingredients service has `updateIngredient` and `deactivateIngredient`; after a
+ * saved or possibly saved change the current page is read again with the same filters, so an
+ * ingredient that no longer matches the active filter leaves the page. The order of the rows is the
+ * server's; the contract doesn't define one.
  */
 export function InventoryStockPage({ service, ingredients = null }: InventoryStockPageProps) {
   const [page, setPage] = useState(1);
@@ -47,6 +54,9 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const [adjusting, setAdjusting] = useState<InventoryItem | null>(null);
   const adjustButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasAdjusting = useRef(false);
+  const [editing, setEditing] = useState<InventoryItem | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasEditing = useRef(false);
   // Remounting the history reads GET /inventory/movements again from its first page.
   const [historyKey, setHistoryKey] = useState(0);
   const filterId = useId();
@@ -68,6 +78,16 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
     wasAdjusting.current = adjusting !== null;
   }, [adjusting]);
 
+  // The same for Edit ingredient and the row's Edit button.
+  useEffect(() => {
+    if (wasEditing.current && editing === null) {
+      const button = editButtonRef.current;
+      if (button?.isConnected) button.focus();
+      else newButtonRef.current?.focus();
+    }
+    wasEditing.current = editing !== null;
+  }, [editing]);
+
   const load = useCallback(
     (signal: AbortSignal) => {
       const query: ListInventoryQuery = { page, size: INVENTORY_PAGE_SIZE };
@@ -88,6 +108,24 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const adjust = adjustStock ? (input: StockAdjustmentInput) => adjustStock.call(service, input) : null;
   // The row as last loaded, so the numbers under the dialog title follow a reload.
   const adjustItem = adjusting ? (items.find((item) => item.ingredientId === adjusting.ingredientId) ?? adjusting) : null;
+
+  const updateIngredient = ingredients?.updateIngredient;
+  const deactivateIngredient = ingredients?.deactivateIngredient;
+  const editActions =
+    ingredients && updateIngredient && deactivateIngredient
+      ? {
+          update: (ingredientId: string, input: IngredientUpdate) => updateIngredient.call(ingredients, ingredientId, input),
+          deactivate: (ingredientId: string) => deactivateIngredient.call(ingredients, ingredientId),
+        }
+      : null;
+  const editItem = editing ? (items.find((item) => item.ingredientId === editing.ingredientId) ?? editing) : null;
+
+  function handleIngredientChanged(ingredient: Ingredient, change: IngredientChange) {
+    const text = { saved: 'saved', deactivated: 'deactivated', reactivated: 'reactivated' }[change];
+    setFeedback(change === 'saved' ? `Changes to ${ingredient.name} saved.` : `${ingredient.name} ${text}.`);
+    setEditing(null);
+    stock.retry();
+  }
 
   function reloadStock() {
     stock.retry();
@@ -142,6 +180,15 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
     body = (
       <StockTable
         items={items}
+        onEdit={
+          editActions
+            ? (item, button) => {
+                editButtonRef.current = button;
+                setFeedback('');
+                setEditing(item);
+              }
+            : undefined
+        }
         onAdjust={
           adjust
             ? (item, button) => {
@@ -214,13 +261,24 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         </div>
       </div>
 
-      {/* Always present, so screen readers announce new text politely. Empty until a create or an adjustment succeeds. */}
+      {/* Always present, so screen readers announce new text politely. Empty until a create, an edit or an adjustment succeeds. */}
       <p className="page-feedback" aria-live="polite" aria-atomic="true">
         {feedback}
       </p>
 
       {ingredients ? (
         <NewIngredientDialog open={dialogOpen} service={ingredients} onOpenChange={setDialogOpen} onCreated={handleCreated} />
+      ) : null}
+
+      {editActions && editItem ? (
+        <EditIngredientDialog
+          item={editItem}
+          updateIngredient={editActions.update}
+          deactivateIngredient={editActions.deactivate}
+          onClose={() => setEditing(null)}
+          onChanged={handleIngredientChanged}
+          onReload={stock.retry}
+        />
       ) : null}
 
       {adjust && adjustItem ? (
