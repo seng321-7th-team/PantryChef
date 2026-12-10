@@ -5,7 +5,7 @@
 | Task | S2-16 Architecture Decision Records (ADR); updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0; S3-19 in the Sprint 3 task table) |
-| Date | 2026-11-18; statuses checked against `develop` on 2026-12-07 (S3-19) |
+| Date | 2026-11-18; statuses checked against `develop` on 2026-12-10 (S3-19) |
 | Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updated the statuses and added ADR-013 in PR #217 (`2bad79f`). Each record below has its own status: Accepted, Proposed or Rejected |
 | Related artifacts | [`api/openapi.yaml`](../../api/openapi.yaml), C4 / UML / ER diagrams under [`docs/architecture/`](README.md), [`docs/system-vision.md`](../system-vision.md), [`docs/sprint1-meeting-notes.md`](../sprint1-meeting-notes.md), [`docs/architecture/infrastructure-requirements.md`](infrastructure-requirements.md) (S2-23), `docs/non-functional-requirements.md` (S2-03, PR #51) |
 
@@ -33,12 +33,12 @@ of each record names the pull requests that implement it and what it still waits
 | ID | Decision | Status | Main sources |
 |---|---|---|---|
 | [ADR-001](#adr-001-technology-stack) | React, NestJS (TypeScript) and PostgreSQL | Accepted (versions in ADR-012) | Team technology choice |
-| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Proposed (`OrderCreationModule` and `ReservationsService` merged in #209; `IdempotencyModule` in #210, open TODO(#210-merge)) | C4 Container and Component, NFR-11 |
+| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Accepted (`OrderCreationModule` and `ReservationsService` merged in #209; `IdempotencyModule` merged in #210, `1e96b9c`) | C4 Container and Component, NFR-11 |
 | [ADR-003](#adr-003-api-first-rest-contract) | API-first REST contract in OpenAPI 3.1, validated in CI | Accepted | PR #25, PR #6 |
-| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Proposed (order creation merged in #209; status transitions in #210, open TODO(#210-merge); D-02 to D-06 and D-11 not confirmed) | D-02 to D-06, D-11, NFR-03, NFR-04 |
+| [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Accepted (order creation merged in #209; status transitions merged in #210, `1e96b9c`; D-02 to D-06 and D-11 approved in #148) | D-02 to D-06, D-11, NFR-03, NFR-04 |
 | [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Accepted (cleanup merged in #213; key claim and replay merged in #209) | FR-15, FR-16, NFR-05 |
 | [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
-| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Proposed (order snapshots merged in #209; D-07 not confirmed) | D-07 |
+| [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Accepted (order snapshots merged in #209; D-07 approved in #148) | D-07 |
 | [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02 AC 8, PR #62 |
 | [ADR-009](#adr-009-initial-stock-entered-at-ingredient-creation) | Initial stock entered at ingredient creation | Rejected – opening stock is a separate `INITIAL_STOCK` adjustment | SRS FR-02, US-02, CR-01 (PR #68) |
 | [ADR-010](#adr-010-kitchen-board-refresh-by-polling) | Kitchen board refreshes by polling, not WebSockets | Accepted (team decision recorded in S2-23) | `infrastructure-requirements.md` |
@@ -91,8 +91,8 @@ frontend framework and backend language to this ADR.
 ## ADR-002: Modular monolith
 
 **Status:** Proposed. The S3-39 backend skeleton (PR #149, `d6ea09e`) and the module pull requests on
-`develop` follow it. `OrderCreationModule` and `ReservationsService` are merged in #209 (`fd84aac`); `IdempotencyModule` is in #210, which is open TODO(#210-merge). The record can change to Accepted when
-#210 is merged and the module table below still matches the code.
+`develop` follow it. `OrderCreationModule` and `ReservationsService` are merged in #209 (`fd84aac`) and `IdempotencyModule` in #210 (`1e96b9c`). The module table
+below matches the code on `develop` (2026-12-10).
 
 ### Context
 Accepting an order must reserve every required ingredient or nothing at all, and starting preparation
@@ -115,11 +115,11 @@ Modules call each other only through their services and never write another modu
 All modules share one PostgreSQL database and one transaction context, so an order and its stock
 effects commit or roll back together. This is the structure shown in the C4 Component diagram.
 
-On `develop` (2026-12-09) the NestJS modules are `AuthModule`, `UsersModule`, `CatalogModule`,
-`InventoryModule` (with `ReservationsService`), `OrdersModule` with `OrderLookupModule` and
-`OrderCreationModule`, and `AuditModule`, plus `DatabaseModule` and `HealthModule`. In the Sprint 3 MVP the staff scope is sign-in only: accounts, roles and
+On `develop` (2026-12-10) the NestJS modules are `AuthModule`, `UsersModule`, `CatalogModule`,
+`InventoryModule` (with `ReservationsService`), `IdempotencyModule`, `OrdersModule` (with `OrderStatusService` and
+`IdempotencyCleanupService`) with `OrderLookupModule` and `OrderCreationModule`, and `AuditModule`, plus `DatabaseModule` and `HealthModule`. In the Sprint 3 MVP the staff scope is sign-in only: accounts, roles and
 `ORDER_LATE_CANCEL` come from seed data and `UsersModule` only reads them (S3-01, #124 option A).
-`OrderCreationModule` and `ReservationsService` came with #209 (`fd84aac`). `IdempotencyModule` comes with #210 TODO(#210-merge); until then `IdempotencyService` is a provider of `OrderCreationModule`.
+`OrderCreationModule` and `ReservationsService` came with #209 (`fd84aac`). `IdempotencyModule` came with #210 (`1e96b9c`); before that `IdempotencyService` was a provider of `OrderCreationModule`.
 
 ### Alternatives considered
 - **Microservices:** independent deployment and scaling, but stock consistency across services would
@@ -170,12 +170,10 @@ shared description of operations, payloads, errors and permissions.
 
 ## ADR-004: Stock reservation and exactly-once consumption
 
-**Status:** Proposed. The business rules come from decisions D-02 to D-06 and D-11, which are still
-marked "pending confirmation" in `docs/sprint1-meeting-notes.md`. The locking strategy is a technical
+**Status:** Accepted. The business rules come from decisions D-02 to D-06 and D-11, which Bilgesu approved in #148. The locking strategy is a technical
 recommendation. On `develop` the retry helper of item 6 exists (PR #185); order creation is merged in #209
-(`fd84aac`, S3-16) and the status transitions are in #210 (S3-17, S3-18), which is open TODO(#210-merge). The record can change to
-Accepted when #210 is merged and the confirmation of D-02 to D-06 and D-11 is recorded
-(CR3-24).
+(`fd84aac`, S3-16) and the status transitions in #210 (`1e96b9c`, S3-17, S3-18). The record is Accepted: #210 is merged and
+decisions D-02 to D-06 and D-11 are approved by Bilgesu in #148 ([comment](https://github.com/seng321-7th-team/PantryChef/issues/148#issuecomment-7556377889), 2026-12-09).
 
 ### Context
 `available = onHand - reserved`. Two waiters can order the last portion at the same time. A chef can
@@ -307,9 +305,8 @@ team did not want a fourth role for that. Exceptional actions must be traceable 
 
 ## ADR-007: Immutable recipe versions and order snapshots
 
-**Status:** Proposed. Based on decision D-07 (pending confirmation). Recipe versions are implemented
-on `develop` (S3-37B, PR #161); the order snapshots are merged in #209 (`fd84aac`, S3-16). The record
-can change to Accepted when the confirmation of D-07 is recorded (CR3-24).
+**Status:** Accepted. Based on decision D-07, approved by Bilgesu in #148 ([comment](https://github.com/seng321-7th-team/PantryChef/issues/148#issuecomment-7556377889), 2026-12-09). Recipe versions are
+implemented on `develop` (S3-37B, PR #161); the order snapshots are merged in #209 (`fd84aac`, S3-16).
 
 ### Context
 Managers change recipes while orders are open. An order must keep the quantities it was accepted with,
@@ -552,7 +549,7 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 - **Late cancellation:** `ORDER_LATE_CANCEL` is not checked by a guard, because the rule depends on
   the order's status. `canLateCancel(user)` (`backend/src/auth/authenticated-user.ts`) is true for a
   MANAGER and for a WAITER with the permission; the order status service returns
-  `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, in #210, open TODO(#210-merge)).
+  `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, merged in #210, `1e96b9c`).
 - **`GET /auth/me`:** returns the profile from the database, not from the token; an account that no
   longer exists or is inactive gets `401 UNAUTHENTICATED`.
 
@@ -603,4 +600,5 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 | 0.6 | 2026-12-01 | Ayşe Dural | ADR-012 (Proposed): Node.js 26, PostgreSQL 18, Kysely and the Kysely Migrator, for the S3-39 backend skeleton (#141) |
 | 0.7 | 2026-12-02 | Ayşe Dural | ADR-006: password hashing (scrypt) and access tokens (HS256, `@nestjs/jwt`, at most 3600 seconds) for S3-40 (#144); `JWT_SECRET` required |
 | 0.8 | 2026-12-07 | Ayşe Dural | S3-19 (#148): statuses checked against `develop`; ADR-012 Accepted (PR #149); ADR-001 points to ADR-012 for versions; ADR-002, ADR-004, ADR-005, ADR-007 and ADR-011 stay Proposed and name what they wait for; ADR-013 (Proposed) records the S3-40 authentication implementation (#144, PR #173, PR #186), moved from ADR-006; ADR-002 and ADR-006 state the S3-01 scope (#124); ADR-004 item 6 states the `503` after exhausted retries; ADR-008 cites US-02 AC 8; ADR-010 names the repeated `status` filter (consistency review §8.4 item 9) |
-| 0.9 | 2026-12-08 | Ayşe Dural | S3-19 (#148) phase 2: ADR-005 and the index record the 24-hour cleanup merged in #213 (`3b604ff`); ADR-013 records the gaps closed by PR #218 (`5c26178`); ADR-002 names the modules that #209 added (`fd84aac`) and that #210 adds; ADR-005 Accepted (key claim and replay merged in #209); ADR-011 Accepted and ADR-012 name `postgres:18.7` (PR #220, `4a9dd25`); ADR-002, ADR-004 and ADR-013 mark with `TODO(#210-merge)` what changes when #210 is merged |
+| 0.9 | 2026-12-08 | Ayşe Dural | S3-19 (#148) phase 2: ADR-005 and the index record the 24-hour cleanup merged in #213 (`3b604ff`); ADR-013 records the gaps closed by PR #218 (`5c26178`); ADR-002 names the modules that #209 added (`fd84aac`) and that #210 added (merged, `1e96b9c`); ADR-005 Accepted (key claim and replay merged in #209); ADR-011 Accepted and ADR-012 name `postgres:18.7` (PR #220, `4a9dd25`); ADR-002, ADR-004 and ADR-013 marked what changes when #210 is merged |
+| 0.10 | 2026-12-10 | Ayşe Dural | S3-19 (#148): #210 merged (`1e96b9c`); ADR-002, ADR-004 and ADR-007 Accepted after the approval of decisions D-01 to D-11 in #148; ADR-002 names `IdempotencyModule`, `OrderStatusService` and `IdempotencyCleanupService`; ADR-013 records the late-cancel check as merged |

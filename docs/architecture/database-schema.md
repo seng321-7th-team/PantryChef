@@ -643,10 +643,8 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 - Row locks and parallel transactions are tested for stock adjustments (PR #162: two `INITIAL_STOCK`
   requests at the same time, two adjustments of the same stock), recipe changes (PR #161), the menu item
   locks for orders (PR #175) and the deadlock retry of `runInTransaction` (PR #185).
-
-**Not yet done**
 - Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
-  (S3-16, merged, `fd84aac`) and #210 (S3-17, S3-18), which is open TODO(#210-merge).
+  (S3-16, `fd84aac`) and #210 (S3-17, S3-18, `1e96b9c`).
 
 **Open points**
 
@@ -669,3 +667,5 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |
 | 0.7 | 2026-12-04 | Ayşe Dural | S3-16 (#145): migration `202612040640_order_items_line_no` adds `order_items.line_no` (position of the item in the `POST /orders` request, from 1; existing rows numbered in `id` order) with `uq_order_items_order_id_line_no` and `ck_order_items_line_no`, for contract 0.4.0 (`Order.items` in request order); sections 4 and 5 updated; section 7 describes the order creation flow and its lock order (`menu_items` FOR SHARE → `inventory` FOR UPDATE, `ingredients` not locked) |
 | 0.8 | 2026-12-07 | Ayşe Dural | S3-17 (#146) and S3-18 (#147): section 7 describes `PATCH /orders/{orderId}/status` (idempotency claim, order lock, the contract's error precedence, stock effect, cancellation columns, history row, audit entry), `ReservationsService.consumeForOrder` and `releaseForOrder`, and the lock order of status changes (decision K13: `orders` FOR UPDATE → `inventory` FOR UPDATE in ascending `ingredient_id`); no schema change |
+| 0.9 | 2026-12-07 | Ayşe Dural | S3-19 (#148): header (both migrations, API contract v0.3.0, ER diagram drawn for v0.2.1), introduction and note describe the migrations instead of a proposed schema; section 8 names the kitchen query with `PENDING` and `PREPARING` (CR3-06); section 10 records the Sprint 3 test status |
+| 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |
