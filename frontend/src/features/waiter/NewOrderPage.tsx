@@ -21,6 +21,22 @@ function portionsText(item: MenuItem): { text: string; tone: 'normal' | 'warning
   return { text, tone: item.availablePortions <= FEW_PORTIONS ? 'warning' : 'normal' };
 }
 
+/**
+ * Whether one more portion of `item` may be added when `quantity` is already in the order. The
+ * menu card and the + button use it, so both stay disabled when a reloaded menu offers fewer
+ * portions than the draft already holds.
+ */
+function canAddMore(quantity: number | undefined, item: MenuItem): boolean {
+  return (quantity ?? 0) < item.availablePortions;
+}
+
+/** "1 dish is …" / "2 dishes are …": dishes of an editable draft that the loaded menu no longer has. */
+function droppedDishesText(count: number): string {
+  return count === 1
+    ? "1 dish is no longer on the menu and won't be sent."
+    : `${count} dishes are no longer on the menu and won't be sent.`;
+}
+
 type Draft = Map<string, number>;
 
 /**
@@ -166,6 +182,9 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
         .filter((item) => draft.has(item.id))
         .map((item) => ({ id: item.id, name: item.name, quantity: draft.get(item.id)!, item }));
   const inOrder = (id: string) => lines.find((line) => line.id === id)?.quantity;
+  // An editable draft can still hold dishes of an earlier body (an unclear or rejected send) that
+  // have left the menu since. They aren't listed or sent (`buildOrderBody`), so the waiter is told.
+  const droppedDishes = !locked && menuLoaded ? [...draft.keys()].filter((id) => !byId.has(id)).length : 0;
 
   // On narrow screens the current order is a bar at the bottom that opens into a panel. It opens
   // by itself when there is something to see about a send.
@@ -304,7 +323,7 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
                     type="button"
                     className="btn btn--outline"
                     onClick={() => change(item, 1)}
-                    disabled={locked || inOrderCount === item.availablePortions}
+                    disabled={locked || !canAddMore(inOrderCount, item)}
                     aria-label={`Add ${item.name}`}
                   >
                     Add
@@ -444,7 +463,7 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
                       type="button"
                       className="qty-btn"
                       onClick={() => line.item && change(line.item, 1)}
-                      disabled={locked || !line.item || line.quantity >= line.item.availablePortions}
+                      disabled={locked || !line.item || !canAddMore(line.quantity, line.item)}
                       aria-label={`Add one ${line.name}`}
                     >
                       +
@@ -453,6 +472,11 @@ function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & 
                 ))}
               </ul>
             )}
+            {droppedDishes > 0 ? (
+              <p className="muted small" role="note">
+                {droppedDishesText(droppedDishes)}
+              </p>
+            ) : null}
 
             {state.phase === 'editing' && state.result?.kind === 'sent' ? (
               <div ref={resultRef} tabIndex={-1} className="send-result send-result--sent" role="status">

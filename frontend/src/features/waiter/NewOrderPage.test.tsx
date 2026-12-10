@@ -704,3 +704,64 @@ describe('NewOrderPage, a sent dish that has left the menu', () => {
     expect(within(order).getByRole('alert')).toHaveTextContent("We couldn't confirm the order.");
   });
 });
+
+describe('NewOrderPage, an editable draft after the menu changed (#156)', () => {
+  /**
+   * Sends the sample draft plus `extra` (one click each) and leaves the result unclear, then opens
+   * the screen again with `nextMenu`, as after a menu change, and starts a new attempt from it.
+   */
+  async function newAttemptWithMenu(extra: string[], nextMenu: typeof menu) {
+    const { base, store, sent, answer } = controlledService();
+    const first = await renderPage(store);
+    base.failNextCreate('network-after-apply');
+    for (const name of extra) await first.user.click(screen.getByRole('button', { name: `Add ${name}` }));
+    await first.user.click(first.sendButton()!);
+    await answer();
+    first.view.unmount();
+
+    const again = await renderPage(store, createMockMenuService({ items: nextMenu }));
+    // Locked: every sent line is still listed, so there is no note yet.
+    expect(within(again.order()).queryByText(/won't be sent/)).toBeNull();
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Start a new order…' }));
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Start a new order' }));
+    return { ...again, sent };
+  }
+
+  it('keeps Add disabled when the menu now has fewer portions than the draft holds', async () => {
+    // Köfte Plate has 2 portions; the draft keeps 2 after the menu drops to 1.
+    const fewer = menu.map((item) => (item.name === 'Köfte Plate' ? { ...item, availablePortions: 1 } : item));
+    const { order } = await newAttemptWithMenu(['Köfte Plate', 'Köfte Plate'], fewer);
+
+    const row = within(order()).getAllByRole('listitem').find((li) => li.textContent?.includes('Köfte Plate'))!;
+    expect(row).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Add Köfte Plate' })).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Add one Köfte Plate' })).toBeDisabled();
+    // Removing one is still possible.
+    expect(within(row).getByRole('button', { name: 'Remove one Köfte Plate' })).toBeEnabled();
+  });
+
+  it('says that one dish is no longer on the menu and sends the rest as before', async () => {
+    const { order, user, sendButton, sent } = await newAttemptWithMenu(
+      ['Lentil Soup'],
+      menu.filter((item) => item.name !== 'Lentil Soup'),
+    );
+    expect(within(order()).getByText("1 dish is no longer on the menu and won't be sent.")).toBeInTheDocument();
+
+    await user.click(sendButton()!);
+    expect(sent[1]!.body.items.map((line) => line.menuItemId)).toEqual([id('Menemen'), id('Shepherd Salad')]);
+  });
+
+  it('counts several dishes that left the menu', async () => {
+    const { order } = await newAttemptWithMenu(
+      ['Lentil Soup'],
+      menu.filter((item) => item.name !== 'Lentil Soup' && item.name !== 'Menemen'),
+    );
+    expect(within(order()).getByText("2 dishes are no longer on the menu and won't be sent.")).toBeInTheDocument();
+  });
+
+  it('shows no note when every dish of the draft is still on the menu', async () => {
+    const { order } = await newAttemptWithMenu(['Lentil Soup'], menu);
+    expect(within(order()).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(order()).queryByText(/no longer on the menu and won't be sent/)).toBeNull();
+  });
+});
