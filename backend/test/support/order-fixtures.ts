@@ -1,3 +1,4 @@
+import type { ModuleMetadata } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Kysely, PostgresDialect, type Transaction } from 'kysely';
 import { Pool } from 'pg';
@@ -105,10 +106,12 @@ export function apiKysely(label: string, options: { maxConnections: number; appl
 
 /**
  * OrderCreationModule over `db`, with its production port bindings (CatalogModule,
- * InventoryModule; order-creation.module.ts). Closing the module also closes `db` (DatabaseModule).
+ * InventoryModule; order-creation.module.ts). `imports` adds other modules over the same `db`, for
+ * example OrdersModule for the status changes (S3-17/S3-18). Closing the module also closes `db`
+ * (DatabaseModule).
  */
-export function compileOrderCreation(db: Kysely<Database>): Promise<TestingModule> {
-  return Test.createTestingModule({ imports: [OrderCreationModule] })
+export function compileOrderCreation(db: Kysely<Database>, imports: NonNullable<ModuleMetadata['imports']> = []): Promise<TestingModule> {
+  return Test.createTestingModule({ imports: [OrderCreationModule, ...imports] })
     .overrideProvider(KYSELY)
     .useValue(db)
     .compile();

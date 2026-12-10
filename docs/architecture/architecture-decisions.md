@@ -194,7 +194,11 @@ press "start preparation" twice. Partial updates would leave stock wrong (NFR-03
    `CONSUMED` and lowers `onHand` and `reserved` by the same amount. A repeat with the same
    `Idempotency-Key` and body returns the saved response with `Idempotent-Replayed: true` (ADR-005);
    any other repeat finds the order no longer `PENDING` and gets `409 INVALID_STATUS_TRANSITION`.
-   Stock is not touched again in either case.
+   Stock is not touched again in either case. Lock order (S3-17, decision K13): the `orders` row
+   `FOR UPDATE`, then the `inventory` rows of its `ACTIVE` reservations `FOR UPDATE` (ascending
+   ingredient id); a `PENDING` cancellation uses the same order. No path locks an `orders` row after an
+   `inventory` row, so status changes, order creation and stock adjustments cannot deadlock one another
+   (`database-schema.md` §7).
 3. **Ready:** no stock movement.
 4. **Pending cancellation:** `ACTIVE → RELEASED`, `reserved` goes down, `onHand` is unchanged.
    **Late cancellation** (`PREPARING` or `READY`) does not restore stock (ADR-006).

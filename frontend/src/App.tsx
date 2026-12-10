@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { createIngredientsService } from './api/createIngredientsService';
+import { createMenuService } from './api/createMenuService';
 import { ConfigurationError, createOrdersService, readOrdersConfig } from './api/createOrdersService';
 import type { IngredientsService } from './api/ingredientsService';
 import type { OrdersService } from './api/ordersService';
@@ -7,8 +8,8 @@ import type { Ingredient } from './api/types';
 import { AppHeader } from './components/AppHeader';
 import { StateMessage } from './components/StateMessage';
 import { RoleSelectPage } from './features/roles/RoleSelectPage';
-import { createOrderSubmissionStore, type OrderSubmissionStore } from './features/waiter/orderSubmissionStore';
-import { PageContent } from './navigation/PageContent';
+import { createOrderSubmissionStore } from './features/waiter/orderSubmissionStore';
+import { PageContent, type NewOrderDeps } from './navigation/PageContent';
 import { href, ROLE_NAV, type Route } from './navigation/routes';
 import { useHashRoute } from './navigation/useHashRoute';
 import { getDemoAccessToken } from './session/demoSession';
@@ -16,7 +17,7 @@ import { SessionShell } from './session/SessionShell';
 import type { TokenStore } from './session/tokenStore';
 
 type Setup =
-  | { mode: 'mock'; service: OrdersService; submissions: OrderSubmissionStore; ingredients: IngredientsService | null }
+  | { mode: 'mock'; service: OrdersService; newOrder: NewOrderDeps; ingredients: IngredientsService | null }
   | { mode: 'http'; apiBaseUrl: string }
   | { error: string };
 
@@ -26,11 +27,14 @@ function setUp(env: Record<string, string | undefined>): Setup {
     // http mode signs in first; its services are created together with the session (SessionShell).
     if (config.mode === 'http') return { mode: 'http', apiBaseUrl: config.apiBaseUrl };
     const service = createOrdersService(config, getDemoAccessToken);
-    // Send to kitchen in the demo (#156). Lives as long as the app; the demo has no user, so nothing
-    // calls setUser() or clear() and nothing is stored. http mode doesn't connect New order yet (see
-    // PageContent); when it does, the session owner calls setUser() and clear() (see the store).
-    const submissions = createOrderSubmissionStore(service);
-    return { mode: 'mock', service, submissions, ingredients: createIngredientsService(config.mode) };
+    // New order in the demo (#156): the sample menu through the mock menu service, and Send to
+    // kitchen through a store that lives as long as the app. The demo has no user, so nothing calls
+    // setUser() or clear() and nothing is stored; in http mode SessionShell does both.
+    const newOrder: NewOrderDeps = {
+      menu: createMenuService(config, { getAccessToken: getDemoAccessToken }),
+      submissions: createOrderSubmissionStore(service),
+    };
+    return { mode: 'mock', service, newOrder, ingredients: createIngredientsService(config.mode) };
   } catch (error) {
     if (error instanceof ConfigurationError) return { error: error.message };
     throw error;
@@ -121,7 +125,7 @@ function DemoShell({ setup }: { setup: Exclude<Setup, { mode: 'http' }> }) {
           page={route.item.page}
           service={setup.service}
           mode="mock"
-          submissions={setup.submissions}
+          newOrder={setup.newOrder}
           ingredients={{ service: setup.ingredients, created: createdIngredients, onCreated: addCreatedIngredient }}
         />
       </Fragment>

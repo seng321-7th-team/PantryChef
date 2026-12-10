@@ -7,7 +7,7 @@ import { DatabaseModule } from '../database/database.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { InventoryService } from '../inventory/inventory.service';
 import { UsersModule } from '../users/users.module';
-import { IdempotencyService } from './idempotency/idempotency.service';
+import { IdempotencyModule } from './idempotency/idempotency.module';
 import { OrderCreationController } from './order-creation.controller';
 import { CURRENT_RECIPES_FOR_ORDER, INGREDIENTS_FOR_ORDER, MENU_ITEMS_FOR_ORDER, STOCK_ROWS_FOR_ORDER } from './order-ports';
 import { OrderQueriesService } from './order-queries.service';
@@ -25,11 +25,10 @@ import { OrdersService } from './orders.service';
  * - STOCK_ROWS_FOR_ORDER → InventoryService (InventoryModule, #162).
  */
 @Module({
-  imports: [DatabaseModule, UsersModule, CatalogModule, InventoryModule],
+  imports: [DatabaseModule, UsersModule, CatalogModule, InventoryModule, IdempotencyModule],
   controllers: [OrderCreationController],
   providers: [
     OrdersService,
-    IdempotencyService,
     OrdersRepository,
     OrderQueriesService,
     { provide: MENU_ITEMS_FOR_ORDER, useExisting: CatalogService },

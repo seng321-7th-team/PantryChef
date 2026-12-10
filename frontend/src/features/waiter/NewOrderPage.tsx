@@ -1,10 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import type { OrdersMode } from '../../api/createOrdersService';
+import { loadWaiterMenu, MenuChangedError, type MenuService } from '../../api/menuService';
 import { todaysSampleOrders } from '../../api/mock/sampleOrders';
-import { SAMPLE_DRAFT, SAMPLE_MY_OPEN_ORDER_NUMBERS, sampleMenuItems } from '../../api/mock/sampleScreens';
+import { SAMPLE_DRAFT, SAMPLE_MY_OPEN_ORDER_NUMBERS } from '../../api/mock/sampleScreens';
 import type { MenuItem, OrderCreate } from '../../api/types';
 import { SampleDataPage } from '../../components/SampleDataPage';
+import { StateMessage } from '../../components/StateMessage';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { describeLoadError, type LoadErrorView } from '../manager/loadErrors';
+import { useLoadedPage } from '../manager/useLoadedPage';
 import { buildOrderBody, tableLabelProblem, type OutcomeView } from './orderSubmission';
 import { type OrderSubmissionStore, type SubmissionSnapshot, useOrderSubmission } from './orderSubmissionStore';
 
@@ -17,11 +21,55 @@ function portionsText(item: MenuItem): { text: string; tone: 'normal' | 'warning
   return { text, tone: item.availablePortions <= FEW_PORTIONS ? 'warning' : 'normal' };
 }
 
+/**
+ * Whether one more portion of `item` may be added when `quantity` is already in the order. The
+ * menu card and the + button use it, so both stay disabled when a reloaded menu offers fewer
+ * portions than the draft already holds.
+ */
+function canAddMore(quantity: number | undefined, item: MenuItem): boolean {
+  return (quantity ?? 0) < item.availablePortions;
+}
+
+/** "1 dish is …" / "2 dishes are …": dishes of an editable draft that the loaded menu no longer has. */
+function droppedDishesText(count: number): string {
+  return count === 1
+    ? "1 dish is no longer on the menu and won't be sent."
+    : `${count} dishes are no longer on the menu and won't be sent.`;
+}
+
 type Draft = Map<string, number>;
 
-function draftFromBody(menu: MenuItem[], body: OrderCreate): Draft {
-  const known = new Set(menu.map((item) => item.id));
-  return new Map(body.items.filter((line) => known.has(line.menuItemId)).map((line) => [line.menuItemId, line.quantity]));
+/**
+ * Every line of a body, also of dishes that are not on the menu now. An editable draft shows and
+ * sends only the dishes of the current menu (see `editableLines` and `buildOrderBody`).
+ */
+function draftFromBody(body: OrderCreate): Draft {
+  return new Map(body.items.map((line) => [line.menuItemId, line.quantity]));
+}
+
+/** One line of the current order. `item` is undefined when the dish isn't on the loaded menu. */
+interface OrderLine {
+  id: string;
+  name: string;
+  quantity: number;
+  item: MenuItem | undefined;
+}
+
+/**
+ * Name of a sent dish that isn't on the loaded menu: the body holds only its id. With a loaded menu
+ * the dish has left it; otherwise the menu is still loading or failed to load.
+ */
+function unknownDishName(menu: 'loaded' | 'loading' | 'failed'): string {
+  if (menu === 'loaded') return 'No longer on the menu';
+  return menu === 'loading' ? 'Loading the dish name…' : 'Dish name unavailable';
+}
+
+/** The failed menu load as text; a menu that kept changing while it loaded is worth another try. */
+function menuLoadError(error: unknown): LoadErrorView {
+  if (error instanceof MenuChangedError) {
+    return { title: "The menu couldn't be loaded.", detail: error.message, retry: true };
+  }
+  return describeLoadError(error, 'the menu');
 }
 
 function sampleDraft(menu: MenuItem[]): Draft {
@@ -37,15 +85,17 @@ function sampleDraft(menu: MenuItem[]): Draft {
 /**
  * The draft to show when the screen opens. If a send is running, unclear or has an answer, the
  * draft comes from the body that was sent (empty after a confirmed order), not from the sample.
+ * Otherwise mock mode starts with the sample draft once its menu has loaded (`useSample`), and
+ * http mode starts empty.
  */
-function openingDraft(menu: MenuItem[], snapshot: SubmissionSnapshot, mode: OrdersMode): { draft: Draft; table: string } {
+function openingDraft(snapshot: SubmissionSnapshot, mode: OrdersMode): { draft: Draft; table: string; useSample: boolean } {
   const state = snapshot.state;
   const body = state.phase !== 'editing' ? state.attempt.body : state.result?.body;
   if (body) {
     const sent = state.phase === 'editing' && state.result?.kind === 'sent';
-    return { draft: sent ? new Map() : draftFromBody(menu, body), table: body.tableLabel ?? '' };
+    return { draft: sent ? new Map() : draftFromBody(body), table: body.tableLabel ?? '', useSample: false };
   }
-  return { draft: sampleDraft(menu), table: mode === 'mock' ? SAMPLE_DRAFT.tableLabel : '' };
+  return { draft: new Map(), table: mode === 'mock' ? SAMPLE_DRAFT.tableLabel : '', useSample: mode === 'mock' };
 }
 
 /** Short state for the order bar, which stays visible when the panel is closed on narrow screens. */
@@ -69,33 +119,72 @@ interface NewOrderPageProps {
   mode: OrdersMode;
   /** Sends orders and keeps an attempt while the screen is closed. Created with the app's OrdersService. */
   submissions: OrderSubmissionStore;
+  /** `GET /menu-items` (#178), read with `loadWaiterMenu`. `null`: no menu source, so the screen isn't connected. */
+  menuService: MenuService | null;
 }
 
 /**
- * scr-02a to scr-02c. Send to kitchen goes through `submissions` (#156).
- *
- * The menu and "My open orders" have no API source yet: GET /menu-items is not connected in the
- * frontend, and "My open orders" needs the signed-in user's id for `createdBy` (#133). So the
- * screen runs only in mock mode, on the sample menu; http mode says it is not connected instead of
- * showing sample data as live data.
+ * scr-02a to scr-02c. The menu comes from `menuService` (the mock menu in mock mode, `GET /menu-items`
+ * in http mode), and Send to kitchen goes through `submissions` (#156). "My open orders" is sample
+ * data in mock mode and not connected in http mode.
  */
-export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
-  // The only menu source in this build is the sample data, which mock mode alone may show.
-  const menu = useMemo(() => (mode === 'mock' ? sampleMenuItems() : []), [mode]);
+export function NewOrderPage({ mode, submissions, menuService }: NewOrderPageProps) {
+  if (menuService === null) {
+    return (
+      <SampleDataPage
+        title="New order"
+        mode="http"
+        notImplemented=""
+        httpDetail="The menu with available portions (GET /menu-items) isn't loaded in this build, so orders can't be taken here."
+      >
+        {null}
+      </SampleDataPage>
+    );
+  }
+  return <NewOrderScreen mode={mode} submissions={submissions} menuService={menuService} />;
+}
+
+function NewOrderScreen({ mode, submissions, menuService }: NewOrderPageProps & { menuService: MenuService }) {
+  const loadMenu = useCallback((signal: AbortSignal) => loadWaiterMenu(menuService, { signal }), [menuService]);
+  const menuLoad = useLoadedPage(loadMenu);
+  const menu = useMemo(() => menuLoad.data ?? [], [menuLoad.data]);
+  const menuLoaded = menuLoad.data !== null;
+  const menuError = menuLoad.error === null ? null : menuLoadError(menuLoad.error);
   const openOrders = useMemo(
-    () => todaysSampleOrders().filter((order) => SAMPLE_MY_OPEN_ORDER_NUMBERS.includes(order.orderNumber)),
-    [],
+    () =>
+      mode === 'mock' ? todaysSampleOrders().filter((order) => SAMPLE_MY_OPEN_ORDER_NUMBERS.includes(order.orderNumber)) : [],
+    [mode],
   );
   const snapshot = useOrderSubmission(submissions);
   const { state } = snapshot;
-  const [opening] = useState(() => openingDraft(menu, submissions.getSnapshot(), mode));
+  const [opening] = useState(() => openingDraft(submissions.getSnapshot(), mode));
   const [draft, setDraft] = useState<Draft>(opening.draft);
   const [tableLabel, setTableLabel] = useState(opening.table);
+  // Mock mode's sample draft needs the menu's ids, so it is set once the first menu has loaded.
+  const [sampleApplied, setSampleApplied] = useState(!opening.useSample);
+  if (!sampleApplied && menuLoad.data !== null) {
+    setSampleApplied(true);
+    setDraft(sampleDraft(menuLoad.data));
+  }
   const locked = state.phase !== 'editing';
-  // While locked, the screen shows exactly what was sent.
+  // While locked, the screen shows exactly what was sent: every line of the body, also a dish that
+  // has left the menu since.
   const lockedBody = state.phase !== 'editing' ? state.attempt.body : null;
-  const shownDraft = lockedBody ? draftFromBody(menu, lockedBody) : draft;
   const shownTable = lockedBody ? (lockedBody.tableLabel ?? '') : tableLabel;
+  const byId = useMemo(() => new Map(menu.map((item) => [item.id, item])), [menu]);
+  const lines: OrderLine[] = lockedBody
+    ? lockedBody.items.map((line) => {
+        const item = byId.get(line.menuItemId);
+        const name = item?.name ?? unknownDishName(menuLoaded ? 'loaded' : menuError !== null ? 'failed' : 'loading');
+        return { id: line.menuItemId, name, quantity: line.quantity, item };
+      })
+    : menu
+        .filter((item) => draft.has(item.id))
+        .map((item) => ({ id: item.id, name: item.name, quantity: draft.get(item.id)!, item }));
+  const inOrder = (id: string) => lines.find((line) => line.id === id)?.quantity;
+  // An editable draft can still hold dishes of an earlier body (an unclear or rejected send) that
+  // have left the menu since. They aren't listed or sent (`buildOrderBody`), so the waiter is told.
+  const droppedDishes = !locked && menuLoaded ? [...draft.keys()].filter((id) => !byId.has(id)).length : 0;
 
   // On narrow screens the current order is a bar at the bottom that opens into a panel. It opens
   // by itself when there is something to see about a send.
@@ -118,7 +207,7 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
     setSeenSettled(snapshot.settledCount);
     if (state.phase === 'editing' && state.result) {
       const { result } = state;
-      setDraft(result.kind === 'sent' ? new Map() : draftFromBody(menu, result.body));
+      setDraft(result.kind === 'sent' ? new Map() : draftFromBody(result.body));
       setTableLabel(result.body.tableLabel ?? '');
     }
     setSummaryOpen(true);
@@ -155,8 +244,7 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
     });
   }
 
-  const draftLines = menu.filter((item) => shownDraft.has(item.id));
-  const dishCount = [...shownDraft.values()].reduce((sum, quantity) => sum + quantity, 0);
+  const dishCount = lines.reduce((sum, line) => sum + line.quantity, 0);
   const tableProblem = tableLabelProblem(tableLabel);
   const tableText = shownTable.trim() === '' ? 'No table' : `Table ${shownTable.trim()}`;
   const status = barStatus(snapshot);
@@ -169,7 +257,8 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
   }
 
   function onSend() {
-    if (draftLines.length === 0 || tableProblem !== null) return;
+    if (lines.length === 0 || tableProblem !== null) return;
+    // Only dishes of the current menu are sent; a dish that has left it is dropped from the draft.
     submissions.send(buildOrderBody(menu, draft, tableLabel));
   }
 
@@ -186,57 +275,92 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
   function startNewAttempt() {
     // The unclear attempt's draft becomes editable; nothing is sent.
     if (lockedBody) {
-      setDraft(draftFromBody(menu, lockedBody));
+      setDraft(draftFromBody(lockedBody));
       setTableLabel(lockedBody.tableLabel ?? '');
     }
     submissions.startNewAttempt();
   }
 
+  let menuBody: ReactNode;
+  if (!menuLoaded && menuError !== null) {
+    menuBody = (
+      <StateMessage
+        tone="error"
+        title={menuError.title}
+        detail={menuError.detail}
+        code={menuError.code}
+        action={
+          menuError.retry ? (
+            <button type="button" className="btn btn--primary" onClick={menuLoad.retry}>
+              Retry
+            </button>
+          ) : undefined
+        }
+      />
+    );
+  } else if (!menuLoaded) {
+    menuBody = <StateMessage tone="neutral" title="Loading the menu…" />;
+  } else if (menu.length === 0) {
+    menuBody = <p className="muted">No dishes on the menu right now.</p>;
+  } else {
+    menuBody = (
+      <ul className="menu-grid" aria-label="Menu">
+        {menu.map((item) => {
+          const portions = portionsText(item);
+          const inOrderCount = inOrder(item.id);
+          return (
+            <li key={item.id} className="panel menu-card">
+              <h2 className="menu-card__name">{item.name}</h2>
+              <p className={`menu-card__portions menu-card__portions--${portions.tone}`}>{portions.text}</p>
+              <div className="menu-card__footer">
+                <span className="menu-card__in-order">{inOrderCount ? `${inOrderCount} in order` : ''}</span>
+                {item.availablePortions === 0 ? (
+                  <button type="button" className="btn btn--disabled" disabled>
+                    Unavailable
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={() => change(item, 1)}
+                    disabled={locked || !canAddMore(inOrderCount, item)}
+                    aria-label={`Add ${item.name}`}
+                  >
+                    Add
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
-    <SampleDataPage
-      title="New order"
-      mode={mode}
-      notImplemented="Send to kitchen goes to the in-memory mock service. My open orders and Cancel are not connected in this build."
-      httpDetail="The menu with available portions (GET /menu-items) and your open orders are not loaded from the API yet, so orders can't be taken here. Use mock mode to see this screen with sample data."
-    >
+    <main className="page">
+      <div className="page__title-row">
+        <div>
+          <h1 className="page__title">New order</h1>
+        </div>
+      </div>
+      <p className="preview-note" role="note">
+        {mode === 'mock'
+          ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. My open orders and Cancel are not connected in this build.'
+          : 'My open orders and Cancel are not connected in this build.'}
+      </p>
       <div className="split split--waiter">
         <div className="split__main">
           <p className="section-hint">Portions available now</p>
-          <ul className="menu-grid" aria-label="Menu">
-            {menu.map((item) => {
-              const portions = portionsText(item);
-              const inOrder = shownDraft.get(item.id);
-              return (
-                <li key={item.id} className="panel menu-card">
-                  <h2 className="menu-card__name">{item.name}</h2>
-                  <p className={`menu-card__portions menu-card__portions--${portions.tone}`}>{portions.text}</p>
-                  <div className="menu-card__footer">
-                    <span className="menu-card__in-order">{inOrder ? `${inOrder} in order` : ''}</span>
-                    {item.availablePortions === 0 ? (
-                      <button type="button" className="btn btn--disabled" disabled>
-                        Unavailable
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn--outline"
-                        onClick={() => change(item, 1)}
-                        disabled={locked || inOrder === item.availablePortions}
-                        aria-label={`Add ${item.name}`}
-                      >
-                        Add
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <section aria-label="Menu dishes" aria-busy={menuLoad.loading}>
+            {menuBody}
+          </section>
 
           <section className="panel" aria-labelledby="my-open-orders">
             <h2 id="my-open-orders" className="panel__title">
               My open orders
             </h2>
+            {mode === 'http' ? <p className="muted">Your open orders aren&apos;t loaded from the API yet.</p> : null}
             <ul className="row-list">
               {openOrders.map((order) => (
                 <li key={order.id} className="row-list__row">
@@ -318,29 +442,29 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
               ) : null}
             </div>
 
-            {draftLines.length === 0 ? (
+            {lines.length === 0 ? (
               <p className="muted">Add dishes from the menu.</p>
             ) : (
               <ul className="draft-list">
-                {draftLines.map((item) => (
-                  <li key={item.id} className="draft-list__row">
-                    <span className="draft-list__name">{item.name}</span>
+                {lines.map((line) => (
+                  <li key={line.id} className="draft-list__row">
+                    <span className="draft-list__name">{line.name}</span>
                     <button
                       type="button"
                       className="qty-btn"
-                      onClick={() => change(item, -1)}
-                      disabled={locked}
-                      aria-label={`Remove one ${item.name}`}
+                      onClick={() => line.item && change(line.item, -1)}
+                      disabled={locked || !line.item}
+                      aria-label={`Remove one ${line.name}`}
                     >
                       −
                     </button>
-                    <strong className="draft-list__qty">{shownDraft.get(item.id)}</strong>
+                    <strong className="draft-list__qty">{line.quantity}</strong>
                     <button
                       type="button"
                       className="qty-btn"
-                      onClick={() => change(item, 1)}
-                      disabled={locked || shownDraft.get(item.id) === item.availablePortions}
-                      aria-label={`Add one ${item.name}`}
+                      onClick={() => line.item && change(line.item, 1)}
+                      disabled={locked || !line.item || !canAddMore(line.quantity, line.item)}
+                      aria-label={`Add one ${line.name}`}
                     >
                       +
                     </button>
@@ -348,6 +472,11 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
                 ))}
               </ul>
             )}
+            {droppedDishes > 0 ? (
+              <p className="muted small" role="note">
+                {droppedDishesText(droppedDishes)}
+              </p>
+            ) : null}
 
             {state.phase === 'editing' && state.result?.kind === 'sent' ? (
               <div ref={resultRef} tabIndex={-1} className="send-result send-result--sent" role="status">
@@ -419,7 +548,7 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
                 type="button"
                 className="btn btn--primary btn--block"
                 onClick={onSend}
-                disabled={state.phase === 'sending' || draftLines.length === 0 || tableProblem !== null}
+                disabled={state.phase === 'sending' || lines.length === 0 || tableProblem !== null}
                 aria-busy={state.phase === 'sending'}
               >
                 {state.phase === 'sending' ? 'Sending…' : 'Send to kitchen'}
@@ -429,7 +558,7 @@ export function NewOrderPage({ mode, submissions }: NewOrderPageProps) {
           </div>
         </aside>
       </div>
-    </SampleDataPage>
+    </main>
   );
 }
 
