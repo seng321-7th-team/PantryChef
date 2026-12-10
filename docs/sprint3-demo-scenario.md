@@ -4,7 +4,7 @@
 
 **Related issue:** [S3-11 — #150](https://github.com/seng321-7th-team/PantryChef/issues/150)
 
-**Related pull request:** [#151](https://github.com/seng321-7th-team/PantryChef/pull/151)
+**Related pull requests:** [#151](https://github.com/seng321-7th-team/PantryChef/pull/151) (seed), [#239](https://github.com/seng321-7th-team/PantryChef/pull/239) (lifecycle verification).
 
 ## 1. Purpose
 
@@ -163,6 +163,8 @@ Opening stock was initially verified on 6 December 2026. All four inventory stat
 | Opening stock API verification | PENDING |
 | End-to-end order and stock verification | PENDING |
 
+**Historical status:** Superseded by inventory, recipe and opening stock verification in Section 8.2, and complete order lifecycle verification in Section 8.6.
+
 Local verification does not constitute final MVP acceptance or release-level CI evidence.
 
 ### 8.2 Inventory and recipe integration verification
@@ -220,9 +222,11 @@ Local verification does not constitute final MVP acceptance or release-level CI 
 | PREPARING | 700 | 0 | 700 | PENDING |
 | READY | 700 | 0 | 700 | PENDING |
 
+**Historical status:** Status as of 6 December 2026. These stages were verified on 10 December 2026 (Section 8.6).
+
 Verification was performed against the existing dedicated local demo database.
 
-Fresh-database regression testing and automated seed integration testing have been completed. Complete order lifecycle verification and reviewer approval remain outstanding.
+Fresh-database regression testing and automated seed integration testing have been completed. Complete order lifecycle verification was subsequently completed on 10 December 2026; see Section 8.6. Final reviewer confirmation of the updated documentation remains outstanding.
 
 These results do not constitute final MVP acceptance or release-level CI evidence.
 
@@ -419,7 +423,7 @@ The physical stock was deducted exactly once, when preparation started. Marking 
 
 | Movement | Change (g) | Physical after (g) | Reserved after (g) | Actor |
 | --- | ---: | ---: | ---: | --- |
-| ADJUSTMENT | +1000 | 1000 | 0 | demo_manager |
+| ADJUSTMENT (INITIAL_STOCK) | +1000 | 1000 | 0 | demo_manager |
 | RESERVE | +300 | 1000 | 300 | demo_waiter |
 | CONSUME | -300 | 700 | 0 | demo_chef |
 
@@ -463,7 +467,7 @@ The recording was checked locally by the task owner. Independent reviewer approv
 
 #### Non-blocking startup observation
 
-On a fresh database, the initial idempotency cleanup attempt reported PostgreSQL error 42P01 before the database migrations completed.
+On a fresh database, the seed process reported PostgreSQL error 42P01 during its initial idempotency cleanup attempt, before applying the database migrations. This observation concerns seed initialization rather than normal API startup, which applies migrations before accepting requests.
 
 All three migrations and demo seed execution subsequently completed successfully. On normal API startup, the database schema was up to date and the idempotency cleanup completed successfully.
 
