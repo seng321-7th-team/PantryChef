@@ -11,9 +11,17 @@ function stockLevel(item: InventoryItem): StockLevel {
 
 /**
  * The stock table of scr-04a, shared by the sample screen (mock mode) and the `GET /inventory` screen
- * (http mode). Edit and Adjust are not connected in this build.
+ * (http mode). Edit is not connected in this build; Adjust is enabled only when `onAdjust` is given
+ * (http mode with `POST /inventory/adjustments`).
  */
-export function StockTable({ items }: { items: readonly InventoryItem[] }) {
+export function StockTable({
+  items,
+  onAdjust,
+}: {
+  items: readonly InventoryItem[];
+  /** Opens Adjust stock for the row; the button is passed so focus can return to it. */
+  onAdjust?: ((item: InventoryItem, button: HTMLButtonElement) => void) | undefined;
+}) {
   return (
     // Explicit roles keep the table semantics when narrow screens show the rows as cards.
     <table className="table table--stack table--stack-wide" role="table">
@@ -91,9 +99,20 @@ export function StockTable({ items }: { items: readonly InventoryItem[] }) {
               <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
                 Edit
               </button>
-              <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-                Adjust
-              </button>
+              {onAdjust ? (
+                <button
+                  type="button"
+                  className="btn btn--outline-muted"
+                  aria-label={`Adjust stock: ${item.ingredientName}`}
+                  onClick={(event) => onAdjust(item, event.currentTarget)}
+                >
+                  Adjust
+                </button>
+              ) : (
+                <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
+                  Adjust
+                </button>
+              )}
             </td>
           </tr>
         ))}
