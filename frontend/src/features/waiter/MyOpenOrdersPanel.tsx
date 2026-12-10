@@ -1,33 +1,50 @@
-import type { Order } from '../../api/types';
+import type { Order, OrderStatus } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
 import { OrderStatusBadge } from '../../components/StatusBadge';
-import { type MyOrderList, type MyOrdersService, useMyOpenOrders, type UseMyOpenOrdersOptions } from './useMyOpenOrders';
+import {
+  MY_ORDER_LISTS,
+  type MyOrderList,
+  type MyOrdersData,
+  type MyOrdersService,
+  useMyOpenOrders,
+  type UseMyOpenOrdersOptions,
+} from './useMyOpenOrders';
 
 const clockFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
-const LIST_TEXT: Record<MyOrderList, { title: string; empty: string }> = {
-  active: { title: 'Pending and preparing', empty: 'No pending or preparing orders.' },
-  ready: { title: 'Ready today', empty: 'No orders ready today.' },
-};
+/** How far an order is in the workflow; an order only moves forward. */
+const PROGRESS: Partial<Record<OrderStatus, number>> = { PENDING: 0, PREPARING: 1, READY: 2 };
 
-/** One order row, as in scr-02a. Cancel isn't connected in this build. */
+/**
+ * One list for scr-02a: the orders of both queries, newest first (`createdAt`, then the higher
+ * order number). The queries run side by side, so an order the chef moves on between them can be
+ * in both; it is shown once, with the later status.
+ */
+function mergeMyOrders(data: MyOrdersData): Order[] {
+  const byId = new Map<string, Order>();
+  for (const list of MY_ORDER_LISTS) {
+    for (const order of data[list].orders) {
+      const seen = byId.get(order.id);
+      if (!seen || (PROGRESS[order.status] ?? 0) > (PROGRESS[seen.status] ?? 0)) byId.set(order.id, order);
+    }
+  }
+  return [...byId.values()].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.orderNumber - a.orderNumber,
+  );
+}
+
+/**
+ * One order row, as in scr-02a: number, table, items and status. Cancel isn't connected in this
+ * build, so the row has no action; it goes after the status badge once Cancel is connected.
+ */
 export function MyOrderRow({ order }: { order: Order }) {
   return (
     <li className="row-list__row">
       <strong>#{order.orderNumber}</strong>
-      {order.tableLabel ? <span className="muted">Table {order.tableLabel}</span> : null}
+      <span className="muted">{order.tableLabel ? `Table ${order.tableLabel}` : 'No table'}</span>
       <span className="row-list__grow">{order.items.map((line) => `${line.quantity}× ${line.menuItemName}`).join(', ')}</span>
       <OrderStatusBadge status={order.status} />
-      <span className="row-list__action">
-        {order.status === 'PENDING' ? (
-          <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-            Cancel
-          </button>
-        ) : (
-          <span className="muted small">Ask a manager to cancel</span>
-        )}
-      </span>
     </li>
   );
 }
@@ -41,13 +58,18 @@ interface MyOpenOrdersPanelProps {
 
 /**
  * "My open orders" from the API (#156): the signed-in waiter's Pending and Preparing orders from
- * every date, and their orders created today (Europe/Istanbul) that are Ready.
+ * every date, and their orders created today (Europe/Istanbul) that are Ready, in one list.
  */
 export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPanelProps) {
   const { state, refreshNow, retry, loadMore } = useMyOpenOrders(service, userId, options);
   const { data, loadState, loadError, refreshWarning, lastUpdatedAt, refreshing, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
-  const empty = data !== null && data.active.totalItems === 0 && data.ready.totalItems === 0;
+  const orders = data ? mergeMyOrders(data) : [];
+  // Lists that still have orders on later pages; one Load more asks each of them for its next page.
+  const withMore: MyOrderList[] = data ? MY_ORDER_LISTS.filter((list) => data[list].orders.length < data[list].totalItems) : [];
+  const totalItems = data ? data.active.totalItems + data.ready.totalItems : 0;
+  const loadingMoreAny = MY_ORDER_LISTS.some((list) => loadingMore[list]);
+  const empty = data !== null && orders.length === 0 && withMore.length === 0;
 
   return (
     <section className="panel" aria-labelledby="my-open-orders" aria-busy={loadState === 'loading' && !data}>
@@ -98,42 +120,29 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
         />
       ) : null}
 
-      {data && !empty
-        ? (['active', 'ready'] as const).map((list) => {
-            const { orders, totalItems } = data[list];
-            const headingId = `my-orders-${list}`;
-            return (
-              <section key={list} aria-labelledby={headingId}>
-                <h3 id={headingId} className="section-hint">
-                  {LIST_TEXT[list].title} <span aria-label={`${totalItems} orders`}>({totalItems})</span>
-                </h3>
-                {orders.length === 0 ? (
-                  <p className="muted small">{LIST_TEXT[list].empty}</p>
-                ) : (
-                  <ul className="row-list">
-                    {orders.map((order) => (
-                      <MyOrderRow key={order.id} order={order} />
-                    ))}
-                  </ul>
-                )}
-                {orders.length < totalItems ? (
-                  <p className="small muted">
-                    Showing {orders.length} of {totalItems}{' '}
-                    <button
-                      type="button"
-                      className="btn btn--outline-quiet"
-                      aria-label={`Load more ${LIST_TEXT[list].title.toLowerCase()} orders`}
-                      disabled={loadingMore[list]}
-                      onClick={() => loadMore(list)}
-                    >
-                      {loadingMore[list] ? 'Loading…' : 'Load more'}
-                    </button>
-                  </p>
-                ) : null}
-              </section>
-            );
-          })
-        : null}
+      {data && !empty ? (
+        <>
+          <ul className="row-list" aria-label="My open orders">
+            {orders.map((order) => (
+              <MyOrderRow key={order.id} order={order} />
+            ))}
+          </ul>
+          {withMore.length > 0 ? (
+            <p className="small muted">
+              Showing {orders.length} of {totalItems}{' '}
+              <button
+                type="button"
+                className="btn btn--outline-quiet"
+                aria-label="Load more of my open orders"
+                disabled={loadingMoreAny}
+                onClick={() => withMore.forEach((list) => loadMore(list))}
+              >
+                {loadingMoreAny ? 'Loading…' : 'Load more'}
+              </button>
+            </p>
+          ) : null}
+        </>
+      ) : null}
     </section>
   );
 }
