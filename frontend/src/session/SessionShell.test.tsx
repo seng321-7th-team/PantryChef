@@ -702,12 +702,14 @@ describe('Recipes in http mode (#135)', () => {
     updatedAt: '2026-12-07T09:00:00Z',
   };
   const pageOf = (items: unknown[], size: number) => ({ items, page: { number: 1, size, totalItems: items.length, totalPages: 1 } });
+  const soupItem = { id: soupId, name: 'Tomato Soup', price: 120, active: true, availablePortions: 3, createdAt: soup.updatedAt, updatedAt: soup.updatedAt };
 
   it('reads GET /recipes, the first recipe and its versions with the session token', async () => {
     storeToken('stored-token');
     const { calls } = renderApp('#/manager/recipes', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/recipes') return json(pageOf([soup], 50));
+      if (path === '/menu-items') return json(pageOf([soupItem], 100));
       if (path === `/recipes/${soupId}`) return json(soup);
       if (path === `/recipes/${soupId}/versions`) return json(pageOf([soup], 20));
       return unexpected(method, path);
@@ -715,9 +717,12 @@ describe('Recipes in http mode (#135)', () => {
 
     expect(await screen.findByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeEnabled();
+    expect(await screen.findByText('120.00 TRY')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit details' })).toBeEnabled();
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/recipes', 'Bearer stored-token'],
+      ['GET', '/menu-items', 'Bearer stored-token'],
       ['GET', `/recipes/${soupId}`, 'Bearer stored-token'],
       ['GET', `/recipes/${soupId}/versions`, 'Bearer stored-token'],
     ]);
@@ -936,6 +941,9 @@ describe('Edit recipe in http mode (#135)', () => {
       if (method === 'GET' && path === `/recipes/${soupId}`) return json(published ? v2 : v1);
       if (method === 'GET' && path === `/recipes/${soupId}/versions`) return json(pageOf(published ? [v2, { ...v1, current: false }] : [v1], 20));
       if (method === 'GET' && path === '/inventory') return json(pageOf([tomatoStock], 100));
+      if (method === 'GET' && path === '/menu-items') {
+        return json(pageOf([{ id: soupId, name: 'Tomato Soup', price: 120, active: true, availablePortions: 3, createdAt: v1.updatedAt, updatedAt: v1.updatedAt }], 100));
+      }
       if (method === 'PUT' && path === `/recipes/${soupId}`) {
         published = true;
         return json(v2);
@@ -958,7 +966,7 @@ describe('Edit recipe in http mode (#135)', () => {
     expect(JSON.parse(String(put[1]?.body))).toEqual({ lines: [{ ingredientId: tomato, quantity: 250 }] });
     const afterPut = calls.slice(calls.findIndex((call) => call.method === 'PUT'));
     expect(afterPut[0]).toMatchObject({ method: 'PUT', path: `/recipes/${soupId}`, authorization: 'Bearer stored-token' });
-    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
+    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/menu-items', '/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
   });
 });
 
