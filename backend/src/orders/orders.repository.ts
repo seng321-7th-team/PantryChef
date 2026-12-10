@@ -5,10 +5,12 @@ import type {
   IngredientDemand,
   IngredientShortfall,
   InsertedOrder,
+  LockedOrder,
   NewOrder,
   OrderItemRow,
   OrderListQuery,
   OrderRow,
+  OrderStatusChange,
   StatusHistoryRow,
 } from './order.types';
 
@@ -185,6 +187,72 @@ export class OrdersRepository {
       HAVING sum(demand.quantity * demand.portions) > stock.available
       ORDER BY demand.ingredient_id`.execute(executor);
     return rows;
+  }
+
+  /**
+   * Locks the order row `FOR UPDATE` for a status change (S3-17/S3-18), or returns undefined for an
+   * unknown ID. It is the first lock of the transaction: the stock rows come after it (lock order
+   * K13, database-schema.md §7), and the order's reservations are read and changed only under it.
+   */
+  lockOrderForStatusChange(executor: Kysely<Database>, orderId: string): Promise<LockedOrder | undefined> {
+    return executor
+      .selectFrom('orders')
+      .select(['orders.id', 'orders.order_number', 'orders.status'])
+      .where('orders.id', '=', orderId)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
+  /**
+   * The time of one status change: a single `clock_timestamp()` value. Read it after the order lock,
+   * and give it to every write of the change. Text, so the microseconds that a JavaScript Date would
+   * lose stay.
+   */
+  async readStatusChangeTime(executor: Kysely<Database>): Promise<string> {
+    const { rows } = await sql<{ ts: string }>`select clock_timestamp()::text as ts`.execute(executor);
+    return rows[0].ts;
+  }
+
+  /**
+   * Writes a status change checked under the order lock: `status`, `updated_at` and the columns of the
+   * target (`preparation_started_at`, `ready_at`, or for `CANCELLED` the cancellation columns that
+   * `ck_orders_cancellation` requires: `late_cancellation` is true from `PREPARING` or `READY`), and
+   * one `order_status_history` row. Every time of these two tables is `change.at`, the value that
+   * `readStatusChangeTime` returned after the caller took the order lock: the history then follows the
+   * order in which requests get the lock, not the order in which their transactions start (`now()` is
+   * the transaction's start). The `WHERE status = from` guard must match exactly one row; anything else means the
+   * caller did not hold the lock (a programming error).
+   */
+  async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
+    const now = sql<Date>`${change.at}::timestamptz`;
+    const reason = change.reason ?? null;
+    const target =
+      change.to === 'PREPARING'
+        ? { preparation_started_at: now }
+        : change.to === 'READY'
+          ? { ready_at: now }
+          : {
+              // ck_orders_cancellation, ck_orders_late_flag, ck_orders_late_reason
+              cancelled_by: change.changedBy,
+              cancelled_at: now,
+              cancel_reason: reason,
+              previous_status: change.from,
+              late_cancellation: change.from !== 'PENDING',
+            };
+    const updated = await executor
+      .updateTable('orders')
+      .set({ status: change.to, updated_at: now, ...target })
+      .where('orders.id', '=', change.orderId)
+      .where('orders.status', '=', change.from)
+      .executeTakeFirst();
+    if (updated.numUpdatedRows !== 1n) {
+      throw new Error(`Expected to change the status of 1 order from ${change.from}, changed ${updated.numUpdatedRows}.`);
+    }
+
+    await executor
+      .insertInto('order_status_history')
+      .values({ order_id: change.orderId, from_status: change.from, to_status: change.to, changed_by: change.changedBy, reason, changed_at: now })
+      .execute();
   }
 
   /** True when a `PENDING` or `PREPARING` order has an item for this menu item. */
