@@ -218,18 +218,31 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
   }, [userId]);
 
   /**
-   * Asks for the page after the last one loaded; when every reported page is loaded but orders
-   * are still missing (one moved between two page requests), reloads from page 1 instead. Until
-   * the answer is shown, further clicks do nothing.
+   * Asks, in one request group, for the page after the last one loaded of each given list that
+   * still has more; when every reported page of a list is loaded but orders are still missing (one
+   * moved between two page requests), that list is reloaded from page 1 instead. Lists without
+   * more orders, or already asked for, are skipped. Until the answer is shown, further clicks do
+   * nothing.
    */
   const loadMore = useCallback(
-    (list: MyOrderList) => {
-      const shown = shownData.current?.[list];
-      if (!shown || shown.orders.length >= shown.totalItems || moreRequested.current[list]) return;
-      moreRequested.current = { ...moreRequested.current, [list]: true };
+    (lists: readonly MyOrderList[]) => {
+      const wanted = lists.filter((list) => {
+        const shown = shownData.current?.[list];
+        return shown !== undefined && shown.orders.length < shown.totalItems && !moreRequested.current[list];
+      });
+      if (wanted.length === 0) return;
       const { pages, totalPages } = loaded.current;
-      if (pages[list] < totalPages[list]) pagesWanted.current = { ...pagesWanted.current, [list]: pages[list] + 1 };
-      setState((s) => (s.userId === userId ? { ...s, loadingMore: { ...s.loadingMore, [list]: true } } : s));
+      for (const list of wanted) {
+        moreRequested.current = { ...moreRequested.current, [list]: true };
+        if (pages[list] < totalPages[list]) pagesWanted.current = { ...pagesWanted.current, [list]: pages[list] + 1 };
+      }
+      setState((s) => {
+        if (s.userId !== userId) return s;
+        const loadingMore = { ...s.loadingMore };
+        for (const list of wanted) loadingMore[list] = true;
+        return { ...s, loadingMore };
+      });
+      // One request group for every list asked for, so no request of this click is cancelled.
       void refreshRef.current();
     },
     [userId],

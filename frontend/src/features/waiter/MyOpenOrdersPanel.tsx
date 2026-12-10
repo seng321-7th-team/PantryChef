@@ -135,7 +135,7 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
                 className="btn btn--outline-quiet"
                 aria-label="Load more of my open orders"
                 disabled={loadingMoreAny}
-                onClick={() => withMore.forEach((list) => loadMore(list))}
+                onClick={() => loadMore(withMore)}
               >
                 {loadingMoreAny ? 'Loading…' : 'Load more'}
               </button>
