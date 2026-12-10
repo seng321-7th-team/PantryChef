@@ -1,7 +1,11 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { OrdersService } from '../../api/ordersService';
 import type { Order, OrderStatus } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { cancelKindOf, type CancelNotice } from './cancelOrder';
+import { CancelOrderDialog } from './CancelOrderDialog';
 import {
   MY_ORDER_LISTS,
   type MyOrderList,
@@ -35,33 +39,88 @@ function mergeMyOrders(data: MyOrdersData): Order[] {
 }
 
 /**
- * One order row, as in scr-02a: number, table, items and status. Cancel isn't connected in this
- * build, so the row has no action; it goes after the status badge once Cancel is connected.
+ * One order row, as in scr-02a: number, table, items and status, and the cancel action after the
+ * status badge when the panel offers one. The mock sample rows have no action.
  */
-export function MyOrderRow({ order }: { order: Order }) {
+export function MyOrderRow({ order, action }: { order: Order; action?: ReactNode }) {
   return (
     <li className="row-list__row">
       <strong>#{order.orderNumber}</strong>
       <span className="muted">{order.tableLabel ? `Table ${order.tableLabel}` : 'No table'}</span>
       <span className="row-list__grow">{order.items.map((line) => `${line.quantity}× ${line.menuItemName}`).join(', ')}</span>
       <OrderStatusBadge status={order.status} />
+      {action ? <span className="row-list__action">{action}</span> : null}
     </li>
   );
 }
+
+/** Cancel from the list (#156): `PATCH /orders/{orderId}/status` with `CANCELLED`. */
+export interface CancelSupport {
+  service: Pick<OrdersService, 'updateOrderStatus'>;
+  /** The signed-in user may cancel Preparing and Ready orders (`ORDER_LATE_CANCEL`). */
+  canLateCancel: boolean;
+  /** One key per cancel request; tests pass their own. */
+  createIdempotencyKey?: () => string;
+}
+
+const randomKey = () => crypto.randomUUID();
 
 interface MyOpenOrdersPanelProps {
   service: MyOrdersService;
   /** The signed-in user's id (`GET /auth/me`), used as the `createdBy` filter. */
   userId: string;
   options?: UseMyOpenOrdersOptions;
+  /** Cancel and late cancel on the rows; left out, the rows have no action. */
+  cancel?: CancelSupport | null;
 }
 
 /**
  * "My open orders" from the API (#156): the signed-in waiter's Pending and Preparing orders from
  * every date, and their orders created today (Europe/Istanbul) that are Ready, in one list.
  */
-export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPanelProps) {
+export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: MyOpenOrdersPanelProps) {
   const { state, refreshNow, retry, loadMore } = useMyOpenOrders(service, userId, options);
+  const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [cancelMessage, setCancelMessage] = useState('');
+  const [cancelAlert, setCancelAlert] = useState<CancelNotice | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wasCancelling = useRef(false);
+
+  // Focus goes back to the row's button when the dialog closes, or to the heading if the row left.
+  useEffect(() => {
+    if (wasCancelling.current && cancelling === null) {
+      const button = cancelButtonRef.current;
+      if (button?.isConnected) button.focus();
+      else headingRef.current?.focus();
+    }
+    wasCancelling.current = cancelling !== null;
+  }, [cancelling]);
+
+  function openCancel(order: Order, button: HTMLButtonElement) {
+    cancelButtonRef.current = button;
+    setCancelMessage('');
+    setCancelAlert(null);
+    setCancelling(order);
+  }
+
+  function cancelAction(order: Order): ReactNode {
+    if (!cancel) return null;
+    const kind = cancelKindOf(order);
+    if (kind === null) return null;
+    if (kind === 'late' && !cancel.canLateCancel) return <span className="muted small">Ask a manager to cancel</span>;
+    return (
+      <button
+        type="button"
+        className="btn btn--outline-muted"
+        aria-label={`${kind === 'late' ? 'Late cancel' : 'Cancel'} order #${order.orderNumber}`}
+        disabled={cancelling !== null}
+        onClick={(event) => openCancel(order, event.currentTarget)}
+      >
+        {kind === 'late' ? 'Late cancel' : 'Cancel'}
+      </button>
+    );
+  }
   const { data, loadState, loadError, refreshWarning, lastUpdatedAt, refreshing, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
   const orders = data ? mergeMyOrders(data) : [];
@@ -74,7 +133,7 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
   return (
     <section className="panel" aria-labelledby="my-open-orders" aria-busy={loadState === 'loading' && !data}>
       <div className="panel__title-row">
-        <h2 id="my-open-orders" className="panel__title">
+        <h2 id="my-open-orders" ref={headingRef} tabIndex={-1} className="panel__title">
           My open orders
         </h2>
         <span className="small muted">
@@ -86,6 +145,12 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
           ) : null}
         </span>
       </div>
+
+      {/* Always present, so screen readers announce a cancellation politely. */}
+      <p className="page-feedback" aria-live="polite" aria-atomic="true">
+        {cancelMessage}
+      </p>
+      {cancelAlert ? <Banner role="alert" title={cancelAlert.title} detail={cancelAlert.detail} code={cancelAlert.code} /> : null}
 
       {refreshWarning && data ? (
         <Banner
@@ -124,7 +189,7 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
         <>
           <ul className="row-list" aria-label="My open orders">
             {orders.map((order) => (
-              <MyOrderRow key={order.id} order={order} />
+              <MyOrderRow key={order.id} order={order} action={cancelAction(order)} />
             ))}
           </ul>
           {withMore.length > 0 ? (
@@ -142,6 +207,26 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
             </p>
           ) : null}
         </>
+      ) : null}
+
+      {cancel && cancelling ? (
+        <CancelOrderDialog
+          order={cancelling}
+          kind={cancelKindOf(cancelling) ?? 'normal'}
+          service={cancel.service}
+          createKey={cancel.createIdempotencyKey ?? randomKey}
+          onClose={() => setCancelling(null)}
+          onCancelled={(order) => {
+            setCancelMessage(`Order #${order.orderNumber} cancelled.`);
+            setCancelling(null);
+            refreshNow();
+          }}
+          onPanelAlert={(alert) => {
+            setCancelAlert(alert);
+            setCancelling(null);
+          }}
+          onRefresh={refreshNow}
+        />
       ) : null}
     </section>
   );
