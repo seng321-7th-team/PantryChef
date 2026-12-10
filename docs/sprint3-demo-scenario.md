@@ -1,10 +1,10 @@
 # S3-11 — MVP Demo Scenario
 
-**Status:** Draft — demo accounts, inventory, recipe and opening stock verified; complete order lifecycle and reviewer approval pending.
+**Status:** Demo implementation, complete order lifecycle verification and recorded evidence completed — reviewer approval pending.
 
 **Related issue:** [S3-11 — #150](https://github.com/seng321-7th-team/PantryChef/issues/150)
 
-**Related pull request:** [#151](https://github.com/seng321-7th-team/PantryChef/pull/151)
+**Related pull requests:** [#151](https://github.com/seng321-7th-team/PantryChef/pull/151) (seed), [#239](https://github.com/seng321-7th-team/PantryChef/pull/239) (lifecycle verification).
 
 ## 1. Purpose
 
@@ -115,7 +115,7 @@ Use a fresh dedicated demo database for a repeatable complete order lifecycle de
 
 Never commit passwords, JWT secrets or access tokens.
 
-## 7. Demo steps and expected results
+## 7. Demo steps and verified results
 
 | Step | Order status | Physical stock | Reserved stock | Available stock |
 | --- | --- | ---: | ---: | ---: |
@@ -132,7 +132,7 @@ Marking the order as ready does not deduct additional stock.
 
 Available stock equals physical stock minus reserved stock.
 
-Opening stock was verified through the running backend API on 6 December 2026. PENDING, PREPARING and READY remain expected results pending order write service integration.
+Opening stock was initially verified on 6 December 2026. All four inventory states were subsequently verified against the integrated backend API and PostgreSQL on 10 December 2026. The observed values matched the expected results in every lifecycle stage. See Section 8.6 for the complete verification evidence.
 
 ## 8. Local verification evidence
 
@@ -162,6 +162,8 @@ Opening stock was verified through the running backend API on 6 December 2026. P
 | Recipe integration | PENDING |
 | Opening stock API verification | PENDING |
 | End-to-end order and stock verification | PENDING |
+
+**Historical status:** Superseded by inventory, recipe and opening stock verification in Section 8.2, and complete order lifecycle verification in Section 8.6.
 
 Local verification does not constitute final MVP acceptance or release-level CI evidence.
 
@@ -220,9 +222,11 @@ Local verification does not constitute final MVP acceptance or release-level CI 
 | PREPARING | 700 | 0 | 700 | PENDING |
 | READY | 700 | 0 | 700 | PENDING |
 
+**Historical status:** Status as of 6 December 2026. These stages were verified on 10 December 2026 (Section 8.6).
+
 Verification was performed against the existing dedicated local demo database.
 
-Fresh-database regression testing and automated seed integration testing have been completed. Complete order lifecycle verification and reviewer approval remain outstanding.
+Fresh-database regression testing and automated seed integration testing have been completed. Complete order lifecycle verification was subsequently completed on 10 December 2026; see Section 8.6. Final reviewer confirmation of the updated documentation remains outstanding.
 
 These results do not constitute final MVP acceptance or release-level CI evidence.
 
@@ -328,6 +332,153 @@ The updated implementation preserves existing ingredient identifiers, password h
 
 These results represent local combined backend regression evidence. GitHub CI, reviewer approval and final MVP acceptance remain separate verification activities.
 
+### 8.6 Complete MVP order lifecycle and recorded demo verification
+
+**Verification date:** 10 December 2026
+
+**Integrated develop revision:** `538c72e`
+
+**Branch:** `feature/150-demo-lifecycle-verification`
+
+**Environment:** macOS, Node.js 26.14.0, npm 11.21.3, PostgreSQL 18.7, NestJS API on port 8080 and Vite frontend on port 5173.
+
+**Technical verification database:** `pantrychef_s3_demo_final`
+
+**Recorded demonstration database:** `pantrychef_s3_demo_video`
+
+The technical verification was performed against a fresh dedicated PostgreSQL database. A separate database was used for the recorded browser demonstration to preserve the original technical verification data.
+
+#### Fresh database and authentication verification
+
+| Verification | Observed result | Status |
+| --- | --- | --- |
+| Backend build | Successful | PASS |
+| Initial database tables | 0 | PASS |
+| Database migrations | 3/3 applied | PASS |
+| Seed execution | Successful | PASS |
+| API health | HTTP 200, application and database UP | PASS |
+| Demo accounts | 4 | PASS |
+| Authentication | 4/4 HTTP 200 | PASS |
+| Role verification | 4/4 correct | PASS |
+| Permission isolation | Only privileged waiter has ORDER_LATE_CANCEL | PASS |
+| Ingredient records | 1 | PASS |
+| Inventory records | 1 | PASS |
+| Menu items | 1 | PASS |
+| Recipes | 1 | PASS |
+| Recipe lines | 1 | PASS |
+| Initial orders | 0 | PASS |
+| Initial stock movements | 0 | PASS |
+| Initial stock | 0 / 0 / 0 g | PASS |
+| Recipe version | 1 | PASS |
+| Tomato quantity per portion | 300 g | PASS |
+| Tomato Soup price | 80.00 TRY | PASS |
+
+#### Actual order lifecycle results
+
+| Stage | HTTP result | Physical (g) | Reserved (g) | Available (g) | Verification |
+| --- | --- | ---: | ---: | ---: | --- |
+| Opening stock | 201 Created | 1000 | 0 | 1000 | PASS |
+| PENDING | 201 Created | 1000 | 300 | 700 | PASS |
+| PREPARING | 200 OK | 700 | 0 | 700 | PASS |
+| READY | 200 OK | 700 | 0 | 700 | PASS |
+
+All observed stock values matched the expected inventory lifecycle.
+
+The waiter created one order for Table 1 containing one portion of Tomato Soup. The chef transitioned the order from PENDING to PREPARING and then to READY.
+
+The physical stock was deducted exactly once, when preparation started. Marking the order as ready did not cause an additional deduction.
+
+#### Technical evidence identifiers
+
+- Ingredient: `9320f3eb-40f5-4913-8f35-956b067035c8`
+- Menu item: `1516c303-d112-4148-8cfd-761b4d0cd1a6`
+- Opening stock movement: `097ea203-9ebd-46fe-8443-aaa593401689`
+- Order: `42d1c76a-fae1-4852-8690-a77b2cef95aa`
+- Order number: 1
+- Order item: `fb1df941-008b-4ef4-8552-fb7dff28a1e9`
+- Reservation: `8f703063-72eb-41cb-83ad-f7cb0beccb22`
+
+| Operation | Timestamp (UTC) |
+| --- | --- |
+| Opening stock | 2026-12-10T17:56:32.375Z |
+| Order creation | 2026-12-10T17:58:25.593Z |
+| PREPARING transition | 2026-12-10T18:00:05.719Z |
+| READY transition | 2026-12-10T18:01:58.306Z |
+
+#### Idempotency and database reconciliation
+
+| Verification | Observed result | Status |
+| --- | --- | --- |
+| Replay of original PREPARING request | HTTP 200, Idempotent-Replayed: true | PASS |
+| New PREPARING request after READY | HTTP 409 INVALID_STATUS_TRANSITION | PASS |
+| Current order status after retry | READY | PASS |
+| Stock after retry | 700 / 0 / 700 g, unchanged | PASS |
+| Final order count | 1 | PASS |
+| Status history entries | 3 | PASS |
+| Final reservation state | CONSUMED, 300 g | PASS |
+| Stock movement count | 3 | PASS |
+| Duplicate consumption movements | 0 | PASS |
+
+#### Verified stock movement ledger
+
+| Movement | Change (g) | Physical after (g) | Reserved after (g) | Actor |
+| --- | ---: | ---: | ---: | --- |
+| ADJUSTMENT (INITIAL_STOCK) | +1000 | 1000 | 0 | demo_manager |
+| RESERVE | +300 | 1000 | 300 | demo_waiter |
+| CONSUME | -300 | 700 | 0 | demo_chef |
+
+Each movement occurred exactly once in the technical verification database.
+
+#### Frontend integration verification
+
+| Verification | Result |
+| --- | --- |
+| Frontend dependency installation | PASS |
+| Frontend production build | PASS |
+| Frontend development server | PASS |
+| Real HTTP API mode | PASS |
+| Manager authentication | PASS |
+| Tomato inventory display | PASS |
+| Final physical stock | 700 g |
+| Final reserved stock | 0 g |
+| Final available stock | 700 g |
+| Stock history reconciliation | 3/3 movements matched |
+| Actor reconciliation | Manager, Waiter and Chef matched |
+
+The browser verification confirmed that the inventory and stock history displayed by the frontend matched the PostgreSQL and API results.
+
+#### Recorded demo evidence
+
+- File: `PantryChef-Sprint3-S3-11-Demo.mp4`
+- Recording date: 10 December 2026
+- Source recording duration: approximately 3 minutes 10 seconds
+- Format: MP4 / H.264
+- Output width: 1920 pixels
+- Frame rate: 24 fps
+- Audio: none; verified using ffprobe
+- Demonstration environment: separate fresh local PostgreSQL demo database
+- Evidence location: GitHub Issue #150
+
+[Watch the recorded MVP demo](https://github.com/user-attachments/assets/605bea93-948f-4287-921a-d8a6f3a56b9e)
+
+The recorded scenario covers Manager, Waiter and Chef authentication, opening stock adjustment, order creation, reservation, preparation, order completion and final stock history verification.
+
+The recording was checked locally by the task owner. Independent reviewer approval remains pending.
+
+#### Non-blocking startup observation
+
+On a fresh database, the seed process reported PostgreSQL error 42P01 during its initial idempotency cleanup attempt, before applying the database migrations. This observation concerns seed initialization rather than normal API startup, which applies migrations before accepting requests.
+
+All three migrations and demo seed execution subsequently completed successfully. On normal API startup, the database schema was up to date and the idempotency cleanup completed successfully.
+
+This observation did not prevent seed execution or the verified demo lifecycle.
+
+#### Verification conclusion
+
+The complete demo lifecycle and associated inventory invariants were successfully verified. The recorded browser demonstration has been attached to Issue #150.
+
+These results constitute local S3-11 verification evidence. They do not replace independent reviewer approval, final MVP acceptance or release-level CI evidence.
+
 ## 9. Dependency status
 
 ### Integrated dependencies
@@ -340,10 +491,10 @@ These results represent local combined backend regression evidence. GitHub CI, r
 
 These dependencies were merged into develop and integrated into the seed branch.
 
-### Outstanding dependencies
+### Order lifecycle dependencies integrated
 
-- #145 - Order creation and stock reservation.
-- #146 - Order status and stock deduction.
+- #145 - Order creation and stock reservation; integrated through PR #209.
+- #146 - Order status and stock deduction; integrated through PR #210.
 
 Related implementation pull requests:
 
@@ -353,7 +504,7 @@ Related implementation pull requests:
 
 Order read endpoints were integrated through #185.
 
-Full lifecycle verification remains pending order write operations.
+The required order write operations are integrated into the tested develop revision. Complete order lifecycle verification was successfully performed on 10 December 2026, as documented in Section 8.6.
 
 ## 10. Completion criteria
 
@@ -363,13 +514,13 @@ Full lifecycle verification remains pending order write operations.
 - [x] Create the initial inventory record without modifying existing stock.
 - [x] Create and verify the demo recipe.
 - [x] Verify opening stock through the inventory adjustment API.
-- [ ] Execute the complete order lifecycle.
-- [ ] Record actual stock values at every step.
-- [ ] Attach recorded demo evidence.
+- [x] Execute the complete order lifecycle.
+- [x] Record actual stock values at every step.
+- [x] Attach recorded demo evidence.
 - [ ] Complete reviewer approval.
 
 **Owner:** Bilgesu Nacak
 
 **Reviewer:** Tuğçe Çevik
 
-The task remains in progress until the outstanding implementation, verification and review requirements are satisfied.
+Implementation, local verification and recorded demo evidence are complete. The task remains in progress until independent reviewer approval and final integration of the verification documentation are completed.
