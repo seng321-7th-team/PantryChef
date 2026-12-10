@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { ApiProblemError, NetworkError } from '../../api/errors';
 import type { InventoryService, ListInventoryQuery, ListMovementsQuery } from '../../api/inventoryService';
 import { sampleInventory } from '../../api/mock/sampleScreens';
-import type { InventoryItem, InventoryItemPage, StockMovement, StockMovementPage } from '../../api/types';
+import type {
+  InventoryItem,
+  InventoryItemPage,
+  StockAdjustmentInput,
+  StockMovement,
+  StockMovementPage,
+} from '../../api/types';
 import { InventoryStockPage } from './InventoryStockPage';
 
 // The http-mode Inventory screen with a scripted InventoryService: each request waits until the
@@ -244,5 +250,215 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     await fail(pending[0]!, new NetworkError());
     await u.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Retry' }));
     expect(pending).toHaveLength(2);
+  });
+});
+
+describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => {
+  const manager = { id: '00000000-0000-4000-8000-000000000401', username: 'manager01', fullName: 'Demo Manager' };
+  // Tomatoes: on hand 9500 g, reserved 350 g in the sample rows.
+  const tomatoes = rows[1]!;
+
+  function withAdjustments() {
+    const base = scripted();
+    const adjustments: Array<Pending<StockAdjustmentInput, StockMovement>> = [];
+    const service: InventoryService = {
+      ...base.service,
+      adjustStock: (query) => new Promise((resolve, reject) => adjustments.push({ query, resolve, reject })),
+    };
+    return { ...base, service, adjustments };
+  }
+
+  async function openAdjust() {
+    const setup = withAdjustments();
+    const user = userEvent.setup();
+    render(<InventoryStockPage service={setup.service} />);
+    await answer(setup.inventory[0]!, pageOf(rows));
+    await user.click(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' }));
+    const dialog = screen.getByRole('dialog', { name: 'Adjust stock: Tomatoes' });
+    return { ...setup, user, dialog };
+  }
+
+  function movementFor(input: StockAdjustmentInput, onHandAfter: number): StockMovement {
+    return {
+      id: 'm-new',
+      ingredientId: input.ingredientId,
+      type: 'ADJUSTMENT',
+      quantity: input.quantityDelta,
+      onHandAfter,
+      reservedAfter: tomatoes.reserved,
+      reason: input.reason,
+      performedBy: manager,
+      createdAt: '2026-12-09T09:00:00Z',
+    };
+  }
+
+  async function fillAndSave(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, quantity: string, reason: string) {
+    await user.type(within(dialog).getByLabelText('Change in on-hand quantity (g)'), quantity);
+    await user.selectOptions(within(dialog).getByLabelText('Reason (required)'), reason);
+    await user.click(within(dialog).getByRole('button', { name: 'Save adjustment' }));
+  }
+
+  it('keeps Adjust disabled when the service has no adjustStock (mock mode)', async () => {
+    const { service, inventory } = scripted();
+    render(<InventoryStockPage service={service} />);
+    await answer(inventory[0]!, pageOf(rows));
+    expect(screen.queryByRole('button', { name: /^Adjust stock:/ })).toBeNull();
+    for (const button of within(stockTable()).getAllByRole('button', { name: 'Adjust' })) expect(button).toBeDisabled();
+  });
+
+  it('opens the dialog for the row with its stock and focus in the quantity', async () => {
+    const { dialog } = await openAdjust();
+    expect(dialog).toHaveTextContent('On hand 9500 g · reserved 350 g');
+    expect(within(dialog).getByLabelText('Change in on-hand quantity (g)')).toHaveFocus();
+    expect(within(dialog).getByLabelText('Reason (required)')).toHaveValue('');
+  });
+
+  it('records the adjustment, announces it and reloads the stock and the history', async () => {
+    const { user, dialog, adjustments, inventory, movements } = await openAdjust();
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    expect(movements).toHaveLength(1);
+
+    await user.type(within(dialog).getByLabelText('Note (optional)'), 'Weekly order');
+    await fillAndSave(user, dialog, '+5000', 'PURCHASE_RECEIVED');
+    expect(adjustments).toHaveLength(1);
+    expect(adjustments[0]!.query).toEqual({
+      ingredientId: tomatoes.ingredientId,
+      quantityDelta: 5000,
+      reason: 'PURCHASE_RECEIVED',
+      note: 'Weekly order',
+    });
+    expect(within(dialog).getByRole('button', { name: 'Saving…' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+
+    await answer(adjustments[0]!, movementFor(adjustments[0]!.query, 14500));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Stock of Tomatoes adjusted by +5000 g. On hand is now 14500 g.')).toBeInTheDocument();
+    expect(inventory).toHaveLength(2);
+    expect(inventory[1]!.query).toEqual({ page: 1, size: 50 });
+    expect(movements).toHaveLength(2);
+    expect(movements[1]!.query).toEqual({ page: 1, size: 20 });
+    expect(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' })).toHaveFocus();
+  });
+
+  it('ignores a second submit while the request runs', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+    await fillAndSave(user, dialog, '-100', 'WASTE');
+    await user.click(within(dialog).getByRole('button', { name: 'Saving…' }));
+    expect(adjustments).toHaveLength(1);
+  });
+
+  it('shows client validation without sending a request', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+    await user.click(within(dialog).getByRole('button', { name: 'Save adjustment' }));
+    expect(adjustments).toHaveLength(0);
+    const quantity = within(dialog).getByLabelText('Change in on-hand quantity (g)');
+    expect(quantity).toHaveAttribute('aria-invalid', 'true');
+    expect(quantity).toHaveAccessibleDescription(expect.stringContaining('Enter the change in on-hand quantity.'));
+    expect(quantity).toHaveFocus();
+    expect(within(dialog).getByLabelText('Reason (required)')).toHaveAccessibleDescription(expect.stringContaining('Select a reason.'));
+
+    await fillAndSave(user, dialog, '-5', 'INITIAL_STOCK');
+    expect(adjustments).toHaveLength(0);
+    expect(dialog).toHaveTextContent('Opening stock must be a positive quantity.');
+
+    // Another reason clears the message; the request is sent.
+    await user.selectOptions(within(dialog).getByLabelText('Reason (required)'), 'PHYSICAL_COUNT_CORRECTION');
+    expect(dialog).not.toHaveTextContent('Opening stock must be a positive quantity.');
+    await user.click(within(dialog).getByRole('button', { name: 'Save adjustment' }));
+    expect(adjustments[0]!.query).toMatchObject({ quantityDelta: -5, reason: 'PHYSICAL_COUNT_CORRECTION' });
+  });
+
+  it('shows NEGATIVE_AVAILABLE_STOCK under the quantity, keeps the values and reloads the stock', async () => {
+    const { user, dialog, adjustments, inventory } = await openAdjust();
+    await fillAndSave(user, dialog, '-9400', 'WASTE');
+    await fail(adjustments[0]!, problem(409, 'NEGATIVE_AVAILABLE_STOCK'));
+    const quantity = within(dialog).getByLabelText('Change in on-hand quantity (g)');
+    expect(quantity).toHaveValue('-9400');
+    expect(quantity).toHaveFocus();
+    expect(quantity).toHaveAccessibleDescription(
+      expect.stringContaining('on hand cannot drop below the stock reserved for pending orders. Code: NEGATIVE_AVAILABLE_STOCK.'),
+    );
+    expect(inventory).toHaveLength(2);
+    // The reloaded row updates the numbers under the title.
+    await answer(inventory[1]!, pageOf(rows.map((row) => (row === tomatoes ? { ...row, reserved: 600, available: 8900 } : row))));
+    expect(screen.getByRole('dialog')).toHaveTextContent('On hand 9500 g · reserved 600 g');
+  });
+
+  it('shows a second INITIAL_STOCK under the reason', async () => {
+    const { user, dialog, adjustments, inventory } = await openAdjust();
+    await fillAndSave(user, dialog, '100', 'INITIAL_STOCK');
+    await fail(adjustments[0]!, problem(409, 'DUPLICATE_RESOURCE'));
+    const reason = within(dialog).getByLabelText('Reason (required)');
+    expect(reason).toHaveAccessibleDescription(expect.stringContaining('The opening stock of this ingredient is already recorded.'));
+    expect(reason).toHaveFocus();
+    expect(inventory).toHaveLength(1);
+  });
+
+  it('shows 422 field errors under their fields', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+    await fillAndSave(user, dialog, '1', 'OTHER');
+    await fail(
+      adjustments[0]!,
+      new ApiProblemError(422, {
+        type: 'about:blank',
+        title: 'Validation failed',
+        status: 422,
+        code: 'VALIDATION_FAILED',
+        errors: [{ field: 'note', message: 'note must not contain NUL characters' }],
+      }),
+    );
+    expect(within(dialog).getByLabelText('Note (optional)')).toHaveAccessibleDescription(
+      expect.stringContaining('note must not contain NUL characters'),
+    );
+  });
+
+  it.each([
+    [404, 'RESOURCE_NOT_FOUND', 'This ingredient no longer exists.', 2],
+    [403, 'FORBIDDEN', 'The adjustment was not recorded.', 1],
+  ])('shows %i %s in the dialog', async (status, code, text, loads) => {
+    const { user, dialog, adjustments, inventory } = await openAdjust();
+    await fillAndSave(user, dialog, '1', 'OTHER');
+    await fail(adjustments[0]!, problem(status, code));
+    const alert = within(dialog).getByRole('alert');
+    expect(alert).toHaveTextContent(text);
+    expect(alert).toHaveTextContent(`Code: ${code}`);
+    expect(within(dialog).getByRole('button', { name: 'Save adjustment' })).toHaveFocus();
+    expect(inventory).toHaveLength(loads);
+  });
+
+  it.each([
+    ['no answer', new NetworkError()],
+    ['a 503 answer', problem(503, 'SERVICE_UNAVAILABLE')],
+  ])('says the adjustment may have been recorded after %s and reloads the stock and the history', async (_label, error) => {
+    const { user, dialog, adjustments, inventory, movements } = await openAdjust();
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    await fillAndSave(user, dialog, '+5000', 'PURCHASE_RECEIVED');
+    await fail(adjustments[0]!, error);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('The adjustment may have been recorded.');
+    expect(within(dialog).getByLabelText('Change in on-hand quantity (g)')).toHaveValue('+5000');
+    expect(inventory).toHaveLength(2);
+    expect(movements).toHaveLength(2);
+  });
+
+  it('closes on Cancel without a request and returns focus to the row', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+    await user.type(within(dialog).getByLabelText('Change in on-hand quantity (g)'), '5');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(adjustments).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' })).toHaveFocus();
+
+    // Opening again starts with empty fields.
+    await user.click(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Change in on-hand quantity (g)')).toHaveValue('');
+  });
+
+  it('does not close on Escape while the request runs', async () => {
+    const { user, dialog } = await openAdjust();
+    await fillAndSave(user, dialog, '1', 'OTHER');
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
