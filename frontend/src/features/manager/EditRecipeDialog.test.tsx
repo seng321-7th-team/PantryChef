@@ -231,3 +231,136 @@ describe('Edit recipe (http mode)', () => {
     expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeDisabled();
   });
 });
+
+describe('S3-05 recipe validation and focus', () => {
+  it('focuses the first invalid quantity without sending a request', async () => {
+    const { service, inventory } = services();
+    const { user, dialog } = await openEditor(service, inventory);
+
+    await user.clear(quantity(dialog, 1));
+    await user.type(quantity(dialog, 1), '0');
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(quantity(dialog, 1)).toHaveFocus();
+    expect(quantity(dialog, 1)).toHaveAttribute('aria-invalid', 'true');
+    expect(service.replaceRecipe).not.toHaveBeenCalled();
+  });
+
+  it('focuses the missing ingredient before its invalid quantity', async () => {
+    const { service, inventory } = services();
+    const { user, dialog } = await openEditor(service, inventory);
+
+    await user.click(within(dialog).getByRole('button', { name: '+ Add ingredient' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    const ingredient = within(dialog).getByLabelText('Ingredient 2');
+
+    expect(ingredient).toHaveFocus();
+    expect(ingredient).toHaveAttribute('aria-invalid', 'true');
+    expect(service.replaceRecipe).not.toHaveBeenCalled();
+  });
+
+  it('focuses Add ingredient when all recipe lines are removed', async () => {
+    const { service, inventory } = services();
+    const { user, dialog } = await openEditor(service, inventory);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove ingredient 1 (Tomato)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(within(dialog).getByRole('button', { name: '+ Add ingredient' })).toHaveFocus();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('At least one ingredient is required.');
+    expect(service.replaceRecipe).not.toHaveBeenCalled();
+  });
+
+  it('blocks a recipe containing an ingredient absent from the loaded active list', async () => {
+    const inventory = createMockInventoryService({
+      items: ingredients.map((ingredient) =>
+        stockRow({
+          ...ingredient,
+          active: ingredient.id !== TOMATO,
+        }),
+      ),
+    });
+
+    const { service } = services({ inventory });
+    const { user, dialog } = await openEditor(service, inventory);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    const ingredient = within(dialog).getByLabelText('Ingredient 1');
+
+    expect(ingredient).toHaveAttribute('aria-invalid', 'true');
+    expect(ingredient).toHaveFocus();
+    expect(within(dialog).getByText('This ingredient is inactive. Choose another one.')).toBeInTheDocument();
+    expect(service.replaceRecipe).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('S3-05 ingredient list availability', () => {
+  it('allows publishing while the active ingredient list is loading', async () => {
+    const inventory: InventoryService = {
+      listInventory: vi.fn(
+        () => new Promise<Awaited<ReturnType<InventoryService['listInventory']>>>(() => {}),
+      ),
+      listMovements: () => Promise.reject(new Error('not used')),
+    };
+
+    const { service } = services({ inventory });
+    const user = userEvent.setup();
+
+    render(<RecipesHttpPage service={service} inventory={inventory} />);
+
+    await within(await screen.findByRole('region', { name: 'Recipe' }))
+      .findByRole('rowheader', { name: 'Tomato' });
+
+    await user.click(screen.getByRole('button', { name: 'Edit recipe' }));
+
+    const dialog = document.querySelector('dialog')!;
+
+    await waitFor(() => expect(inventory.listInventory).toHaveBeenCalled());
+
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(service.replaceRecipe).toHaveBeenCalledTimes(1);
+    expect(service.replaceRecipe).toHaveBeenCalledWith(SOUP, {
+      lines: [{ ingredientId: TOMATO, quantity: 300 }],
+    });
+
+    expect(await screen.findByText('Version 2 published. New orders use it.'))
+      .toBeInTheDocument();
+  });
+
+  it('allows publishing when the active ingredient list fails to load', async () => {
+    const inventory: InventoryService = {
+      listInventory: vi.fn(async () => {
+        throw new NetworkError();
+      }),
+      listMovements: () => Promise.reject(new Error('not used')),
+    };
+
+    const { service } = services({ inventory });
+    const user = userEvent.setup();
+
+    render(<RecipesHttpPage service={service} inventory={inventory} />);
+
+    await within(await screen.findByRole('region', { name: 'Recipe' }))
+      .findByRole('rowheader', { name: 'Tomato' });
+
+    await user.click(screen.getByRole('button', { name: 'Edit recipe' }));
+
+    const dialog = document.querySelector('dialog')!;
+
+    await within(dialog).findByRole('button', { name: /retry/i });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }));
+
+    expect(service.replaceRecipe).toHaveBeenCalledTimes(1);
+    expect(service.replaceRecipe).toHaveBeenCalledWith(SOUP, {
+      lines: [{ ingredientId: TOMATO, quantity: 300 }],
+    });
+
+    expect(await screen.findByText('Version 2 published. New orders use it.'))
+      .toBeInTheDocument();
+  });
+});

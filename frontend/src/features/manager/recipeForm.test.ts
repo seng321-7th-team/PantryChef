@@ -6,6 +6,9 @@ import {
   AT_LEAST_ONE_INGREDIENT,
   CHOOSE_INGREDIENT,
   describeRecipeSaveFailure,
+  firstInvalidRecipeField,
+  INVALID_INGREDIENT_ID,
+  INGREDIENT_NOT_ACTIVE,
   INGREDIENT_REPEATED,
   loadIngredientChoices,
   QUANTITY_POSITIVE,
@@ -145,5 +148,142 @@ describe('loadIngredientChoices', () => {
     // An inactive row that the server returns anyway is left out.
     expect(choices).toHaveLength(149);
     expect(choices[0]).toEqual({ id: all[0]!.ingredientId, name: 'Ingredient 1', unit: 'g' });
+  });
+});
+
+
+describe('S3-05 additional recipe validation', () => {
+  it.each(['', ' ', '   '])(
+    'rejects missing ingredient identifier %j',
+    (ingredientId) => {
+      expect(validateRecipeRows([row(ingredientId, '1')]).rows[0])
+        .toEqual({ ingredient: CHOOSE_INGREDIENT });
+    },
+  );
+
+  it.each([
+    'invalid-id',
+    '123',
+    '00000000-0000-4000-8000',
+    'g0000000-0000-4000-8000-000000000001',
+    ` ${A}`,
+  ])('rejects malformed ingredient UUID %j', (ingredientId) => {
+    expect(validateRecipeRows([row(ingredientId, '1')]).rows[0])
+      .toEqual({ ingredient: INVALID_INGREDIENT_ID });
+  });
+
+  it('accepts an ingredient present in the active list', () => {
+    expect(validateRecipeRows([row(A, '0.25')], {
+      activeIngredientIds: new Set([A]),
+    })).toEqual({ rows: {} });
+  });
+
+  it('rejects an ingredient absent from the active list', () => {
+    expect(validateRecipeRows([row(B, '1')], {
+      activeIngredientIds: new Set([A]),
+    }).rows[0]).toEqual({ ingredient: INGREDIENT_NOT_ACTIVE });
+  });
+
+  it('rejects an ingredient when the active list is empty', () => {
+    expect(validateRecipeRows([row(A, '1')], {
+      activeIngredientIds: new Set<string>(),
+    }).rows[0]).toEqual({ ingredient: INGREDIENT_NOT_ACTIVE });
+  });
+
+  it('does not infer inactivity when the active list is unavailable', () => {
+    expect(validateRecipeRows([row(A, '1')]))
+      .toEqual({ rows: {} });
+  });
+
+  it('compares active ingredient identifiers without case', () => {
+    const id = 'abcdefab-1234-4000-8000-000000000001';
+
+    expect(validateRecipeRows([row(id.toUpperCase(), '1')], {
+      activeIngredientIds: new Set([id]),
+    })).toEqual({ rows: {} });
+  });
+
+  it('reports both ingredient and quantity errors', () => {
+    expect(validateRecipeRows([row('invalid-id', '0')]).rows[0])
+      .toEqual({
+        ingredient: INVALID_INGREDIENT_ID,
+        quantity: QUANTITY_POSITIVE,
+      });
+  });
+
+  it('preserves duplicate ingredient validation', () => {
+    expect(validateRecipeRows([row(A, '1'), row(A, '2')], {
+      activeIngredientIds: new Set([A]),
+    }).rows[1]).toEqual({ ingredient: INGREDIENT_REPEATED });
+  });
+
+  it.each(['NaN', '-Infinity', '-0', '1e309'])(
+    'rejects invalid quantity edge case %j',
+    (quantity) => {
+      expect(validateRecipeRows([row(A, quantity)]).rows[0])
+        .toEqual({ quantity: QUANTITY_POSITIVE });
+    },
+  );
+});
+
+describe('firstInvalidRecipeField', () => {
+  it('returns undefined when there are no errors', () => {
+    expect(firstInvalidRecipeField({ rows: {} })).toBeUndefined();
+  });
+
+  it('prioritizes form-level errors', () => {
+    expect(firstInvalidRecipeField({
+      form: AT_LEAST_ONE_INGREDIENT,
+      rows: { 0: { quantity: QUANTITY_POSITIVE } },
+    })).toEqual({ field: 'form' });
+  });
+
+  it('prioritizes the earliest invalid row', () => {
+    expect(firstInvalidRecipeField({
+      rows: {
+        2: { ingredient: CHOOSE_INGREDIENT },
+        0: { quantity: QUANTITY_POSITIVE },
+      },
+    })).toEqual({ field: 'quantity', rowIndex: 0 });
+  });
+
+  it('prioritizes ingredient before quantity within a row', () => {
+    expect(firstInvalidRecipeField({
+      rows: {
+        0: {
+          ingredient: INVALID_INGREDIENT_ID,
+          quantity: QUANTITY_POSITIVE,
+        },
+      },
+    })).toEqual({ field: 'ingredient', rowIndex: 0 });
+  });
+});
+
+
+describe('Backend UUID compatibility', () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'accepts UUID version %i',
+    (version) => {
+      const id = `abcdefab-1234-${version}000-8000-000000000001`;
+      expect(validateRecipeRows([row(id, '1')])).toEqual({ rows: {} });
+    },
+  );
+
+  it.each([
+    '00000000-0000-0000-0000-000000000000',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff',
+    'ABCDEFAB-1234-4000-A000-000000000001',
+  ])('accepts backend-compatible UUID %s', (id) => {
+    expect(validateRecipeRows([row(id, '1')])).toEqual({ rows: {} });
+  });
+
+  it.each([
+    'abcdefab-1234-0000-8000-000000000001',
+    'abcdefab-1234-9000-8000-000000000001',
+    'abcdefab-1234-4000-7000-000000000001',
+    'abcdefab-1234-4000-c000-000000000001',
+  ])('rejects invalid UUID version or variant %s', (id) => {
+    expect(validateRecipeRows([row(id, '1')]).rows[0])
+      .toEqual({ ingredient: INVALID_INGREDIENT_ID });
   });
 });
