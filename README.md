@@ -82,17 +82,17 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 | Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
 | Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
 | Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
-| Waiter screen: new order, Send to kitchen, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
+| Waiter screen: new order from the menu, Send to kitchen, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
 | Chef screen: kitchen board with date filters and pagination | Tuğçe Çevik | [`frontend/src/features/kitchen/`](frontend/src/features/kitchen) |
-| Manager screen: stock levels and history, new ingredient, recipes with versions and editing, orders and audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| Manager screen: stock levels and history, new ingredient, stock adjustments, recipes with versions and editing, orders and audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
 | UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
 | Ingredient and menu item API | Tuğçe Çevik | [`backend/src/catalog/`](backend/src/catalog) |
-| OpenAPI contract v0.3.0 and architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`consistency-review.md`](docs/architecture/consistency-review.md) |
+| OpenAPI contract v0.4.0 and architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`consistency-review.md`](docs/architecture/consistency-review.md) |
 | Architecture decisions (ADRs) updated for Sprint 3 | Ayşe Dural | [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
 | Backend project skeleton (NestJS, Kysely, PostgreSQL) | Ayşe Dural | [`backend/README.md`](backend/README.md) |
 | Database schema and migrations | Ayşe Dural | [`database-schema.md`](docs/architecture/database-schema.md), [`backend/src/database/`](backend/src/database) |
 | Sign-in and role guard | Ayşe Dural | [`backend/src/auth/`](backend/src/auth) |
-| Order creation with ingredient reservation and idempotency | Ayşe Dural | [`backend/src/orders/`](backend/src/orders) |
+| Orders: creation with ingredient reservation and idempotency, status changes with stock deduction, cancellation | Ayşe Dural | [`backend/src/orders/`](backend/src/orders) |
 | Recipe API with versions, stock adjustments and available portions | Emre Boz | [`backend/src/catalog/recipes/`](backend/src/catalog/recipes), [`backend/src/inventory/`](backend/src/inventory) |
 | Low-stock alerts, stock movements and audit log | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/audit/`](backend/src/audit) |
 | CI pipeline: frontend, backend with PostgreSQL, OpenAPI lint, Docker Compose and docs link checks | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
