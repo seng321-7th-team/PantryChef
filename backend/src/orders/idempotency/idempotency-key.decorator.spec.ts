@@ -7,7 +7,13 @@ import type { App } from 'supertest/types';
 import { configureApp } from '../../app.setup';
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
-import { IdempotencyKey, idempotencyKeyFromContext, parseIdempotencyKey } from './idempotency-key.decorator';
+import {
+  IdempotencyKey,
+  idempotencyKeyError,
+  idempotencyKeyFromContext,
+  invalidParameters,
+  parseIdempotencyKey,
+} from './idempotency-key.decorator';
 
 function problemOf(call: () => unknown): ProblemException {
   try {
@@ -74,6 +80,41 @@ describe('parseIdempotencyKey', () => {
   it('checks repeated headers as one value joined with ", ", as Node.js does', () => {
     expect(parseIdempotencyKey(['first-key', 'second-key'])).toBe('first-key, second-key');
     expect(problemOf(() => parseIdempotencyKey(['a'.repeat(40), 'b'.repeat(40)])).code).toBe(ErrorCode.VALIDATION_FAILED);
+  });
+});
+
+describe('idempotencyKeyError (optional header of PATCH /orders/{orderId}/status)', () => {
+  it.each([
+    ['empty: an optional header that is sent without a value is still sent', ''],
+    ['7 characters', 'a'.repeat(7)],
+    ['65 characters', 'a'.repeat(65)],
+  ])('names the header for a key that is %s', (_case, key) => {
+    expect(idempotencyKeyError(key)).toEqual({
+      field: 'Idempotency-Key',
+      message: 'Idempotency-Key must be between 8 and 64 characters long',
+    });
+  });
+
+  it.each(['a'.repeat(8), 'b'.repeat(64)])('accepts %s', (key) => {
+    expect(idempotencyKeyError(key)).toBeUndefined();
+  });
+});
+
+describe('invalidParameters', () => {
+  it('builds the 400 VALIDATION_FAILED of ContractValidationPipe with every error', () => {
+    const errors = [
+      { field: 'orderId', message: 'orderId must be a UUID' },
+      { field: 'Idempotency-Key', message: 'too short' },
+    ];
+
+    expect(invalidParameters(errors).toProblem()).toEqual({
+      type: '/problems/validation-failed',
+      title: 'Bad request',
+      status: 400,
+      code: ErrorCode.VALIDATION_FAILED,
+      detail: 'One or more parameters are invalid.',
+      errors,
+    });
   });
 });
 

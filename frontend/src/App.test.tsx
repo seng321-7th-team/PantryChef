@@ -157,6 +157,8 @@ describe('sample-data screens', () => {
   it('keeps one current order behind a toggle and still adds and removes dishes', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
     expect(screen.getAllByRole('complementary', { name: 'Current order' })).toHaveLength(1);
     const toggle = screen.getByRole('button', { name: 'Show order (2 dishes)' });
     const body = document.getElementById(toggle.getAttribute('aria-controls')!)!;
@@ -180,6 +182,8 @@ describe('sample-data screens', () => {
   it('sends the waiter draft to the mock service and shows the new order on the kitchen board', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
     const currentOrder = screen.getByRole('complementary', { name: 'Current order' });
     expect(within(currentOrder).queryByText('Lentil Soup')).toBeNull();
     expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
@@ -200,6 +204,8 @@ describe('sample-data screens', () => {
   it('keeps a running send when the waiter opens Orders and comes back', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
     await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
     await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
 
@@ -351,7 +357,7 @@ describe('sample-data screens', () => {
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute('href', '#/manager/orders');
   });
 
-  it('shows the waiter screen without a menu or Send to kitchen in http mode', async () => {
+  it('loads the waiter menu from GET /menu-items in http mode, without sample data', async () => {
     // http mode needs a session first: a stored token that GET /auth/me accepts for a waiter.
     const waiter = {
       id: '00000000-0000-4000-8000-000000000201',
@@ -362,18 +368,34 @@ describe('sample-data screens', () => {
       active: true,
       createdAt: '2026-11-01T09:00:00Z',
     };
-    const fetchImpl = vi.fn<typeof fetch>(async () =>
-      new Response(JSON.stringify(waiter), { status: 200, headers: { 'Content-Type': 'application/json' } }),
-    );
+    const menuPage = {
+      items: [
+        {
+          id: '00000000-0000-4000-8000-000000000301',
+          name: 'Tomato Soup',
+          price: 80,
+          active: true,
+          availablePortions: 3,
+          createdAt: '2026-11-01T09:00:00Z',
+          updatedAt: '2026-11-01T09:00:00Z',
+        },
+      ],
+      page: { number: 1, size: 100, totalItems: 1, totalPages: 1 },
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      const body = String(input).startsWith('/v1/menu-items') ? menuPage : waiter;
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
     const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
     window.location.hash = '#/waiter/new-order';
     render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
 
-    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+    const menu = await screen.findByRole('list', { name: 'Menu' });
+    expect(within(menu).getByText('Tomato Soup')).toBeInTheDocument();
     expect(screen.queryByText('Menemen')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Send to kitchen' })).toBeNull();
-    // Only the session check: no menu or order request.
-    expect(fetchImpl.mock.calls.map(([input]) => String(input))).toEqual(['/v1/auth/me']);
+    // An empty draft: nothing to send yet, and no order request.
+    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
+    expect(fetchImpl.mock.calls.map(([input]) => String(input))).toEqual(['/v1/auth/me', '/v1/menu-items?page=1&size=100&active=true']);
   });
 
   it('shows a configuration error without a role menu, demo text, Change role or sample data', () => {
