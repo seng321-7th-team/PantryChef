@@ -74,6 +74,8 @@ follow-ups with an owner each.
 | CR-06 | Low | ADR statuses wait for confirmation of D-01 to D-11 | Bilgesu, team | Partly resolved – ADR-006 and ADR-008 Accepted in #87; ADR-004 and ADR-007 wait for D-01 to D-11 |
 | CR-07 | Process | Two open PRs each for S2-01 and S2-02 | Burcu, Bilgesu | Resolved – #54 and #55 merged; #45 and #47 closed |
 
+Update 2026-12-10: ADR-004 and ADR-007 are now Accepted (see architecture-decisions.md).
+
 ### CR-01 – Initial stock at ingredient creation (High)
 
 | Source | Rule |
