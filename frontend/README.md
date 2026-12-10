@@ -3,7 +3,7 @@
 **Task:** S2-32 – Frontend UI Skeleton (stretch goal) · **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Merged into develop via PR #101; issue #100 closed.
 
-React + TypeScript frontend with the role menus of the Figma page "03 Screens v2" and one screen per menu entry. It runs in one of two modes (see "Data modes"): mock mode is a demo role preview with sample data and needs no backend; http mode signs in against the API and uses it for the kitchen board, New order (menu and Send to kitchen) and the manager's Inventory, Recipes and audit log. The other waiter and manager screens show read-only Figma sample data in mock mode and are not connected to the API in http mode.
+React + TypeScript frontend with the role menus of the Figma page "03 Screens v2" and one screen per menu entry. It runs in one of two modes (see "Data modes"): mock mode is a demo role preview with sample data and needs no backend; http mode signs in against the API and uses it for the kitchen board, New order (menu, Send to kitchen and the signed-in waiter's open orders) and the manager's Inventory, Recipes and audit log. The other waiter and manager screens show read-only Figma sample data in mock mode and are not connected to the API in http mode.
 
 ## Setup and commands
 
@@ -21,7 +21,7 @@ npm run build      # output in frontend/dist
 
 ## Screens
 
-In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the app asks for sign-in first (see "Sign-in and session"). The table below describes mock mode. In http mode the kitchen board calls the API, the other screens show "This screen is not connected to the API yet.", and Staff permissions isn't offered. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
+In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the app asks for sign-in first (see "Sign-in and session"). The table below describes mock mode. In http mode New order (menu, Send to kitchen and My open orders), the kitchen board, Inventory, Recipes and the audit log of Orders & audit call the API; the waiter's Orders screen shows "This screen is not connected to the API yet.", the order list of Orders & audit says "This list is not connected to the API yet.", and Staff permissions isn't offered. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
 
 | Role | Menu entry | Address | Figma frame | What works in this build |
 |---|---|---|---|---|
