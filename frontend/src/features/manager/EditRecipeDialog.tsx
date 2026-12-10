@@ -6,6 +6,7 @@ import { Banner } from '../../components/Banner';
 import { describeLoadError } from './loadErrors';
 import {
   describeRecipeSaveFailure,
+  firstInvalidRecipeField,
   hasErrors,
   INGREDIENT_NOT_ACTIVE,
   loadIngredientChoices,
@@ -123,9 +124,26 @@ export function EditRecipeDialog({ open, recipe, service, inventory, onOpenChang
     event.preventDefault();
     if (pendingRef.current) return;
     setNotice(null);
-    const found = validateRecipeRows(rows);
+    const found = validateRecipeRows(
+      rows,
+      choicesLoad.data !== null && !choicesLoad.loading && choicesLoad.error === null
+        ? { activeIngredientIds: active }
+        : {},
+    );
     if (hasErrors(found)) {
       setErrors(found);
+      const first = firstInvalidRecipeField(found);
+      if (first?.field === 'form') {
+        dialogRef.current
+          ?.querySelector<HTMLButtonElement>('[data-add-recipe-ingredient]')
+          ?.focus();
+      } else if (first) {
+        const row = rows[first.rowIndex];
+        if (row) {
+          const fieldId = `${id}-${row.key}-${first.field}`;
+          document.getElementById(fieldId)?.focus();
+        }
+      }
       return;
     }
     setErrors({ rows: {} });
@@ -268,7 +286,7 @@ export function EditRecipeDialog({ open, recipe, service, inventory, onOpenChang
           })}
         </ul>
 
-        <button type="button" className="btn btn--outline" disabled={pending} onClick={addRow}>
+        <button type="button" className="btn btn--outline" data-add-recipe-ingredient disabled={pending} onClick={addRow}>
           + Add ingredient
         </button>
 
