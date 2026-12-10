@@ -483,7 +483,12 @@ No new blocking defect was reported in the December 9 Scrum Master impediment up
 - Tuğçe independently reviewed the evidence, watched the recorded demo and approved commit `9ee1cab`, requesting two required documentation corrections and suggesting four optional improvements.
 - All six review corrections were addressed in commit `be10f77`.
 - CI run #653 completed successfully with all five jobs passing.
-- Re-review of the corrected documentation was requested. Final reviewer confirmation and integration remain pending at the time of this record.
+- Tuğçe confirmed that both required corrections and all four optional improvements were addressed in commit `be10f77`.
+- PR #239 was approved and merged into develop at commit `4aa1564`.
+- Post-merge CI run #654 passed all five jobs, and the approved and integrated documentation was verified to be identical.
+- Follow-up PR #240 recorded the final S3-11 approval and integration evidence.
+- PR #240 was approved by Tuğçe and merged into develop at commit `4a051e6`.
+- Post-merge CI run #657 passed all five jobs. Formal closure of Issue #150 remains the final administrative action.
 
 #### Verified demo stock values
 
@@ -500,8 +505,7 @@ The demo evidence does not replace final sprint acceptance or release-level veri
 
 | Outstanding action | Owner | Reference |
 | --- | --- | --- |
-| Confirm that all S3-11 review feedback has been addressed. | Tuğçe | #239 |
-| Merge the reviewed demo documentation and verify the integrated revision. | Bilgesu | #239, #150 |
+| Complete formal closure of Issue #150 following the approved and verified integration of PR #240. | Bilgesu | #240, #150 |
 | Verify menu archiving and open-order protection against the integrated implementation. | Bilgesu, Tuğçe | #234, #167 |
 | Verify the original technology selection decision evidence for ADR-001. | Bilgesu, Ayşe | #228 |
 | Reconcile current board statuses, acceptance criteria and outstanding dependencies. | Bilgesu | #123, #139, #167 |
@@ -528,6 +532,13 @@ The demo evidence does not replace final sprint acceptance or release-level veri
 - [Review correction commit](https://github.com/seng321-7th-team/PantryChef/commit/be10f77743ab587ba3f7c460edbc64024a206356)
 - [Updated documentation CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48635340278)
 - [Re-review request](https://github.com/seng321-7th-team/PantryChef/pull/239#issuecomment-7598810250)
+- [Final reviewer confirmation](https://github.com/seng321-7th-team/PantryChef/pull/239#issuecomment-7598940741)
+- [PR #239 integration commit](https://github.com/seng321-7th-team/PantryChef/commit/4aa1564c304141a48e201e93a0ecc955cf878f36)
+- [Post-merge CI #654](https://github.com/seng321-7th-team/PantryChef/actions/runs/48637152227)
+- [Final closure documentation PR #240](https://github.com/seng321-7th-team/PantryChef/pull/240)
+- [PR #240 reviewer approval](https://github.com/seng321-7th-team/PantryChef/pull/240#pullrequestreview-6287899349)
+- [PR #240 integration commit](https://github.com/seng321-7th-team/PantryChef/commit/4a051e6b42c2c7c6e15b12de10afe5a9163bc4ec)
+- [Post-merge CI #657](https://github.com/seng321-7th-team/PantryChef/actions/runs/48643214837)
 
 **Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level CI and coverage verification, Sprint Review, Retrospective and submission confirmation remain outstanding.
 
