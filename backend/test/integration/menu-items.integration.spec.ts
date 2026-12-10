@@ -6,8 +6,9 @@ import { MenuItemsService } from '../../src/catalog/menu-items/menu-items.servic
 import { RecipesService } from '../../src/catalog/recipes/recipes.service';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import { DatabaseService } from '../../src/database/database.service';
-import type { Database } from '../../src/database/database.types';
-import { insertIngredient, insertUser } from '../support/fixtures';
+import type { Database, OrderStatus } from '../../src/database/database.types';
+import { OrdersRepository } from '../../src/orders/orders.repository';
+import { insertIngredient, insertOrderItem, insertUser } from '../support/fixtures';
 import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
 // MenuItemsService and CatalogService on a real PostgreSQL server, with the real RecipesService.
@@ -61,7 +62,11 @@ describeWithDatabase('MenuItemsService and CatalogService on PostgreSQL', () => 
   beforeAll(async () => {
     database = await createTestDatabase('menu_items');
     const databaseService = new DatabaseService(database.db);
-    menuItems = new MenuItemsService(databaseService, new RecipesService(databaseService, new AuditService()));
+    // The real open-order check of OrderLookup (OrderQueriesService delegates to the repository).
+    const orders = new OrdersRepository();
+    menuItems = new MenuItemsService(databaseService, new RecipesService(databaseService, new AuditService()), {
+      hasOpenOrdersForMenuItem: (executor, menuItemId) => orders.hasOpenOrderWithMenuItem(executor, menuItemId),
+    });
     catalog = new CatalogService();
     manager = await insertUser(database.db, 'MANAGER');
   });
@@ -287,6 +292,125 @@ describeWithDatabase('MenuItemsService and CatalogService on PostgreSQL', () => 
       await within(archive.promise, 'archive');
       const row = await database.db.selectFrom('menu_items').select('active').where('id', '=', first.id).executeTakeFirstOrThrow();
       expect(row.active).toBe(false);
+    });
+  });
+
+  describe('updateMenuItem and archiveMenuItem', () => {
+    async function soup(extra: { description?: string } = {}) {
+      const ingredient = await insertIngredient(database.db, { name: unique('Tomato'), onHand: 900 });
+      return menuItems.createMenuItem(
+        { name: unique('Soup'), price: 80, ...extra, recipe: { lines: [{ ingredientId: ingredient, quantity: 300 }] } },
+        manager,
+      );
+    }
+
+    /** An order with the menu item in the given status; returns the order item id. */
+    async function orderWith(menuItemId: string, status: OrderStatus) {
+      const itemId = await insertOrderItem(database.db, menuItemId, 1, manager);
+      const item = await database.db.selectFrom('order_items').select('order_id').where('id', '=', itemId).executeTakeFirstOrThrow();
+      // The columns the orders CHECK constraints require for each status.
+      const now = new Date();
+      const columns = {
+        PENDING: {},
+        PREPARING: { preparation_started_at: now },
+        READY: { preparation_started_at: now, ready_at: now },
+        CANCELLED: { cancelled_by: manager, cancelled_at: now, previous_status: 'PENDING' as const, late_cancellation: false },
+      }[status];
+      await database.db.updateTable('orders').set({ status, ...columns }).where('id', '=', item.order_id).execute();
+      return itemId;
+    }
+
+    const stored = (id: string) =>
+      database.db.selectFrom('menu_items').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+
+    it('replaces name, price and active, keeps the description when it is left out, and answers the portions', async () => {
+      const item = await soup({ description: 'Served hot' });
+
+      const updated = await menuItems.updateMenuItem(item.id, { name: '  Soup of the day ', price: 95.5, active: true });
+
+      expect(updated).toMatchObject({ id: item.id, name: 'Soup of the day', description: 'Served hot', price: 95.5, active: true, availablePortions: 3 });
+      expect(updated.updatedAt).toMatch(ISO_TIME);
+      expect(Date.parse(updated.updatedAt)).toBeGreaterThanOrEqual(Date.parse(item.updatedAt));
+      const replaced = await menuItems.updateMenuItem(item.id, { name: 'Soup', description: 'Cold', price: 95.5, active: true });
+      expect(replaced.description).toBe('Cold');
+      // The recipe is not touched.
+      const recipes = await database.db.selectFrom('recipes').select('version').where('menu_item_id', '=', item.id).execute();
+      expect(recipes.map((row) => row.version)).toEqual([1]);
+    });
+
+    it.each(['PENDING', 'PREPARING'] as const)('answers 409 RESOURCE_IN_USE for DELETE and for PUT active: false while a %s order has the item, and changes nothing', async (status) => {
+      const item = await soup();
+      await orderWith(item.id, status);
+      const before = await stored(item.id);
+
+      expect(await problemOf(menuItems.archiveMenuItem(item.id))).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
+      expect(await problemOf(menuItems.updateMenuItem(item.id, { name: 'Renamed', price: 1, active: false }))).toMatchObject({
+        status: 409,
+        code: 'RESOURCE_IN_USE',
+      });
+      expect(await stored(item.id)).toEqual(before);
+    });
+
+    it.each(['READY', 'CANCELLED'] as const)('archives while only a %s order has the item; the order keeps its reference', async (status) => {
+      const item = await soup();
+      const orderItem = await orderWith(item.id, status);
+
+      await menuItems.archiveMenuItem(item.id);
+
+      expect((await stored(item.id)).active).toBe(false);
+      const reference = await database.db.selectFrom('order_items').select(['menu_item_id', 'menu_item_name_snapshot']).where('id', '=', orderItem).executeTakeFirstOrThrow();
+      expect(reference).toEqual({ menu_item_id: item.id, menu_item_name_snapshot: 'Snapshot' });
+      expect((await menuItems.getMenuItem(item.id)).availablePortions).toBe(0);
+      // Archiving again changes nothing; PUT active: true restores it.
+      const archivedAt = (await stored(item.id)).updated_at;
+      await menuItems.archiveMenuItem(item.id);
+      expect((await stored(item.id)).updated_at).toEqual(archivedAt);
+      expect((await menuItems.updateMenuItem(item.id, { name: item.name, price: item.price, active: true })).availablePortions).toBe(3);
+    });
+
+    it('answers 404 for an unknown menu item', async () => {
+      const unknown = randomUUID();
+      expect(await problemOf(menuItems.archiveMenuItem(unknown))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
+      expect(await problemOf(menuItems.updateMenuItem(unknown, { name: 'A', price: 1, active: true }))).toMatchObject({ status: 404 });
+    });
+
+    it('waits for an order that is being created with the item, then answers 409 and leaves the item active', async () => {
+      const item = await soup();
+      const reached = deferred<number>();
+      const release = deferred();
+      // The order side of the protocol: lock the menu item FOR SHARE and insert a PENDING order with it.
+      const order = track(
+        database.db.transaction().execute(async (tx: Transaction<Database>) => {
+          await catalog.lockMenuItemsForOrder(tx, [item.id]);
+          await insertOrderItem(tx, item.id, 1, manager);
+          const pid = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(tx);
+          reached.resolve(pid.rows[0].pid);
+          await release.promise;
+        }),
+      );
+
+      let archive: ReturnType<typeof track> | undefined;
+      try {
+        const orderPid = await within(reached.promise, 'order lock');
+        archive = track(menuItems.archiveMenuItem(item.id));
+        expect(await waitUntilBlockedBy(orderPid)).toMatch(/for update$/);
+        expect(archive.state.settled).toBe(false);
+      } finally {
+        release.resolve();
+      }
+
+      await within(order.promise, 'order');
+      if (archive === undefined) throw new Error('archive did not start');
+      expect(await problemOf(within(archive.promise, 'archive'))).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
+      expect((await stored(item.id)).active).toBe(true);
+    });
+
+    it('lets an order that comes after the archive see the item as inactive', async () => {
+      const item = await soup();
+      await menuItems.archiveMenuItem(item.id);
+
+      const locked = await database.db.transaction().execute((tx) => catalog.lockMenuItemsForOrder(tx, [item.id]));
+      expect(locked.get(item.id)?.active).toBe(false);
     });
   });
 });

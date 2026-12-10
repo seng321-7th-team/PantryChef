@@ -28,6 +28,17 @@ export interface MenuItemCreateInput {
   recipe: RecipeInput;
 }
 
+/** Input of `MenuItemsService.updateMenuItem()`; `UpdateMenuItemDto` after validation. */
+export interface MenuItemUpdateInput {
+  name: string;
+  /** Replaces the description when given; left out, the description stays as it is. */
+  description?: string;
+  /** Price in TRY, at most two decimals. */
+  price: number;
+  /** `false` archives the menu item (same rule as `archiveMenuItem`); `true` restores it. */
+  active: boolean;
+}
+
 /** Query of `GET /menu-items` after validation (`page` from 1, `size` 1–100). */
 export interface MenuItemListRequest extends PageRequest {
   /** Case-insensitive part of the name. Empty means no filter. */
