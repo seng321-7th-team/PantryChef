@@ -48,6 +48,7 @@ const ITEMS: OrderItemRow[] = [
     quantity: 2,
     unit_price: '240.00',
     note: 'Extra crispy',
+    line_no: 1,
   },
   {
     id: '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a02',
@@ -58,6 +59,7 @@ const ITEMS: OrderItemRow[] = [
     quantity: 1,
     unit_price: '150.50',
     note: null,
+    line_no: 2,
   },
 ];
 

@@ -9,9 +9,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Vite reads these at build time (src/api/createOrdersService.ts). "mock" keeps the screens on
-# their sample data until the order endpoints exist (S3-16); then the build uses "http".
-ARG VITE_ORDERS_MODE=mock
+# Vite reads these at build time (src/api/createOrdersService.ts). "http" calls the API under
+# VITE_API_BASE_URL, which nginx forwards to the api container; "mock" builds the sample-data demo.
+ARG VITE_ORDERS_MODE=http
 ARG VITE_API_BASE_URL=/v1
 RUN npm run build
 

@@ -11,9 +11,21 @@ function stockLevel(item: InventoryItem): StockLevel {
 
 /**
  * The stock table of scr-04a, shared by the sample screen (mock mode) and the `GET /inventory` screen
- * (http mode). Edit and Adjust are not connected in this build.
+ * (http mode). Edit is enabled only when `onEdit` is given (http mode with `PUT` and
+ * `DELETE /ingredients/{ingredientId}`), and Adjust only when `onAdjust` is given (http mode with
+ * `POST /inventory/adjustments`). An inactive ingredient shows "Inactive" in Status (scr-04i).
  */
-export function StockTable({ items }: { items: readonly InventoryItem[] }) {
+export function StockTable({
+  items,
+  onEdit,
+  onAdjust,
+}: {
+  items: readonly InventoryItem[];
+  /** Opens Edit ingredient for the row; the button is passed so focus can return to it. */
+  onEdit?: ((item: InventoryItem, button: HTMLButtonElement) => void) | undefined;
+  /** Opens Adjust stock for the row; the button is passed so focus can return to it. */
+  onAdjust?: ((item: InventoryItem, button: HTMLButtonElement) => void) | undefined;
+}) {
   return (
     // Explicit roles keep the table semantics when narrow screens show the rows as cards.
     <table className="table table--stack table--stack-wide" role="table">
@@ -85,15 +97,37 @@ export function StockTable({ items }: { items: readonly InventoryItem[] }) {
             </td>
             <td role="cell">
               <CellLabel>Status</CellLabel>
-              <StockBadge level={stockLevel(item)} />
+              {item.ingredientActive ? <StockBadge level={stockLevel(item)} /> : <span className="badge badge--inactive">Inactive</span>}
             </td>
             <td role="cell" className="table__action">
-              <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-                Edit
-              </button>
-              <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
-                Adjust
-              </button>
+              {onEdit ? (
+                <button
+                  type="button"
+                  className="btn btn--outline-muted"
+                  aria-label={`Edit ingredient: ${item.ingredientName}`}
+                  onClick={(event) => onEdit(item, event.currentTarget)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
+                  Edit
+                </button>
+              )}
+              {onAdjust ? (
+                <button
+                  type="button"
+                  className="btn btn--outline-muted"
+                  aria-label={`Adjust stock: ${item.ingredientName}`}
+                  onClick={(event) => onAdjust(item, event.currentTarget)}
+                >
+                  Adjust
+                </button>
+              ) : (
+                <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
+                  Adjust
+                </button>
+              )}
             </td>
           </tr>
         ))}

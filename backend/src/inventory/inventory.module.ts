@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module';
 import { DatabaseModule } from '../database/database.module';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
+import { ReservationsService } from './reservations.service';
 
 /**
  * Stock levels, reservations, stock movements and low-stock alerts (ADR-002).
@@ -13,7 +14,7 @@ import { InventoryService } from './inventory.service';
 @Module({
   imports: [DatabaseModule, AuditModule],
   controllers: [InventoryController],
-  providers: [InventoryService],
-  exports: [InventoryService],
+  providers: [InventoryService, ReservationsService],
+  exports: [InventoryService, ReservationsService],
 })
 export class InventoryModule {}
