@@ -1,18 +1,18 @@
 # PantryChef — Functional and Non-Functional Requirements
 
-**Project:** PantryChef — Restaurant Order and Inventory Management System  
-**Course:** BM 321 / SENG 321 — Software Engineering  
-**Team:** Team 7  
-**Baseline:** Sprint 2 — Requirements and Architecture  
-**Current Sprint:** Sprint 3 — MVP & CI/CD  
-**Responsible:** Burcu Ücük — Product Owner and Requirements Engineer  
-**QA Reviewer:** Beyzanur Alpay  
-**Technical Reviewers:** Ayşe and Emre  
-**Related Issues:** [S3-01 — #124](https://github.com/seng321-7th-team/PantryChef/issues/124), [S3-03 — #129](https://github.com/seng321-7th-team/PantryChef/issues/129)  
-**Previous Issue:** #49 — S2-03  
-**Version:** 3.1 — Sprint 3 Scope and Requirements Refinement  
-**Date:** 1 December 2026  
-**Document Status:** Draft — Pending Technical, QA, and Team Review
+**Project:** PantryChef — Restaurant Order and Inventory Management System\
+**Course:** BM 321 / SENG 321 — Software Engineering\
+**Team:** Team 7\
+**Baseline:** Sprint 2 — Requirements and Architecture\
+**Current Sprint:** Sprint 3 — MVP & CI/CD\
+**Responsible:** Burcu Ücük — Product Owner and Requirements Engineer\
+**QA Reviewer:** Beyzanur Alpay\
+**Technical Reviewers:** Ayşe and Emre\
+**Related Issues:** [S3-01 — #124](https://github.com/seng321-7th-team/PantryChef/issues/124), [S3-03 — #129](https://github.com/seng321-7th-team/PantryChef/issues/129)\
+**Previous Issue:** #49 — S2-03\
+**Version:** 3.1 — Sprint 3 Scope and Requirements Refinement\
+**Date:** 1 December 2026\
+**Document Status:** Final review candidate — Formal reviewer confirmation and merge pending
 
 ---
 
@@ -94,6 +94,8 @@ The system shall allow authorized managers to adjust physical inventory with a r
 
 Adjustments that would reduce physical stock below reserved stock shall be rejected. An `INITIAL_STOCK` adjustment is a separate authorized operation from ingredient creation and shall be auditable.
 
+**Opening-stock contract details:** An `INITIAL_STOCK` adjustment requires a positive `quantityDelta` and is accepted at most once per ingredient. A non-positive initial-stock quantity returns `422 VALIDATION_FAILED`. A second `INITIAL_STOCK` adjustment returns `409 DUPLICATE_RESOURCE` without changing stock or creating additional movement or audit records. Subsequent stock changes shall use the appropriate adjustment reason.
+
 **Related Story:** US-04
 
 **FR-05 — Recipe Management**
@@ -102,7 +104,7 @@ The system shall allow authorized managers to maintain recipes containing ingred
 
 Existing orders shall preserve their original ingredient requirements after recipe changes.
 
-The Sprint 3 task plan (S3-37A/B) also requires authorized managers to create, list, edit and archive menu items, and to maintain versioned recipes. The menu catalogue shall report available portions derived from the current recipe and available stock. A recipe containing an inactive ingredient shall yield zero available portions. Existing orders shall retain their original ingredient requirements after recipe or catalogue changes. The detailed API contract and US-05 coverage shall be reviewed under S3-14 (#142); no new requirement identifier or estimate is assigned here.
+The Sprint 3 task plan (S3-37A/B) also requires authorized managers to create, list, edit and archive menu items, and to maintain versioned recipes. The menu catalogue shall report available portions derived from the current recipe and available stock. A recipe containing an inactive ingredient shall yield zero available portions. Existing orders shall retain their original ingredient requirements after recipe or catalogue changes. Menu item prices shall follow API contract 0.4.0: a non-negative TRY amount not exceeding 9999999999.99, with a monetary precision of two decimal places for create and update requests. The API consistency review is tracked under S3-14 (#142), and US-05 backlog reconciliation remains tracked under #125. No new requirement identifier or estimate is assigned here.
 
 **Related Story:** US-05
 
@@ -113,6 +115,13 @@ The Sprint 3 task plan (S3-37A/B) also requires authorized managers to create, l
 The system shall allow only authenticated users with the `WAITER` role to create orders containing valid menu items and positive portion quantities. No separate order-creation permission is required. Restaurant Managers, Chefs/Kitchen Staff, and unauthenticated users shall not be permitted to create orders. Rejected authorization requests shall not create orders, reservations, or stock changes.
 
 Successfully created orders shall receive unique identifiers and enter the `Pending` state.
+
+**API Contract Alignment (0.4.0):**
+
+- Order creation shall reject nonexistent, archived or inactive menu items, and menu items whose current recipe uses an inactive ingredient, with `422 MENU_ITEM_UNAVAILABLE`.
+- Rejected order creation shall not create partial orders or reservations.
+- Returned order items shall preserve the sequence supplied in the `POST /orders` request body.
+
 
 **Related Story:** US-06
 
@@ -218,13 +227,13 @@ The measurable targets below are **proposed Sprint 3 acceptance targets carried 
 
 Under a proposed test workload of 20 concurrent users, 95% of ordinary order-list and inventory-read requests should complete within 2 seconds in the proposed test environment (a local Docker Compose setup with seeded test data, subject to confirmation against `docs/architecture/infrastructure-requirements.md`).
 
-**Verification:**  Automated API load testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders with fresh Idempotency-Key values. Record at least 200 successful requests per read endpoint. A run with fewer than 200 successful requests for either read endpoint is inconclusive, even if the observed p95 is within the target. Calculate p95 response time separately for each read endpoint, with an acceptance threshold of p95 ≤ 2 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts. Record the environment, workload, sample counts, latency results, and error rates. Formal verification remains pending until the tests are executed.
+**Verification:**  Automated API load testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders with fresh Idempotency-Key values. Record at least 200 successful requests per read endpoint. A run with fewer than 200 successful requests for either read endpoint is inconclusive, even if the observed p95 is within the target. Calculate p95 response time separately for each read endpoint, with an acceptance threshold of p95 ≤ 2 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts. Record the environment, workload, sample counts, latency results, and error rates. Formal verification remains pending until the tests are executed. See the [detailed performance verification protocol](testing/quality-metrics.md) (S3-23, #197; PR #201).
 
 **NFR-02 — Transaction Performance**
 
 Under the same proposed workload and test environment, 95% of valid order creation and atomic reservation transactions should complete within 3 seconds.
 
-**Verification:** Integration and performance testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders, using a fresh Idempotency-Key for each new order. Use sufficient seeded inventory to avoid expected insufficient-stock rejections. Record at least 200 successful POST /orders requests. A run with fewer than 200 successful POST /orders requests is inconclusive, even if the observed p95 is within the target. Measure p95 end-to-end transaction latency for successful valid order creation, with an acceptance threshold of p95 ≤ 3 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts, and there must be zero inventory invariant violations. Record the test environment, workload, sample counts, latency, error rates, and inventory consistency results. Formal verification remains pending until the tests are executed.
+**Verification:** Integration and performance testing using k6 in the agreed local Docker Compose environment. Use 20 concurrent virtual users with a 1-second think time, a 1-minute warm-up (excluded from results), and a 5-minute measurement window. The workload mix is 40% GET /orders, 40% GET /inventory, and 20% POST /orders, using a fresh Idempotency-Key for each new order. Use sufficient seeded inventory to avoid expected insufficient-stock rejections. Record at least 200 successful POST /orders requests. A run with fewer than 200 successful POST /orders requests is inconclusive, even if the observed p95 is within the target. Measure p95 end-to-end transaction latency for successful valid order creation, with an acceptance threshold of p95 ≤ 3 seconds. Unexpected errors and timeouts (10 seconds) must not exceed 1% of all attempts, and there must be zero inventory invariant violations. Record the test environment, workload, sample counts, latency, error rates, and inventory consistency results. Formal verification remains pending until the tests are executed. See the [detailed performance verification protocol](testing/quality-metrics.md) (S3-23, #197; PR #201).
 
 ### 4.2 Reliability and Data Integrity
 
@@ -330,13 +339,13 @@ A failed inventory-related transaction shall not leave partially committed order
 
 **NFR-16 — Backup and Restore**
 
-During use of the proposed demonstration environment, the PostgreSQL database shall be backed up using `pg_dump` at least once every 24 hours and before each sprint demonstration. The proposed recovery point objective (RPO) is at most 24 hours, and the proposed recovery time objective (RTO) is at most 30 minutes using documented restore steps. These targets are subject to confirmation by the infrastructure owner and QA.
+The PostgreSQL database shall be backed up using `pg_dump` before each sprint demonstration and at least once every 24 hours when operating in a continuously running deployment environment. The recovery point objective (RPO) remains at most 24 hours, and the recovery time objective (RTO) remains at most 30 minutes using documented restore steps. These targets were assessed as feasible during the DevOps review of PR #130; formal verification remains pending.
 
-**Verification:** Review backup timestamps and restore documentation; restore a real backup into a test database before the final demonstration, check data integrity, and record elapsed recovery time.
+**Verification:** For Sprint 3, review backup procedures and record available pre-demonstration backup evidence in coordination with the infrastructure owner. Backup automation (IR-08) and the formal restore trial remain Final-stage activities. Before the final demonstration, restore a real backup into a test database, check data integrity, and record elapsed recovery time against the RPO and RTO targets. No successful backup or restore verification is claimed without recorded evidence.
 
 **NFR-17 — Authentication and Secrets**
 
-User passwords shall be stored as salted, one-way password hashes (for example, bcrypt), never as plaintext. Access tokens shall expire within at most one hour, consistent with the API draft's proposed `expiresIn: 3600` value. Database credentials and JWT signing secrets shall be supplied through environment variables or an equivalent secret-management mechanism and shall not be committed to the repository. If deployed to a publicly reachable host, the application shall be accessible only over HTTPS.
+User passwords shall be stored as salted, one-way password hashes, never as plaintext. The Sprint 3 backend uses scrypt as documented in ADR-006. Access tokens shall expire within at most one hour; the backend supports `JWT_EXPIRES_IN_SECONDS` values from 1 to 3600 seconds, with a default of 3600. Database credentials and JWT signing secrets shall be supplied through environment variables or an equivalent secret-management mechanism and shall not be committed to the repository. If deployed to a publicly reachable host, the application shall be accessible only over HTTPS.
 
 **Verification:** Authentication configuration review, checks that stored passwords are not plaintext, token-expiration tests, repository secret scanning, and HTTPS deployment review when applicable. Confirm these requirements with the API and infrastructure owners.
 
@@ -393,20 +402,20 @@ These mappings identify planned implementation and verification responsibilities
 
 | FR | Sprint 3 implementation tasks | Evidence |
 |---|---|---|
-| FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | Pending |
-| FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | Pending |
-| FR-03 | S3-37B (#119), S3-34 (#135) | Pending |
-| FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | Pending |
-| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Pending |
-| FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | Pending |
-| FR-07 | S3-16 (#145), S3-32 (#156) | Pending |
-| FR-08 | S3-16 (#145), S3-33 (#181) | Pending |
-| FR-09 | S3-17 (#146), S3-33 (#181) | Pending |
-| FR-10 | S3-17 (#146), S3-33 (#181) | Pending |
-| FR-11 | S3-18 (#147), S3-32 (#156) | Pending |
-| FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | Pending |
-| FR-13 | S3-38 (#120), S3-34 (#135) | Pending |
-| FR-14 | S3-38 (#120), S3-34 (#135) | Pending |
+| FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | Authentication API (#144) and demo seed (#150) closed; integrated acceptance pending. |
+| FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | Catalog API (#140) closed; ingredient UI and validation PRs #224, #236 and #184 merged; final acceptance pending. |
+| FR-03 | S3-37B (#119), S3-34 (#135) | Inventory API (#119) closed; inventory read implementation #188 merged; final acceptance pending. |
+| FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | Stock adjustment API (#119) closed; adjustment UI #229 merged; validation PR #242 under review. |
+| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Recipe and catalog APIs (#119, #140) closed; recipe UI #226 and validation #231 merged; remaining menu UI work pending. |
+| FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | Order creation and authentication APIs (#145, #144) closed; waiter order submission implemented; final acceptance pending. |
+| FR-07 | S3-16 (#145), S3-32 (#156) | Order reservation API (#145) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| FR-08 | S3-16 (#145), S3-33 (#181) | Order read API (#145) closed; kitchen board implementation available; final acceptance pending. |
+| FR-09 | S3-17 (#146), S3-33 (#181) | Status and stock deduction API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| FR-10 | S3-17 (#146), S3-33 (#181) | Order status API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| FR-11 | S3-18 (#147), S3-32 (#156) | Cancellation API (#147) closed; waiter cancellation UI PR #237 under review. |
+| FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | Cancellation and authentication APIs (#147, #144) closed; waiter PR #237 under review; manager cancellation UI pending. |
+| FR-13 | S3-38 (#120), S3-34 (#135) | History and audit API (#120) closed; PR #206 merged; final integrated acceptance pending. |
+| FR-14 | S3-38 (#120), S3-34 (#135) | Low-stock API (#120) closed; final integrated acceptance pending. |
 
 **Cross-cutting requirements and verification coordination:**
 
@@ -431,7 +440,7 @@ These mappings identify planned implementation and verification responsibilities
 
 - Add confirmed QA task references as they become available.
 - Inventory read endpoint ownership is confirmed under S3-37B (#119). PR #188, merged into develop, implements GET /inventory and GET /ingredients/{ingredientId}/stock. Final integrated verification remains pending.
-- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in API contract 0.3.0 (#158).
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters introduced in API contract 0.3.0 (#158) and retained in version 0.4.0.
 - Complete final consistency verification with the SRS, Product Backlog and reviewed OpenAPI contract.
 - Confirm performance measurement conditions, quality metrics and coverage scope under S3-23 (#197).
 - Link verified test-case identifiers and results under S3-24 (#198).
@@ -444,7 +453,7 @@ Staff administration remains outside the Sprint 3 MVP under the Product Owner de
 
 Existing functional requirements, non-functional requirements, user story identifiers, quality targets and established business rules remain unchanged by this traceability update.
 
-All implementation completion, test execution results and final reviewer acceptance remain pending.
+Implementation progress and available component-level evidence are recorded against the linked issues and merged pull requests. Final integrated verification, quality evidence reconciliation and reviewer acceptance remain tracked under #197, #198 and #155.
 
 
 ## 7. Acceptance and Verification Scenarios
@@ -484,20 +493,20 @@ The following scenarios shall guide requirements validation:
 
 ## 9. Review and Completion Checklist
 
-- [ ] Functional requirements reviewed against the Project Proposal.
+- [x] Functional requirements reviewed against the Project Proposal.
 - [ ] Requirements verified against the System Vision.
-- [ ] Backlog story references reviewed.
+- [x] Backlog story references reviewed.
 - [ ] Functional requirements checked against the SRS.
-- [ ] API-related requirements reviewed against the OpenAPI draft.
-- [ ] Proposed performance targets and reproducible test protocol reviewed by Ayşe, Emre, and Beyzanur.
-- [ ] FR-02 zero-stock and `INITIAL_STOCK` rules checked against SRS and OpenAPI.
+- [ ] API-related requirements reviewed against OpenAPI contract 0.4.0.
+- [x] Proposed performance targets and reproducible test protocol reviewed by Ayşe, Emre, and Beyzanur.
+- [x] FR-02 zero-stock and `INITIAL_STOCK` rules checked against SRS and OpenAPI.
 - [ ] NFR-16/17 reviewed against SRS, infrastructure documentation, and QA metrics.
-- [ ] Testability and verification scenarios reviewed by Beyzanur.
-- [ ] MVP scope and business rules confirmed.
+- [x] Testability and verification scenarios reviewed by Beyzanur.
+- [x] MVP scope and business rules confirmed.
 - [ ] Scope decisions in #124 aligned with SRS, backlog and OpenAPI under S3-14.
 - [ ] Implementation issue mappings and test evidence reviewed with the relevant owners.
-- [ ] BR-13 and FR-02 opening-stock details aligned with the SRS.
-- [ ] Pull request linked to Issues #124 (S3-01) and #129 (S3-03).
+- [x] BR-13 and FR-02 opening-stock details aligned with the SRS.
+- [x] Pull request linked to Issues #124 (S3-01) and #129 (S3-03).
 - [ ] Changes reviewed and merged into `develop`.
 
 ## 10. Related Documents
@@ -519,6 +528,6 @@ It preserves the approved order lifecycle, atomic ingredient reservation, exactl
 
 The requirements will support Sprint 3 MVP implementation, API consistency, requirements traceability, and verification activities.
 
-**Document Owner:** Burcu Ücük  
-**Review Status:** Pending Technical and QA Review  
+**Document Owner:** Burcu Ücük\
+**Review Status:** Initial technical and QA approvals recorded; DevOps feasibility review completed without blockers. Final revision confirmation and merge pending.\
 **Related Issues:** #124 — S3-01; #129 — S3-03

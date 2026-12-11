@@ -1,14 +1,14 @@
 # PantryChef — System Vision and System Boundary Specification
 
-**Course:** BM 321 — Software Engineering  
-**Team:** Team 7  
-**Project:** PantryChef  
-**Sprint:** Sprint 1 — Project Foundation  
-**Responsible:** Burcu Ücük  
-**Role:** Product Owner and Requirements Engineer  
-**RACI:** Responsible (R) and Accountable (A)  
-**Consulted:** Ayşe Dural, Tuğçe Çevik, Beyzanur Alpay  
-**Deliverable:** `docs/system-vision.md`  
+**Course:** BM 321 — Software Engineering\
+**Team:** Team 7\
+**Project:** PantryChef\
+**Sprint:** Sprint 1 — Project Foundation\
+**Responsible:** Burcu Ücük\
+**Role:** Product Owner and Requirements Engineer\
+**RACI:** Responsible (R) and Accountable (A)\
+**Consulted:** Ayşe Dural, Tuğçe Çevik, Beyzanur Alpay\
+**Deliverable:** `docs/system-vision.md`\
 **Status:** Revised — Pending Team Review
 
 ---
