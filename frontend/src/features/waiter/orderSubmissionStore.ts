@@ -3,6 +3,7 @@ import type { OrdersService } from '../../api/ordersService';
 import type { Order, OrderCreate } from '../../api/types';
 import {
   isDefiniteRejection,
+  isNoOrderAnswer,
   recoveredView,
   rejectionView,
   retryRejectedView,
@@ -28,8 +29,10 @@ export type SubmissionResult =
   /** `afterUnresolved`: the user left an unclear attempt before this send, so a duplicate is possible. */
   | { kind: 'sent'; order: Order; body: OrderCreate; afterUnresolved: boolean }
   /**
-   * A first send was rejected, so that request created nothing. `body` is the draft that was sent,
-   * so the screen can offer it again. A rejected Retry never ends up here (see `retry`).
+   * A first send was rejected, so that request created nothing; so was a Retry answered with
+   * `409 INSUFFICIENT_STOCK` or `422 MENU_ITEM_UNAVAILABLE`, which shows that no order exists for the
+   * key. `body` is the draft that was sent, so the screen can offer it again. Any other rejected
+   * Retry never ends up here (see `retry`).
    */
   | { kind: 'rejected'; view: OutcomeView; body: OrderCreate };
 
@@ -94,16 +97,16 @@ export interface OrderSubmissionStoreOptions {
  * - an unclear result keeps the attempt; `retry` sends the same body with the same key, but only
  *   before 10 minutes have passed since the first send (#156). After that `retry` sends nothing and
  *   the attempt shows `retryExpired`; the order may still exist;
- * - an answer to a Retry settles the attempt only when it is a success. A rejected Retry (401, 403,
- *   409, 422, ...) keeps the attempt unclear and locked, because the earlier request may still have
- *   created the order. This is deliberately conservative. API contract 0.3.0 (#158) says which
- *   answers to a Retry by the same user with the same key and body are
- *   conclusive: `201`, `409 INSUFFICIENT_STOCK`, `422 MENU_ITEM_UNAVAILABLE` and
- *   `422 IDEMPOTENCY_KEY_REUSED`; the others say nothing about earlier attempts. Using those answers
- *   is a later step. The server keeps a key at least 24 hours from when it starts processing the
- *   request that stores it (a failed request stores nothing), and an earlier request that only
- *   arrives after a Retry was answered isn't covered. So a Retry is not guaranteed to be free of
- *   duplicates;
+ * - an answer to a Retry settles the attempt when it is a success, or `409 INSUFFICIENT_STOCK` or
+ *   `422 MENU_ITEM_UNAVAILABLE`: API contract 0.3.0 (#158) says that after those no order exists
+ *   for the key (the server claims the key first, and a failed request stores nothing). Then the
+ *   draft is unlocked like after a rejected first send and its stored attempt is forgotten. Any
+ *   other rejected Retry (401, 403, 400, `422 VALIDATION_FAILED`, ...) says nothing about the
+ *   earlier request, which may still have created the order, so it keeps the attempt unclear and
+ *   locked; so does `422 IDEMPOTENCY_KEY_REUSED`, which means an order exists (showing it as such
+ *   is a later step). The server keeps a key at least 24 hours from when it starts processing the
+ *   request that stores it, and an earlier request that only arrives after a Retry was answered
+ *   isn't covered. So a Retry is not guaranteed to be free of duplicates;
  * - leaving an unclear attempt for a new one needs `askNewAttempt` and then `startNewAttempt`
  *   (the duplicate warning); the next send gets a new key.
  *
@@ -127,7 +130,11 @@ export interface OrderSubmissionStore {
   subscribe(listener: () => void): () => void;
   /** Sends the draft as a new logical order, with a new key. Ignored unless the draft can be edited. */
   send(body: OrderCreate): void;
-  /** Sends the unclear attempt again: same body, same key, only inside the retry window. Only a success settles it. */
+  /**
+   * Sends the unclear attempt again: same body, same key, only inside the retry window. A success
+   * settles it, and so do `409 INSUFFICIENT_STOCK` and `422 MENU_ITEM_UNAVAILABLE` (no order exists,
+   * the draft is unlocked); other rejections leave it unclear.
+   */
   retry(): void;
   /** Shows the duplicate warning before a new attempt. */
   askNewAttempt(): void;
@@ -257,14 +264,15 @@ export function createOrderSubmissionStore(
         settledCount: snapshot.settledCount + 1,
       });
     } catch (error) {
-      const rejectedFirstSend = !retry && isDefiniteRejection(error);
-      // A rejected first send created nothing, so there is nothing left to recover.
-      if (rejectedFirstSend) forget(ownUser, attempt.key);
+      // A rejected first send created nothing; a Retry answered with 409 INSUFFICIENT_STOCK or 422
+      // MENU_ITEM_UNAVAILABLE shows that no order exists for the key. Either way nothing is left to recover.
+      const settledAsRejected = isDefiniteRejection(error) && (!retry || isNoOrderAnswer(error));
+      if (settledAsRejected) forget(ownUser, attempt.key);
       if (own !== generation) return;
       let state: SubmissionState;
       if (!isDefiniteRejection(error)) {
         state = uncertain(attempt, uncertainView(error));
-      } else if (retry) {
+      } else if (retry && !settledAsRejected) {
         // The earlier request is still unresolved: keep its body, key and lock.
         state = uncertain(attempt, retryRejectedView(error));
       } else {
