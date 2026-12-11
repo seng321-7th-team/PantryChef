@@ -65,6 +65,19 @@ export interface CancelSupport {
 
 const randomKey = () => crypto.randomUUID();
 
+/**
+ * A refresh the panel asked for after a cancel answer. It is answered by the next refresh that ends
+ * with the lists shown (`loadedCount` above `since.loaded`), which ends the check, or that fails
+ * (`failedCount` above `since.failed`). Orders in `unconfirmed` got an unclear answer: their
+ * cancellation may have been recorded, so no new cancel is offered for them until a refresh succeeds.
+ * `failedBefore`: a failure was already shown when this refresh was asked for, and stays shown.
+ */
+interface RefreshCheck {
+  since: { loaded: number; failed: number };
+  unconfirmed: ReadonlyMap<string, number>;
+  failedBefore: boolean;
+}
+
 interface MyOpenOrdersPanelProps {
   service: MyOrdersService;
   /** The signed-in user's id (`GET /auth/me`), used as the `createdBy` filter. */
@@ -83,6 +96,7 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
   const [cancelling, setCancelling] = useState<Order | null>(null);
   const [cancelMessage, setCancelMessage] = useState('');
   const [cancelAlert, setCancelAlert] = useState<CancelNotice | null>(null);
+  const [check, setCheck] = useState<RefreshCheck | null>(null);
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const wasCancelling = useRef(false);
@@ -97,6 +111,22 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
     wasCancelling.current = cancelling !== null;
   }, [cancelling]);
 
+  const { loadedCount, failedCount } = state;
+  // Read from the counts on every render: a successful refresh ends the check, a failed one is shown.
+  const activeCheck = check !== null && loadedCount <= check.since.loaded ? check : null;
+  const checkFailed = activeCheck !== null && (activeCheck.failedBefore || failedCount > activeCheck.since.failed);
+
+  /**
+   * Reads the list again after a cancel answer; an unconfirmed order gets no cancel until it succeeds.
+   * A failure that is already shown stays shown while the new attempt runs.
+   */
+  function requestRefresh(unconfirmed?: Order) {
+    const orders = new Map(activeCheck?.unconfirmed ?? []);
+    if (unconfirmed) orders.set(unconfirmed.id, unconfirmed.orderNumber);
+    setCheck({ since: { loaded: loadedCount, failed: failedCount }, unconfirmed: orders, failedBefore: checkFailed });
+    refreshNow();
+  }
+
   function openCancel(order: Order, button: HTMLButtonElement) {
     cancelButtonRef.current = button;
     setCancelMessage('');
@@ -108,6 +138,7 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
     if (!cancel) return null;
     const kind = cancelKindOf(order);
     if (kind === null) return null;
+    if (activeCheck?.unconfirmed.has(order.id)) return <span className="muted small">Cancellation not confirmed</span>;
     if (kind === 'late' && !cancel.canLateCancel) return <span className="muted small">Ask a manager to cancel</span>;
     return (
       <button
@@ -129,6 +160,8 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
   const totalItems = data ? data.active.totalItems + data.ready.totalItems : 0;
   const loadingMoreAny = MY_ORDER_LISTS.some((list) => loadingMore[list]);
   const empty = data !== null && orders.length === 0 && withMore.length === 0;
+  // The order of the open dialog as the list shows it now, so the dialog follows a status change.
+  const liveCancelling = cancelling ? orders.find((order) => order.id === cancelling.id) : undefined;
 
   return (
     <section className="panel" aria-labelledby="my-open-orders" aria-busy={loadState === 'loading' && !data}>
@@ -152,7 +185,28 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
       </p>
       {cancelAlert ? <Banner role="alert" title={cancelAlert.title} detail={cancelAlert.detail} code={cancelAlert.code} /> : null}
 
-      {refreshWarning && data ? (
+      {activeCheck !== null && checkFailed ? (
+        <Banner
+          role="alert"
+          title="The list couldn't be refreshed."
+          detail={[
+            refreshWarning?.title ?? '',
+            activeCheck.unconfirmed.size > 0
+              ? `${[...activeCheck.unconfirmed.values()].map((n) => `Order #${n}`).join(', ')} may already be cancelled; cancelling stays unavailable until the list is refreshed.`
+              : '',
+            'The orders below may be out of date.',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          code={refreshWarning?.code}
+        >
+          <button type="button" className="btn btn--outline-muted" onClick={() => requestRefresh()} disabled={refreshing}>
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </Banner>
+      ) : null}
+
+      {refreshWarning && data && !checkFailed ? (
         <Banner
           role="status"
           title="Couldn't refresh your orders."
@@ -211,21 +265,22 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: M
 
       {cancel && cancelling ? (
         <CancelOrderDialog
-          order={cancelling}
-          kind={cancelKindOf(cancelling) ?? 'normal'}
+          order={liveCancelling ?? cancelling}
+          kind={cancelKindOf(liveCancelling ?? cancelling) ?? 'normal'}
+          canLateCancel={cancel.canLateCancel}
           service={cancel.service}
           createKey={cancel.createIdempotencyKey ?? randomKey}
           onClose={() => setCancelling(null)}
           onCancelled={(order) => {
             setCancelMessage(`Order #${order.orderNumber} cancelled.`);
             setCancelling(null);
-            refreshNow();
+            requestRefresh();
           }}
           onPanelAlert={(alert) => {
             setCancelAlert(alert);
             setCancelling(null);
           }}
-          onRefresh={refreshNow}
+          onRefresh={(unconfirmed) => requestRefresh(unconfirmed ? cancelling : undefined)}
         />
       ) : null}
     </section>

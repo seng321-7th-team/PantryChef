@@ -70,13 +70,18 @@ describe('describeCancelFailure', () => {
   ])('offers Retry after %s and reads the list again', (_label, error) => {
     const failure = describeCancelFailure(error, pending);
     expect(failure).toMatchObject({ unclear: true, refresh: true, notice: { title: "We couldn't confirm the cancellation." } });
+    expect(failure.notice!.detail).toContain('The cancellation may have been recorded. A refresh of the list was requested.');
+    expect(failure.notice!.detail).toContain("Closing this dialog doesn't undo a cancellation that went through.");
   });
 
-  it('says the status changed for 409 INVALID_STATUS_TRANSITION and reads the list again', () => {
-    expect(describeCancelFailure(problem(409, 'INVALID_STATUS_TRANSITION'), pending)).toMatchObject({
+  it('says the status changed for 409 INVALID_STATUS_TRANSITION and that a refresh was requested, not done', () => {
+    const failure = describeCancelFailure(problem(409, 'INVALID_STATUS_TRANSITION'), pending);
+    expect(failure).toMatchObject({
       refresh: true,
       panelAlert: { title: 'Order #1042 could not be cancelled.', code: 'INVALID_STATUS_TRANSITION' },
     });
+    expect(failure.panelAlert!.detail).toContain('A refresh of the list was requested.');
+    expect(failure.panelAlert!.detail).not.toMatch(/shows it as it is now/);
   });
 
   it('asks for a manager for 403 LATE_CANCEL_NOT_PERMITTED (scr-05c)', () => {
@@ -84,7 +89,7 @@ describe('describeCancelFailure', () => {
       refresh: true,
       panelAlert: {
         title: "You can't cancel order #1042 because the kitchen has already started it.",
-        detail: 'Ask a manager to cancel it.',
+        detail: 'Ask a manager to cancel it. A refresh of the list was requested.',
         code: 'LATE_CANCEL_NOT_PERMITTED',
       },
     });
@@ -114,7 +119,7 @@ describe('describeCancelFailure', () => {
   it('says a 404 order is gone, and shows other answers with their text and code', () => {
     expect(describeCancelFailure(problem(404, 'RESOURCE_NOT_FOUND', { detail: 'Order x was not found.' }), pending)).toMatchObject({
       refresh: true,
-      panelAlert: { title: 'Order #1042 no longer exists.', detail: 'Order x was not found.' },
+      panelAlert: { title: 'Order #1042 no longer exists.', detail: 'Order x was not found. A refresh of the list was requested.' },
     });
     expect(describeCancelFailure(problem(403, 'FORBIDDEN', { detail: 'Chefs cannot cancel.' }), pending)).toMatchObject({
       refresh: false,

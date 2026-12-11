@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ApiProblemError, NetworkError } from '../../api/errors';
@@ -233,5 +233,129 @@ describe('MyOpenOrdersPanel cancel (#156)', () => {
     const rows = await screen.findByRole('list', { name: 'My open orders' });
     expect(within(rows).queryByRole('button')).toBeNull();
     expect(within(rows).queryByText('Ask a manager to cancel')).toBeNull();
+  });
+  describe('review follow-up (#237)', () => {
+    /** The panel's own Refresh, behind the open dialog (the jsdom stand-in doesn't make the page inert). */
+    async function refreshList() {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh', hidden: true }));
+      });
+    }
+
+    it('F01: says a refresh was requested; if it fails, says so, marks the list out of date and offers Refresh', async () => {
+      const { list, sent, user, listCalls } = setup([order(42, 'PENDING')]);
+      const dialog = await openCancel(user, 'Cancel order #42');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+      list.failNext('list', 'network');
+      const loadsBefore = listCalls();
+      await settle(sent[0]!, { error: problem(409, 'INVALID_STATUS_TRANSITION') });
+
+      const alerts = () => screen.getAllByRole('alert');
+      expect(alerts()[0]).toHaveTextContent('A refresh of the list was requested.');
+      expect(alerts()[0]).not.toHaveTextContent('shows it as it is now');
+      await waitFor(() => expect(screen.getByText("The list couldn't be refreshed.")).toBeInTheDocument());
+      const failed = screen.getByText("The list couldn't be refreshed.").closest('[role="alert"]') as HTMLElement;
+      expect(failed).toHaveTextContent('The orders below may be out of date.');
+      // One warning, not two.
+      expect(screen.queryByText("Couldn't refresh your orders.")).toBeNull();
+      expect(listCalls()).toBeGreaterThan(loadsBefore);
+
+      await user.click(within(failed).getByRole('button', { name: 'Refresh' }));
+      await waitFor(() => expect(screen.queryByText("The list couldn't be refreshed.")).toBeNull());
+    });
+
+    it('F02: after an unclear answer the dialog says the cancellation may have been recorded and closes with Close, not Keep order', async () => {
+      const { sent, user } = setup([order(42, 'PENDING')]);
+      const dialog = await openCancel(user, 'Cancel order #42');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+      await settle(sent[0]!, { error: problem(503, 'SERVICE_UNAVAILABLE') });
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('The cancellation may have been recorded.');
+      expect(within(dialog).queryByRole('button', { name: 'Keep order' })).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+      // Still Close after a definite rejection of the Retry: the first request may have gone through.
+      await user.click(within(dialog).getByRole('button', { name: 'Retry' }));
+      await settle(sent[1]!, { error: problem(422, 'IDEMPOTENCY_KEY_REUSED') });
+      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    });
+
+    it('F02: offers no new cancel for that order until a refresh succeeds; a failed refresh says so and offers Refresh', async () => {
+      const { list, sent, user } = setup([order(42, 'PENDING'), order(43, 'PENDING')]);
+      const dialog = await openCancel(user, 'Cancel order #42');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+      list.failNext('list', 'network');
+      await settle(sent[0]!, { error: new NetworkError() });
+      await waitFor(() => expect(screen.getByText("The list couldn't be refreshed.")).toBeInTheDocument());
+
+      await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const rows = screen.getByRole('list', { name: 'My open orders' });
+      expect(within(rows).queryByRole('button', { name: 'Cancel order #42' })).toBeNull();
+      expect(within(rows).getByText('Cancellation not confirmed')).toBeInTheDocument();
+      // Other orders keep their action.
+      expect(within(rows).getByRole('button', { name: 'Cancel order #43' })).toBeEnabled();
+      const failed = screen.getByText("The list couldn't be refreshed.").closest('[role="alert"]') as HTMLElement;
+      expect(failed).toHaveTextContent('Order #42 may already be cancelled; cancelling stays unavailable until the list is refreshed.');
+
+      // A second failure keeps it blocked.
+      list.failNext('list', 'server-error');
+      await user.click(within(failed).getByRole('button', { name: 'Refresh' }));
+      await waitFor(() => expect(within(failed).getByRole('button', { name: 'Refresh' })).toBeEnabled());
+      expect(within(rows).queryByRole('button', { name: 'Cancel order #42' })).toBeNull();
+
+      // A successful refresh shows the order as the server has it; here it is still Pending, so Cancel is back with a new key.
+      await user.click(within(failed).getByRole('button', { name: 'Refresh' }));
+      const again = await openCancel(user, 'Cancel order #42');
+      expect(screen.queryByText("The list couldn't be refreshed.")).toBeNull();
+      await user.click(within(again).getByRole('button', { name: 'Cancel order' }));
+      expect(sent[1]!.key).not.toBe(sent[0]!.key);
+    });
+
+    it('F03: follows a status change in the list: late cancel text, reason required, no release line', async () => {
+      const pending = order(42, 'PENDING');
+      const { list, sent, user } = setup([pending], { canLateCancel: true });
+      const dialog = await openCancel(user, 'Cancel order #42');
+      expect(dialog).toHaveTextContent('Current status: Pending');
+
+      await list.updateOrderStatus(pending.id, { status: 'PREPARING' }, 'kitchen-key');
+      await refreshList();
+
+      await waitFor(() => expect(dialog).toHaveAccessibleName('Late cancellation: order #42'));
+      expect(dialog).toHaveTextContent('Current status: Preparing');
+      expect(dialog).toHaveTextContent('The kitchen has started this order.');
+      expect(dialog).toHaveTextContent('Consumed ingredients will not be returned to stock.');
+      expect(dialog).not.toHaveTextContent('Reserved ingredients will be released.');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+      expect(sent).toHaveLength(0);
+      expect(within(dialog).getByLabelText('Reason (required, 3–500 characters)')).toHaveAccessibleDescription(
+        expect.stringContaining('Enter a reason (3–500 characters).'),
+      );
+    });
+
+    it('F03: without ORDER_LATE_CANCEL a status change offers no cancel and asks for a manager', async () => {
+      const pending = order(42, 'PENDING');
+      const { list, sent, user } = setup([pending]);
+      const dialog = await openCancel(user, 'Cancel order #42');
+      await list.updateOrderStatus(pending.id, { status: 'PREPARING' }, 'kitchen-key');
+      await refreshList();
+
+      await waitFor(() => expect(dialog).toHaveTextContent('You can no longer cancel it. Ask a manager to cancel it.'));
+      expect(within(dialog).queryByRole('button', { name: 'Cancel order' })).toBeNull();
+      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+      expect(sent).toHaveLength(0);
+    });
+
+    it('F03: after 422 CANCELLATION_REASON_REQUIRED the status line and stock text match the late cancellation', async () => {
+      const { sent, user } = setup([order(42, 'PENDING')], { canLateCancel: true });
+      const dialog = await openCancel(user, 'Cancel order #42');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+      await settle(sent[0]!, { error: problem(422, 'CANCELLATION_REASON_REQUIRED') });
+
+      // The mock list still says Pending; the dialog doesn't repeat that.
+      expect(dialog).toHaveTextContent('Current status: started by the kitchen');
+      expect(dialog).not.toHaveTextContent('Current status: Pending');
+      expect(dialog).toHaveTextContent('Consumed ingredients will not be returned to stock.');
+      expect(dialog).not.toHaveTextContent('Reserved ingredients will be released.');
+    });
   });
 });

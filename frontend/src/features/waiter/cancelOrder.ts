@@ -83,6 +83,11 @@ export interface CancelFailure {
 
 const NONE: Omit<CancelFailure, 'refresh'> = { unclear: false, becameLate: false, dropKey: false };
 const NOT_CANCELLED = 'The order was not cancelled.';
+/**
+ * Said after every answer that reads the list again. The refresh is only asked for at that point;
+ * the panel says separately if it fails.
+ */
+export const REFRESH_REQUESTED = 'A refresh of the list was requested.';
 
 function serverText(error: ApiProblemError): string {
   return error.problem?.detail ?? error.problem?.title ?? `The server answered with ${error.status}.`;
@@ -90,7 +95,8 @@ function serverText(error: ApiProblemError): string {
 
 /**
  * A rejected cancel as messages:
- * - no answer, a 5xx or an unreadable answer: the order may already be cancelled; Retry;
+ * - no answer, a 5xx or an unreadable answer: the cancellation may have been recorded; Retry
+ *   sends the same request, and closing the dialog doesn't undo it; the list is read again;
  * - `409 INVALID_STATUS_TRANSITION`: the status changed meanwhile; the list is read again;
  * - `403 LATE_CANCEL_NOT_PERMITTED` (scr-05c): a manager has to cancel it; the list is read again;
  * - `422 CANCELLATION_REASON_REQUIRED`: the kitchen started the order meanwhile, so it is a late
@@ -109,7 +115,7 @@ export function describeCancelFailure(error: unknown, order: Order): CancelFailu
       refresh: true,
       notice: {
         title: "We couldn't confirm the cancellation.",
-        detail: 'The order may already be cancelled. Retry sends the same request again.',
+        detail: `The cancellation may have been recorded. ${REFRESH_REQUESTED} Retry sends the same request again. Closing this dialog doesn't undo a cancellation that went through.`,
         code: error instanceof ApiProblemError ? error.code : undefined,
       },
     };
@@ -124,7 +130,7 @@ export function describeCancelFailure(error: unknown, order: Order): CancelFailu
         refresh: true,
         panelAlert: {
           title: `Order ${number} could not be cancelled.`,
-          detail: 'Its status changed meanwhile, for example the kitchen started it. The list shows it as it is now.',
+          detail: `Its status changed meanwhile, for example the kitchen started it. ${REFRESH_REQUESTED}`,
           code: error.code,
         },
       };
@@ -134,7 +140,7 @@ export function describeCancelFailure(error: unknown, order: Order): CancelFailu
         refresh: true,
         panelAlert: {
           title: `You can't cancel order ${number} because the kitchen has already started it.`,
-          detail: 'Ask a manager to cancel it.',
+          detail: `Ask a manager to cancel it. ${REFRESH_REQUESTED}`,
           code: error.code,
         },
       };
@@ -151,7 +157,7 @@ export function describeCancelFailure(error: unknown, order: Order): CancelFailu
       break;
   }
   if (error.status === 404) {
-    return { ...NONE, refresh: true, panelAlert: { title: `Order ${number} no longer exists.`, detail: serverText(error), code: error.code } };
+    return { ...NONE, refresh: true, panelAlert: { title: `Order ${number} no longer exists.`, detail: `${serverText(error)} ${REFRESH_REQUESTED}`, code: error.code } };
   }
   const reasonError = error.problem?.errors?.find((fieldError) => fieldError.field === 'reason')?.message;
   const others = (error.problem?.errors ?? []).filter((fieldError) => fieldError.field !== 'reason');

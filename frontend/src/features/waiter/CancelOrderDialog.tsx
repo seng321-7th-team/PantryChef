@@ -15,9 +15,12 @@ import {
 const STATUS_TEXT: Record<string, string> = { PENDING: 'Pending', PREPARING: 'Preparing', READY: 'Ready' };
 
 interface CancelOrderDialogProps {
+  /** The order as the list shows it now; the panel passes the refreshed row while the dialog is open. */
   order: Order;
-  /** `normal` for a Pending order, `late` for a Preparing or Ready one. */
+  /** From the order's current status: `normal` for Pending, `late` for Preparing or Ready. */
   kind: CancelKind;
+  /** The user may cancel Preparing and Ready orders (`ORDER_LATE_CANCEL`). */
+  canLateCancel: boolean;
   service: Pick<OrdersService, 'updateOrderStatus'>;
   createKey: () => string;
   /** Keep order or Escape. */
@@ -26,8 +29,11 @@ interface CancelOrderDialogProps {
   onCancelled: (order: Order) => void;
   /** The dialog closes and the panel shows this message. */
   onPanelAlert: (alert: CancelNotice) => void;
-  /** Read the list again (the order may have changed). */
-  onRefresh: () => void;
+  /**
+   * Read the list again (the order may have changed). `unconfirmed`: the answer was unclear, so the
+   * cancellation may have been recorded and the panel offers no new one until the list is refreshed.
+   */
+  onRefresh: (unconfirmed: boolean) => void;
 }
 
 /**
@@ -36,8 +42,25 @@ interface CancelOrderDialogProps {
  * request is sent only from Cancel order, once per click; while it runs the reason is read-only,
  * Keep order and Escape do nothing and further clicks are ignored. After an unclear answer the
  * button becomes Retry and sends the same body with the same key; a changed reason gets a new key.
+ * From then on the close button says Close, not Keep order: closing can't undo a cancellation that
+ * may have been recorded.
+ *
+ * The cancel flow follows the order: if the list shows it Preparing or Ready while the dialog is
+ * open, or the server answers `422 CANCELLATION_REASON_REQUIRED`, the dialog becomes a late
+ * cancellation (reason required, consumed stock not restored). A user without
+ * `ORDER_LATE_CANCEL` then gets no Cancel order button and is asked to contact a manager.
  */
-export function CancelOrderDialog({ order, kind: initialKind, service, createKey, onClose, onCancelled, onPanelAlert, onRefresh }: CancelOrderDialogProps) {
+export function CancelOrderDialog({
+  order,
+  kind: listKind,
+  canLateCancel,
+  service,
+  createKey,
+  onClose,
+  onCancelled,
+  onPanelAlert,
+  onRefresh,
+}: CancelOrderDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -45,14 +68,22 @@ export function CancelOrderDialog({ order, kind: initialKind, service, createKey
   const attemptRef = useRef<CancelAttempt | null>(null);
   const focusAfterRender = useRef<'reason' | 'submit' | null>(null);
 
-  const [kind, setKind] = useState<CancelKind>(initialKind);
+  const [openedAs] = useState<CancelKind>(listKind);
+  /** The server answered `422 CANCELLATION_REASON_REQUIRED`: the kitchen started the order. */
+  const [serverSaidLate, setServerSaidLate] = useState(false);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>(undefined);
   const [notice, setNotice] = useState<CancelNotice | null>(null);
   const [pending, setPending] = useState(false);
   const [unclear, setUnclear] = useState(false);
+  /** An answer was unclear at least once: the cancellation may have been recorded. */
+  const [mayBeRecorded, setMayBeRecorded] = useState(false);
   const id = useId();
+  const kind: CancelKind = serverSaidLate || listKind === 'late' ? 'late' : 'normal';
   const late = kind === 'late';
+  const startedMeanwhile = late && openedAs === 'normal';
+  // The server already accepted a late cancellation by this user (422, not 403), so only the list's view needs the permission.
+  const blocked = late && !canLateCancel && !serverSaidLate;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -69,7 +100,7 @@ export function CancelOrderDialog({ order, kind: initialKind, service, createKey
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pendingRef.current) return;
+    if (pendingRef.current || blocked) return;
     setNotice(null);
     const problem = reasonProblem(reason, kind);
     if (problem !== undefined) {
@@ -93,12 +124,13 @@ export function CancelOrderDialog({ order, kind: initialKind, service, createKey
       setPending(false);
       const failure = describeCancelFailure(error, order);
       if (failure.dropKey) attemptRef.current = null;
-      if (failure.refresh) onRefresh();
+      if (failure.unclear) setMayBeRecorded(true);
+      if (failure.refresh) onRefresh(failure.unclear);
       if (failure.panelAlert) {
         onPanelAlert(failure.panelAlert);
         return;
       }
-      if (failure.becameLate) setKind('late');
+      if (failure.becameLate) setServerSaidLate(true);
       setUnclear(failure.unclear);
       setNotice(failure.notice ?? null);
       setReasonError(failure.reasonError);
@@ -129,8 +161,20 @@ export function CancelOrderDialog({ order, kind: initialKind, service, createKey
           {late ? `Late cancellation: order #${order.orderNumber}` : `Cancel order #${order.orderNumber}?`}
         </h2>
         <p id={`${id}-subtitle`} className="dialog__subtitle">
-          Current status: {STATUS_TEXT[order.status] ?? order.status} · {items}
+          Current status: {late && order.status === 'PENDING' ? 'started by the kitchen' : (STATUS_TEXT[order.status] ?? order.status)} · {items}
         </p>
+
+        {startedMeanwhile && !serverSaidLate ? (
+          <Banner
+            role="status"
+            title="The kitchen has started this order."
+            detail={
+              blocked
+                ? 'You can no longer cancel it. Ask a manager to cancel it.'
+                : 'It is a late cancellation now: a reason is required (3–500 characters).'
+            }
+          />
+        ) : null}
 
         {late ? (
           <Banner
@@ -176,12 +220,14 @@ export function CancelOrderDialog({ order, kind: initialKind, service, createKey
 
         <div className="dialog__actions">
           <button type="button" className="btn btn--outline-muted" disabled={pending} onClick={() => dialogRef.current?.close()}>
-            Keep order
+            {mayBeRecorded || blocked ? 'Close' : 'Keep order'}
           </button>
-          {/* aria-disabled keeps keyboard focus on the button while the request runs. */}
-          <button ref={submitRef} type="submit" className="btn btn--outline-danger" aria-disabled={pending || undefined}>
-            {pending ? 'Cancelling…' : unclear ? 'Retry' : 'Cancel order'}
-          </button>
+          {blocked && !pending ? null : (
+            // aria-disabled keeps keyboard focus on the button while the request runs.
+            <button ref={submitRef} type="submit" className="btn btn--outline-danger" aria-disabled={pending || undefined}>
+              {pending ? 'Cancelling…' : unclear ? 'Retry' : 'Cancel order'}
+            </button>
+          )}
         </div>
       </form>
     </dialog>
