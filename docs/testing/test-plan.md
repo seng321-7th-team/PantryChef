@@ -1,39 +1,58 @@
-# PantryChef — Sprint 2 Software Test Plan
+# PantryChef — Sprint 3 Software Test Plan
 
-**Task:** S2-18 · **Owner:** Beyzanur Alpay · **Reviewer:** Burcu Ücük  
-**Status:** Review draft, 18 November 2026. Execution is planned once an MVP test environment is available.
+Owner Beyzanur Alpay · Reviewer Burcu Ücük · [S3-20](https://github.com/seng321-7th-team/PantryChef/issues/194)
 
-## Scope
+## Scope and sources
 
-Verify MVP roles, ingredient administration, stock and adjustments, recipes, order intake, kitchen status updates, early and late cancellation, audit history and low-stock alerts. Procurement and goods receipt (US-15/16) are post-MVP. Use the SRS, refined backlog, NFR draft and OpenAPI v0.2.0 as the review baseline. Record disagreements in the [traceability matrix](traceability-matrix.md) and update the affected tests when the decision is recorded.
+Verify the order lifecycle and stock invariants across waiter, chef and manager workflows. Cover login and authorization, menu and recipe versions, stock adjustments, alerts and history. Staff administration, table reservations, procurement and goods receipt are outside Sprint 3. Use [OpenAPI 0.3.0](../../api/openapi.yaml), [ADR-004 to ADR-007](../architecture/architecture-decisions.md), and the [S3-01 scope decision](https://github.com/seng321-7th-team/PantryChef/issues/124). Track draft backlog and SRS/NFR criteria through [#128](https://github.com/seng321-7th-team/PantryChef/pull/128) and [#130](https://github.com/seng321-7th-team/PantryChef/pull/130).
 
-| Level | Approach | Priority |
+| Level | Execution | Pass criteria |
 |---|---|---|
-| Unit | Verify quantity aggregation, inventory invariants, threshold boundaries and transition policy with deterministic inputs. | Stock calculations and authorization/state rules |
-| Integration | Use the REST API with an isolated test database. Compare order, inventory, reservation, movement and audit records before and after actions. Run concurrent calls and controlled transaction-failure checks. | Atomicity, exactly-once effects, authorization and error contracts |
-| E2E | Use synthetic manager, waiter and chef accounts to verify the order lifecycle, rejection feedback and cancellation in the browser. | Main order and cancellation paths |
-| Quality verification | Collect performance, compatibility, contract and CI evidence using the [quality metrics](quality-metrics.md). | NFR-01–15 |
+| Unit | Jest for backend and Vitest for frontend. Use deterministic fixtures and existing implementation tests. | Aggregate shared recipe ingredients, scale quantities, preserve all-or-nothing reservation decisions, verify authorization and UI behavior within the tested boundary. |
+| PostgreSQL integration | Exercise the real API and database using synthetic data and a migrated schema per suite. | Assert HTTP status and error codes alongside committed orders, reservations, stock, movements and audit records. Prove no partial writes, no excess reservation and exactly-once stock effects under concurrent or replayed requests. |
+| MVP smoke | Use the real API-backed browser app with seeded waiter, chef and manager accounts. | One order follows Pending → Preparing → Ready. Pending reserves without changing physical stock; Preparing consumes the reservation and deducts stock once; replay and Ready cause no additional deduction. |
+| Quality | Use the [quality protocol](quality-metrics.md) for contract, coverage and performance verification. | Capture reports for the same commit. Evaluate performance against confirmed conditions and objectives. |
 
-## Environment and evidence
+## Cancellation and rejected transitions
 
-- Use synthetic users, two ingredients and versioned recipes. Reset fixtures between cases and use fresh idempotency keys except where a case specifically verifies replay. Use independent sessions and a common start signal for concurrent requests.
-- Record the build commit, schema/API revision, environment, browser versions, fixture identifiers and date. Store sanitized results with the linked Issue/PR. Attach observed API status/problem code, stock before and after, and audit/movement counts for critical tests. Exclude credentials and tokens.
-- Before execution, confirm the reviewed requirements and permission matrix, seed the test database, and verify that UI, API and test accounts are available. Run rollback cases only where controlled failure injection is supported.
-- Mark cases Planned, Passed, Failed or Blocked. A pass requires the expected response and persisted effects. File a defect with case ID, fixture, steps, expected/actual results and sanitized evidence. Retest fixes and rerun affected regression cases.
-- Proposed exit criteria for the MVP test run: all critical cases executed and passing, agreed quality gates met, and any remaining findings recorded with owner and disposition. Sprint 2 completion requires peer-reviewed QA documentation. Sprint 3 introduces CI and the course's minimum 50% unit-test coverage target. The automated integration/E2E test report is a final deliverable.
+Verify these in PostgreSQL integration using authenticated HTTP requests and database readback. Use the S3-22 [planned cases](test-cases.md) and the candidate tests in [#210](https://github.com/seng321-7th-team/PantryChef/pull/210), including backend/test/integration/orders-status-http.integration.spec.ts and orders-status.integration.spec.ts.
 
-## Review responsibilities
+- Pending cancellation (TC-16): a permitted actor receives 200; reservations are released, available stock increases, and on-hand stock remains unchanged.
+- Authorized late cancellation (TC-17): exercise manager and specifically permitted waiter with a valid reason. Verify the audit entry, prior status and actor, and confirm consumed stock is not restored.
+- Unauthorized or malformed cancellation (TC-18/32) and rejected transitions (TC-13/28): exercise role denial, missing or invalid reason, and invalid source/target status. Assert the contract error and compare order, reservation, inventory, movement and audit state before and after.
 
-- QA maintains the test cases, results and traceability. Burcu reviews scope and acceptance criteria, Emre reviews the quality measurements and deployment evidence, and Ayşe reviews the API, state and stock assertions.
-- Run unit and integration cases before E2E. Use the case variants and decision gates in the matrix to track partial coverage. Run same-key races on isolated fixtures and collect both responses and persisted-state evidence. Rerun the stock and cancellation cases after changes to order state, reservation handling or permissions. Use the agreed test build when comparing browser and API evidence.
-- Treat duplicate physical deductions, unauthorized mutations and partial commits as blocking defects. Treat unconfirmed expected results as blocked and record the decision owner in the traceability matrix.
+The real MVP smoke is the seeded success path from Pending through Preparing to Ready and its stock effects. Cancellation and rejection results are recorded in the integration suite.
 
-## References
+## Environment and data
 
-- [SRS PR #54](https://github.com/seng321-7th-team/PantryChef/pull/54)
-- [Backlog PR #55](https://github.com/seng321-7th-team/PantryChef/pull/55)
-- [FR/NFR PR #51](https://github.com/seng321-7th-team/PantryChef/pull/51)
-- [OpenAPI and UML PR #62](https://github.com/seng321-7th-team/PantryChef/pull/62)
-- [Architecture decisions PR #64](https://github.com/seng321-7th-team/PantryChef/pull/64) · [Database schema PR #66](https://github.com/seng321-7th-team/PantryChef/pull/66) · [Consistency review PR #68](https://github.com/seng321-7th-team/PantryChef/pull/68)
-- [UI flows PR #70](https://github.com/seng321-7th-team/PantryChef/pull/70) · [Prototype PR #71](https://github.com/seng321-7th-team/PantryChef/pull/71)
-- [Test cases](test-cases.md) · [Traceability](traceability-matrix.md)
+Use the Node version in [.nvmrc](../../.nvmrc), lockfiles with npm ci, and disposable PostgreSQL 18 with TEST_DATABASE_URL pointed only at the test database. Use the migration and test commands in the [backend README](../../backend/README.md) and the [CI workflow](../../.github/workflows/ci.yml). Run backend npm test for the baseline, npm run test:cov for coverage, and frontend npm run test:coverage. Record whether PostgreSQL suites ran. Use a fresh Compose stack and the S3-11 seed for smoke. Confirm API /v1/health and working role sessions before beginning.
+
+Use synthetic users, an authorized late-cancel waiter, two ingredients and versioned recipes. Include one shared ingredient, one exact stock boundary, and one recipe with a shortage on only its second ingredient. Use independently authenticated sessions, distinct connections and a common start signal for concurrent orders. Use fresh idempotency keys except in replay cases. Reset per-case data and capture readback after the transaction settles.
+
+## Evidence and release criteria
+
+Record case ID, expected and actual status and balances, commit SHA, API/schema version, date, environment, sanitized evidence and CI URL. For denials, rollback and races, capture before/after row counts and stock, reservation, movement and audit state. Report Planned, Passed, Failed or Blocked per case and link the dependency or defect. A pass requires the expected response and committed effects. Use the [existing cases](test-cases.md) as a planned baseline and the [matrix](traceability-matrix.md) for current mappings. Sprint 2 history is preserved in [#82](https://github.com/seng321-7th-team/PantryChef/pull/82) and [#93](https://github.com/seng321-7th-team/PantryChef/pull/93).
+
+Release evidence requires passing critical cases, an actual MVP smoke result, and CI and test reports tied to the tagged release commit. Require at least **50% unit-only line coverage** on that commit and retain the standalone unit report. The combined backend CI percentage includes PostgreSQL integration coverage. Report it separately from the unit-only result. See the [coverage protocol](quality-metrics.md#sprint-3-quality-metrics-and-verification-criteria) for the test selection and production code scope. File blocking defects for unauthorized writes, partial commits, excess reservations or duplicate deductions. Rerun affected cases after changes. Burcu reviews acceptance coverage, Ayşe reviews transaction and API expectations, and Emre reviews CI/coverage evidence.
+
+## Observed baseline and planned work
+
+[CI run 47663639760](https://github.com/seng321-7th-team/PantryChef/actions/runs/47663639760) on develop commit 9f5b9b0700adfd03e3fe3cc596b0b0f6cf4b1210 passed the existing backend, frontend, OpenAPI, links and Compose checks. The PostgreSQL tests in that run cover migrations. The order creation tests from [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) and the status and cancellation tests from [#210](https://github.com/seng321-7th-team/PantryChef/pull/210) are now on `develop`. [CI run 48766513419](https://github.com/seng321-7th-team/PantryChef/actions/runs/48766513419) provides PostgreSQL integration evidence for `e2d4453`. The implementation issues [#145](https://github.com/seng321-7th-team/PantryChef/issues/145), [#146](https://github.com/seng321-7th-team/PantryChef/issues/146) and [#147](https://github.com/seng321-7th-team/PantryChef/issues/147) are closed. Record actual MVP smoke results separately on the tested revision.
+
+## S3-21 order reservation unit evidence
+
+[S3-21 #195](https://github.com/seng321-7th-team/PantryChef/issues/195) was verified on develop commit [`3b9e5d5`](https://github.com/seng321-7th-team/PantryChef/commit/3b9e5d57e814693e8e4c8b3e0167388edf89516f) after [#209](https://github.com/seng321-7th-team/PantryChef/pull/209) merged. The targeted unit run used the backend lockfile and ran without `TEST_DATABASE_URL`.
+
+| Acceptance criterion | Existing Jest evidence |
+|---|---|
+| Shared ingredients and portion scaling | [Order service spec](../../backend/src/orders/orders.service.spec.ts) checks the demand for every item and recipe line, including repeated menu items and the same ingredient across different items. [Reservation service spec](../../backend/src/inventory/reservations.service.spec.ts) verifies quantity multiplication and the per-ingredient reserved total. |
+| Complete reservation | The order service spec verifies one reservation line per order item and ingredient with the locked stock rows. The reservation service spec checks ACTIVE rows, reserve movements and the inventory update within the caller's transaction. |
+| Insufficient stock creates no order or partial reservation | The order service spec checks `409 INSUFFICIENT_STOCK` and verifies that execution stops at `findShortfalls` before order or reservation writes. |
+
+From `backend/`:
+
+```sh
+npm test -- --runInBand --runTestsByPath src/orders/orders.service.spec.ts src/inventory/reservations.service.spec.ts
+```
+
+Result: 2 suites and 43 tests passed. [Develop CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48289038328) separately ran PostgreSQL integration tests against the same commit. The unit result covers the reservation decisions and port calls. The PostgreSQL run provides persisted-state evidence.

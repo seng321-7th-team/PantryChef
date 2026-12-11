@@ -3,6 +3,7 @@ import { ProblemException } from '../../common/problem/problem-details';
 import { DatabaseService } from '../../database/database.service';
 import { kyselyWith } from '../../../test/support/fake-kysely';
 import type { IngredientRow } from './ingredient.mapper';
+import type { IngredientAudit } from './ingredient-audit';
 import { escapeLike, IngredientsService } from './ingredients.service';
 import type { StockRecords } from './stock-records';
 
@@ -16,6 +17,8 @@ type Answer = Array<Record<string, unknown>> | Error;
 class ScriptedDriver implements Driver {
   readonly events: string[] = [];
   readonly queries: Array<{ sql: string; parameters: readonly unknown[] }> = [];
+  /** `savepoint`, `release savepoint` and `rollback to savepoint` statements, which answer no scripted result. */
+  readonly savepoints: string[] = [];
   private readonly answers: Answer[] = [];
 
   answer(...answers: Answer[]) {
@@ -28,6 +31,12 @@ class ScriptedDriver implements Driver {
   acquireConnection(): Promise<DatabaseConnection> {
     const connection: DatabaseConnection = {
       executeQuery: <R>(query: CompiledQuery): Promise<QueryResult<R>> => {
+        const savepoint = /^(savepoint|release savepoint|rollback to savepoint) /i.exec(query.sql);
+        if (savepoint) {
+          this.savepoints.push(query.sql);
+          this.events.push(savepoint[1].toLowerCase() === 'release savepoint' ? 'release' : savepoint[1].toLowerCase());
+          return Promise.resolve({ rows: [] });
+        }
         this.queries.push({ sql: query.sql, parameters: query.parameters });
         this.events.push('query');
         const next = this.answers.shift() ?? [];
@@ -82,11 +91,31 @@ function row(overrides: Partial<IngredientRow> = {}): IngredientRow {
   };
 }
 
-function setup(createStockRecord: StockRecords['createStockRecord'] = () => Promise.resolve()) {
+/**
+ * The service over the scripted driver, with stubs for the agreed `StockRecords` and
+ * `IngredientAudit` interfaces. The stubs add `isStockInUse` and `audit` to `driver.events`, so a
+ * test sees them in order with the queries and the transaction calls.
+ */
+function setup(
+  createStockRecord: StockRecords['createStockRecord'] = () => Promise.resolve(),
+  deps: { isStockInUse?: StockRecords['isStockInUse']; record?: IngredientAudit['record'] } = {},
+) {
   const driver = new ScriptedDriver();
-  const stockRecords = { createStockRecord: jest.fn(createStockRecord) };
-  const service = new IngredientsService(new DatabaseService(kyselyWith(driver)), stockRecords);
-  return { driver, stockRecords, service };
+  const stockRecords = {
+    createStockRecord: jest.fn(createStockRecord),
+    isStockInUse: jest.fn<ReturnType<StockRecords['isStockInUse']>, Parameters<StockRecords['isStockInUse']>>((tx, id) => {
+      driver.events.push('isStockInUse');
+      return deps.isStockInUse ? deps.isStockInUse(tx, id) : Promise.resolve(false);
+    }),
+  };
+  const audit = {
+    record: jest.fn<ReturnType<IngredientAudit['record']>, Parameters<IngredientAudit['record']>>((tx, entry) => {
+      driver.events.push('audit');
+      return deps.record ? deps.record(tx, entry) : Promise.resolve('audit-id');
+    }),
+  };
+  const service = new IngredientsService(new DatabaseService(kyselyWith(driver)), stockRecords, audit);
+  return { driver, stockRecords, audit, service };
 }
 
 async function problemOf(call: Promise<unknown>) {
@@ -360,5 +389,268 @@ describe('IngredientsService.listIngredients', () => {
 describe('escapeLike', () => {
   it('escapes %, _ and the escape character', () => {
     expect(escapeLike('a\\b%c_d')).toBe('a\\\\b\\%c\\_d');
+  });
+});
+
+const ACTOR = '3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01';
+const UPDATE_SQL =
+  'update "ingredients" set "name" = $1, "unit" = $2, "low_stock_threshold" = $3, "active" = $4, "updated_at" = now() where "id" = $5 and "unit" = $6 and "active" = $7 returning *';
+
+describe('IngredientsService.updateIngredient', () => {
+  const input = { name: '  Mozzarella di bufala ', unit: 'g' as const, lowStockThreshold: 250, active: true };
+
+  it('replaces name, threshold and active without a stock check when the unit stays the same', async () => {
+    const { driver, stockRecords, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: true }], [row({ name: 'Mozzarella di bufala', low_stock_threshold: '250' })]);
+
+    const updated = await service.updateIngredient(ID, input, ACTOR);
+
+    expect(updated).toMatchObject({ id: ID, name: 'Mozzarella di bufala', unit: 'g', lowStockThreshold: 250, active: true });
+    expect(driver.queries[0]).toEqual({ sql: 'select "unit", "active" from "ingredients" where "id" = $1', parameters: [ID] });
+    expect(driver.queries[1]).toEqual({ sql: UPDATE_SQL, parameters: ['Mozzarella di bufala', 'g', 250, true, ID, 'g', true] });
+    expect(stockRecords.isStockInUse).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(stockRecords.createStockRecord).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'commit']);
+    expect(driver.queries.some((query) => query.sql.includes('inventory'))).toBe(false);
+  });
+
+  it('checks the stock before updating when the unit changes', async () => {
+    const { driver, stockRecords, service } = setup();
+    driver.answer([{ unit: 'ml', active: true }], [row()]);
+
+    await service.updateIngredient(ID, input, ACTOR);
+
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
+    const [tx, ingredientId] = stockRecords.isStockInUse.mock.calls[0];
+    expect(tx.isTransaction).toBe(true);
+    expect(ingredientId).toBe(ID);
+    expect(driver.queries[1].parameters.slice(5)).toEqual(['ml', true]);
+  });
+
+  it('answers 409 RESOURCE_IN_USE for a unit change while there is stock, without updating', async () => {
+    const { driver, service } = setup(undefined, { isStockInUse: () => Promise.resolve(true) });
+    driver.answer([{ unit: 'ml', active: true }]);
+
+    const problem = await problemOf(service.updateIngredient(ID, input, ACTOR));
+
+    expect(problem).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'rollback']);
+  });
+
+  it.each([
+    ['uq_ingredients_name', 'the initial schema'],
+    ['uq_ingredients_name_lower', 'the case-insensitive index (#180)'],
+  ])('answers 409 DUPLICATE_RESOURCE for a violation of %s (%s) on rename, and rolls back', async (constraint) => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: false }], pgError('23505', constraint));
+
+    const problem = await problemOf(service.updateIngredient(ID, input, ACTOR));
+
+    expect(problem).toMatchObject({ status: 409, code: 'DUPLICATE_RESOURCE' });
+    expect(problem.detail).toContain('"Mozzarella di bufala"');
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
+  });
+
+  it.each([
+    ['another error code with a name constraint', pgError('23514', 'uq_ingredients_name_lower')],
+    ['a unique violation without a constraint name', pgError('23505')],
+    ['a unique violation of another constraint', pgError('23505', 'pk_ingredients')],
+  ])('passes on %s from the update unchanged, rolls back and writes no audit entry', async (_case, error) => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: false }], error);
+
+    await expect(service.updateIngredient(ID, input, ACTOR)).rejects.toBe(error);
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
+  });
+
+  it('writes INGREDIENT_DEACTIVATED in the same transaction when active changes to false', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: true }], [row({ active: false })]);
+
+    const updated = await service.updateIngredient(ID, { ...input, active: false }, ACTOR);
+
+    expect(updated.active).toBe(false);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'audit', 'commit']);
+    const [tx, entry] = audit.record.mock.calls[0];
+    expect(tx.isTransaction).toBe(true);
+    expect(entry).toEqual({ action: 'INGREDIENT_DEACTIVATED', entityType: 'INGREDIENT', entityId: ID, actorId: ACTOR });
+  });
+
+  it('writes INGREDIENT_REACTIVATED when active changes to true', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: false }], [row({ active: true })]);
+
+    await service.updateIngredient(ID, input, ACTOR);
+
+    expect(audit.record.mock.calls[0][1]).toMatchObject({ action: 'INGREDIENT_REACTIVATED', entityId: ID });
+  });
+
+  it('writes no audit entry when active stays false', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer([{ unit: 'g', active: false }], [row({ active: false })]);
+
+    await service.updateIngredient(ID, { ...input, active: false }, ACTOR);
+
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('rolls back the update when the audit entry cannot be written', async () => {
+    const failure = new Error('audit insert failed');
+    const { driver, service } = setup(undefined, { record: () => Promise.reject(failure) });
+    driver.answer([{ unit: 'g', active: true }], [row({ active: false })]);
+
+    await expect(service.updateIngredient(ID, { ...input, active: false }, ACTOR)).rejects.toBe(failure);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'audit', 'rollback']);
+  });
+
+  it('answers 404 RESOURCE_NOT_FOUND for an unknown ingredient', async () => {
+    const { driver, service } = setup();
+    driver.answer([]);
+
+    expect(await problemOf(service.updateIngredient(ID, input, ACTOR))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'rollback']);
+  });
+
+  it('reads again and checks the stock when the unit changed between reading and updating', async () => {
+    const { driver, stockRecords, service } = setup();
+    // Read as g (no unit change), but another transaction changed it to ml before the update.
+    driver.answer([{ unit: 'g', active: true }], [], [{ unit: 'ml', active: true }], [row()]);
+
+    await service.updateIngredient(ID, input, ACTOR);
+
+    // The missed update's savepoint is rolled back before the next attempt locks the stock row.
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback to savepoint', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
+    expect(stockRecords.isStockInUse).toHaveBeenCalledTimes(1);
+    expect(driver.queries[3].parameters.slice(5)).toEqual(['ml', true]);
+  });
+
+  it('uses one savepoint per attempt and releases it after a successful update', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ unit: 'g', active: true }], [], [{ unit: 'g', active: true }], [row()]);
+
+    await service.updateIngredient(ID, input, ACTOR);
+
+    expect(driver.savepoints).toEqual([
+      'savepoint ingredient_attempt',
+      'rollback to savepoint ingredient_attempt',
+      'savepoint ingredient_attempt',
+      'release savepoint ingredient_attempt',
+    ]);
+  });
+
+  it('runs the whole transaction again after a deadlock (40P01) while locking the stock row', async () => {
+    const { driver, stockRecords, service } = setup(undefined, {
+      isStockInUse: jest
+        .fn<ReturnType<StockRecords['isStockInUse']>, Parameters<StockRecords['isStockInUse']>>()
+        .mockRejectedValueOnce(pgError('40P01'))
+        .mockResolvedValue(false),
+    });
+    driver.answer([{ unit: 'ml', active: true }], [{ unit: 'ml', active: true }], [row()]);
+
+    await expect(service.updateIngredient(ID, input, ACTOR)).resolves.toMatchObject({ id: ID, unit: 'g' });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'isStockInUse', 'rollback', 'begin', 'savepoint', 'query', 'isStockInUse', 'query', 'release', 'commit']);
+    expect(stockRecords.isStockInUse).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers 503 SERVICE_UNAVAILABLE when every attempt of the transaction deadlocks', async () => {
+    const { driver, service } = setup();
+    driver.answer(pgError('40P01'), pgError('40P01'), pgError('40P01'));
+
+    expect(await problemOf(service.updateIngredient(ID, input, ACTOR))).toMatchObject({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+    expect(driver.events.filter((event) => event === 'begin')).toHaveLength(3);
+    expect(driver.events.filter((event) => event === 'commit')).toHaveLength(0);
+  });
+
+  it('gives up and rolls back when the ingredient keeps changing', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ unit: 'g', active: true }], [], [{ unit: 'g', active: true }], [], [{ unit: 'g', active: true }], []);
+
+    await expect(service.updateIngredient(ID, input, ACTOR)).rejects.toThrow('kept changing');
+    expect(driver.events.at(-1)).toBe('rollback');
+  });
+
+  it('applies the create rules to the name and threshold before a transaction starts', async () => {
+    const { driver, service } = setup();
+
+    expect(await problemOf(service.updateIngredient(ID, { ...input, name: '   ' }, ACTOR))).toMatchObject({
+      status: 422,
+      errors: [{ field: 'name' }],
+    });
+    expect(await problemOf(service.updateIngredient(ID, { ...input, lowStockThreshold: Number.NaN }, ACTOR))).toMatchObject({
+      status: 422,
+      errors: [{ field: 'lowStockThreshold' }],
+    });
+    expect(driver.events).toEqual([]);
+  });
+});
+
+describe('IngredientsService.deactivateIngredient', () => {
+  const DEACTIVATE_SQL =
+    'update "ingredients" set "active" = $1, "updated_at" = now() where "id" = $2 and "active" = $3 returning *';
+
+  it('sets active to false and writes INGREDIENT_DEACTIVATED in the same transaction', async () => {
+    const { driver, audit, stockRecords, service } = setup();
+    driver.answer([row({ active: false })]);
+
+    const result = await service.deactivateIngredient(ID, ACTOR);
+
+    expect(result.active).toBe(false);
+    expect(driver.queries[0]).toEqual({ sql: DEACTIVATE_SQL, parameters: [false, ID, true] });
+    expect(audit.record.mock.calls[0][1]).toEqual({
+      action: 'INGREDIENT_DEACTIVATED',
+      entityType: 'INGREDIENT',
+      entityId: ID,
+      actorId: ACTOR,
+    });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'release', 'audit', 'commit']);
+    expect(stockRecords.isStockInUse).not.toHaveBeenCalled();
+  });
+
+  it('returns an inactive ingredient unchanged, without an audit entry', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer([], [row({ active: false })]);
+
+    await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ id: ID, active: false });
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(driver.queries[1].sql).toBe('select * from "ingredients" where "id" = $1');
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'release', 'commit']);
+  });
+
+  it('answers 404 RESOURCE_NOT_FOUND for an unknown ingredient', async () => {
+    const { driver, service } = setup();
+    driver.answer([], []);
+
+    expect(await problemOf(service.deactivateIngredient(ID, ACTOR))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback']);
+  });
+
+  it('rolls back the deactivation when the audit entry cannot be written', async () => {
+    const failure = new Error('audit insert failed');
+    const { driver, service } = setup(undefined, { record: () => Promise.reject(failure) });
+    driver.answer([row({ active: false })]);
+
+    await expect(service.deactivateIngredient(ID, ACTOR)).rejects.toBe(failure);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'release', 'audit', 'rollback']);
+  });
+
+  it('runs the deactivation again after a deadlock (40P01)', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer(pgError('40P01'), [row({ active: false })]);
+
+    await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ active: false });
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'rollback', 'begin', 'savepoint', 'query', 'release', 'audit', 'commit']);
+  });
+
+  it('tries again when the ingredient was reactivated in between', async () => {
+    const { driver, audit, service } = setup();
+    driver.answer([], [row({ active: true })], [row({ active: false })]);
+
+    await expect(service.deactivateIngredient(ID, ACTOR)).resolves.toMatchObject({ active: false });
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(driver.events).toEqual(['begin', 'savepoint', 'query', 'query', 'rollback to savepoint', 'savepoint', 'query', 'release', 'audit', 'commit']);
   });
 });
