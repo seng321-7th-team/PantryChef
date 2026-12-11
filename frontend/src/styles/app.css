@@ -884,6 +884,78 @@ button {
   }
 }
 
+/* New menu item (scr-06c, scr-06f): Menu details on the left, Initial recipe on the right. */
+.menu-item-form__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 24px 32px;
+}
+
+.menu-item-form__heading {
+  margin-bottom: 12px;
+}
+
+.menu-item-form__active {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.menu-item-form__active .field__label {
+  margin: 0;
+}
+
+.menu-item-form__yes {
+  color: var(--color-ready-text);
+}
+
+.menu-item-form__lines {
+  margin-top: 12px;
+}
+
+.recipe-edit__line.menu-item-form__line {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 56px auto;
+}
+
+.menu-item-form__unit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.menu-item-form__footnote {
+  margin-top: 12px;
+}
+
+/* scr-06e: the created menu item and its initial recipe. */
+.menu-item-created__price {
+  font-weight: 700;
+}
+
+.menu-item-created__recipe {
+  margin: 12px 0 8px;
+  font-size: 16px;
+}
+
+.menu-item-created__lines {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Recipes: price and description of the selected menu item, and its Edit details / Edit recipe buttons. */
+.menu-item-summary {
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .menu-item-form__columns,
+  .recipe-edit__line.menu-item-form__line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .btn--primary[aria-disabled='true'] {
   opacity: 0.55;
   cursor: progress;
