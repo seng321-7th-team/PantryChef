@@ -21,7 +21,7 @@
 
 This document refines the Sprint 2 product backlog for Sprint 3 (MVP & CI/CD). It retains the agreed Epics, Features, User Stories, implementation Tasks, Acceptance Criteria, priorities, Story Points, dependencies, and proposed responsible roles, while improving testability and traceability. It is a requirements-planning artifact, not evidence that the features have been implemented.
 
-The Sprint 1 Project Proposal and System Vision & Boundary are the scope baseline. The Sprint 3 SRS refinement (`docs/srs.md`, PR #130) and OpenAPI draft (`api/openapi.yaml`) are cross-check references; discrepancies must be resolved through team review rather than silently changing the approved behavior.
+The Sprint 1 Project Proposal and System Vision & Boundary are the scope baseline. The Sprint 3 SRS refinement (`docs/srs.md`, PR #130) and OpenAPI 0.4.0 (`api/openapi.yaml`) are cross-check references; discrepancies must be resolved through team review rather than silently changing the approved behavior.
 
 The backlog represents product requirements and planned implementation work. Story Points and proposed owners are preliminary and may be revised by the development team. No team approval or implementation completion is implied by this draft.
 
@@ -207,6 +207,8 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 7. **Then:** Existing ingredient records can be updated by authorized managers; unauthorized users cannot modify ingredients.
 8. **Then:** Deactivation does not invalidate historical order records.
 
+**Contract clarification:** New ingredients start with zero physical and reserved stock. Ingredient creation shall not accept an opening stock quantity; a nonzero opening quantity in a creation request shall be rejected. Initial stock shall be recorded separately through an authorized INITIAL_STOCK inventory adjustment.
+
 **Implementation Tasks**
 
 - Define ingredient data model.
@@ -301,6 +303,8 @@ Story Points indicate estimated implementation complexity, not hours or guarante
 7. **Given** an authorized Manager and valid menu item data, **when** a menu item is created, edited or archived, **then** the corresponding catalogue record is updated according to the reviewed API; existing orders retain their snapshots.
 8. **Given** a menu item with a current recipe, **when** the catalogue is retrieved, **then** the available portion count reflects the current recipe and available inventory.
 
+**Contract clarification:** Menu item create and update requests shall use a non-negative TRY price not exceeding 9999999999.99, with a monetary precision of two decimal places, in accordance with OpenAPI 0.4.0.
+
 Menu catalogue acceptance coverage is included here for review with the SRS/API owners under S3-14. The US-05 identifier and P0 priority are preserved. Its estimate was revised from 5 to 8 Story Points following development team coordination in Issue #125 on 8 December 2026.
 
 **Implementation Tasks**
@@ -337,6 +341,8 @@ Menu catalogue acceptance coverage is included here for review with the SRS/API 
 4. **Then:** Its initial state is `Pending`.
 5. **Then:** The system stores the order's required ingredient quantities.
 6. **Then:** The order is created only if its complete ingredient reservation succeeds.
+
+**Contract clarification:** Returned order items shall preserve the sequence supplied in the POST /orders request body.
 
 **Implementation Tasks**
 
@@ -717,7 +723,7 @@ Sprint 1 baseline documentation activities included:
 - Preparing the System Vision & Boundary specification.
 - Creating the Initial Product Backlog.
 - Reviewing User Stories and Acceptance Criteria with QA.
-- Verifying API-related requirements against the OpenAPI draft.
+- Verifying API-related requirements against OpenAPI 0.4.0.
 - Checking consistency with the approved RACI Matrix and Sprint Task Board.
 - Reviewing priorities, dependencies, and estimates with the team.
 
@@ -759,7 +765,7 @@ A User Story is ready for implementation when:
 
 ## 12. Sprint 3 Traceability and Review Matrix
 
-The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and draft API operations. The following crosswalk preserves historical identifiers and distinguishes backlog labels from SRS/FR-NFR labels. Use the document-qualified IDs when linking tests and issues; review the mapping under S3-14 (#142) and S3-24 (#198) before treating it as approved.
+The following is a topic-level mapping using this backlog’s existing business-rule labels. Section 12.2 maps story IDs to SRS requirements and OpenAPI 0.4.0 operations. The following crosswalk preserves historical identifiers and distinguishes backlog labels from SRS/FR-NFR labels. Use the document-qualified IDs when linking tests and issues; review the mapping under S3-14 (#142) and S3-24 (#198) before treating it as approved.
 
 | Backlog rule | Corresponding SRS / FR-NFR rule or requirement |
 |---|---|
@@ -785,7 +791,7 @@ The following is a topic-level mapping using this backlog’s existing business-
 
 - **API alignment — scope decision (#124):** Option A and authenticated `WAITER`-only order creation are confirmed by the Product Owner. Verify login/current-user operations, exclusion of staff administration and rejection of Manager, Chef and unauthenticated order creation under S3-14 (#142).
 - Confirm exact SRS requirement IDs and API paths/operation IDs for each applicable story; do not invent missing identifiers.
-- Verify implementation and test evidence for the idempotency rules defined in OpenAPI 0.3.0: `Idempotency-Key` is required for order creation and optional for order status updates. Successful responses are replayed for the same key and request body; key reuse with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. Verify duplicate-order prevention and exactly-once stock consumption under US-07 and US-09.
+- Verify implementation and test evidence for the idempotency rules defined in OpenAPI 0.4.0: `Idempotency-Key` is required for order creation and optional for order status updates. Successful responses are replayed for the same key and request body; key reuse with a different body returns `422 IDEMPOTENCY_KEY_REUSED`. Verify duplicate-order prevention and exactly-once stock consumption under US-07 and US-09.
 - Confirm implementation and audit handling of the seed-provisioned `ORDER_LATE_CANCEL` permission with the API owner.
 - Confirm how recipe snapshots/versioning and low-stock thresholds are represented in the data model.
 - Record the agreed US-05 estimation revision and confirm remaining proposed owners, priorities, and dependencies with the development team.
@@ -800,26 +806,26 @@ Known GitHub issue references have been updated using the current repository rec
 
 Inventory read operations are assigned to S3-37B (#119), as clarified by the Technical Lead. Order read operations are assigned to S3-16 (#145), including the filters required by the Waiter and Chef interfaces.
 
-API operation identifiers have been cross-checked against API contract version 0.3.0 merged through PR #158. These references represent planned implementation responsibilities and do not constitute evidence of completed implementation.
+API operation identifiers are reconciled against API contract version 0.4.0 and the Sprint 3 SRS candidate (PR #130, revision cd525e1). The earlier API 0.3.0 baseline was merged through PR #158. Implementation evidence below records available delivery progress without implying final integrated acceptance.
 
-QA task S3-24 (#198) will provide criterion-level test traceability. PR approval, implementation completion, and test evidence remain pending for the mappings below.
+QA task S3-24 (#198) provides the criterion-level test traceability workstream. The following mappings record implementation evidence from the Sprint 3 SRS candidate, supplemented by confirmed merge evidence. Final integrated acceptance and team approval remain pending.
 
 | Story | SRS | Planned tasks / known issues | API operations (examples) | PR / test evidence |
 |---|---|---|---|---|
-| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | login, getCurrentUser | Pending |
-| US-02 | FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | createIngredient, listIngredients, getIngredient, updateIngredient, deactivateIngredient | Pending |
-| US-03 | FR-03 | S3-37B (#119), S3-34 (#135) | listInventory, getInventoryItem | Pending |
-| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | createStockAdjustment | Pending |
-| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Pending |
-| US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Pending |
-| US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Pending |
-| US-08 | FR-08 | S3-16 (#145), S3-33 (#181) | listOrders, getOrder | Pending |
-| US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
-| US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Pending |
-| US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Pending |
-| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Pending |
-| US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | Pending |
-| US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Pending |
+| US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | login, getCurrentUser | Authentication API (#144) and demo seed (#150) closed; integrated acceptance pending. |
+| US-02 | FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | createIngredient, listIngredients, getIngredient, updateIngredient, deactivateIngredient | Catalog API (#140) closed; ingredient UI and validation PRs #224, #236 and #184 merged; final acceptance pending. |
+| US-03 | FR-03 | S3-37B (#119), S3-34 (#135) | listInventory, getInventoryItem | Inventory API (#119) closed; inventory read implementation #188 merged; final acceptance pending. |
+| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | createStockAdjustment | Stock adjustment API (#119) closed; adjustment UI #229 merged; validation PR #242 merged into develop (3343d3a); merge revision integration verified; final integrated acceptance pending. |
+| US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Recipe and catalog APIs (#119, #140) closed; recipe UI #226, validation #231 and menu item UI #238 merged; final integrated acceptance pending. |
+| US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Order creation and authentication APIs (#145, #144) closed; waiter order submission implemented; final acceptance pending. |
+| US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Order reservation API (#145) closed; demo lifecycle evidence (#150) completed; reservation unit-test evidence #230 merged; final integrated acceptance pending. |
+| US-08 | FR-08 | S3-16 (#145), S3-33 (#181) | listOrders, getOrder | Order read API (#145) closed; kitchen board implementation available; final acceptance pending. |
+| US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Status and stock deduction API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Order status API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Cancellation API (#147) closed; waiter cancellation UI PR #237 merged into develop (f21a210); final integrated acceptance pending. |
+| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Cancellation and authentication APIs (#147, #144) closed; waiter cancellation and late-cancellation UI PR #237 merged into develop (f21a210); manager cancellation UI and final integrated acceptance pending. |
+| US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | History and audit API (#120) closed; PR #206 merged; final integrated acceptance pending. |
+| US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Low-stock API (#120) closed; final integrated acceptance pending. |
 
 **Cross-cutting implementation and verification coordination:**
 
@@ -847,7 +853,7 @@ QA task S3-24 (#198) will provide criterion-level test traceability. PR approval
 - Track Chef Screen implementation and verification under S3-33 (#181).
 - Coordinate QA deliverables and verification evidence under S3-20 (#194), S3-21 (#195), S3-22 (#196), S3-23 (#197), S3-24 (#198), and S3-25 (#199).
 - Confirm that the inventory read operations assigned to S3-37B are reflected in Issue #119 and the corresponding implementation pull requests.
-- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in API contract version 0.3.0.
+- Maintain the order read endpoint mapping to S3-16 (#145), including the repeated status and createdBy filters defined in API contract version 0.4.0.
 - Complete the remaining SRS, FR/NFR and OpenAPI consistency checks.
 - Add implementation pull request links, test-case identifiers and verification results only when the corresponding evidence becomes available.
 - Obtain the assigned QA reviewer approval before treating the backlog traceability mapping as final.
