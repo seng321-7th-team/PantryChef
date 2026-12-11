@@ -305,15 +305,18 @@ describe('sample-data screens', () => {
     for (const button of within(row).getAllByRole('button')) expect(button).toBeDisabled();
   });
 
-  it('lists every item line of an order separately and keeps the cancel actions disabled', () => {
+  it('lists the mock orders as "Active & today\'s orders" with every item line, and offers Cancel and Late cancel to the manager', async () => {
     renderAt('#/manager/orders');
-    const row = screen.getByRole('rowheader', { name: '#1043' }).closest('tr')!;
+    expect(screen.getByRole('heading', { level: 2, name: "Active & today's orders" })).toBeInTheDocument();
+    const row = (await screen.findByRole('rowheader', { name: '#1043' })).closest('tr')!;
     expect(within(row).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '1× Menemen (v3)',
       '1× Shepherd Salad (v2)',
     ]);
-    expect(within(row).getByRole('button', { name: 'Cancel…' })).toBeDisabled();
-    for (const button of screen.getAllByRole('button', { name: 'Late cancel…' })) expect(button).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Cancel order #1043' })).toBeEnabled();
+    // The demo manager has no extra permissions; the role allows late cancellation (canLateCancel).
+    expect(screen.getByRole('button', { name: 'Late cancel order #1041' })).toBeEnabled();
+    expect(screen.queryByText('Ask a manager to cancel')).toBeNull();
   });
 
   it('selects a recipe from the menu item list on wide screens', async () => {
