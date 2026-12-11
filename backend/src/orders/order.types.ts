@@ -92,6 +92,76 @@ export interface OrderListQuery {
   to?: string;
 }
 
+// ---------- Order creation (POST /orders) ----------
+
+/** One item of a new order, in request order, with the snapshots taken under the locks. */
+export interface NewOrderItem {
+  menuItemId: string;
+  /** `menu_items.name` at the time of ordering. */
+  menuItemName: string;
+  /** `menu_items.price` at the time of ordering: exact `numeric(12,2)` text. */
+  unitPrice: string;
+  quantity: number;
+  recipeVersion: number;
+  note?: string;
+}
+
+/** A new `PENDING` order. */
+export interface NewOrder {
+  createdBy: string;
+  tableLabel?: string;
+  note?: string;
+  /** In request order; item n gets `line_no` n (from 1). */
+  items: readonly NewOrderItem[];
+}
+
+/** IDs of a new order and of its items, in request order. */
+export interface InsertedOrder {
+  orderId: string;
+  itemIds: string[];
+}
+
+/** What one recipe line of one order item needs: `quantityPerPortion × portions`. */
+export interface IngredientDemand {
+  ingredientId: string;
+  /** `recipe_lines.quantity`: exact `numeric` text. */
+  quantityPerPortion: string;
+  portions: number;
+}
+
+/** An ingredient whose total demand exceeds its available stock; exact `numeric` text. */
+export interface IngredientShortfall {
+  ingredientId: string;
+  required: string;
+  available: string;
+}
+
+// ---------- Status changes (PATCH /orders/{orderId}/status) ----------
+
+/** An order row locked FOR UPDATE for a status change: what the transition rules need. */
+export interface LockedOrder {
+  id: string;
+  /** bigint as text, as pg returns it. */
+  order_number: string;
+  status: OrderStatus;
+}
+
+/**
+ * One status change to write: the `orders` columns of the target status and one
+ * `order_status_history` row. The caller has checked the transition under the order lock.
+ */
+export interface OrderStatusChange {
+  orderId: string;
+  from: ActiveOrderStatus;
+  to: Exclude<OrderStatus, 'PENDING'>;
+  /** The authenticated user: `order_status_history.changed_by` (and `orders.cancelled_by`). */
+  changedBy: string;
+  /** `order_status_history.reason` (and `orders.cancel_reason`); NULL when not sent. */
+  reason?: string;
+  /** The time of the change, as `OrdersRepository.readStatusChangeTime` returned it after the order lock. */
+  at: string;
+}
+
 // ---------- Rows (snake_case, as pg returns them) ----------
 
 export type OrderRow = Selectable<OrdersTable>;

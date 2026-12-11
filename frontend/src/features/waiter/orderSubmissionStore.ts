@@ -1,7 +1,22 @@
 import { useSyncExternalStore } from 'react';
 import type { OrdersService } from '../../api/ordersService';
 import type { Order, OrderCreate } from '../../api/types';
-import { isDefiniteRejection, rejectionView, retryRejectedView, uncertainView, type OutcomeView } from './orderSubmission';
+import {
+  isDefiniteRejection,
+  recoveredView,
+  rejectionView,
+  retryRejectedView,
+  uncertainView,
+  type OutcomeView,
+} from './orderSubmission';
+import {
+  defaultAttemptStorage,
+  readAttempt,
+  removeAttempt,
+  RETRY_WINDOW_MS,
+  writeAttempt,
+  type AttemptStorage,
+} from './unresolvedAttemptStorage';
 
 /** One logical order: its Idempotency-Key and the exact body sent with it. */
 export interface OrderAttempt {
@@ -27,7 +42,19 @@ export type SubmissionState =
    * The result is unknown, so the order may already exist. The draft stays locked to the body that
    * was sent until Retry, or until the user confirms starting a new attempt.
    */
-  | { phase: 'uncertain'; attempt: OrderAttempt; view: OutcomeView; confirmingNewAttempt: boolean };
+  | {
+      phase: 'uncertain';
+      attempt: OrderAttempt;
+      view: OutcomeView;
+      confirmingNewAttempt: boolean;
+      /** Client time until which Retry may be sent: 10 minutes after the first send (#156). */
+      retryUntil: number;
+      /**
+       * The retry window has passed, so Retry sends nothing. This doesn't show that the order wasn't
+       * created; the waiter checks their open orders.
+       */
+      retryExpired: boolean;
+    };
 
 export interface SubmissionSnapshot {
   state: SubmissionState;
@@ -40,10 +67,21 @@ export interface SubmissionSnapshot {
 /** The part of `window` the store uses for its leave-page warning. */
 export type UnloadTarget = Pick<Window, 'addEventListener' | 'removeEventListener'>;
 
+export interface RetryTimers {
+  setTimeout(callback: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
 export interface OrderSubmissionStoreOptions {
   createIdempotencyKey?: () => string;
   /** Where the best-effort leave-page warning is registered. Default `window`; `null` turns it off. */
   unloadTarget?: UnloadTarget | null;
+  /** Client clock for the retry window. Default `Date.now`. */
+  now?: () => number;
+  /** Ends the retry window on time. Default the global timers. */
+  timers?: RetryTimers;
+  /** Where unclear attempts of the signed-in user are kept. Default `sessionStorage`; `null` keeps them in memory only. */
+  storage?: AttemptStorage | null;
 }
 
 /**
@@ -53,7 +91,9 @@ export interface OrderSubmissionStoreOptions {
  * - a request is sent only by `send` or `retry`, never automatically, and never while one is in flight;
  * - a 4xx answer to a first send is a definite rejection of that request: it created nothing, and
  *   the draft can be changed;
- * - an unclear result keeps the attempt; `retry` sends the same body with the same key;
+ * - an unclear result keeps the attempt; `retry` sends the same body with the same key, but only
+ *   before 10 minutes have passed since the first send (#156). After that `retry` sends nothing and
+ *   the attempt shows `retryExpired`; the order may still exist;
  * - an answer to a Retry settles the attempt only when it is a success. A rejected Retry (401, 403,
  *   409, 422, ...) keeps the attempt unclear and locked, because the earlier request may still have
  *   created the order. This is deliberately conservative. API contract 0.3.0 (#158) says which
@@ -63,21 +103,31 @@ export interface OrderSubmissionStoreOptions {
  *   is a later step. The server keeps a key at least 24 hours from when it starts processing the
  *   request that stores it (a failed request stores nothing), and an earlier request that only
  *   arrives after a Retry was answered isn't covered. So a Retry is not guaranteed to be free of
- *   duplicates, and no client cutoff is chosen here;
+ *   duplicates;
  * - leaving an unclear attempt for a new one needs `askNewAttempt` and then `startNewAttempt`
  *   (the duplicate warning); the next send gets a new key.
  *
- * Ownership: the store lives in memory only. It is created next to the `OrdersService` it sends
- * with, and it is not tied to a user. Whoever owns the signed-in session must call `clear()` when
- * the user signs out or changes; answers to requests sent before `clear()` are then ignored.
- * Reloading or closing the page loses the store; the leave-page warning only asks first.
+ * Ownership (#156 retention policy): drafts that were never sent stay in the screen's memory. An
+ * attempt that was sent and is not settled is also kept for the signed-in user set with `setUser`,
+ * in `storage` (`sessionStorage`: this tab only, lost when the tab is closed), with its key, body and
+ * first-send time. The session owner calls:
+ * - `setUser(user.id)` after sign-in or a restored session: the user's own unclear attempt comes
+ *   back, with its original retry window;
+ * - `setUser(null)` when the session expires, and `setUser(otherId)` when the user changes: the
+ *   attempt is hidden, not deleted, and only the same user gets it back;
+ * - `clear()` on manual sign-out, after warning the user while `state.phase` isn't `'editing'`:
+ *   it deletes the attempt.
+ * Answers to requests sent before a `setUser` change or `clear()` don't change what is shown; a
+ * success or a rejected first send still removes that user's stored attempt. Without a user (the
+ * mock demo) nothing is stored, as before. Reloading the page keeps only what is stored; the
+ * leave-page warning still asks first.
  */
 export interface OrderSubmissionStore {
   getSnapshot(): SubmissionSnapshot;
   subscribe(listener: () => void): () => void;
   /** Sends the draft as a new logical order, with a new key. Ignored unless the draft can be edited. */
   send(body: OrderCreate): void;
-  /** Sends the unclear attempt again: same body, same key. Only a success settles it. */
+  /** Sends the unclear attempt again: same body, same key, only inside the retry window. Only a success settles it. */
   retry(): void;
   /** Shows the duplicate warning before a new attempt. */
   askNewAttempt(): void;
@@ -86,11 +136,21 @@ export interface OrderSubmissionStore {
   startNewAttempt(): void;
   /** Clears the message of the last send when the draft changes. */
   clearResult(): void;
-  /** Forgets the attempt, results and warnings. Late answers to earlier requests are ignored. */
+  /** Forgets the attempt, results and warnings, also the stored attempt. Late answers to earlier requests are ignored. */
   clear(): void;
+  /** The signed-in user, or null. A change hides the current attempt and shows the new user's own stored one. */
+  setUser(userId: string | null): void;
 }
 
 const INITIAL: SubmissionSnapshot = { state: { phase: 'editing', result: null }, unresolvedEarlier: false, settledCount: 0 };
+
+// Browsers run a longer timeout at once; such a timer is simply set again when it fires early.
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+
+const defaultTimers: RetryTimers = {
+  setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
+  clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>),
+};
 
 function defaultUnloadTarget(): UnloadTarget | null {
   return typeof window === 'undefined' ? null : window;
@@ -109,12 +169,65 @@ export function createOrderSubmissionStore(
 ): OrderSubmissionStore {
   const createKey = options.createIdempotencyKey ?? (() => crypto.randomUUID());
   const unloadTarget = options.unloadTarget === undefined ? defaultUnloadTarget() : options.unloadTarget;
+  const now = options.now ?? Date.now;
+  const timers = options.timers ?? defaultTimers;
+  const storage = options.storage === undefined ? defaultAttemptStorage() : options.storage;
   const listeners = new Set<() => void>();
   let snapshot = INITIAL;
-  // Changes on clear(); a request remembers the generation it was sent in.
+  // Changes on clear() and setUser(); a request remembers the generation it was sent in.
   let generation = 0;
   let inFlight = false;
   let warning = false;
+  let user: string | null = null;
+  // Client time of the first send of the current attempt; a Retry or a reload keeps it.
+  let firstAttemptAt = 0;
+  let expiryTimer: unknown = null;
+
+  /** Retry is allowed from the first send until 10 minutes later. A clock set back also closes it. */
+  function windowOpen(): boolean {
+    const time = now();
+    return time >= firstAttemptAt && time < firstAttemptAt + RETRY_WINDOW_MS;
+  }
+
+  function uncertain(attempt: OrderAttempt, view: OutcomeView): SubmissionState {
+    return {
+      phase: 'uncertain',
+      attempt,
+      view,
+      confirmingNewAttempt: false,
+      retryUntil: firstAttemptAt + RETRY_WINDOW_MS,
+      retryExpired: !windowOpen(),
+    };
+  }
+
+  function forget(userId: string | null, key?: string) {
+    if (storage && userId !== null) removeAttempt(storage, userId, key);
+  }
+
+  function stopExpiryTimer() {
+    if (expiryTimer !== null) {
+      timers.clearTimeout(expiryTimer);
+      expiryTimer = null;
+    }
+  }
+
+  /** Marks the attempt expired when the window ends, so the screen changes without a click. */
+  function watchExpiry() {
+    const state = snapshot.state;
+    if (state.phase !== 'uncertain' || state.retryExpired) {
+      stopExpiryTimer();
+      return;
+    }
+    if (expiryTimer !== null) return;
+    const delay = Math.min(Math.max(state.retryUntil - now(), 0), MAX_TIMER_DELAY_MS);
+    expiryTimer = timers.setTimeout(() => {
+      expiryTimer = null;
+      const current = snapshot.state;
+      if (current.phase !== 'uncertain' || current.retryExpired) return;
+      if (windowOpen()) watchExpiry();
+      else update({ state: { ...current, retryExpired: true } });
+    }, delay);
+  }
 
   function update(next: Partial<SubmissionSnapshot>) {
     snapshot = { ...snapshot, ...next };
@@ -124,15 +237,19 @@ export function createOrderSubmissionStore(
       if (unresolved) unloadTarget.addEventListener('beforeunload', warnBeforeUnload);
       else unloadTarget.removeEventListener('beforeunload', warnBeforeUnload);
     }
+    watchExpiry();
     for (const listener of listeners) listener();
   }
 
   async function run(attempt: OrderAttempt, retry: boolean) {
     const own = generation;
+    const ownUser = user;
     inFlight = true;
     update({ state: { phase: 'sending', attempt, retry } });
     try {
       const order = await service.createOrder(attempt.body, attempt.key);
+      // The order exists: its stored attempt is settled, even if the user changed meanwhile.
+      forget(ownUser, attempt.key);
       if (own !== generation) return;
       update({
         state: { phase: 'editing', result: { kind: 'sent', order, body: attempt.body, afterUnresolved: snapshot.unresolvedEarlier } },
@@ -140,13 +257,16 @@ export function createOrderSubmissionStore(
         settledCount: snapshot.settledCount + 1,
       });
     } catch (error) {
+      const rejectedFirstSend = !retry && isDefiniteRejection(error);
+      // A rejected first send created nothing, so there is nothing left to recover.
+      if (rejectedFirstSend) forget(ownUser, attempt.key);
       if (own !== generation) return;
       let state: SubmissionState;
       if (!isDefiniteRejection(error)) {
-        state = { phase: 'uncertain', attempt, view: uncertainView(error), confirmingNewAttempt: false };
+        state = uncertain(attempt, uncertainView(error));
       } else if (retry) {
         // The earlier request is still unresolved: keep its body, key and lock.
-        state = { phase: 'uncertain', attempt, view: retryRejectedView(error), confirmingNewAttempt: false };
+        state = uncertain(attempt, retryRejectedView(error));
       } else {
         state = { phase: 'editing', result: { kind: 'rejected', view: rejectionView(error), body: attempt.body } };
       }
@@ -174,12 +294,20 @@ export function createOrderSubmissionStore(
     send(body) {
       if (inFlight || snapshot.state.phase !== 'editing') return;
       // Copied once here; a retry sends exactly this object.
-      void run({ key: createKey(), body: structuredClone(body) }, false);
+      const attempt = { key: createKey(), body: structuredClone(body) };
+      firstAttemptAt = now();
+      // Stored before the request, so a reload while it runs still finds the key and body.
+      if (storage && user !== null) writeAttempt(storage, { userId: user, ...attempt, firstAttemptAt });
+      void run(attempt, false);
     },
 
     retry() {
       const state = snapshot.state;
       if (inFlight || state.phase !== 'uncertain') return;
+      if (!windowOpen()) {
+        if (!state.retryExpired) update({ state: { ...state, retryExpired: true } });
+        return;
+      }
       void run(state.attempt, true);
     },
 
@@ -189,6 +317,8 @@ export function createOrderSubmissionStore(
     startNewAttempt() {
       const state = snapshot.state;
       if (inFlight || state.phase !== 'uncertain' || !state.confirmingNewAttempt) return;
+      // The user chose to leave it after the duplicate warning, so it isn't recovered later.
+      forget(user, state.attempt.key);
       update({ state: { phase: 'editing', result: null }, unresolvedEarlier: true });
     },
 
@@ -200,7 +330,23 @@ export function createOrderSubmissionStore(
     clear() {
       generation += 1;
       inFlight = false;
+      forget(user);
       update(INITIAL);
+    },
+
+    setUser(userId) {
+      if (userId === user) return;
+      generation += 1;
+      inFlight = false;
+      user = userId;
+      stopExpiryTimer();
+      const stored = storage && userId !== null ? readAttempt(storage, userId) : null;
+      if (stored === null) {
+        update(INITIAL);
+        return;
+      }
+      firstAttemptAt = stored.firstAttemptAt;
+      update({ ...INITIAL, state: uncertain({ key: stored.key, body: stored.body }, recoveredView()) });
     },
   };
 }

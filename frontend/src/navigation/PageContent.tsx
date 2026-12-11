@@ -2,6 +2,7 @@ import type { AuditLogService } from '../api/auditLogService';
 import type { OrdersMode } from '../api/createOrdersService';
 import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
+import type { MenuService } from '../api/menuService';
 import type { OrdersService } from '../api/ordersService';
 import type { RecipesService } from '../api/recipesService';
 import type { Ingredient } from '../api/types';
@@ -14,6 +15,7 @@ import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
 import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
+import type { MyOrdersService } from '../features/waiter/useMyOpenOrders';
 import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
 import type { PageId } from './routes';
 
@@ -28,13 +30,22 @@ export interface IngredientsDeps {
 
 const NO_INGREDIENTS: IngredientsDeps = { service: null, created: [], onCreated: () => undefined };
 
+/** What New order needs (#156): the menu (`GET /menu-items`), Send to kitchen and My open orders. */
+export interface NewOrderDeps {
+  menu: MenuService;
+  /** Created with an OrdersService that has `createOrder`; lives as long as the shell. */
+  submissions: OrderSubmissionStore;
+  /** http mode: `GET /orders` with `createdBy` for the signed-in user. The mock demo has no user. */
+  myOrders?: { service: MyOrdersService; userId: string };
+}
+
 /**
- * For New order without a submission store, which is http mode: the screen only says it isn't
- * connected there (no menu, no Send to kitchen), so nothing reaches this store.
+ * For New order without its services: the screen only says it isn't connected (no menu, no Send
+ * to kitchen), so nothing reaches this store.
  */
 const NOT_CONNECTED_SUBMISSIONS: OrderSubmissionStore = createOrderSubmissionStore(
-  { createOrder: () => Promise.reject(new Error('Send to kitchen is not connected in http mode')) },
-  { unloadTarget: null },
+  { createOrder: () => Promise.reject(new Error('Send to kitchen is not connected')) },
+  { unloadTarget: null, storage: null },
 );
 
 interface PageContentProps {
@@ -42,8 +53,8 @@ interface PageContentProps {
   service: OrdersService;
   mode: OrdersMode;
   ingredients?: IngredientsDeps;
-  /** Send to kitchen (#156); the demo passes its mock store. */
-  submissions?: OrderSubmissionStore;
+  /** Menu and Send to kitchen for New order; the demo passes its mock services, http mode the session's. */
+  newOrder?: NewOrderDeps;
   /** http mode: stock levels and history for Inventory (`GET /inventory`, `GET /inventory/movements`). */
   inventory?: InventoryService;
   /** http mode: current recipes and versions for Recipes (`GET /recipes`, read only). */
@@ -58,21 +69,29 @@ export function PageContent({
   service,
   mode,
   ingredients = NO_INGREDIENTS,
-  submissions = NOT_CONNECTED_SUBMISSIONS,
+  newOrder,
   inventory,
   recipes,
   auditLog,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
-      return <NewOrderPage mode={mode} submissions={submissions} />;
+      return (
+        <NewOrderPage
+          mode={mode}
+          submissions={newOrder?.submissions ?? NOT_CONNECTED_SUBMISSIONS}
+          menuService={newOrder?.menu ?? null}
+          myOrders={newOrder?.myOrders ?? null}
+        />
+      );
     case 'waiter-orders':
       return <WaiterOrdersPage mode={mode} />;
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':
-      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service.
-      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} />;
+      // Mock mode keeps the sample screen; http mode reads the stock levels when the shell passes the service,
+      // and offers New ingredient when it also passes an ingredients service.
+      if (mode === 'http' && inventory) return <InventoryStockPage service={inventory} ingredients={ingredients.service} />;
       return (
         <InventoryPage
           mode={mode}
@@ -82,8 +101,9 @@ export function PageContent({
         />
       );
     case 'manager-recipes':
-      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service.
-      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} />;
+      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service,
+      // and Edit recipe uses the inventory service for the active ingredients a line may use.
+      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} {...(inventory ? { inventory } : {})} />;
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
       return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;

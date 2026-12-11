@@ -115,3 +115,16 @@ export function uncertainView(error: unknown): OutcomeView {
     lines: [],
   };
 }
+
+/**
+ * An unclear attempt kept for this user and shown again after a reload or a new sign-in (#156).
+ * Its earlier answer isn't stored, so the cause is not known.
+ */
+export function recoveredView(): OutcomeView {
+  return {
+    title: "We couldn't confirm the order.",
+    detail:
+      'This order was sent, but its result is not known: no answer was received, or the page was reloaded or the session ended first. It may already be in the kitchen. Retry sends exactly the same order again.',
+    lines: [],
+  };
+}

@@ -7,6 +7,7 @@ import { validateEnvironment } from './config/environment';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { OrderCreationModule } from './orders/order-creation.module';
 import { OrdersModule } from './orders/orders.module';
 import { UsersModule } from './users/users.module';
 
@@ -29,6 +30,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     CatalogModule,
     OrdersModule,
+    OrderCreationModule,
     InventoryModule,
     AuditModule,
   ],

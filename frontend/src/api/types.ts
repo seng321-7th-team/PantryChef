@@ -164,6 +164,18 @@ export interface IngredientCreate {
 }
 
 /** `Ingredient`: response of `POST /ingredients` (201). The stock record starts with onHand 0 and reserved 0. */
+/**
+ * `IngredientUpdate`: body of `PUT /ingredients/{ingredientId}`, every field required. The server
+ * trims the name; the unit can't change while the ingredient has stock or active reservations
+ * (`409 RESOURCE_IN_USE`); `active: false` has the same effect as `DELETE`.
+ */
+export interface IngredientUpdate {
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+  active: boolean;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -238,6 +250,18 @@ export interface Recipe {
   updatedAt: string;
 }
 
+/** `RecipeLineInput`: one line of a new recipe version (contract 0.3.0). */
+export interface RecipeLineInput {
+  ingredientId: string;
+  /** Quantity per portion in the ingredient's unit; greater than 0. */
+  quantity: number;
+}
+
+/** `RecipeInput`: request body of `PUT /recipes/{menuItemId}`. At least one line, each ingredient once. */
+export interface RecipeInput {
+  lines: RecipeLineInput[];
+}
+
 /** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
 export interface RecipePage {
   items: Recipe[];
@@ -275,6 +299,16 @@ export type StockAdjustmentReason =
   | 'WASTE'
   | 'LATE_CANCELLATION_CORRECTION'
   | 'OTHER';
+
+/** `StockAdjustmentInput`: body of `POST /inventory/adjustments`. */
+export interface StockAdjustmentInput {
+  ingredientId: string;
+  /** Positive adds stock, negative removes it; never 0. Must be positive for `INITIAL_STOCK`. */
+  quantityDelta: number;
+  reason: StockAdjustmentReason;
+  /** At most 500 characters. Left out when empty (the contract type is string, not null). */
+  note?: string;
+}
 
 /** `StockMovement`: one immutable entry of the stock history. */
 export interface StockMovement {

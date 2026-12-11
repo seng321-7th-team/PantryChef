@@ -1,13 +1,17 @@
-import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
 import { createHttpAuditLogService } from '../api/httpAuditLogService';
+import { createIngredientsService } from '../api/createIngredientsService';
 import { createHttpAuthService } from '../api/httpAuthService';
 import type { HttpClientOptions } from '../api/httpClient';
 import { createHttpInventoryService } from '../api/httpInventoryService';
+import { createHttpMenuService } from '../api/httpMenuService';
 import { createHttpOrdersService } from '../api/httpOrdersService';
 import { createHttpRecipesService } from '../api/httpRecipesService';
+import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
+import type { MenuService } from '../api/menuService';
 import type { OrdersService } from '../api/ordersService';
 import type { RecipesService } from '../api/recipesService';
 import type { Role, TokenResponse } from '../api/types';
@@ -15,12 +19,18 @@ import { AppHeader } from '../components/AppHeader';
 import { Banner } from '../components/Banner';
 import { StateMessage } from '../components/StateMessage';
 import { SignInPage } from '../features/auth/SignInPage';
-import { PageContent } from '../navigation/PageContent';
+import {
+  createOrderSubmissionStore,
+  type OrderSubmissionStore,
+  type OrderSubmissionStoreOptions,
+} from '../features/waiter/orderSubmissionStore';
+import { PageContent, type IngredientsDeps } from '../navigation/PageContent';
 import { href, parseRoute, ROLE_NAV, startPath, type PageId, type Route, type RoleNav } from '../navigation/routes';
 import { useHashRoute } from '../navigation/useHashRoute';
 import { safeReturnPath } from './returnPath';
 import { protectedHttpOptions } from './protectedHttpOptions';
-import { createSession, type Session } from './session';
+import { createSession, type Session, type SessionState } from './session';
+import { SignOutWarningDialog } from './SignOutWarningDialog';
 import { createSessionStorageTokenStore, type TokenStore } from './tokenStore';
 
 interface SessionShellProps {
@@ -28,13 +38,18 @@ interface SessionShellProps {
   apiBaseUrl: string;
   fetchImpl?: typeof fetch;
   tokenStore?: TokenStore;
+  /** For tests: storage, timers and leave-page warning of the submission store. */
+  submissionOptions?: OrderSubmissionStoreOptions;
 }
 
 interface Services {
   session: Session;
   auth: AuthService;
   orders: OrdersService;
+  menu: MenuService;
+  submissions: OrderSubmissionStore;
   inventory: InventoryService;
+  ingredients: IngredientsService | null;
   recipes: RecipesService;
   auditLog: AuditLogService;
 }
@@ -45,12 +60,12 @@ interface Services {
  * session; the login client never sends a token (#163).
  *
  * These services are created once and shared by every sign-in while the shell is mounted, so they
- * must stay stateless. The signed-in screens unmount when a session ends, and they cancel or ignore
- * their own requests then. Anything that keeps per-user state here (for example unsent or unclear
- * orders, or cached data) has to be reset or scoped explicitly on sign-out, expiry and a change of
- * user; nothing in this file does that.
+ * must stay stateless, except the submission store of New order (#156). That store keeps an
+ * unclear order per user, so it follows the session: `setUser(user.id)` when a user is signed in
+ * (sign-in or restore), `setUser(null)` otherwise (expiry, restore failure), and `clear()` on
+ * manual sign-out, after a warning while an order is being sent or unclear (see `signOut` below).
  */
-function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps): Services {
+function createServices({ apiBaseUrl, fetchImpl, tokenStore, submissionOptions }: SessionShellProps): Services {
   const holder: { auth?: AuthService } = {};
   const session = createSession({
     tokenStore: tokenStore ?? createSessionStorageTokenStore(),
@@ -65,11 +80,23 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore }: SessionShellProps
   };
   const auth = createHttpAuthService(clientOptions);
   holder.auth = auth;
+  const orders = createHttpOrdersService(clientOptions);
+  const submissions = createOrderSubmissionStore(orders, submissionOptions);
+  const followUser = () => {
+    const state = session.getState();
+    submissions.setUser(state.status === 'signed-in' ? state.user.id : null);
+  };
+  // Lives as long as the services; setUser ignores an unchanged user.
+  session.subscribe(followUser);
+  followUser();
   return {
     session,
     auth,
-    orders: createHttpOrdersService(clientOptions),
+    orders,
+    menu: createHttpMenuService(clientOptions),
+    submissions,
     inventory: createHttpInventoryService(clientOptions),
+    ingredients: createIngredientsService('http', clientOptions),
     recipes: createHttpRecipesService(clientOptions),
     auditLog: createHttpAuditLogService(clientOptions),
   };
@@ -117,9 +144,26 @@ function title(route: Route, signedIn: boolean): string {
 export function SessionShell(props: SessionShellProps) {
   const [services] = useState(() => createServices(props));
   const { session } = services;
+  // http mode lists ingredients from GET /inventory, so it keeps no list of created ones here.
+  const [ingredientDeps] = useState<IngredientsDeps>(() => ({ service: services.ingredients, created: [], onCreated: () => undefined }));
   const state = useSyncExternalStore(session.subscribe, session.getState);
+  const signedInUserId = state.status === 'signed-in' ? state.user.id : null;
+  // My open orders reads the signed-in user's orders (`createdBy`), so it follows the user.
+  const newOrder = useMemo(
+    () => ({
+      menu: services.menu,
+      submissions: services.submissions,
+      ...(signedInUserId !== null ? { myOrders: { service: services.orders, userId: signedInUserId } } : {}),
+    }),
+    [services, signedInUserId],
+  );
   const route = useHashRoute();
   const [signInProblem, setSignInProblem] = useState<string | null>(null);
+  // The signed-in state the sign-out warning was opened in. A restore or sign-in creates a new
+  // state, so an expiry while the warning is open drops it and a later sign-in doesn't show it again.
+  const [signOutWarningFor, setSignOutWarningFor] = useState<SessionState | null>(null);
+  // The control that asked to sign out (Sign out in the header); focus returns to it after Stay.
+  const signOutOpener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     void session.start();
@@ -197,9 +241,25 @@ export function SessionShell(props: SessionShellProps) {
 
   const { user } = state;
   const roleNav = httpRoleNav(user.role);
-  const signOut = () => {
+  const signOutNow = () => {
+    setSignOutWarningFor(null);
     navigate('/');
+    // Manual sign-out deletes the user's unclear order (#156 retention policy).
+    services.submissions.clear();
     session.signOut();
+  };
+  // While an order is being sent or its result is unclear, ask first: it may have reached the kitchen.
+  const signOut = () => {
+    if (services.submissions.getSnapshot().state.phase === 'editing') {
+      signOutNow();
+      return;
+    }
+    signOutOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSignOutWarningFor(state);
+  };
+  const stay = () => {
+    setSignOutWarningFor(null);
+    signOutOpener.current?.focus();
   };
 
   let content;
@@ -257,7 +317,9 @@ export function SessionShell(props: SessionShellProps) {
         <PageContent
           page={route.item.page}
           service={services.orders}
+          newOrder={newOrder}
           inventory={services.inventory}
+          ingredients={ingredientDeps}
           recipes={services.recipes}
           auditLog={services.auditLog}
           mode="http"
@@ -278,6 +340,7 @@ export function SessionShell(props: SessionShellProps) {
         account={{ fullName: user.fullName, roleLabel: roleNav.label, onSignOut: signOut }}
       />
       {content}
+      {signOutWarningFor === state ? <SignOutWarningDialog onStay={stay} onSignOut={signOutNow} /> : null}
     </>
   );
 }

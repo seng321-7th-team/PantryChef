@@ -111,3 +111,87 @@ describe('createHttpInventoryService', () => {
     );
   });
 });
+
+describe('createHttpInventoryService adjustStock (POST /inventory/adjustments)', () => {
+  const ingredientId = '00000000-0000-4000-8000-000000000001';
+  const movement = {
+    id: '00000000-0000-4000-8000-000000000901',
+    ingredientId,
+    type: 'ADJUSTMENT',
+    quantity: 5000,
+    onHandAfter: 6000,
+    reservedAfter: 200,
+    reason: 'PURCHASE_RECEIVED',
+    performedBy: { id: '00000000-0000-4000-8000-000000000401', username: 'manager01', fullName: 'Demo Manager' },
+    createdAt: '2026-12-09T09:00:00Z',
+  };
+
+  function posted(fetchImpl: ReturnType<typeof setup>['fetchImpl']) {
+    const [input, init] = fetchImpl.mock.calls[0]!;
+    const headers = new Headers(init?.headers);
+    return {
+      url: String(input),
+      method: init?.method,
+      contentType: headers.get('Content-Type'),
+      authorization: headers.get('Authorization'),
+      idempotencyKey: headers.get('Idempotency-Key'),
+      body: JSON.parse(String(init?.body)) as unknown,
+    };
+  }
+
+  it('posts exactly the fields of StockAdjustmentInput and returns the movement', async () => {
+    const { service, fetchImpl } = setup(() => json(movement, 201));
+    const extra = { ingredientId, quantityDelta: 5000, reason: 'PURCHASE_RECEIVED', note: 'Weekly order', stray: 1 } as never;
+    await expect(service.adjustStock!(extra)).resolves.toEqual(movement);
+    expect(posted(fetchImpl)).toEqual({
+      url: '/v1/inventory/adjustments',
+      method: 'POST',
+      contentType: 'application/json',
+      authorization: 'Bearer jwt',
+      // The contract has no Idempotency-Key for this request.
+      idempotencyKey: null,
+      body: { ingredientId, quantityDelta: 5000, reason: 'PURCHASE_RECEIVED', note: 'Weekly order' },
+    });
+  });
+
+  it('leaves note out when it is not set', async () => {
+    const { service, fetchImpl } = setup(() => json(movement, 201));
+    await service.adjustStock!({ ingredientId, quantityDelta: -250, reason: 'WASTE' });
+    expect(posted(fetchImpl).body).toEqual({ ingredientId, quantityDelta: -250, reason: 'WASTE' });
+  });
+
+  it.each([
+    ['an empty body', null],
+    ['a movement of another type', { ...movement, type: 'RESERVE' }],
+    ['a movement without onHandAfter', { ...movement, onHandAfter: undefined }],
+  ])('rejects a 201 with %s as an unreadable answer with status 201', async (_label, body) => {
+    const { service } = setup(() => json(body, 201));
+    const error = await service.adjustStock!({ ingredientId, quantityDelta: 1, reason: 'OTHER' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnexpectedResponseError);
+    expect(error).toMatchObject({ status: 201 });
+  });
+
+  it.each([
+    [409, 'NEGATIVE_AVAILABLE_STOCK'],
+    [409, 'DUPLICATE_RESOURCE'],
+    [404, 'RESOURCE_NOT_FOUND'],
+    [422, 'VALIDATION_FAILED'],
+    [403, 'FORBIDDEN'],
+    [503, 'SERVICE_UNAVAILABLE'],
+  ])('rejects %i %s with the Problem and keeps the session', async (status, code) => {
+    const { service, onUnauthorized } = setup(() => problem(status, code));
+    await expect(service.adjustStock!({ ingredientId, quantityDelta: -1, reason: 'WASTE' })).rejects.toMatchObject({ status, code });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('passes a 401 to the session handler', async () => {
+    const { service, onUnauthorized } = setup(() => problem(401, 'UNAUTHENTICATED'));
+    await expect(service.adjustStock!({ ingredientId, quantityDelta: 1, reason: 'OTHER' })).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a missing answer as a NetworkError', async () => {
+    const { service } = setup(() => Promise.reject(new TypeError('offline')));
+    await expect(service.adjustStock!({ ingredientId, quantityDelta: 1, reason: 'OTHER' })).rejects.toBeInstanceOf(NetworkError);
+  });
+});

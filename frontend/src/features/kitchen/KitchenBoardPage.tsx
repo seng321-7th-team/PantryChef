@@ -24,8 +24,8 @@ interface KitchenBoardPageProps {
 }
 
 export function KitchenBoardPage({ service, options }: KitchenBoardPageProps) {
-  const { state, runAction, retryLoad, dismissNotice } = useKitchenBoard(service, options);
-  const { data, loadState, loadError, refreshWarning, lastUpdatedAt, actions, notice, moveMessage } = state;
+  const { state, runAction, retryLoad, dismissNotice, loadMore } = useKitchenBoard(service, options);
+  const { data, loadState, loadError, refreshWarning, lastUpdatedAt, actions, notice, moveMessage, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
   // Narrow screens show one column at a time. The choice is only changed by the user; polling and
   // card actions keep it. The same board, cards and actions are used at every width.
@@ -105,6 +105,8 @@ export function KitchenBoardPage({ service, options }: KitchenBoardPageProps) {
                   rememberFocus(order);
                   void runAction(order);
                 }}
+                onLoadMore={() => loadMore(status)}
+                loadingMore={loadingMore[status]}
                 {...(showTabs ? { tab: { id: columnTabId(status), selected: status === selected } } : {})}
               />
             ))}

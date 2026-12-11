@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '../../api/errors';
 import { createMockOrdersService, type MockOrdersService } from '../../api/mock/mockOrdersService';
 import { figmaSampleOrders, manyPendingOrders } from '../../api/mock/sampleOrders';
 import type { ListOrdersQuery, Order, OrderPage } from '../../api/types';
@@ -9,12 +10,18 @@ import type { KitchenOrdersService, UseKitchenBoardOptions } from './useKitchenB
 
 const LONG_POLL = 60_000;
 
+/**
+ * A fixed clock for the Ready column's restaurant day (#181): one minute after the latest sample
+ * order, so the sample READY order is from "today" whenever and wherever the tests run.
+ */
+const SAMPLE_NOW = new Date(Math.max(...figmaSampleOrders().map((order) => Date.parse(order.createdAt))) + 60_000);
+
 function mock(orders: Order[] = figmaSampleOrders()): MockOrdersService {
   return createMockOrdersService({ orders });
 }
 
 function renderBoard(service: KitchenOrdersService, options: UseKitchenBoardOptions = {}) {
-  return render(<KitchenBoardPage service={service} options={{ pollIntervalMs: LONG_POLL, ...options }} />);
+  return render(<KitchenBoardPage service={service} options={{ pollIntervalMs: LONG_POLL, now: () => SAMPLE_NOW, ...options }} />);
 }
 
 const column = (name: 'Pending' | 'Preparing' | 'Ready') => screen.getByRole('region', { name });
@@ -733,7 +740,8 @@ describe('KitchenBoardPage background refresh failure', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 10, 21, 12, 0, 0));
     const service = mock();
-    renderBoard(service, { pollIntervalMs: 30 });
+    // This test sets its own clock, so the Ready column's day comes from it too.
+    renderBoard(service, { pollIntervalMs: 30, now: () => new Date() });
     await loaded();
     const lastUpdated = () => screen.getByText(/Last updated/).textContent;
     const before = lastUpdated();
@@ -875,5 +883,328 @@ describe('KitchenBoardPage keyboard focus after a status change', () => {
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('button', { name: 'Retry start preparing order #1042' })).toHaveFocus();
     expect(counts()).toBe('3 / 1 / 1');
+  });
+});
+
+describe('KitchenBoardPage order-list rules (#181)', () => {
+  const NOON_4_DEC_ISTANBUL = new Date('2026-12-04T09:00:00Z');
+  const at = (order: Order, createdAt: string, overrides: Partial<Order> = {}): Order => ({ ...order, createdAt, updatedAt: createdAt, ...overrides });
+
+  it('keeps active orders from earlier days oldest first, and shows Ready orders only from today in Istanbul', async () => {
+    const sample = figmaSampleOrders(new Date('2026-12-04T00:00:00'));
+    const byNumber = (n: number) => sample.find((order) => order.orderNumber === n)!;
+    const orders = [
+      at(byNumber(1040), '2026-12-01T09:00:00Z'),
+      at(byNumber(1041), '2026-12-02T09:00:00Z'),
+      byNumber(1042),
+      byNumber(1043),
+      at(byNumber(1039), '2026-12-03T20:59:59Z'),
+      at(byNumber(1039), '2026-12-03T21:00:00Z', { id: 'ready-today', orderNumber: 1050, tableLabel: '8' }),
+    ];
+    const service = mock(orders);
+    renderBoard(service, { now: () => NOON_4_DEC_ISTANBUL });
+    await loaded();
+
+    expect(cardNumbers('Pending')).toEqual(['#1040 · Table 9', '#1042 · Table 7', '#1043 · Table 4']);
+    expect(cardNumbers('Preparing')).toEqual(['#1041 · Table 2']);
+    expect(cardNumbers('Ready')).toEqual(['#1050 · Table 8']);
+    expect(within(column('Ready')).queryByRole('button')).toBeNull();
+    expect(service.calls.list).toEqual(
+      expect.arrayContaining([
+        { status: 'PENDING', sort: 'createdAt', page: 1, size: 100 },
+        { status: 'PREPARING', sort: 'createdAt', page: 1, size: 100 },
+        { status: 'READY', sort: '-createdAt', page: 1, size: 100, from: '2026-12-04T00:00:00+03:00' },
+      ]),
+    );
+  });
+
+  it('takes an order from an earlier day out of Preparing on Mark as ready without ever listing it in Ready', async () => {
+    const user = userEvent.setup();
+    const sample = figmaSampleOrders(new Date('2026-12-04T00:00:00'));
+    const byNumber = (n: number) => sample.find((order) => order.orderNumber === n)!;
+    const orders = [
+      byNumber(1042),
+      at(byNumber(1041), '2026-12-02T09:00:00Z'),
+      at(byNumber(1039), '2026-12-04T06:00:00Z', { id: 'ready-today', orderNumber: 1050, tableLabel: '8' }),
+    ];
+    const base = mock(orders);
+    const held: Array<(error: unknown) => void> = [];
+    let holding = false;
+    const service: KitchenOrdersService = {
+      async listOrders(query, options) {
+        if (holding) await new Promise<void>((_resolve, reject) => held.push(reject));
+        return base.listOrders(query, options);
+      },
+      updateOrderStatus: (...args) => base.updateOrderStatus(...args),
+    };
+    renderBoard(service, { now: () => NOON_4_DEC_ISTANBUL });
+    await loaded();
+    expect(counts()).toBe('1 / 1 / 1');
+
+    // Every Ready column state shown from here on, including ones a later render replaces.
+    const seen: string[] = [];
+    const record = () => {
+      const ready = screen.queryByRole('region', { name: 'Ready' });
+      if (ready) seen.push(`${cardNumbers('Ready').join(', ')} | ${within(ready).getByLabelText(/orders?$/).textContent}`);
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+
+    holding = true;
+    await user.click(screen.getByRole('button', { name: 'Mark as ready order #1041' }));
+    expect(await screen.findByText('Order #1041 moved to Ready.')).toBeInTheDocument();
+    await waitFor(() => expect(held).toHaveLength(3));
+
+    expect(cardNumbers('Preparing')).toEqual([]);
+    expect(counts()).toBe('1 / 0 / 1');
+    expect(cardNumbers('Ready')).toEqual(['#1050 · Table 8']);
+
+    holding = false;
+    await act(async () => held.splice(0).forEach((reject) => reject(new NetworkError())));
+    expect(await screen.findByText("Couldn't refresh the board.")).toBeInTheDocument();
+
+    observer.disconnect();
+    record();
+    expect(cardNumbers('Preparing')).toEqual([]);
+    expect(cardNumbers('Ready')).toEqual(['#1050 · Table 8']);
+    expect(counts()).toBe('1 / 0 / 1');
+    expect(seen.length).toBeGreaterThan(1);
+    expect(new Set(seen)).toEqual(new Set(['#1050 · Table 8 | 1']));
+  });
+
+  it('reaches active orders after the first page with Load more, and later refreshes keep both pages', async () => {
+    const user = userEvent.setup();
+    const service = mock([...figmaSampleOrders(), ...manyPendingOrders(130)]);
+    renderBoard(service);
+    await loaded();
+    expect(within(column('Pending')).getByText('Showing 100 of 133')).toBeInTheDocument();
+
+    await user.click(within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' }));
+
+    await waitFor(() => expect(within(column('Pending')).queryAllByRole('article')).toHaveLength(133));
+    expect(within(column('Pending')).queryByText(/^Showing/)).toBeNull();
+    expect(within(column('Pending')).queryByRole('button', { name: 'Load more Pending orders' })).toBeNull();
+    const pendingPages = service.calls.list.filter((query) => query.status === 'PENDING').map((query) => query.page);
+    expect(pendingPages).toEqual([1, 1, 2]);
+  });
+
+  it('keeps the shown orders and offers Load more again when the next page fails', async () => {
+    const user = userEvent.setup();
+    const base = mock([...figmaSampleOrders(), ...manyPendingOrders(130)]);
+    const service: KitchenOrdersService = {
+      listOrders: (query, options) => (query.page === 2 ? Promise.reject(new NetworkError()) : base.listOrders(query, options)),
+      updateOrderStatus: (...args) => base.updateOrderStatus(...args),
+    };
+    renderBoard(service);
+    await loaded();
+
+    await user.click(within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' }));
+
+    expect(await screen.findByText("Couldn't refresh the board.")).toBeInTheDocument();
+    expect(within(column('Pending')).queryAllByRole('article')).toHaveLength(100);
+    expect(within(column('Pending')).getByText('Showing 100 of 133')).toBeInTheDocument();
+    expect(within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' })).toBeEnabled();
+  });
+
+  it('does not show an older refresh that answers after Load more asked for another page', async () => {
+    const user = userEvent.setup();
+    const base = mock([...figmaSampleOrders(), ...manyPendingOrders(130)]);
+    const held: Array<() => void> = [];
+    let holding: 'off' | 'stale' | 'real' = 'off';
+    const service: KitchenOrdersService = {
+      async listOrders(query, options) {
+        if (holding !== 'off') {
+          const mode = holding;
+          await new Promise<void>((resolve) => held.push(resolve));
+          if (mode === 'stale') {
+            // What an older query might answer: an empty column that must not replace the board.
+            return { items: [], page: { number: query.page, size: query.size, totalItems: 0, totalPages: 0 } };
+          }
+        }
+        return base.listOrders(query, options);
+      },
+      updateOrderStatus: (...args) => base.updateOrderStatus(...args),
+    };
+    renderBoard(service, { pollIntervalMs: 50 });
+    await loaded();
+    expect(within(column('Pending')).getByText('Showing 100 of 133')).toBeInTheDocument();
+
+    holding = 'stale';
+    await waitFor(() => expect(held).toHaveLength(3));
+    holding = 'real';
+    await user.click(within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' }));
+    await act(async () => held.splice(0).forEach((release) => release()));
+    await waitFor(() => expect(held.length).toBeGreaterThan(0));
+
+    expect(within(column('Pending')).getByText('Showing 100 of 133')).toBeInTheDocument();
+    expect(within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' })).toBeDisabled();
+
+    holding = 'off';
+    await act(async () => held.splice(0).forEach((release) => release()));
+    await waitFor(() => expect(within(column('Pending')).queryAllByRole('article')).toHaveLength(133));
+  });
+});
+
+/**
+ * A server with only Pending orders, paged by offset like the API. Tests can hold or fail list
+ * requests, and make a page answer as if the list moved between two page requests.
+ */
+function pendingServer(initial: Order[]) {
+  const pending = [...initial];
+  const control: {
+    hold: Deferred<void> | null;
+    fail: boolean;
+    /** Page 2 repeats the last order of page 1, as when an order was added before the offset. */
+    duplicateOnPage2: boolean;
+    /** The next page 2 leaves out its first order, as when an order left before the offset. */
+    skipOnceOnPage2: boolean;
+    /** List requests fail from the moment a status change is answered. */
+    failAfterUpdate: boolean;
+  } = { hold: null, fail: false, duplicateOnPage2: false, skipOnceOnPage2: false, failAfterUpdate: false };
+  const calls: ListOrdersQuery[] = [];
+  const failed: ListOrdersQuery[] = [];
+  const service: KitchenOrdersService = {
+    async listOrders(query) {
+      calls.push({ ...query });
+      const hold = control.hold;
+      if (hold) await hold.promise;
+      if (control.fail) {
+        failed.push({ ...query });
+        throw new NetworkError();
+      }
+      const list = query.status === 'PENDING' ? pending : [];
+      let items = list.slice((query.page - 1) * query.size, query.page * query.size);
+      if (query.status === 'PENDING' && query.page === 2) {
+        if (control.duplicateOnPage2) items = [list[query.size - 1]!, ...items.slice(1)];
+        if (control.skipOnceOnPage2) {
+          control.skipOnceOnPage2 = false;
+          items = items.slice(1);
+        }
+      }
+      const totalPages = Math.ceil(list.length / query.size);
+      return { items, page: { number: query.page, size: query.size, totalItems: list.length, totalPages } };
+    },
+    async updateOrderStatus(orderId, body) {
+      const index = pending.findIndex((order) => order.id === orderId);
+      const [order] = pending.splice(index, 1);
+      if (control.failAfterUpdate) control.fail = true;
+      return { ...order!, status: body.status };
+    },
+  };
+  const pendingPages = () => calls.filter((query) => query.status === 'PENDING').map((query) => query.page);
+  return { service, pending, control, calls, failed, pendingPages };
+}
+
+describe('KitchenBoardPage Load more paging', () => {
+  const pendingCards = () => within(column('Pending')).queryAllByRole('article');
+  const loadMoreButton = () => within(column('Pending')).getByRole('button', { name: 'Load more Pending orders' });
+
+  it('reaches page 3 after a status change removed a card from two loaded pages', async () => {
+    const user = userEvent.setup();
+    const server = pendingServer(manyPendingOrders(250));
+    renderBoard(server.service);
+    await loaded();
+    await user.click(loadMoreButton());
+    await waitFor(() => expect(pendingCards()).toHaveLength(200));
+
+    // The refresh after the status change is held, so 199 cards of two loaded pages are shown.
+    const held = deferred<void>();
+    server.control.hold = held;
+    await user.click(screen.getByRole('button', { name: 'Start preparing order #2000' }));
+    await waitFor(() => expect(pendingCards()).toHaveLength(199));
+    server.control.hold = null;
+
+    // Two quick clicks ask for page 3 once.
+    act(() => {
+      fireEvent.click(loadMoreButton());
+      fireEvent.click(loadMoreButton());
+    });
+    await act(async () => held.resolve());
+
+    await waitFor(() => expect(pendingCards()).toHaveLength(249));
+    expect(server.pendingPages()).toContain(3);
+    expect(Math.max(...server.pendingPages())).toBe(3);
+    expect(within(column('Pending')).queryByRole('button', { name: 'Load more Pending orders' })).toBeNull();
+  });
+
+  it('reaches page 3 when overlapping pages leave fewer cards than two full pages', async () => {
+    const user = userEvent.setup();
+    const server = pendingServer(manyPendingOrders(250));
+    server.control.duplicateOnPage2 = true;
+    renderBoard(server.service);
+    await loaded();
+    await user.click(loadMoreButton());
+    await waitFor(() => expect(pendingCards()).toHaveLength(199));
+    expect(within(column('Pending')).getByText('Showing 199 of 250')).toBeInTheDocument();
+
+    await user.click(loadMoreButton());
+
+    await waitFor(() => expect(server.pendingPages()).toContain(3));
+    await waitFor(() => expect(pendingCards()).toHaveLength(249));
+  });
+
+  it('keeps a newer Load more request when an older refresh fails', async () => {
+    const server = pendingServer(manyPendingOrders(250));
+    renderBoard(server.service, { pollIntervalMs: 50 });
+    await loaded();
+    expect(pendingCards()).toHaveLength(100);
+
+    // A poll is in flight when Load more asks for page 2; then that poll fails.
+    const older = deferred<void>();
+    server.control.hold = older;
+    const before = server.calls.length;
+    await waitFor(() => expect(server.calls.length).toBeGreaterThanOrEqual(before + 3));
+    server.control.hold = null;
+    act(() => fireEvent.click(loadMoreButton()));
+    await act(async () => older.reject(new NetworkError()));
+
+    await waitFor(() => expect(pendingCards()).toHaveLength(200));
+    expect(server.pendingPages()).toContain(2);
+  });
+
+  it('keeps the loaded page range when a refresh fails after a status change emptied a page', async () => {
+    const user = userEvent.setup();
+    const orders = manyPendingOrders(102);
+    const server = pendingServer(orders.slice(0, 101));
+    renderBoard(server.service, { pollIntervalMs: 50 });
+    await loaded();
+    await user.click(loadMoreButton());
+    await waitFor(() => expect(pendingCards()).toHaveLength(101));
+
+    // 100 cards are left on two loaded pages, and every refresh after the change fails.
+    server.control.failAfterUpdate = true;
+    await user.click(screen.getByRole('button', { name: 'Start preparing order #2000' }));
+    expect(await screen.findByText("Couldn't refresh the board.")).toBeInTheDocument();
+    // Several failed refreshes in a row (the polls go on), each starting from the cards shown.
+    await waitFor(() => expect(server.failed.filter((query) => query.status === 'PENDING').length).toBeGreaterThanOrEqual(3));
+    expect(pendingCards()).toHaveLength(100);
+
+    // A new order arrives, so the server has a second page again.
+    server.pending.push(orders[101]!);
+    const before = server.calls.length;
+    server.control.fail = false;
+
+    await waitFor(() => expect(pendingCards()).toHaveLength(101));
+    expect(server.calls.slice(before).filter((query) => query.status === 'PENDING').map((query) => query.page)).toContain(2);
+  });
+
+  it('reloads from page 1 when every page is loaded but an order was skipped, never asking past totalPages', async () => {
+    const user = userEvent.setup();
+    const server = pendingServer(manyPendingOrders(150));
+    server.control.skipOnceOnPage2 = true;
+    renderBoard(server.service);
+    await loaded();
+    await user.click(loadMoreButton());
+    await waitFor(() => expect(pendingCards()).toHaveLength(149));
+    expect(within(column('Pending')).getByText('Showing 149 of 150')).toBeInTheDocument();
+
+    const before = server.calls.length;
+    await user.click(loadMoreButton());
+
+    await waitFor(() => expect(pendingCards()).toHaveLength(150));
+    const later = server.calls.slice(before).filter((query) => query.status === 'PENDING').map((query) => query.page);
+    expect(later).toEqual([1, 2]);
+    expect(Math.max(...server.pendingPages())).toBe(2);
+    expect(within(column('Pending')).queryByRole('button', { name: 'Load more Pending orders' })).toBeNull();
   });
 });

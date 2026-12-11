@@ -31,7 +31,7 @@ function row(overrides: Partial<MenuItemRow> = {}): MenuItemRow {
 
 type Recipes = Pick<RecipesService, 'createFirstVersion' | 'getAvailablePortions'>;
 
-function setup(overrides: Partial<Recipes> = {}) {
+function setup(overrides: Partial<Recipes> = {}, { openOrders = false }: { openOrders?: boolean | Error } = {}) {
   const { db, driver } = scriptedKysely();
   const recipes = {
     createFirstVersion: jest.fn<ReturnType<Recipes['createFirstVersion']>, Parameters<Recipes['createFirstVersion']>>((...args) => {
@@ -47,8 +47,14 @@ function setup(overrides: Partial<Recipes> = {}) {
       },
     ),
   };
-  const service = new MenuItemsService(new DatabaseService(db), recipes);
-  return { driver, recipes, service };
+  const orderLookup = {
+    hasOpenOrdersForMenuItem: jest.fn((_executor: unknown, _menuItemId: string) => {
+      driver.events.push('hasOpenOrdersForMenuItem');
+      return openOrders instanceof Error ? Promise.reject(openOrders) : Promise.resolve(openOrders);
+    }),
+  };
+  const service = new MenuItemsService(new DatabaseService(db), recipes, orderLookup);
+  return { driver, recipes, orderLookup, service };
 }
 
 async function problemOf(call: Promise<unknown>) {
@@ -200,5 +206,157 @@ describe('MenuItemsService.listMenuItems', () => {
 describe('escapeLike', () => {
   it('escapes %, _ and the escape character', () => {
     expect(escapeLike('a\\b%c_d')).toBe('a\\\\b\\%c\\_d');
+  });
+});
+
+describe('MenuItemsService.updateMenuItem', () => {
+  const LOCK = 'select "active" from "menu_items" where "id" = $1 for update';
+  const UPDATE = 'update "menu_items" set "name" = $1, "price" = $2, "active" = $3, "updated_at" = now() where "id" = $4 returning *';
+
+  it('locks the row, replaces name, price and active, keeps the description and reads the portions, in one transaction', async () => {
+    const { driver, orderLookup, recipes, service } = setup();
+    driver.answer([{ active: true }], [row({ name: 'Pizza', price: '99.90', description: 'Classic' })]);
+
+    const updated = await service.updateMenuItem(ID, { name: '  Pizza ', price: 99.9, active: true });
+
+    expect(updated).toMatchObject({ id: ID, name: 'Pizza', description: 'Classic', price: 99.9, active: true, availablePortions: 7 });
+    expect(driver.queries).toEqual([
+      { sql: LOCK, parameters: [ID] },
+      { sql: UPDATE, parameters: ['Pizza', 99.9, true, ID] },
+    ]);
+    expect(orderLookup.hasOpenOrdersForMenuItem).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'query', 'query', 'getAvailablePortions', 'commit']);
+    expect(recipes.getAvailablePortions.mock.calls[0][1]?.isTransaction).toBe(true);
+  });
+
+  it('replaces the description when it is given', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ active: true }], [row({ description: 'New' })]);
+
+    await service.updateMenuItem(ID, { name: 'Margherita', description: 'New', price: 1, active: true });
+
+    expect(driver.queries[1]).toEqual({
+      sql: 'update "menu_items" set "name" = $1, "price" = $2, "active" = $3, "description" = $4, "updated_at" = now() where "id" = $5 returning *',
+      parameters: ['Margherita', 1, true, 'New', ID],
+    });
+  });
+
+  it('archives with active: false after the open-order check in the same transaction, and restores with active: true', async () => {
+    const archive = setup();
+    archive.driver.answer([{ active: true }], [row({ active: false })]);
+    expect((await archive.service.updateMenuItem(ID, { name: 'Margherita', price: 1, active: false })).active).toBe(false);
+    expect(archive.driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'query', 'getAvailablePortions', 'commit']);
+    expect(archive.orderLookup.hasOpenOrdersForMenuItem.mock.calls[0]).toEqual([expect.objectContaining({ isTransaction: true }), ID]);
+
+    const restore = setup();
+    restore.driver.answer([{ active: false }], [row({ active: true })]);
+    expect((await restore.service.updateMenuItem(ID, { name: 'Margherita', price: 1, active: true })).active).toBe(true);
+    expect(restore.orderLookup.hasOpenOrdersForMenuItem).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 RESOURCE_IN_USE for active: false while the item is in an open order, and changes nothing', async () => {
+    const { driver, recipes, service } = setup({}, { openOrders: true });
+    driver.answer([{ active: true }]);
+
+    const problem = await problemOf(service.updateMenuItem(ID, { name: 'Margherita', price: 1, active: false }));
+
+    expect(problem).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
+    expect(driver.queries.map((query) => query.sql)).toEqual([LOCK]);
+    expect(recipes.getAvailablePortions).not.toHaveBeenCalled();
+    expect(driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'rollback']);
+  });
+
+  it('answers 404 for an unknown menu item without updating', async () => {
+    const { driver, service } = setup();
+    driver.answer([]);
+
+    const problem = await problemOf(service.updateMenuItem(ID, { name: 'Margherita', price: 1, active: false }));
+
+    expect(problem).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
+    expect(driver.events).toEqual(['begin', 'query', 'rollback']);
+  });
+
+  it.each([
+    ['a blank name', { name: '  ', price: 1 }, 'name'],
+    ['a negative price', { name: 'A', price: -1 }, 'price'],
+    ['a price with three decimals', { name: 'A', price: 1.005 }, 'price'],
+  ])('answers 422 for %s without a transaction', async (_case, input, field) => {
+    const { driver, service } = setup();
+    const problem = await problemOf(service.updateMenuItem(ID, { ...input, active: true }));
+    expect(problem).toMatchObject({ status: 422, code: 'VALIDATION_FAILED', errors: [{ field }] });
+    expect(driver.events).toEqual([]);
+  });
+
+  it('answers 422 on price when the update reports a numeric overflow, and rolls back', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ active: true }], Object.assign(new Error('numeric field overflow'), { code: '22003' }));
+
+    const problem = await problemOf(service.updateMenuItem(ID, { name: 'A', price: 1e10, active: true }));
+
+    expect(problem).toMatchObject({ status: 422, errors: [{ field: 'price' }] });
+    expect(driver.events.at(-1)).toBe('rollback');
+  });
+
+  it('rolls back the update when the portions cannot be read', async () => {
+    const failure = new Error('portions failed');
+    const { driver, service } = setup({ getAvailablePortions: () => Promise.reject(failure) });
+    driver.answer([{ active: true }], [row()]);
+
+    await expect(service.updateMenuItem(ID, { name: 'A', price: 1, active: true })).rejects.toBe(failure);
+    expect(driver.events).toEqual(['begin', 'query', 'query', 'getAvailablePortions', 'rollback']);
+  });
+});
+
+describe('MenuItemsService.archiveMenuItem', () => {
+  it('locks the row, checks for open orders and sets active to false, in one transaction', async () => {
+    const { driver, orderLookup, service } = setup();
+    driver.answer([{ active: true }], []);
+
+    await expect(service.archiveMenuItem(ID)).resolves.toBeUndefined();
+
+    expect(driver.queries).toEqual([
+      { sql: 'select "active" from "menu_items" where "id" = $1 for update', parameters: [ID] },
+      { sql: 'update "menu_items" set "active" = $1, "updated_at" = now() where "id" = $2', parameters: [false, ID] },
+    ]);
+    expect(driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'query', 'commit']);
+    expect(orderLookup.hasOpenOrdersForMenuItem.mock.calls[0]).toEqual([expect.objectContaining({ isTransaction: true }), ID]);
+  });
+
+  it('answers 409 RESOURCE_IN_USE while the item is in an open order, and changes nothing', async () => {
+    const { driver, service } = setup({}, { openOrders: true });
+    driver.answer([{ active: true }]);
+
+    const problem = await problemOf(service.archiveMenuItem(ID));
+
+    expect(problem).toMatchObject({ status: 409, code: 'RESOURCE_IN_USE' });
+    expect(driver.queries).toHaveLength(1);
+    expect(driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'rollback']);
+  });
+
+  it('leaves an item that is already archived as it is', async () => {
+    const { driver, service } = setup();
+    driver.answer([{ active: false }]);
+
+    await service.archiveMenuItem(ID);
+
+    expect(driver.queries).toHaveLength(1);
+    expect(driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'commit']);
+  });
+
+  it('answers 404 for an unknown menu item', async () => {
+    const { driver, service } = setup();
+    driver.answer([]);
+
+    expect(await problemOf(service.archiveMenuItem(ID))).toMatchObject({ status: 404, code: 'RESOURCE_NOT_FOUND' });
+    expect(driver.events).toEqual(['begin', 'query', 'rollback']);
+  });
+
+  it('rolls back when the open-order check fails', async () => {
+    const failure = new Error('lookup failed');
+    const { driver, service } = setup({}, { openOrders: failure });
+    driver.answer([{ active: true }]);
+
+    await expect(service.archiveMenuItem(ID)).rejects.toBe(failure);
+    expect(driver.events).toEqual(['begin', 'query', 'hasOpenOrdersForMenuItem', 'rollback']);
   });
 });
