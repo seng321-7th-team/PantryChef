@@ -406,9 +406,9 @@ These mappings identify planned implementation and verification responsibilities
 | FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | Catalog API (#140) closed; ingredient UI and validation PRs #224, #236 and #184 merged; final acceptance pending. |
 | FR-03 | S3-37B (#119), S3-34 (#135) | Inventory API (#119) closed; inventory read implementation #188 merged; final acceptance pending. |
 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | Stock adjustment API (#119) closed; adjustment UI #229 merged; validation PR #242 under review. |
-| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Recipe and catalog APIs (#119, #140) closed; recipe UI #226 and validation #231 merged; remaining menu UI work pending. |
+| FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | Recipe and catalog APIs (#119, #140) closed; recipe UI #226, validation #231 and menu item UI #238 merged; final integrated acceptance pending. |
 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | Order creation and authentication APIs (#145, #144) closed; waiter order submission implemented; final acceptance pending. |
-| FR-07 | S3-16 (#145), S3-32 (#156) | Order reservation API (#145) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
+| FR-07 | S3-16 (#145), S3-32 (#156) | Order reservation API (#145) closed; demo lifecycle evidence (#150) completed; reservation unit-test evidence #230 merged; final integrated acceptance pending. |
 | FR-08 | S3-16 (#145), S3-33 (#181) | Order read API (#145) closed; kitchen board implementation available; final acceptance pending. |
 | FR-09 | S3-17 (#146), S3-33 (#181) | Status and stock deduction API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
 | FR-10 | S3-17 (#146), S3-33 (#181) | Order status API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
