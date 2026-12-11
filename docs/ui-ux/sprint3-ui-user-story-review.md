@@ -477,3 +477,76 @@ or successful end-to-end integration.
 
 Final reconciliation against approved documentation
 and integrated application evidence remains pending.
+
+## 17. Updated Implementation Evidence
+
+Review date: 11 December 2026.
+
+### 17.1 Updated Baseline
+
+| Reference | Revision |
+|---|---|
+| Original visual review | 5bd070a |
+| Previous documentation review | eb6ec1c |
+| Frontend regression verification | 50bbf49 |
+| Updated develop baseline | f3b8783 |
+| Merged Product Backlog | PR #128 (50bbf49) |
+| Requirements review candidate | PR #130 (cd525e1) |
+
+The original mock-mode observations remain historical
+evidence. This update does not repeat or replace the
+original visual inspection.
+
+### 17.2 Automated Regression Evidence
+
+| Verification | Result |
+|---|---|
+| Manager regression tests | 362/362 PASS |
+| Full frontend test files | 53/53 PASS |
+| Full frontend tests | 1015/1015 PASS |
+| Frontend line coverage | 97.19% |
+| Typecheck | PASS |
+| Lint | PASS |
+| Production build | PASS |
+
+The initial Kitchen Board timeout passed on isolated
+recheck and subsequent full regression without code
+changes. The full regression used two test workers.
+
+These results were obtained at revision 50bbf49.
+They are automated frontend evidence, not live
+end-to-end acceptance results.
+
+### 17.3 Updated Findings Register
+
+| Finding | Updated evidence | Disposition |
+|---|---|---|
+| S3-04-F01 | Optional table label covered by NewOrderPage tests. | Design difference documented; integrated verification pending. |
+| S3-04-F02 | Option A scope decision (#124); HTTP navigation tests exclude staff administration. | Outside MVP scope; final navigation verification pending. |
+| S3-04-F03 | SignInPage and SessionShell authentication tests passed. | Implementation and automated evidence available; live verification pending. |
+| S3-04-F04 | KitchenBoardPage tests passed 48/48, including actions on eligible orders. | Prototype limitation addressed by automated evidence. |
+| S3-04-F05 | Order submission, retry, uncertain-outcome and retention tests passed. | Automated evidence available; integrated verification pending. |
+| S3-04-F06 | Recipe and menu item implementation available; PRs #231, #238 and #242 merged. | Implementation available; live verification pending. |
+| S3-04-F07 | Waiter cancellation and late cancellation merged in PR #237. Manager cancellation remains a separate verification item. | Partial progress; Manager cancellation pending. |
+| S3-04-F08 | Inventory and audit frontend tests passed; demo lifecycle evidence merged in PR #240. | Supporting evidence available; live persistence verification pending. |
+
+All eight original finding identifiers and their
+historical observations remain preserved.
+
+### 17.4 Remaining Final Review Activities
+
+- Reconcile against the approved SRS and FR/NFR baseline
+  after PR #130 is merged.
+- Verify live role-specific frontend and backend behavior.
+- Confirm Manager cancellation implementation status.
+- Verify persistent inventory and audit behavior.
+- Complete final findings disposition and CI verification.
+- Obtain assigned reviewer approval.
+
+Local live API verification was unavailable because the
+backend environment was not running and Docker was
+not accessible.
+
+No final integrated acceptance is claimed.
+
+Issue #153 remains In Progress.
