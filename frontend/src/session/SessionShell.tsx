@@ -119,7 +119,7 @@ function httpRoleNav(role: Role): RoleNav {
 function landingPath(intended: string | null, role: Role): string {
   const route = intended === null ? null : parseRoute(href(intended));
   return route?.kind === 'page' && route.role === role && !NOT_IN_MVP.has(route.item.page)
-    ? route.item.path
+    ? (route.sub?.path ?? route.item.path)
     : startPath(role);
 }
 
@@ -129,7 +129,7 @@ function navigate(path: string) {
 
 function title(route: Route, signedIn: boolean): string {
   if (!signedIn) return 'PantryChef – Sign in';
-  if (route.kind === 'page') return `PantryChef – ${route.item.title}`;
+  if (route.kind === 'page') return `PantryChef – ${route.sub?.title ?? route.item.title}`;
   if (route.kind === 'not-found') return 'PantryChef – Page not found';
   return 'PantryChef';
 }
@@ -313,14 +313,16 @@ export function SessionShell(props: SessionShellProps) {
   } else {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
     content = (
-      <Fragment key={route.item.page}>
+      <Fragment key={route.sub?.path ?? route.item.page}>
         <PageContent
           page={route.item.page}
+          {...(route.sub ? { view: route.sub.view } : {})}
           service={services.orders}
           newOrder={newOrder}
           inventory={services.inventory}
           ingredients={ingredientDeps}
           recipes={services.recipes}
+          menu={services.menu}
           auditLog={services.auditLog}
           mode="http"
         />

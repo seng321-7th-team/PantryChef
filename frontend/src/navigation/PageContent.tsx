@@ -9,6 +9,7 @@ import type { Ingredient } from '../api/types';
 import { KitchenBoardPage } from '../features/kitchen/KitchenBoardPage';
 import { InventoryPage } from '../features/manager/InventoryPage';
 import { InventoryStockPage } from '../features/manager/InventoryStockPage';
+import { NewMenuItemPage } from '../features/manager/NewMenuItemPage';
 import { OrdersAuditPage } from '../features/manager/OrdersAuditPage';
 import { RecipesHttpPage } from '../features/manager/RecipesHttpPage';
 import { RecipesPage } from '../features/manager/RecipesPage';
@@ -17,7 +18,7 @@ import { NewOrderPage } from '../features/waiter/NewOrderPage';
 import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
 import type { MyOrdersService } from '../features/waiter/useMyOpenOrders';
 import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
-import type { PageId } from './routes';
+import type { PageId, SubPage } from './routes';
 
 /** What the Inventory screen needs for New ingredient. */
 export interface IngredientsDeps {
@@ -59,6 +60,13 @@ interface PageContentProps {
   inventory?: InventoryService;
   /** http mode: current recipes and versions for Recipes (`GET /recipes`, read only). */
   recipes?: RecipesService;
+  /**
+   * http mode: menu items for Recipes (`GET /menu-items`, all of them, for price and status) and, when
+   * the service has them, New menu item, Edit details, Archive and Restore.
+   */
+  menu?: MenuService;
+  /** A screen of its own inside the page's menu entry (see `SUB_PAGES`). */
+  view?: SubPage['view'];
   /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
   auditLog?: AuditLogService;
 }
@@ -72,6 +80,8 @@ export function PageContent({
   newOrder,
   inventory,
   recipes,
+  menu,
+  view,
   auditLog,
 }: PageContentProps) {
   switch (page) {
@@ -101,9 +111,13 @@ export function PageContent({
         />
       );
     case 'manager-recipes':
-      // Mock mode keeps the sample screen; http mode reads the recipes when the shell passes the service,
-      // and Edit recipe uses the inventory service for the active ingredients a line may use.
-      if (mode === 'http' && recipes) return <RecipesHttpPage service={recipes} {...(inventory ? { inventory } : {})} />;
+      // Mock mode keeps the sample screen (also at the New menu item path); http mode reads the recipes
+      // when the shell passes the service. Edit recipe and New menu item use the inventory service for
+      // the active ingredients a line may use; the menu service adds the menu item writes.
+      if (mode === 'http' && recipes) {
+        if (view === 'new-menu-item') return <NewMenuItemPage recipes={recipes} menu={menu ?? null} inventory={inventory ?? null} />;
+        return <RecipesHttpPage service={recipes} {...(inventory ? { inventory } : {})} {...(menu ? { menu } : {})} />;
+      }
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
       return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;

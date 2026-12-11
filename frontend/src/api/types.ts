@@ -262,6 +262,31 @@ export interface RecipeInput {
   lines: RecipeLineInput[];
 }
 
+/**
+ * `MenuItemCreate`: body of `POST /menu-items`. The server trims the name (1–100 characters after
+ * trimming); the description is at most 500 characters; the price is 0–9999999999.99 TRY in steps of
+ * 0.01. The recipe starts at version 1. Names don't have to be unique.
+ */
+export interface MenuItemCreate {
+  name: string;
+  description?: string;
+  price: number;
+  active?: boolean;
+  recipe: RecipeInput;
+}
+
+/**
+ * `MenuItemUpdate`: body of `PUT /menu-items/{menuItemId}`. A full replace of name, price and
+ * `active`; a description that is left out stays as it is. `active: false` archives the item
+ * (`409 RESOURCE_IN_USE` while it is in a `PENDING` or `PREPARING` order), `true` restores it.
+ */
+export interface MenuItemUpdate {
+  name: string;
+  description?: string;
+  price: number;
+  active: boolean;
+}
+
 /** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */
 export interface RecipePage {
   items: Recipe[];

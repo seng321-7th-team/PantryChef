@@ -6,6 +6,7 @@ describe('safeReturnPath', () => {
     ['#/manager/inventory', '/manager/inventory'],
     ['/chef/kitchen', '/chef/kitchen'],
     ['#/waiter/orders/', '/waiter/orders'],
+    ['#/manager/recipes/new', '/manager/recipes/new'],
   ])('accepts the app screen %j', (value, expected) => {
     expect(safeReturnPath(value)).toBe(expected);
   });
