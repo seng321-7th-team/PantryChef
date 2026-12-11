@@ -145,6 +145,38 @@ describe('ActiveTodayOrdersPanel (#135)', () => {
       ]);
     });
 
+    it('holds back a tie that straddles page boundaries until it can be sorted, with no order lost or repeated', async () => {
+      const tie = '2026-12-11T06:00:00Z';
+      // The mock keeps this order among equal times, so the first pages bring the lower numbers:
+      // the rows not loaded yet sort before the loaded ones.
+      const { list, user } = setup(
+        [
+          order(31, 'PENDING', '2026-12-11T09:00:00Z'), // active page 1
+          order(32, 'PENDING', tie), // active page 1
+          order(33, 'PREPARING', tie), // active page 2
+          order(34, 'PENDING', tie), // active page 2
+          order(35, 'PENDING', '2026-12-11T03:00:00Z'), // active page 3
+          order(41, 'READY', '2026-12-11T08:00:00Z'), // today page 1
+          order(36, 'CANCELLED', tie), // today page 1
+          order(30, 'READY', '2026-12-11T02:00:00Z'), // today page 2
+        ],
+        { pageSize: 2 },
+      );
+      // Both groups have more pages and end at the tied time, so no tied order is shown yet.
+      expect(await shownNumbers()).toEqual(['#31', '#41']);
+      expect(list.calls.list).toHaveLength(2);
+
+      await user.click(screen.getByRole('button', { name: 'Load more orders' }));
+      const all = ['#31', '#41', '#36', '#34', '#33', '#32', '#35', '#30'];
+      await waitFor(async () => expect(await shownNumbers()).toEqual(all));
+
+      // A refresh reads the same five pages again and keeps the order.
+      const before = list.calls.list.length;
+      await user.click(screen.getByRole('button', { name: 'Refresh' }));
+      await waitFor(() => expect(list.calls.list.length).toBe(before + 5));
+      expect(await shownNumbers()).toEqual(all);
+    });
+
     it('keeps the loaded pages on a refresh', async () => {
       const { list, user } = setup([...active, ...today], { pageSize: 2 });
       await shownNumbers();
