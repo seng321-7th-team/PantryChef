@@ -80,12 +80,11 @@ describe('OrdersAuditPage in http mode', () => {
     expect(screen.queryByText('#1038')).toBeNull();
   });
 
-  it('keeps the order list unconnected and sends no order request', async () => {
+  it('says the order list is not connected when no orders service is passed, and sends no order request', async () => {
     const { service, pending } = scripted();
     render(<OrdersAuditPage mode="http" auditLog={service} />);
-    const orders = screen.getByRole('region', { name: "Today's orders" });
+    const orders = screen.getByRole('region', { name: "Active & today's orders" });
     expect(orders).toHaveTextContent('This list is not connected to the API yet.');
-    expect(orders).toHaveTextContent('date range');
     expect(within(orders).queryByRole('table')).toBeNull();
     expect(pending).toHaveLength(1);
   });

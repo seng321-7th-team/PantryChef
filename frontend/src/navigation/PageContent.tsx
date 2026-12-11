@@ -70,6 +70,8 @@ interface PageContentProps {
   view?: SubPage['view'];
   /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
   auditLog?: AuditLogService;
+  /** `canLateCancel(user)` of the signed-in user, or of the demo role in mock mode. */
+  canLateCancel?: boolean;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
@@ -84,6 +86,7 @@ export function PageContent({
   menu,
   view,
   auditLog,
+  canLateCancel = false,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
@@ -121,7 +124,7 @@ export function PageContent({
       }
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
-      return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
+      return <OrdersAuditPage mode={mode} orders={{ service, canLateCancel }} {...(auditLog ? { auditLog } : {})} />;
     case 'manager-staff':
       return <StaffPermissionsPage mode={mode} />;
   }
