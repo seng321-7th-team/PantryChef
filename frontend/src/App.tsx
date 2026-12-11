@@ -10,6 +10,7 @@ import { StateMessage } from './components/StateMessage';
 import { RoleSelectPage } from './features/roles/RoleSelectPage';
 import { createOrderSubmissionStore } from './features/waiter/orderSubmissionStore';
 import { PageContent, type NewOrderDeps } from './navigation/PageContent';
+import { canLateCancel } from './session/canLateCancel';
 import { href, ROLE_NAV, type Route } from './navigation/routes';
 import { useHashRoute } from './navigation/useHashRoute';
 import { getDemoAccessToken } from './session/demoSession';
@@ -125,6 +126,8 @@ function DemoShell({ setup }: { setup: Exclude<Setup, { mode: 'http' }> }) {
           page={route.item.page}
           service={setup.service}
           mode="mock"
+          // The demo role preview has no account: the role's own rule, with no extra permissions.
+          canLateCancel={canLateCancel({ role: route.role, permissions: [] })}
           newOrder={setup.newOrder}
           ingredients={{ service: setup.ingredients, created: createdIngredients, onCreated: addCreatedIngredient }}
         />
