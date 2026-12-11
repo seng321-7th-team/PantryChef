@@ -78,7 +78,7 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 | Deliverable | Owner | Location |
 |---|---|---|
 | Ingredient and recipe form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts) |
-| Test plan | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
+| Test plan and order reservation unit test evidence | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
 | Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
 | Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
 | Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
