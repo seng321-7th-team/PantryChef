@@ -4,13 +4,14 @@ import { loadWaiterMenu, MenuChangedError, type MenuService } from '../../api/me
 import { todaysSampleOrders } from '../../api/mock/sampleOrders';
 import { SAMPLE_DRAFT, SAMPLE_MY_OPEN_ORDER_NUMBERS } from '../../api/mock/sampleScreens';
 import type { MenuItem, OrderCreate } from '../../api/types';
+import { Banner } from '../../components/Banner';
 import { SampleDataPage } from '../../components/SampleDataPage';
 import { StateMessage } from '../../components/StateMessage';
 import { describeLoadError, type LoadErrorView } from '../manager/loadErrors';
 import { useLoadedPage } from '../manager/useLoadedPage';
 import { MyOpenOrdersPanel, MyOrderRow } from './MyOpenOrdersPanel';
 import { buildOrderBody, tableLabelProblem, type OutcomeView } from './orderSubmission';
-import { type OrderSubmissionStore, type SubmissionSnapshot, useOrderSubmission } from './orderSubmissionStore';
+import { type OrderSubmissionStore, type SubmissionResult, type SubmissionSnapshot, useOrderSubmission } from './orderSubmissionStore';
 import type { CancelSupport } from './MyOpenOrdersPanel';
 import type { MyOrdersService } from './useMyOpenOrders';
 
@@ -108,6 +109,16 @@ function barStatus(snapshot: SubmissionSnapshot): string | null {
   if (state.result?.kind === 'sent') return `Sent as #${state.result.order.orderNumber}`;
   if (state.result?.kind === 'rejected') return 'Not sent';
   return null;
+}
+
+/**
+ * Whether an answer changes the portions the menu offers, so the menu is read again: a created
+ * order (also the replay of an earlier one) took stock, and a definite stock answer shows that the
+ * portions shown were out of date. An unclear result and other rejections don't say anything new.
+ */
+function changesPortions(result: SubmissionResult): boolean {
+  if (result.kind === 'sent') return true;
+  return result.view.code === 'INSUFFICIENT_STOCK' || result.view.code === 'MENU_ITEM_UNAVAILABLE';
 }
 
 /** Local clock time for the end of the retry window, for example "14:32". */
@@ -216,6 +227,9 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
       const { result } = state;
       setDraft(result.kind === 'sent' ? new Map() : draftFromBody(result.body));
       setTableLabel(result.body.tableLabel ?? '');
+      // The cart and the notices stay as they are; only the portions are read again. A failed read
+      // keeps the shown menu and says so (see the menu warning).
+      if (changesPortions(result)) menuLoad.retry();
     }
     setSummaryOpen(true);
     setFocusRequest({ target: state.phase === 'uncertain' ? 'retry' : 'result' });
@@ -363,6 +377,21 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
         <div className="split__main">
           <p className="section-hint">Portions available now</p>
           <section aria-label="Menu dishes" aria-busy={menuLoad.loading}>
+            {/* A failed read after an order keeps the last menu; the order's own result stays as it is. */}
+            {menuLoaded && menuError !== null ? (
+              <Banner
+                role="status"
+                title="Couldn't refresh the menu."
+                detail={`${menuError.detail} The portions shown may be out of date.`}
+                code={menuError.code}
+              >
+                {menuError.retry ? (
+                  <button type="button" className="btn btn--outline-muted" onClick={menuLoad.retry}>
+                    Refresh
+                  </button>
+                ) : null}
+              </Banner>
+            ) : null}
             {menuBody}
           </section>
 
