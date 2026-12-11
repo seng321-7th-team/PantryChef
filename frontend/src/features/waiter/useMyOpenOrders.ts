@@ -51,6 +51,12 @@ export interface MyOpenOrdersState {
   /** The user asked for a refresh that hasn't answered yet. */
   refreshing: boolean;
   loadingMore: Record<MyOrderList, boolean>;
+  /**
+   * How many refreshes have ended with the lists shown, and how many have failed. Each grows by
+   * one per request group, so a caller can tell whether a refresh it asked for has answered.
+   */
+  loadedCount: number;
+  failedCount: number;
 }
 
 export interface UseMyOpenOrdersOptions {
@@ -75,6 +81,8 @@ function initialState(userId: string): MyOpenOrdersState {
     lastUpdatedAt: null,
     refreshing: false,
     loadingMore: NOT_LOADING,
+    loadedCount: 0,
+    failedCount: 0,
   };
 }
 
@@ -103,6 +111,9 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
   const loaded = useRef<{ pages: ListPages; totalPages: ListPages }>({ pages: FIRST_PAGES, totalPages: FIRST_PAGES });
   const moreRequested = useRef<Record<MyOrderList, boolean>>(NOT_LOADING);
   const shownData = useRef<MyOrdersData | null>(null);
+  /** Totals behind `loadedCount` and `failedCount`; they only grow. */
+  const loadedTotal = useRef(0);
+  const failedTotal = useRef(0);
   /** The latest `refresh`, for timers and event handlers. */
   const refreshRef = useRef<() => Promise<void>>(async () => undefined);
   /**
@@ -172,6 +183,8 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
         lastUpdatedAt: new Date(),
         refreshing: false,
         loadingMore: NOT_LOADING,
+        loadedCount: (loadedTotal.current += 1),
+        failedCount: failedTotal.current,
       });
     } catch (error) {
       if (!current() || isAbortError(error)) return;
@@ -180,11 +193,12 @@ export function useMyOpenOrders(service: MyOrdersService, userId: string, option
       pagesWanted.current = loaded.current.pages;
       moreRequested.current = NOT_LOADING;
       const view = toErrorView(error);
+      const counts = { loadedCount: loadedTotal.current, failedCount: (failedTotal.current += 1) };
       setState((s) => {
         const base = s.userId === userId ? s : initialState(userId);
         return base.data
-          ? { ...base, refreshWarning: view, refreshing: false, loadingMore: NOT_LOADING }
-          : { ...base, loadState: 'error', loadError: view, refreshing: false, loadingMore: NOT_LOADING };
+          ? { ...base, ...counts, refreshWarning: view, refreshing: false, loadingMore: NOT_LOADING }
+          : { ...base, ...counts, loadState: 'error', loadError: view, refreshing: false, loadingMore: NOT_LOADING };
       });
     } finally {
       if (current()) {
