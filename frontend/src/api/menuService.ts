@@ -1,6 +1,6 @@
 import { UnexpectedResponseError } from './errors';
 import type { RequestOptions } from './ordersService';
-import type { MenuItem, PageMeta } from './types';
+import type { MenuItem, MenuItemCreate, MenuItemUpdate, PageMeta } from './types';
 
 // GET /menu-items (listMenuItems). Compared with api/openapi.yaml on develop (b940b91) and with
 // #158 (0.3.0, e8238f7): `MenuItem` and `PageMeta` in types.ts match both. The contract defines
@@ -24,13 +24,40 @@ export interface MenuItemPage {
   page: PageMeta;
 }
 
-/** Menu items API. Implementations: HTTP adapter and in-memory mock. */
+/**
+ * Menu items API. Implementations: HTTP adapter and in-memory mock. The mock has only the list, so a
+ * screen offers New menu item, Edit details, Archive and Restore only when the service has the
+ * optional operations, and mock mode keeps them disabled.
+ */
 export interface MenuService {
   listMenuItems(query: ListMenuItemsQuery, options?: RequestOptions): Promise<MenuItemPage>;
+  /** `POST /menu-items` (`201` with the item). No Idempotency-Key in the contract: a repeat may create a second item. */
+  createMenuItem?(input: MenuItemCreate, options?: RequestOptions): Promise<MenuItem>;
+  /** `PUT /menu-items/{menuItemId}` (`200` with the item). No Idempotency-Key in the contract. */
+  updateMenuItem?(menuItemId: string, input: MenuItemUpdate, options?: RequestOptions): Promise<MenuItem>;
+  /** `DELETE /menu-items/{menuItemId}`: archives the item (`204`, no body). */
+  archiveMenuItem?(menuItemId: string, options?: RequestOptions): Promise<void>;
 }
 
 /** `Size` maximum in the contract: the waiter menu is read in pages of this size. */
 export const MENU_PAGE_SIZE = 100;
+
+/**
+ * Every menu item, archived ones included, for the manager's Recipes screen: all pages of
+ * `GET /menu-items` without the `active` filter. Unlike `loadWaiterMenu` it only looks items up by
+ * id, so it doesn't restart when the list changes while it loads.
+ */
+export async function loadAllMenuItems(service: MenuService, options?: RequestOptions): Promise<MenuItem[]> {
+  const items: MenuItem[] = [];
+  for (let number = 1; ; number += 1) {
+    const result = await service.listMenuItems({ page: number, size: MENU_PAGE_SIZE }, options);
+    if (!Array.isArray(result?.items) || typeof result.page?.totalPages !== 'number') {
+      throw new UnexpectedResponseError(200, `Menu page ${number} has no items or page information`);
+    }
+    items.push(...result.items);
+    if (number >= result.page.totalPages) return items;
+  }
+}
 
 /**
  * The menu could not be read consistently: it changed while the pages were loading (or the server

@@ -1,5 +1,11 @@
 import type { RequestOptions } from './ordersService';
-import type { InventoryItemPage, StockMovementPage, StockMovementType } from './types';
+import type {
+  InventoryItemPage,
+  StockAdjustmentInput,
+  StockMovement,
+  StockMovementPage,
+  StockMovementType,
+} from './types';
 
 /**
  * Query of `GET /inventory`. `search` is left out on purpose: the screen has no search field, and
@@ -31,6 +37,12 @@ export interface ListMovementsQuery {
 export interface InventoryService {
   listInventory(query: ListInventoryQuery, options?: RequestOptions): Promise<InventoryItemPage>;
   listMovements(query: ListMovementsQuery, options?: RequestOptions): Promise<StockMovementPage>;
+  /**
+   * `POST /inventory/adjustments` (MANAGER): answers with the recorded `ADJUSTMENT` movement. Only the
+   * HTTP adapter has it; the in-memory mock doesn't model adjustments, so the screen keeps Adjust
+   * disabled when it is missing. The contract has no Idempotency-Key for this request.
+   */
+  adjustStock?(input: StockAdjustmentInput, options?: RequestOptions): Promise<StockMovement>;
 }
 
 /** Only the parameters that are set, in contract order. */

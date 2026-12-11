@@ -5,17 +5,17 @@
 | Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18; header checked against `develop` on 2026-12-07 |
-| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157) and `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) |
+| Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) and `202612040640_order_items_line_no` (S3-16, PR #209) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; to be updated in S3-19 phase 2), API contract v0.3.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #158, CR3-23), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
 constraints, the rules that the database enforces and the rules that the service must enforce, and the
 PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
 opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
 contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
-CR3-25b).
+CR3-25b) and contract v0.4.0 (items in request order, `order_items.line_no`, #209).
 
 > The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
 > applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
@@ -516,23 +516,73 @@ wait for each other without changing an outcome the contract allows. The foreign
 ingredient row, which conflicts only with key changes and deletes (none happen, ADR-008), not with
 `UPDATE ingredients SET active = false`.
 
-**Start preparation (`PENDING → PREPARING`, CHEF)**
-1. `SELECT ... FROM orders WHERE id = $1 FOR UPDATE`; status must be `PENDING`, otherwise `409`.
-2. Lock the stock rows of the order's `ACTIVE` reservations in ingredient order.
-3. Reservations `ACTIVE → CONSUMED` (`resolved_at = now()`); `on_hand` and `reserved` decrease by the
-   same quantity; one `CONSUME` movement per reservation.
-4. `orders.status = 'PREPARING'`, `preparation_started_at = now()`; history row; commit.
+**Change the status of an order (`PATCH /orders/{orderId}/status`)** – `OrderStatusService.updateStatus`
+(S3-17, #146; S3-18, #147). One transaction for every target. The checks follow the contract's error
+precedence, and the first failure rolls everything back, the key claim included, so a failed request
+writes nothing (no history row, movement, audit entry or key record).
+1. Only when an `Idempotency-Key` is sent: claim it in scope `PATCH /orders/{orderId}/status` (the
+   order id in lower case) with the hash of the body, as in order creation step 1. Same key and body →
+   the saved `200` response (`Idempotent-Replayed: true`) and no other statement; other body →
+   `422 IDEMPOTENCY_KEY_REUSED`. Without the header nothing is claimed or saved.
+2. `SELECT id, order_number, status FROM orders WHERE id = $1 FOR UPDATE`. No row →
+   `404 RESOURCE_NOT_FOUND`.
+3. Under the order lock, in this order: the role may never request the target (a CHEF asking for
+   `CANCELLED`, a WAITER or MANAGER asking for `PREPARING` or `READY`) → `403 FORBIDDEN`; the current
+   status does not allow the transition (also a repeat without the matching key) →
+   `409 INVALID_STATUS_TRANSITION`; a late cancellation by a WAITER without `ORDER_LATE_CANCEL` (read
+   from the token, ADR-006) → `403 LATE_CANCEL_NOT_PERMITTED`; a late cancellation without a reason →
+   `422 CANCELLATION_REASON_REQUIRED`.
+4. The stock effect of the target (below), in `ReservationsService`.
+5. `UPDATE orders SET status, updated_at = <time>, <target columns> WHERE id = $1 AND status = <from>`
+   (exactly one row) and one `order_status_history` row (`from → to`, `changed_by`, the reason if sent).
+6. A cancellation writes its audit entry with `AuditService.record` in the same transaction.
+7. Read the order back with the queries of `GET /orders/{orderId}`; with a key, save it
+   (`COMPLETED`, `200`, no headers); commit.
 
-**Mark ready (`PREPARING → READY`, CHEF)** – lock the order, check the status, set `ready_at`, add a
-history row. No stock change.
+`<time>` is one `clock_timestamp()` value, read after the order lock and before step 4. The times of
+`orders`, `order_status_history`, `reservations` and `stock_movements` that a transition writes
+(`updated_at`, `preparation_started_at`, `ready_at`, `cancelled_at`, `changed_at`, `resolved_at`, the
+movements' `created_at`) are that value, so the history follows the order in which requests take the
+lock. The audit `occurred_at` stays the transaction's `now()`.
 
-**Cancel a pending order (WAITER or MANAGER)** – lock the order and stock rows; reservations
-`ACTIVE → RELEASED`; `reserved` decreases; one `RELEASE` movement each; fill the cancellation columns
-with `late_cancellation = false`; history row; `ORDER_CANCELLED` audit entry.
+| Target | From | Roles | Stock effect (step 4) | Target columns (step 5) | Audit (step 6) |
+|---|---|---|---|---|---|
+| `PREPARING` | `PENDING` | CHEF | `consumeForOrder` | `preparation_started_at` | – |
+| `READY` | `PREPARING` | CHEF | none | `ready_at` | – |
+| `CANCELLED` | `PENDING` | WAITER, MANAGER | `releaseForOrder` | cancellation columns, `late_cancellation = false`, reason if sent | `ORDER_CANCELLED` |
+| `CANCELLED` | `PREPARING`, `READY` | MANAGER, WAITER with `ORDER_LATE_CANCEL` | none: consumed stock is not restored and reservations stay `CONSUMED` | cancellation columns, `late_cancellation = true`, reason required | `ORDER_LATE_CANCELLED` |
 
-**Late cancellation (`PREPARING`/`READY`, MANAGER or WAITER with `ORDER_LATE_CANCEL`)** – lock the order;
-fill the cancellation columns with `late_cancellation = true` and the reason; history row;
-`ORDER_LATE_CANCELLED` audit entry. No stock change.
+The cancellation columns are `cancelled_by` (the caller), `cancelled_at`, `cancel_reason`,
+`previous_status` (the status before) and `late_cancellation`, as `ck_orders_cancellation`,
+`ck_orders_late_flag` and `ck_orders_late_reason` require. The audit entry records the caller, the
+previous status and the reason (if any); `details` stays empty.
+
+**Consume or release the reservations of an order** – `ReservationsService.consumeForOrder`
+(`PREPARING`) and `releaseForOrder` (`PENDING` cancellation), called under the order lock of step 2:
+1. Lock the stock rows of the order's `ACTIVE` reservations: `SELECT … FROM inventory WHERE
+   ingredient_id IN (SELECT ingredient_id FROM reservations WHERE order_id = $1 AND status = 'ACTIVE')
+   ORDER BY ingredient_id FOR UPDATE OF inventory`.
+2. `UPDATE reservations SET status = 'CONSUMED'` (or `'RELEASED'`), `resolved_at = <time>` (the `<time>` of
+   step 5) for every `ACTIVE` reservation of the order. A `PENDING` order without one breaks an invariant: `500`.
+3. One movement per reservation: `CONSUME` with `quantity = -q`, `on_hand_after = on_hand - running
+   total`, `reserved_after = reserved - running total`; or `RELEASE` with `quantity = -q`,
+   `on_hand_after = on_hand`, `reserved_after = reserved - running total`. The running total is the
+   sum of this order's reservations of the ingredient in `order_items.line_no` order, in `numeric`. Each movement's
+   `created_at` is the same `<time>`.
+4. `UPDATE inventory`: `CONSUME` lowers `on_hand` and `reserved` by the total of each ingredient, so
+   `available` does not change again; `RELEASE` lowers only `reserved`, so `available` grows.
+
+A repeated `PREPARING` finds the order no longer `PENDING` (step 3, `409`) or replays the saved
+response (step 1); either way no reservation is `ACTIVE` and nothing is consumed twice.
+`uq_stock_movements_one_consume` would reject a second `CONSUME` of a reservation anyway.
+
+**Lock order of status changes (S3-17 decision K13)** – `orders` row `FOR UPDATE` → `inventory` rows
+`FOR UPDATE` in ascending `ingredient_id`. The reservations of the order are read and changed only
+under the order lock. Order creation (`menu_items` `FOR SHARE` → `inventory` `FOR UPDATE`) and the
+stock adjustment (`inventory` `FOR UPDATE`) never lock an `orders` row after an `inventory` row, and
+every path locks `inventory` rows in the same ascending order, so no cycle of waits is possible
+between them. Tested on PostgreSQL with a status change, a stock adjustment and a new order on the
+same stock rows at once (`orders-status.integration.spec.ts`, test 5).
 
 **Stock adjustment (`POST /inventory/adjustments`, MANAGER)** – lock the stock row; reject with
 `409 NEGATIVE_AVAILABLE_STOCK` if the new `on_hand` would be below `reserved`; update `on_hand`;
@@ -593,10 +643,8 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 - Row locks and parallel transactions are tested for stock adjustments (PR #162: two `INITIAL_STOCK`
   requests at the same time, two adjustments of the same stock), recipe changes (PR #161), the menu item
   locks for orders (PR #175) and the deadlock retry of `runInTransaction` (PR #185).
-
-**Not yet done**
 - Row locks and parallel transactions of the order flows of section 7 (ADR-004) are tested in #209
-  (S3-16) and #210 (S3-17, S3-18), which are open.
+  (S3-16, `fd84aac`) and #210 (S3-17, S3-18, `1e96b9c`).
 
 **Open points**
 
@@ -618,3 +666,6 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.5 | 2026-12-01 | Ayşe Dural | S3-15 (#143): section 5 DDL applied unchanged as migration `202612011200_initial_schema.ts`; status Implemented; PostgreSQL 18 and the migration tool resolved by ADR-012; header refers to ADR-012 and API contract v0.2.1 (CR3-23); case-insensitive ingredient names wait for Burcu (CR3-17) |
 | 0.6 | 2026-12-03 | Ayşe Dural | S3-15 follow-up (#143) for CR3-17 and CR3-25b, decided in #158: migration `202612031730_ingredient_name_and_initial_stock_indexes` replaces `uq_ingredients_name` with `uq_ingredients_name_lower` on `lower(name)` and adds `uq_stock_movements_one_initial_stock`; section 5 lists later migrations after the initial DDL; sections 4, 6, 8 and 10 updated; section 4 states how long idempotency records are kept (CR3-33) |
 | 0.7 | 2026-12-04 | Ayşe Dural | S3-16 (#145): migration `202612040640_order_items_line_no` adds `order_items.line_no` (position of the item in the `POST /orders` request, from 1; existing rows numbered in `id` order) with `uq_order_items_order_id_line_no` and `ck_order_items_line_no`, for contract 0.4.0 (`Order.items` in request order); sections 4 and 5 updated; section 7 describes the order creation flow and its lock order (`menu_items` FOR SHARE → `inventory` FOR UPDATE, `ingredients` not locked) |
+| 0.8 | 2026-12-07 | Ayşe Dural | S3-17 (#146) and S3-18 (#147): section 7 describes `PATCH /orders/{orderId}/status` (idempotency claim, order lock, the contract's error precedence, stock effect, cancellation columns, history row, audit entry), `ReservationsService.consumeForOrder` and `releaseForOrder`, and the lock order of status changes (decision K13: `orders` FOR UPDATE → `inventory` FOR UPDATE in ascending `ingredient_id`); no schema change |
+| 0.9 | 2026-12-07 | Ayşe Dural | S3-19 (#148): header (both migrations, API contract v0.3.0, ER diagram drawn for v0.2.1), introduction and note describe the migrations instead of a proposed schema; section 8 names the kitchen query with `PENDING` and `PREPARING` (CR3-06); section 10 records the Sprint 3 test status |
+| 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |

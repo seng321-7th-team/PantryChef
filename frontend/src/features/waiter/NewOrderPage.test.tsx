@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiProblemError } from '../../api/errors';
 import { createMockOrdersService, type MockOrdersService } from '../../api/mock/mockOrdersService';
+import { createMockMenuService } from '../../api/mock/mockMenuService';
+import { figmaSampleOrders } from '../../api/mock/sampleOrders';
 import { sampleMenuItems } from '../../api/mock/sampleScreens';
+import type { MenuService } from '../../api/menuService';
 import type { OrdersService } from '../../api/ordersService';
 import type { Order, OrderCreate } from '../../api/types';
 import { NewOrderPage } from './NewOrderPage';
@@ -73,9 +76,14 @@ function controlledService(storeOptions: Pick<OrderSubmissionStoreOptions, 'now'
   return { base, service, store, load, sent, answer, rejectNext: (error: unknown) => rejections.push(error) };
 }
 
-function renderPage(store: OrderSubmissionStore) {
+/**
+ * Renders the screen and waits until its menu has loaded. `menuService` defaults to the mock menu
+ * with the sample dishes.
+ */
+async function renderPage(store: OrderSubmissionStore, menuService: MenuService = createMockMenuService({ items: menu })) {
   const user = userEvent.setup();
-  const view = render(<NewOrderPage mode="mock" submissions={store} />);
+  const view = render(<NewOrderPage mode="mock" submissions={store} menuService={menuService} />);
+  await screen.findByRole('list', { name: 'Menu' });
   const order = () => screen.getByRole('complementary', { name: 'Current order' });
   return {
     user,
@@ -97,7 +105,7 @@ const defaultBody: OrderCreate = {
 describe('NewOrderPage, Send to kitchen', () => {
   it('sends the draft once, locks it while sending and shows the order number', async () => {
     const { store, sent, answer } = controlledService();
-    const { user, order, table, sendButton } = renderPage(store);
+    const { user, order, table, sendButton } = await renderPage(store);
 
     await user.clear(table());
     await user.type(table(), ' T12 ');
@@ -122,7 +130,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('leaves out an empty table and blocks a table label over 20 characters', async () => {
     const { store, sent, answer } = controlledService();
-    const { user, table, sendButton } = renderPage(store);
+    const { user, table, sendButton } = await renderPage(store);
 
     await user.clear(table());
     await user.type(table(), 'x'.repeat(21));
@@ -138,7 +146,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('keeps the draft after a stock rejection, shows the shortage and sends the changed draft with a new key', async () => {
     const { base, store, sent, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     base.failNextCreate('insufficient-stock');
 
     await user.click(sendButton()!);
@@ -164,7 +172,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('shows MENU_ITEM_UNAVAILABLE without claiming success and keeps the draft editable', async () => {
     const { base, store, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     base.failNextCreate('menu-item-unavailable');
 
     await user.click(sendButton()!);
@@ -180,7 +188,7 @@ describe('NewOrderPage, Send to kitchen', () => {
     'locks the draft after an unclear result (%s) and retries only on request, with the same body and key',
     async (fault) => {
       const { base, store, sent, answer } = controlledService();
-      const { user, order, table, sendButton } = renderPage(store);
+      const { user, order, table, sendButton } = await renderPage(store);
       base.failNextCreate(fault);
 
       await user.click(sendButton()!);
@@ -221,7 +229,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('keeps the order locked when a Retry is rejected, and settles it with a later Retry', async () => {
     const { base, store, sent, answer, rejectNext } = controlledService();
-    const { user, order, table, sendButton } = renderPage(store);
+    const { user, order, table, sendButton } = await renderPage(store);
     base.failNextCreate('network-after-apply');
     await user.click(sendButton()!);
     await answer();
@@ -254,7 +262,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('starts a new attempt only after the duplicate warning is confirmed, and then uses a new key', async () => {
     const { base, store, sent, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     base.failNextCreate('network-after-apply');
 
     await user.click(sendButton()!);
@@ -286,7 +294,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('opens the closed panel, shows the state in the order bar and focuses Retry after an unclear result', async () => {
     const { base, store, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     const toggle = () => within(order()).getByRole('button', { name: /^(Show|Hide) order/ });
     base.failNextCreate('network');
 
@@ -308,7 +316,7 @@ describe('NewOrderPage, Send to kitchen', () => {
     ['rejected', 'insufficient-stock', 'alert'],
   ] as const)('opens the panel and focuses the message when the order is %s', async (_kind, fault, role) => {
     const { base, store, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     if (fault) base.failNextCreate(fault);
 
     await user.click(sendButton()!);
@@ -319,7 +327,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('moves focus to Back when the duplicate warning opens and to Retry when it closes', async () => {
     const { base, store, answer } = controlledService();
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     base.failNextCreate('network');
     await user.click(sendButton()!);
     await answer();
@@ -332,7 +340,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 
   it('does not take focus from an element the waiter moved to outside the order', async () => {
     const { base, store, answer } = controlledService();
-    const { user, sendButton } = renderPage(store);
+    const { user, sendButton } = await renderPage(store);
     const elsewhere = document.createElement('button');
     elsewhere.textContent = 'Elsewhere';
     document.body.append(elsewhere);
@@ -349,7 +357,7 @@ describe('NewOrderPage, Send to kitchen', () => {
 describe('NewOrderPage, leaving the screen during a send', () => {
   it('shows the locked draft that was sent, not the sample draft, and retries it with the same body and key', async () => {
     const { base, store, sent, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     base.failNextCreate('network-after-apply');
 
     await first.user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
@@ -359,7 +367,7 @@ describe('NewOrderPage, leaving the screen during a send', () => {
     await answer();
     first.view.unmount();
 
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(again.table()).toHaveValue('T9');
     expect(again.table()).toHaveAttribute('readonly');
     expect(within(again.order()).getByText('Lentil Soup')).toBeInTheDocument();
@@ -381,12 +389,12 @@ describe('NewOrderPage, leaving the screen during a send', () => {
 
   it('shows a success that arrived while the screen was closed', async () => {
     const { store, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     await first.user.click(first.sendButton()!);
     first.view.unmount();
 
     await answer();
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(within(again.order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
     expect(within(again.order()).getByText('Add dishes from the menu.')).toBeInTheDocument();
     expect(within(again.order()).getByText(/Sent as #1/)).toBeInTheDocument();
@@ -394,14 +402,14 @@ describe('NewOrderPage, leaving the screen during a send', () => {
 
   it('shows a rejection that arrived while the screen was closed, with the rejected draft editable', async () => {
     const { base, store, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     base.failNextCreate('insufficient-stock');
     await first.user.click(screen.getByRole('button', { name: 'Add Rice Pudding' }));
     await first.user.click(first.sendButton()!);
     first.view.unmount();
 
     await answer();
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(within(again.order()).getByRole('alert')).toHaveTextContent('Order not sent: not enough stock');
     expect(within(again.order()).getByText('Rice Pudding')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Menemen' })).toBeEnabled();
@@ -409,11 +417,11 @@ describe('NewOrderPage, leaving the screen during a send', () => {
 
   it('still shows the request as running when the screen is opened again before the answer', async () => {
     const { store, sent, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     await first.user.click(first.sendButton()!);
     first.view.unmount();
 
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(again.sendButton()).toHaveAccessibleName('Sending…');
     expect(again.sendButton()).toBeDisabled();
     expect(again.table()).toHaveAttribute('readonly');
@@ -424,7 +432,7 @@ describe('NewOrderPage, leaving the screen during a send', () => {
 
   it('keeps the duplicate warning after the waiter started a new attempt and left', async () => {
     const { base, store, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     base.failNextCreate('network');
     await first.user.click(first.sendButton()!);
     await answer();
@@ -432,19 +440,19 @@ describe('NewOrderPage, leaving the screen during a send', () => {
     await first.user.click(within(first.order()).getByRole('button', { name: 'Start a new order' }));
     first.view.unmount();
 
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(within(again.order()).getByRole('note')).toHaveTextContent("An earlier send of an order wasn't confirmed.");
   });
 
   it('drops the attempt on clear(), and a late answer from before does not bring it back', async () => {
     const { store, sent, answer } = controlledService();
-    const first = renderPage(store);
+    const first = await renderPage(store);
     await first.user.click(first.sendButton()!);
     first.view.unmount();
 
     act(() => store.clear());
     await answer();
-    const again = renderPage(store);
+    const again = await renderPage(store);
     expect(within(again.order()).queryByRole('status')).toBeNull();
     expect(again.sendButton()).toHaveAccessibleName('Send to kitchen');
     expect(again.sendButton()).toBeEnabled();
@@ -492,7 +500,7 @@ describe('NewOrderPage, retry window and recovery (#156)', () => {
   it('shows until when Retry is possible, then replaces it with a check-your-orders message and keeps the duplicate warning', async () => {
     const time = controlledTime();
     const { base, store, sent, answer } = controlledService(time);
-    const { user, order, sendButton } = renderPage(store);
+    const { user, order, sendButton } = await renderPage(store);
     base.failNextCreate('network-after-apply');
     await user.click(sendButton()!);
     await answer();
@@ -521,7 +529,7 @@ describe('NewOrderPage, retry window and recovery (#156)', () => {
     const time = controlledTime();
     const { base, store, load, sent, answer } = controlledService(time);
     act(() => store.setUser('u-ayse'));
-    const first = renderPage(store);
+    const first = await renderPage(store);
     base.failNextCreate('network-after-apply');
     await first.user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
     await first.user.click(first.sendButton()!);
@@ -531,7 +539,7 @@ describe('NewOrderPage, retry window and recovery (#156)', () => {
     time.advance(4 * 60_000);
     const reloaded = load();
     act(() => reloaded.setUser('u-ayse'));
-    const again = renderPage(reloaded);
+    const again = await renderPage(reloaded);
     expect(again.table()).toHaveAttribute('readonly');
     expect(within(again.order()).getByText('Lentil Soup')).toBeInTheDocument();
     const alert = within(again.order()).getByRole('alert');
@@ -555,7 +563,7 @@ describe('NewOrderPage in http mode', () => {
       updateOrderStatus: vi.fn<OrdersService['updateOrderStatus']>(),
       createOrder,
     };
-    render(<NewOrderPage mode="http" submissions={createOrderSubmissionStore(service, { unloadTarget: null })} />);
+    render(<NewOrderPage mode="http" submissions={createOrderSubmissionStore(service, { unloadTarget: null })} menuService={null} />);
 
     expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
     expect(screen.getByText(/menu with available portions \(GET \/menu-items\)/)).toBeInTheDocument();
@@ -563,5 +571,245 @@ describe('NewOrderPage in http mode', () => {
     expect(screen.queryByText('Menemen')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send to kitchen' })).toBeNull();
     expect(createOrder).not.toHaveBeenCalled();
+  });
+});
+
+describe('NewOrderPage, menu from the menu service (#156)', () => {
+  const pageOf = (items: typeof menu, number: number, totalItems: number) => ({
+    items,
+    page: { number, size: 100, totalItems, totalPages: Math.ceil(totalItems / 100) },
+  });
+
+  it('shows a loading state, then the menu of GET /menu-items?active=true', async () => {
+    const service = createMockMenuService({ items: menu, latencyMs: 30 });
+    const { store } = controlledService();
+    render(<NewOrderPage mode="mock" submissions={store} menuService={service} />);
+    expect(screen.getByText('Loading the menu…')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Menu' })).toBeNull();
+
+    const list = await screen.findByRole('list', { name: 'Menu' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(menu.length);
+    expect(service.calls).toEqual([{ page: 1, size: 100, active: true }]);
+  });
+
+  it('shows an out-of-stock dish but does not let it be added', async () => {
+    const { store } = controlledService();
+    await renderPage(store);
+    const card = screen.getByRole('heading', { name: 'Grilled Chicken' }).closest('li')!;
+    expect(card).toHaveTextContent('Out of stock');
+    expect(within(card).getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Add Grilled Chicken' })).toBeNull();
+  });
+
+  it('shows an error with Retry when the menu cannot be loaded, and loads it on Retry', async () => {
+    const service = createMockMenuService({ items: menu });
+    service.failNext('network');
+    const { store } = controlledService();
+    const user = userEvent.setup();
+    render(<NewOrderPage mode="mock" submissions={store} menuService={service} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("The menu couldn't be loaded.");
+    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
+
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('list', { name: 'Menu' })).toBeInTheDocument();
+  });
+
+  it('says so when the menu kept changing while it loaded', async () => {
+    let calls = 0;
+    // Every second page reports one more dish, so each pass sees the menu change.
+    const changing: MenuService = {
+      listMenuItems: async (query) => {
+        calls += 1;
+        const total = 150 + (calls % 2 === 0 ? 1 : 0);
+        const items = Array.from({ length: query.page === 1 ? 100 : total - 100 }, (_, i) => ({
+          ...menu[0]!,
+          id: `00000000-0000-4000-8000-${String((query.page! - 1) * 100 + i).padStart(12, '0')}`,
+        }));
+        return pageOf(items, query.page!, total);
+      },
+    };
+    const { store } = controlledService();
+    render(<NewOrderPage mode="mock" submissions={store} menuService={changing} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The menu changed while it was loading. Try again.');
+  });
+
+  it('shows an empty menu with nothing to send', async () => {
+    const { store } = controlledService();
+    render(<NewOrderPage mode="mock" submissions={store} menuService={createMockMenuService({ items: [] })} />);
+    expect(await screen.findByText('No dishes on the menu right now.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
+  });
+
+  it('in http mode starts with an empty draft and no sample data, and sends what the waiter adds', async () => {
+    const { store, sent } = controlledService();
+    const user = userEvent.setup();
+    render(<NewOrderPage mode="http" submissions={store} menuService={createMockMenuService({ items: menu })} />);
+    await screen.findByRole('list', { name: 'Menu' });
+    expect(screen.queryByText(/Sample data/)).toBeNull();
+    expect(screen.getByText("Your open orders aren't loaded from the API yet.")).toBeInTheDocument();
+    expect(screen.queryByText('#1038')).toBeNull();
+    const order = screen.getByRole('complementary', { name: 'Current order' });
+    expect(within(order).getByText('Add dishes from the menu.')).toBeInTheDocument();
+    expect(within(order).getByRole('textbox', { name: /Table/ })).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
+    await user.click(within(order).getByRole('button', { name: 'Send to kitchen' }));
+    expect(sent).toEqual([{ body: { items: [{ menuItemId: id('Lentil Soup'), quantity: 1 }] }, key: 'key-1' }]);
+  });
+});
+
+describe('NewOrderPage, a sent dish that has left the menu', () => {
+  it('still shows every line of the locked order, and Retry sends the same body', async () => {
+    const { base, store, sent, answer } = controlledService();
+    const first = await renderPage(store);
+    base.failNextCreate('network-after-apply');
+    await first.user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
+    await first.user.click(first.sendButton()!);
+    await answer();
+    first.view.unmount();
+
+    // Lentil Soup was archived meanwhile: the new menu doesn't have it.
+    const without = createMockMenuService({ items: menu.filter((item) => item.name !== 'Lentil Soup') });
+    const again = await renderPage(store, without);
+    const rows = within(again.order()).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Menemen'),
+      expect.stringContaining('No longer on the menu'),
+      expect.stringContaining('Shepherd Salad'),
+    ]);
+    expect(rows[1]).toHaveTextContent('1');
+    expect(within(rows[1]!).getByRole('button', { name: 'Add one No longer on the menu' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Add Lentil Soup' })).toBeNull();
+
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Retry' }));
+    expect(sent[1]).toEqual(sent[0]);
+    expect(sent[1]!.body.items.map((line) => line.menuItemId)).toContain(id('Lentil Soup'));
+  });
+
+  it('shows the locked lines while the menu is still loading', async () => {
+    const { base, store, answer } = controlledService();
+    const first = await renderPage(store);
+    base.failNextCreate('network-after-apply');
+    await first.user.click(first.sendButton()!);
+    await answer();
+    first.view.unmount();
+
+    const hanging: MenuService = { listMenuItems: () => new Promise(() => undefined) };
+    render(<NewOrderPage mode="mock" submissions={store} menuService={hanging} />);
+    expect(screen.getByText('Loading the menu…')).toBeInTheDocument();
+    const order = screen.getByRole('complementary', { name: 'Current order' });
+    expect(within(order).getAllByRole('listitem')).toHaveLength(defaultBody.items.length);
+    expect(within(order).getAllByText('Loading the dish name…')).toHaveLength(defaultBody.items.length);
+    expect(within(order).getByRole('alert')).toHaveTextContent("We couldn't confirm the order.");
+  });
+});
+
+describe('NewOrderPage, an editable draft after the menu changed (#156)', () => {
+  /**
+   * Sends the sample draft plus `extra` (one click each) and leaves the result unclear, then opens
+   * the screen again with `nextMenu`, as after a menu change, and starts a new attempt from it.
+   */
+  async function newAttemptWithMenu(extra: string[], nextMenu: typeof menu) {
+    const { base, store, sent, answer } = controlledService();
+    const first = await renderPage(store);
+    base.failNextCreate('network-after-apply');
+    for (const name of extra) await first.user.click(screen.getByRole('button', { name: `Add ${name}` }));
+    await first.user.click(first.sendButton()!);
+    await answer();
+    first.view.unmount();
+
+    const again = await renderPage(store, createMockMenuService({ items: nextMenu }));
+    // Locked: every sent line is still listed, so there is no note yet.
+    expect(within(again.order()).queryByText(/won't be sent/)).toBeNull();
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Start a new order…' }));
+    await again.user.click(within(again.order()).getByRole('button', { name: 'Start a new order' }));
+    return { ...again, sent };
+  }
+
+  it('keeps Add disabled when the menu now has fewer portions than the draft holds', async () => {
+    // Köfte Plate has 2 portions; the draft keeps 2 after the menu drops to 1.
+    const fewer = menu.map((item) => (item.name === 'Köfte Plate' ? { ...item, availablePortions: 1 } : item));
+    const { order } = await newAttemptWithMenu(['Köfte Plate', 'Köfte Plate'], fewer);
+
+    const row = within(order()).getAllByRole('listitem').find((li) => li.textContent?.includes('Köfte Plate'))!;
+    expect(row).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Add Köfte Plate' })).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Add one Köfte Plate' })).toBeDisabled();
+    // Removing one is still possible.
+    expect(within(row).getByRole('button', { name: 'Remove one Köfte Plate' })).toBeEnabled();
+  });
+
+  it('says that one dish is no longer on the menu and sends the rest as before', async () => {
+    const { order, user, sendButton, sent } = await newAttemptWithMenu(
+      ['Lentil Soup'],
+      menu.filter((item) => item.name !== 'Lentil Soup'),
+    );
+    expect(within(order()).getByText("1 dish is no longer on the menu and won't be sent.")).toBeInTheDocument();
+
+    await user.click(sendButton()!);
+    expect(sent[1]!.body.items.map((line) => line.menuItemId)).toEqual([id('Menemen'), id('Shepherd Salad')]);
+  });
+
+  it('counts several dishes that left the menu', async () => {
+    const { order } = await newAttemptWithMenu(
+      ['Lentil Soup'],
+      menu.filter((item) => item.name !== 'Lentil Soup' && item.name !== 'Menemen'),
+    );
+    expect(within(order()).getByText("2 dishes are no longer on the menu and won't be sent.")).toBeInTheDocument();
+  });
+
+  it('shows no note when every dish of the draft is still on the menu', async () => {
+    const { order } = await newAttemptWithMenu(['Lentil Soup'], menu);
+    expect(within(order()).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(order()).queryByText(/no longer on the menu and won't be sent/)).toBeNull();
+  });
+});
+
+describe('NewOrderPage, My open orders (#156)', () => {
+  const WAITER = { id: '00000000-0000-4000-8000-000000000201', username: 'waiter01', fullName: 'Demo Waiter' };
+  const OTHER = { id: '00000000-0000-4000-8000-000000000202', username: 'waiter02', fullName: 'Other Waiter' };
+  const myOrdersList = () => screen.getByRole('list', { name: 'My open orders' });
+
+  it("in http mode shows the signed-in waiter's orders from GET /orders with createdBy", async () => {
+    const [first, second] = figmaSampleOrders();
+    const orders = createMockOrdersService({
+      orders: [
+        { ...first!, status: 'PENDING', createdBy: WAITER },
+        { ...second!, status: 'PENDING', createdBy: OTHER },
+      ],
+    });
+    const { store } = controlledService();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={store}
+        menuService={createMockMenuService({ items: menu })}
+        myOrders={{ service: orders, userId: WAITER.id }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await within(await screen.findByRole('list', { name: 'My open orders' })).findByText(`#${first!.orderNumber}`);
+
+    expect(within(myOrdersList()).queryByText(`#${second!.orderNumber}`)).toBeNull();
+    expect(orders.calls.list.map((query) => query.createdBy)).toEqual([WAITER.id, WAITER.id]);
+    expect(screen.queryByText("Your open orders aren't loaded from the API yet.")).toBeNull();
+    expect(screen.getByRole('note')).toHaveTextContent('Cancel is not connected in this build.');
+    expect(screen.getByRole('note')).not.toHaveTextContent('My open orders');
+  });
+
+  it('in mock mode shows the Figma sample rows without Cancel', async () => {
+    const { store } = controlledService();
+    await renderPage(store);
+    const rows = within(myOrdersList()).getAllByRole('listitem');
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual(['#1042', '#1041']);
+    expect(rows[0]).toHaveTextContent('Table 7');
+    expect(rows[0]).toHaveTextContent('2× Lentil Soup');
+    expect(rows[0]).toHaveTextContent('Pending');
+    expect(rows[1]).toHaveTextContent('Preparing');
+    expect(within(myOrdersList()).queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/Ask a manager to cancel/)).toBeNull();
+    expect(screen.getByText(/Sample data \(Figma, 20 Nov 2026\)/)).toHaveTextContent('Cancel is not connected in this build.');
   });
 });
