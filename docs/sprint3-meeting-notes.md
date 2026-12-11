@@ -543,6 +543,220 @@ The demo evidence does not replace final sprint acceptance or release-level veri
 **Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level CI and coverage verification, Sprint Review, Retrospective and submission confirmation remain outstanding.
 
 
+### 4.10 Progress update — December 11, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Bilgesu Nacak, Burcu Ücük,
+Ayşe Dural, Beyzanur Alpay, Emre Boz, Tuğçe Çevik
+
+**Integrated develop baseline:** `f3b8783`
+
+#### Milestone snapshot
+
+| Metric | Count |
+| --- | ---: |
+| Planned tasks | 41 |
+| Tracked tasks | 41 |
+| Closed issues | 19 |
+| Open issues | 22 |
+| Missing task issues | 0 |
+
+The recorded issue closure rate is 46.34%.
+This is an administrative completion metric,
+not a measurement of overall MVP completeness.
+
+#### Project board snapshot
+
+| Status | Cards |
+| --- | ---: |
+| Todo | 0 |
+| In Progress | 26 |
+| Done | 25 |
+| Total | 51 |
+
+The board snapshot is based on the December 11
+board review and the reported movement of #195
+from Todo to In Progress.
+
+The board includes 41 task issues and 10 additional
+pull request cards.
+
+#### Progress and coordination
+
+- S3-11 (#150) was formally closed following
+  reviewer approval, integration and successful
+  post-merge verification of PR #240.
+- December 8–10 progress documentation was approved
+  and integrated through PR #241 at `3b14ed6`.
+  Post-merge CI #659 passed all five jobs.
+- Manager menu item creation, editing, archiving and
+  restoration were integrated through #238.
+- Waiter cancellation and authorized late cancellation
+  were integrated through #237.
+- Inventory adjustment validation and uncertain-outcome
+  communication were improved through #242.
+- Docker HTTP mode became the default through #235.
+- Product Backlog refinement was integrated through
+  #128, and Issue #125 was closed.
+- Unit test evidence was integrated through #230.
+- PostgreSQL integration test evidence was integrated
+  through #204.
+- The corresponding QA issues #195 and #196 remain
+  open pending acceptance checklist reconciliation.
+
+#### Independent review activities
+
+| PR | Review scope | Recorded outcome |
+| --- | --- | --- |
+| #130 | S3-01 MVP scope | Approved at b9e43e7; CI #688 passed 5/5 |
+| #243 | S3-36 UI documentation | Required corrections resolved; approved at 2b6d834; CI #694 passed 5/5 |
+| #207 | S3-04 live verification evidence | Evidence accepted within its documented scope; final approval pending |
+| #203 | S3-25 smoke-test documentation | Approved by the assigned reviewer, Tuğçe |
+
+PRs #130, #243 and #203 were approved but had not
+been merged at this recorded checkpoint.
+
+PR #207 remains in Draft pending requirements
+alignment, integration finding reconciliation
+and final verification.
+
+#### S3-11 documentation follow-up
+
+Following the recommendation recorded in PR #235,
+the demo scenario documentation was updated to include
+the Manager Inventory opening-stock workflow.
+
+PR #246 was created at revision `408513c`.
+
+The update documents:
+
+- The alternative Manager UI opening-stock method.
+- Docker HTTP-mode configuration and legacy overrides.
+- Expected opening stock of 1000 / 0 / 1000 g.
+- Duplicate adjustment prevention.
+- Uncertain-outcome and refresh handling.
+
+The original API method and all historical verification
+evidence were preserved.
+
+CI #693 passed all five jobs. Independent reviewer
+approval and integration remain pending.
+
+No new live test execution is claimed for this
+documentation-only follow-up. Issue #150 remains closed.
+
+#### Acceptance criteria reconciliation
+
+All 41 Sprint 3 task issues were reassessed.
+
+| Owner | Closed tasks | Checked criteria |
+| --- | ---: | ---: |
+| Bilgesu | 2/7 | 6/6 |
+| Burcu | 1/6 | 6/10 |
+| Ayşe | 8/8 | 0/53 |
+| Beyzanur | 0/6 | N/A |
+| Emre | 5/7 | 27/27 |
+| Tuğçe | 3/7 | 28/28 |
+| Total | 19/41 | 67/124 |
+
+Nine closed issues contain 57 unchecked criteria.
+
+The outstanding criteria concern #141–#148 and #125.
+They are recorded under CR-S3-01 in Issue #167.
+
+These are acceptance traceability discrepancies,
+not confirmed implementation failures.
+
+The relevant owners were requested to reconcile
+their criteria against implementation, review
+and verification evidence.
+
+#### Live UI verification findings
+
+Burcu recorded additional live integrated verification
+in Section 18 of the S3-04 report, PR #207, revision
+`24f9811`, against application revision `f3b8783`.
+
+The report documents four demo account sign-ins,
+18/18 selected Manager validation checks and
+observed order and inventory lifecycle behavior.
+
+Three additional findings remain under follow-up:
+
+- F09: Manager Orders API integration pending.
+- F10: Dedicated Waiter Orders API integration pending.
+- F11: Menu availability remained stale immediately
+  after order submission and updated after page reload.
+
+The branch `feature/156-order-menu-refresh` was
+observed with waiter submission and menu-related
+changes and regression tests. Its relationship to
+F11 requires confirmation through the implementation
+review. No resolution is claimed at this checkpoint.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference |
+| --- | --- | --- |
+| Integrate approved requirements documentation. | Burcu | #130 |
+| Complete smoke-test documentation integration. | Beyzanur | #203 |
+| Reconcile QA issue closure evidence. | Beyzanur | #195, #196 |
+| Complete UI documentation reconciliation. | Tuğçe | #243, #183 |
+| Complete Manager Orders integration. | Tuğçe | #244 |
+| Reconcile F09–F11 and complete live verification review. | Burcu, Tuğçe | #207 |
+| Complete integrated MVP acceptance. | Burcu | #225 |
+| Review and integrate demo documentation follow-up. | Bilgesu, Tuğçe | #246 |
+| Reconcile unchecked acceptance criteria. | Ayşe, Burcu | #167 |
+| Verify original ADR-001 decision evidence. | Bilgesu, Ayşe | #228 |
+| Complete README, release and tag preparation. | Emre | #216, #245, #118 |
+| Complete final consistency and submission verification. | Bilgesu | #167, #168 |
+
+The previous technical dependencies affecting the
+verified S3-11 demo lifecycle have been resolved.
+
+F11 requires technical assessment before determining
+its release impact.
+
+PR #245 was opened for the develop-to-main release
+integration. Its author explicitly requested that
+the PR not be merged until the listed dependencies
+and README preparation are completed.
+
+#### Evidence
+
+- [S3-11 closure confirmation](https://github.com/seng321-7th-team/PantryChef/issues/150#issuecomment-7600104005)
+- [Meeting notes integration PR #241](https://github.com/seng321-7th-team/PantryChef/pull/241)
+- [Post-merge CI #659](https://github.com/seng321-7th-team/PantryChef/actions/runs/48645963867)
+- [Manager menu management](https://github.com/seng321-7th-team/PantryChef/pull/238)
+- [Waiter cancellation](https://github.com/seng321-7th-team/PantryChef/pull/237)
+- [Inventory adjustment validation](https://github.com/seng321-7th-team/PantryChef/pull/242)
+- [Docker HTTP-mode integration](https://github.com/seng321-7th-team/PantryChef/pull/235)
+- [Product Backlog integration](https://github.com/seng321-7th-team/PantryChef/pull/128)
+- [Unit test evidence](https://github.com/seng321-7th-team/PantryChef/pull/230)
+- [PostgreSQL test evidence](https://github.com/seng321-7th-team/PantryChef/pull/204)
+- [Final S3-01 scope approval](https://github.com/seng321-7th-team/PantryChef/pull/130#pullrequestreview-6303446023)
+- [Requirements CI #688](https://github.com/seng321-7th-team/PantryChef/actions/runs/48793226865)
+- [S3-36 follow-up approval](https://github.com/seng321-7th-team/PantryChef/pull/243#pullrequestreview-6303875869)
+- [UI documentation CI #694](https://github.com/seng321-7th-team/PantryChef/actions/runs/48842700109)
+- [S3-04 live verification report](https://github.com/seng321-7th-team/PantryChef/pull/207#issuecomment-7629207690)
+- [S3-04 follow-up review](https://github.com/seng321-7th-team/PantryChef/pull/207#issuecomment-7629276946)
+- [Smoke-test reviewer approval](https://github.com/seng321-7th-team/PantryChef/pull/203#pullrequestreview-6303711991)
+- [Demo documentation follow-up](https://github.com/seng321-7th-team/PantryChef/pull/246)
+- [Demo documentation CI #693](https://github.com/seng321-7th-team/PantryChef/actions/runs/48840925105)
+- [December 11 acceptance audit](https://github.com/seng321-7th-team/PantryChef/issues/167#issuecomment-7629610506)
+- [December 11 board update](https://github.com/seng321-7th-team/PantryChef/issues/123#issuecomment-7630142844)
+- [December 11 impediment update](https://github.com/seng321-7th-team/PantryChef/issues/139#issuecomment-7630312287)
+- [Sprint 3 release preparation](https://github.com/seng321-7th-team/PantryChef/pull/245)
+
+**Overall status:** Sprint 3 remains in progress.
+Final MVP acceptance, release-specific CI and unit-only
+coverage verification, Sprint Review, Retrospective
+and submission confirmation remain outstanding.
+
+
 ## 5. Sprint Review
 
 Record the MVP demonstrations, feedback, and resulting action items after the review takes place.
