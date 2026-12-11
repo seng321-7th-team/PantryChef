@@ -27,6 +27,7 @@ import {
 import { PageContent, type IngredientsDeps } from '../navigation/PageContent';
 import { href, parseRoute, ROLE_NAV, startPath, type PageId, type Route, type RoleNav } from '../navigation/routes';
 import { useHashRoute } from '../navigation/useHashRoute';
+import { canLateCancel as mayLateCancel } from './canLateCancel';
 import { safeReturnPath } from './returnPath';
 import { protectedHttpOptions } from './protectedHttpOptions';
 import { createSession, type Session, type SessionState } from './session';
@@ -148,9 +149,10 @@ export function SessionShell(props: SessionShellProps) {
   const [ingredientDeps] = useState<IngredientsDeps>(() => ({ service: services.ingredients, created: [], onCreated: () => undefined }));
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const signedInUserId = state.status === 'signed-in' ? state.user.id : null;
-  const canLateCancel = state.status === 'signed-in' && state.user.permissions.includes('ORDER_LATE_CANCEL');
+  const canLateCancel = state.status === 'signed-in' && mayLateCancel(state.user);
   // My open orders reads the signed-in user's orders (`createdBy`) and cancels them with the same
-  // orders service; late cancel is offered only with ORDER_LATE_CANCEL. It follows the user.
+  // orders service; late cancel follows the contract's rule (a manager, or a waiter with
+  // ORDER_LATE_CANCEL). It follows the user.
   const newOrder = useMemo(
     () => ({
       menu: services.menu,
