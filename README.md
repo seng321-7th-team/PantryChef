@@ -77,18 +77,19 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 
 | Deliverable | Owner | Location |
 |---|---|---|
-| Ingredient form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts) |
+| Ingredient and recipe form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts) |
 | Test plan | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
 | Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
 | Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
 | Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
-| Waiter screen: new order from the menu, Send to kitchen, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
+| Waiter screen: new order from the menu, Send to kitchen, My open orders, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
 | Chef screen: kitchen board with date filters and pagination | Tuğçe Çevik | [`frontend/src/features/kitchen/`](frontend/src/features/kitchen) |
-| Manager screen: stock levels and history, new ingredient, stock adjustments, recipes with versions and editing, orders and audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| Manager screen: stock levels and history, new ingredient, ingredient editing and deactivation, stock adjustments, recipes with versions and editing, menu items (new, edit, archive, restore), orders and audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
 | UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
 | Ingredient and menu item API | Tuğçe Çevik | [`backend/src/catalog/`](backend/src/catalog) |
 | OpenAPI contract v0.4.0 and architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`consistency-review.md`](docs/architecture/consistency-review.md) |
 | Architecture decisions (ADRs) updated for Sprint 3 | Ayşe Dural | [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| C4, UML and ER diagrams updated to contract v0.4.0 | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Backend project skeleton (NestJS, Kysely, PostgreSQL) | Ayşe Dural | [`backend/README.md`](backend/README.md) |
 | Database schema and migrations | Ayşe Dural | [`database-schema.md`](docs/architecture/database-schema.md), [`backend/src/database/`](backend/src/database) |
 | Sign-in and role guard | Ayşe Dural | [`backend/src/auth/`](backend/src/auth) |
@@ -99,7 +100,7 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 | Coverage gate (at least 50% of lines) | Emre Boz | [`backend/package.json`](backend/package.json), [`frontend/vite.config.ts`](frontend/vite.config.ts) |
 | Required checks and branch rules | Emre Boz | [`docs/git-workflow.md`](docs/git-workflow.md), [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
 | Docker images and docker compose (web, api, db) | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile), [`frontend/Dockerfile`](frontend/Dockerfile) |
-| Seed data and demo scenario | Bilgesu Nacak | [`backend/src/seed/`](backend/src/seed), [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md) |
+| Seed data, demo scenario and its verification against the API | Bilgesu Nacak | [`backend/src/seed/`](backend/src/seed), [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md) |
 | RACI and meeting notes | Bilgesu Nacak | [`sprint3-raci.md`](docs/sprint3-raci.md), [`sprint3-meeting-notes.md`](docs/sprint3-meeting-notes.md) |
 | Issue, pull request and blocker tracking | Bilgesu Nacak | [#139](https://github.com/seng321-7th-team/PantryChef/issues/139) |
 
