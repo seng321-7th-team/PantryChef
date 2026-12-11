@@ -1375,3 +1375,88 @@ describe('My open orders in http mode (#156)', () => {
     expect(calls.slice(secondLogin).some((call) => call.authorization === 'Bearer token-waiter01')).toBe(false);
   });
 });
+
+describe('Cancel from My open orders in http mode (#156)', () => {
+  const lateWaiter: User = { ...userFor('WAITER', 'waiter03', 'Late Waiter'), permissions: ['ORDER_LATE_CANCEL'] };
+  const own = (user: User, orderNumber: number, status: 'PENDING' | 'PREPARING') => ({
+    ...figmaSampleOrders()[0]!,
+    id: `00000000-0000-4000-8000-${String(orderNumber).padStart(12, '0')}`,
+    orderNumber,
+    status,
+    createdBy: { id: user.id, username: user.username, fullName: user.fullName },
+  });
+  const pageOf = (items: unknown[]) => ({ items, page: { number: 1, size: 50, totalItems: items.length, totalPages: items.length ? 1 : 0 } });
+
+  it('sends PATCH /orders/{id}/status with the token and an Idempotency-Key, then reads the list again', async () => {
+    storeToken('stored-token');
+    let cancelled = false;
+    const pending = own(waiter, 801, 'PENDING');
+    const { fetchImpl } = renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(pageOf(cancelled ? [] : [pending]));
+      if (method === 'PATCH' && path === `/orders/${pending.id}/status`) {
+        cancelled = true;
+        return json({ ...pending, status: 'CANCELLED' });
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Cancel order #801' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
+
+    expect(await screen.findByText('Order #801 cancelled.')).toBeInTheDocument();
+    const patch = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
+    const headers = new Headers(patch[1]?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer stored-token');
+    expect(headers.get('Idempotency-Key')).toMatch(/.{8,}/);
+    expect(JSON.parse(String(patch[1]?.body))).toEqual({ status: 'CANCELLED' });
+    await waitFor(() => expect(screen.getByText('You have no open orders.')).toBeInTheDocument());
+  });
+
+  it('offers late cancel only when GET /auth/me lists ORDER_LATE_CANCEL', async () => {
+    storeToken('stored-token');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(lateWaiter);
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(pageOf([own(lateWaiter, 802, 'PREPARING')]));
+      return unexpected(method, path);
+    });
+    expect(await screen.findByRole('button', { name: 'Late cancel order #802' })).toBeInTheDocument();
+  });
+
+  it('asks a waiter without the permission to call a manager for a Preparing order', async () => {
+    storeToken('stored-token');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(pageOf([own(waiter, 803, 'PREPARING')]));
+      return unexpected(method, path);
+    });
+    expect(await screen.findByText('Ask a manager to cancel')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cancel order #803/i })).toBeNull();
+  });
+
+  it('ends the session when the cancel answers 401', async () => {
+    storeToken('stored-token');
+    const pending = own(waiter, 804, 'PENDING');
+    renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(pageOf([pending]));
+      if (method === 'PATCH') {
+        return new Response(JSON.stringify({ type: 'about:blank', title: 'Unauthenticated', status: 401, code: 'UNAUTHENTICATED' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/problem+json' },
+        });
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Cancel order #804' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel order' }));
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});

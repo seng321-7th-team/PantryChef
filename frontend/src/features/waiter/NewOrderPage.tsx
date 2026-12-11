@@ -11,6 +11,7 @@ import { useLoadedPage } from '../manager/useLoadedPage';
 import { MyOpenOrdersPanel, MyOrderRow } from './MyOpenOrdersPanel';
 import { buildOrderBody, tableLabelProblem, type OutcomeView } from './orderSubmission';
 import { type OrderSubmissionStore, type SubmissionSnapshot, useOrderSubmission } from './orderSubmissionStore';
+import type { CancelSupport } from './MyOpenOrdersPanel';
 import type { MyOrdersService } from './useMyOpenOrders';
 
 /** Portions at or below this number are shown as a warning, as in scr-02a (Köfte Plate). */
@@ -126,7 +127,7 @@ interface NewOrderPageProps {
    * http mode: "My open orders" from `GET /orders` with `createdBy` (#156), for the signed-in user.
    * Left out, http mode says the list isn't loaded; mock mode shows the Figma sample rows.
    */
-  myOrders?: { service: MyOrdersService; userId: string } | null;
+  myOrders?: { service: MyOrdersService; userId: string; cancel?: CancelSupport } | null;
 }
 
 /**
@@ -350,11 +351,14 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
           <h1 className="page__title">New order</h1>
         </div>
       </div>
-      <p className="preview-note" role="note">
-        {mode === 'mock'
-          ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. Cancel is not connected in this build.'
-          : 'Cancel is not connected in this build.'}
-      </p>
+      {/* In http mode with cancel support, My open orders cancels orders itself, so there is nothing to note. */}
+      {mode === 'mock' || !myOrders?.cancel ? (
+        <p className="preview-note" role="note">
+          {mode === 'mock'
+            ? 'Sample data (Figma, 20 Nov 2026). Send to kitchen goes to the in-memory mock service. Cancel is not connected in this build.'
+            : 'Cancel is not connected in this build.'}
+        </p>
+      ) : null}
       <div className="split split--waiter">
         <div className="split__main">
           <p className="section-hint">Portions available now</p>
@@ -363,7 +367,7 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
           </section>
 
           {mode === 'http' && myOrders ? (
-            <MyOpenOrdersPanel service={myOrders.service} userId={myOrders.userId} />
+            <MyOpenOrdersPanel service={myOrders.service} userId={myOrders.userId} cancel={myOrders.cancel ?? null} />
           ) : (
             <section className="panel" aria-labelledby="my-open-orders">
               <h2 id="my-open-orders" className="panel__title">
