@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { InventoryService } from '../../api/inventoryService';
+import { loadAllMenuItems, type MenuService } from '../../api/menuService';
 import type { RecipesService } from '../../api/recipesService';
-import type { Recipe } from '../../api/types';
+import type { MenuItem, Recipe } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
+import { href, SUB_PAGES } from '../../navigation/routes';
+import { EditMenuItemDialog } from './EditMenuItemDialog';
 import { EditRecipeDialog } from './EditRecipeDialog';
+import { formatPrice, type MenuItemChangeKind } from './menuItemForm';
 import { describeLoadError, type LoadErrorView } from './loadErrors';
 import { useLoadedPage } from './useLoadedPage';
 
@@ -11,6 +15,8 @@ import { useLoadedPage } from './useLoadedPage';
 export const RECIPES_PAGE_SIZE = 50;
 /** Versions per page of `GET /recipes/{menuItemId}/versions` (newest first). */
 export const VERSIONS_PAGE_SIZE = 20;
+
+const NEW_MENU_ITEM_PATH = SUB_PAGES.find((sub) => sub.view === 'new-menu-item')!.path;
 
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short' });
 const plainNumber = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 3 });
@@ -61,10 +67,10 @@ function StaleWarning({ error, retry, what }: { error: LoadErrorView; retry: () 
  * scr-06a in http mode: the current recipes of `GET /recipes`, the selected recipe from
  * `GET /recipes/{menuItemId}` and its versions from `GET /recipes/{menuItemId}/versions`. Edit recipe
  * publishes a new version with `PUT /recipes/{menuItemId}` when `inventory` is passed (the active
- * ingredients a line may use). New menu item is not connected in this build. The order of the list
- * is the server's; the contract doesn't define one.
+ * ingredients a line may use). New menu item opens its own page (scr-06c) when `menu` can create
+ * items. The order of the list is the server's; the contract doesn't define one.
  */
-export function RecipesHttpPage({ service, inventory }: { service: RecipesService; inventory?: InventoryService }) {
+export function RecipesHttpPage({ service, inventory, menu }: { service: RecipesService; inventory?: InventoryService; menu?: MenuService }) {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const load = useCallback(
@@ -76,6 +82,19 @@ export function RecipesHttpPage({ service, inventory }: { service: RecipesServic
   const meta = list.data?.page;
   const error = list.error === null ? null : describeLoadError(list.error, 'recipes');
   const selected = items.find((recipe) => recipe.menuItemId === selectedId) ?? items[0] ?? null;
+
+  // Price, description and status come from the menu items: every page of `GET /menu-items` without
+  // the `active` filter, so archived items are included. `GET /recipes` lists archived items too.
+  const loadMenu = useCallback((signal: AbortSignal) => loadAllMenuItems(menu!, { signal }), [menu]);
+  const menuLoad = useLoadedPage(menu ? loadMenu : null);
+  const menuItems = useMemo(() => new Map((menuLoad.data ?? []).map((item) => [item.id, item])), [menuLoad.data]);
+  const menuError = menuLoad.error === null ? null : describeLoadError(menuLoad.error, 'the menu items');
+
+  /** After a change (or an unclear one): the recipes and the menu items are read again. */
+  function reloadAll() {
+    list.retry();
+    if (menu) menuLoad.retry();
+  }
 
   let side: ReactNode;
   if (list.data === null && error !== null) {
@@ -95,7 +114,15 @@ export function RecipesHttpPage({ service, inventory }: { service: RecipesServic
               aria-pressed={recipe.menuItemId === selected?.menuItemId}
               onClick={() => setSelectedId(recipe.menuItemId)}
             >
-              <span>{recipe.menuItemName}</span>
+              <span>
+                {recipe.menuItemName}
+                {menuItems.get(recipe.menuItemId)?.active === false ? (
+                  <>
+                    {' '}
+                    <span className="badge badge--inactive">Archived</span>
+                  </>
+                ) : null}
+              </span>
               <span className="tag">recipe v{recipe.version}</span>
             </button>
           </li>
@@ -111,13 +138,34 @@ export function RecipesHttpPage({ service, inventory }: { service: RecipesServic
           <h1 className="page__title">Recipes</h1>
         </div>
         <div className="page__actions">
-          <button type="button" className="btn btn--outline-quiet" disabled title="Not connected in this build">
-            New menu item
-          </button>
+          {menu?.createMenuItem && inventory ? (
+            <a className="btn btn--primary" href={href(NEW_MENU_ITEM_PATH)}>
+              New menu item
+            </a>
+          ) : (
+            <button type="button" className="btn btn--outline-quiet" disabled title="Not connected in this build">
+              New menu item
+            </button>
+          )}
         </div>
       </div>
 
       {list.data !== null && error !== null ? <StaleWarning error={error} retry={list.retry} what="recipes" /> : null}
+      {menuError !== null ? (
+        <div className="alert-banner" role="alert">
+          <strong>{menuError.title}</strong>
+          <span>
+            {menuError.detail}{' '}
+            {menuLoad.data === null ? 'Prices and archive status are not shown, and Edit details is not available.' : 'Prices and archive status are the last ones that were loaded.'}
+            {menuError.code ? ` Code: ${menuError.code}.` : ''}
+          </span>
+          {menuError.retry ? (
+            <button type="button" className="btn btn--outline-muted" onClick={menuLoad.retry}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="split split--recipes">
         <section className="panel panel--flush split__side-left" aria-labelledby="menu-items" aria-busy={list.loading}>
@@ -157,7 +205,9 @@ export function RecipesHttpPage({ service, inventory }: { service: RecipesServic
               service={service}
               inventory={inventory}
               menuItemId={selected.menuItemId}
-              onPublished={list.retry}
+              menu={menu}
+              menuItem={menuItems.get(selected.menuItemId)}
+              onPublished={reloadAll}
             />
           ) : null}
         </div>
@@ -170,12 +220,22 @@ interface RecipeDetailsProps {
   service: RecipesService;
   inventory: InventoryService | undefined;
   menuItemId: string;
-  /** After a publish (or an unclear one), so the list shows the current version numbers. */
+  /** Edit details, Archive and Restore when it has `updateMenuItem` and `archiveMenuItem`. */
+  menu: MenuService | undefined;
+  /** The item from `GET /menu-items`; `undefined` while it loads or when it couldn't be read. */
+  menuItem: MenuItem | undefined;
+  /** After a change (or an unclear one), so the list shows the current versions, names and status. */
   onPublished: () => void;
 }
 
-/** The selected menu item: its current recipe, Edit recipe and its version history. */
-function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDetailsProps) {
+const CHANGED: Record<MenuItemChangeKind, (name: string) => string> = {
+  save: (name) => `Changes to ${name} saved.`,
+  archive: (name) => `${name} archived. Waiters can no longer add it to new orders.`,
+  restore: (name) => `${name} restored. Waiters can add it to new orders again.`,
+};
+
+/** The selected menu item: price and status, Edit details, its current recipe, Edit recipe and its version history. */
+function RecipeDetails({ service, inventory, menuItemId, menu, menuItem, onPublished }: RecipeDetailsProps) {
   const loadRecipe = useCallback((signal: AbortSignal) => service.getRecipe(menuItemId, { signal }), [service, menuItemId]);
   const recipe = useLoadedPage(loadRecipe);
   const recipeError = recipe.error === null ? null : describeLoadError(recipe.error, 'this recipe');
@@ -199,6 +259,20 @@ function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDe
     wasOpen.current = editOpen;
   }, [editOpen]);
 
+  const updateMenuItem = menu?.updateMenuItem?.bind(menu);
+  const archiveMenuItem = menu?.archiveMenuItem?.bind(menu);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // The item as it was when Edit details opened, so the dialog and its notice stay if a reload no longer finds it.
+  const [openedItem, setOpenedItem] = useState<MenuItem | null>(null);
+  const detailsItem = menuItem ?? openedItem;
+  const detailsButtonRef = useRef<HTMLButtonElement>(null);
+  const detailsWasOpen = useRef(false);
+  // Focus goes back to Edit details whenever its dialog closes.
+  useEffect(() => {
+    if (detailsWasOpen.current && !detailsOpen) detailsButtonRef.current?.focus();
+    detailsWasOpen.current = detailsOpen;
+  }, [detailsOpen]);
+
   /** Reads the recipe, the newest versions and the list again. */
   function reload() {
     recipe.retry();
@@ -210,6 +284,12 @@ function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDe
   function handleSaved(saved: Recipe) {
     setEditOpen(false);
     setFeedback(`Version ${saved.version} published. New orders use it.`);
+    reload();
+  }
+
+  function handleChanged(change: MenuItemChangeKind) {
+    setDetailsOpen(false);
+    if (detailsItem) setFeedback(CHANGED[change](detailsItem.name));
     reload();
   }
 
@@ -226,22 +306,50 @@ function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDe
           <div>
             <h2 id="recipe-title" className="panel__title panel__title--large">
               {current.menuItemName} <span className="badge badge--ready">Current: v{current.version}</span>
+              {menuItem && !menuItem.active ? (
+                <>
+                  {' '}
+                  <span className="badge badge--inactive">Archived</span>
+                </>
+              ) : null}
             </h2>
+            {menuItem ? (
+              <p className="small menu-item-summary">
+                <strong>{formatPrice(menuItem.price)}</strong>
+                {menuItem.description ? <span className="muted"> · {menuItem.description}</span> : null}
+              </p>
+            ) : null}
             <p className="small muted">Last published {published(current)}</p>
           </div>
-          <button
-            ref={editButtonRef}
-            type="button"
-            className="btn btn--outline-quiet"
-            disabled={!inventory}
-            title={inventory ? undefined : 'Not connected in this build'}
-            onClick={() => {
-              setFeedback('');
-              setEditOpen(true);
-            }}
-          >
-            Edit recipe
-          </button>
+          <div className="page__actions">
+            <button
+              ref={detailsButtonRef}
+              type="button"
+              className="btn btn--outline-quiet"
+              disabled={!updateMenuItem || !archiveMenuItem || !menuItem}
+              title={updateMenuItem && archiveMenuItem ? (menuItem ? undefined : 'The menu item is not loaded') : 'Not connected in this build'}
+              onClick={() => {
+                setFeedback('');
+                setOpenedItem(menuItem ?? null);
+                setDetailsOpen(true);
+              }}
+            >
+              Edit details
+            </button>
+            <button
+              ref={editButtonRef}
+              type="button"
+              className="btn btn--outline-quiet"
+              disabled={!inventory}
+              title={inventory ? undefined : 'Not connected in this build'}
+              onClick={() => {
+                setFeedback('');
+                setEditOpen(true);
+              }}
+            >
+              Edit recipe
+            </button>
+          </div>
         </div>
         {recipeError !== null ? <StaleWarning error={recipeError} retry={recipe.retry} what="recipe lines" /> : null}
         <table className="table">
@@ -316,6 +424,18 @@ function RecipeDetails({ service, inventory, menuItemId, onPublished }: RecipeDe
           onOpenChange={setEditOpen}
           onSaved={handleSaved}
           onUncertain={reload}
+        />
+      ) : null}
+      {detailsOpen && detailsItem && updateMenuItem && archiveMenuItem ? (
+        // Mounted per opening, so the form starts with the item as last loaded. It stays mounted while
+        // the list is read again after an error, so its notice and the entered values stay.
+        <EditMenuItemDialog
+          item={detailsItem}
+          updateMenuItem={updateMenuItem}
+          archiveMenuItem={archiveMenuItem}
+          onClose={() => setDetailsOpen(false)}
+          onChanged={handleChanged}
+          onReload={reload}
         />
       ) : null}
       <section className="panel panel--flush" aria-label="Recipe" aria-busy={recipe.loading}>

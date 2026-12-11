@@ -3,8 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ApiProblemError, NetworkError } from '../../api/errors';
 import type { InventoryService, ListInventoryQuery, ListMovementsQuery } from '../../api/inventoryService';
+import type { IngredientsService } from '../../api/ingredientsService';
 import { sampleInventory } from '../../api/mock/sampleScreens';
 import type {
+  Ingredient,
+  IngredientUpdate,
   InventoryItem,
   InventoryItemPage,
   StockAdjustmentInput,
@@ -460,5 +463,252 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ingredients/{id})', () => {
+  const stamp = '2026-12-10T09:00:00Z';
+  const rice: InventoryItem = {
+    ingredientId: '00000000-0000-4000-8000-000000000601',
+    ingredientName: 'Rice',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 14000,
+    reserved: 0,
+    available: 14000,
+    lowStockThreshold: 5000,
+    lowStock: false,
+    updatedAt: stamp,
+  };
+  const bulgur: InventoryItem = { ...rice, ingredientId: '00000000-0000-4000-8000-000000000602', ingredientName: 'Bulgur', onHand: 0, available: 0, lowStockThreshold: 0 };
+  const oldOil: InventoryItem = { ...rice, ingredientId: '00000000-0000-4000-8000-000000000603', ingredientName: 'Old oil', unit: 'ml', ingredientActive: false };
+  const editRows = [rice, bulgur, oldOil];
+
+  const asIngredient = (item: InventoryItem, overrides: Partial<Ingredient> = {}): Ingredient => ({
+    id: item.ingredientId,
+    name: item.ingredientName,
+    unit: item.unit,
+    lowStockThreshold: item.lowStockThreshold,
+    active: item.ingredientActive,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  });
+
+  function withIngredients() {
+    const base = scripted();
+    const updates: Array<Pending<{ id: string; input: IngredientUpdate }, Ingredient>> = [];
+    const deactivations: Array<Pending<string, Ingredient>> = [];
+    const ingredients: IngredientsService = {
+      createIngredient: () => Promise.reject(new Error('not used')),
+      updateIngredient: (id, input) => new Promise((resolve, reject) => updates.push({ query: { id, input }, resolve, reject })),
+      deactivateIngredient: (id) => new Promise((resolve, reject) => deactivations.push({ query: id, resolve, reject })),
+    };
+    return { ...base, ingredients, updates, deactivations };
+  }
+
+  async function openEdit(item: InventoryItem) {
+    const setup = withIngredients();
+    const user = userEvent.setup();
+    render(<InventoryStockPage service={setup.service} ingredients={setup.ingredients} />);
+    await answer(setup.inventory[0]!, pageOf(editRows));
+    await user.click(screen.getByRole('button', { name: `Edit ingredient: ${item.ingredientName}` }));
+    const dialog = screen.getByRole('dialog', { name: `Edit ingredient: ${item.ingredientName}` });
+    return { ...setup, user, dialog };
+  }
+
+  it('keeps Edit disabled when the ingredients service has no update and deactivate (mock mode), and without a service', async () => {
+    const { service, inventory } = scripted();
+    const createOnly: IngredientsService = { createIngredient: () => Promise.reject(new Error('not used')) };
+    const view = render(<InventoryStockPage service={service} ingredients={createOnly} />);
+    await answer(inventory[0]!, pageOf(editRows));
+    for (const button of within(stockTable()).getAllByRole('button', { name: 'Edit' })) expect(button).toBeDisabled();
+    view.unmount();
+
+    const again = scripted();
+    render(<InventoryStockPage service={again.service} />);
+    await answer(again.inventory[0]!, pageOf(editRows));
+    expect(screen.queryByRole('button', { name: /^Edit ingredient:/ })).toBeNull();
+  });
+
+  it('shows "Inactive" in Status for an inactive ingredient', async () => {
+    const { service, inventory } = scripted();
+    render(<InventoryStockPage service={service} />);
+    await answer(inventory[0]!, pageOf(editRows));
+    const row = within(stockTable()).getByRole('rowheader', { name: 'Old oil' }).closest('tr')!;
+    expect(row).toHaveTextContent('Inactive');
+    expect(within(stockTable()).getByRole('rowheader', { name: 'Rice' }).closest('tr')).not.toHaveTextContent('Inactive');
+  });
+
+  it('opens the form with the row, locks the unit while there is stock, and saves the full PUT body', async () => {
+    const { user, dialog, updates, inventory } = await openEdit(rice);
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Rice');
+    expect(within(dialog).getByLabelText('Name')).toHaveFocus();
+    expect(within(dialog).getByLabelText('Unit')).toBeDisabled();
+    expect(within(dialog).getByLabelText('Unit')).toHaveAccessibleDescription('Locked while the ingredient has stock or reservations.');
+    expect(within(dialog).getByText('Active')).toBeInTheDocument();
+
+    await user.clear(within(dialog).getByLabelText('Name'));
+    await user.type(within(dialog).getByLabelText('Name'), ' Basmati ');
+    await user.clear(within(dialog).getByLabelText('Low-stock threshold (g)'));
+    await user.type(within(dialog).getByLabelText('Low-stock threshold (g)'), '3000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(updates[0]!.query).toEqual({ id: rice.ingredientId, input: { name: ' Basmati ', unit: 'g', lowStockThreshold: 3000, active: true } });
+    expect(within(dialog).getByRole('button', { name: 'Saving…' })).toHaveAttribute('aria-disabled', 'true');
+    await answer(updates[0]!, asIngredient(rice, { name: 'Basmati', lowStockThreshold: 3000 }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Changes to Basmati saved.')).toBeInTheDocument();
+    expect(inventory).toHaveLength(2);
+    expect(inventory[1]!.query).toEqual(inventory[0]!.query);
+    expect(screen.getByRole('button', { name: 'Edit ingredient: Rice' })).toHaveFocus();
+  });
+
+  it('lets the unit change when the row has no stock', async () => {
+    const { user, dialog, updates } = await openEdit(bulgur);
+    expect(within(dialog).getByLabelText('Unit')).toBeEnabled();
+    await user.selectOptions(within(dialog).getByLabelText('Unit'), 'piece');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(updates[0]!.query.input).toEqual({ name: 'Bulgur', unit: 'piece', lowStockThreshold: 0, active: true });
+  });
+
+  it('checks the fields before sending', async () => {
+    const { user, dialog, updates } = await openEdit(rice);
+    await user.clear(within(dialog).getByLabelText('Name'));
+    await user.type(within(dialog).getByLabelText('Name'), '   ');
+    await user.clear(within(dialog).getByLabelText('Low-stock threshold (g)'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(updates).toHaveLength(0);
+    expect(within(dialog).getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(dialog).getByLabelText('Name')).toHaveFocus();
+    expect(within(dialog).getByLabelText('Low-stock threshold (g)')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('shows 409 DUPLICATE_RESOURCE under Name and keeps the values', async () => {
+    const { user, dialog, updates, inventory } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await fail(updates[0]!, problem(409, 'DUPLICATE_RESOURCE'));
+    expect(within(dialog).getByLabelText('Name')).toHaveAccessibleDescription('An ingredient with this name already exists.');
+    expect(within(dialog).getByLabelText('Name')).toHaveFocus();
+    expect(inventory).toHaveLength(1);
+  });
+
+  it('shows 409 RESOURCE_IN_USE under Unit and reloads the stock levels', async () => {
+    const { user, dialog, updates, inventory } = await openEdit(bulgur);
+    await user.selectOptions(within(dialog).getByLabelText('Unit'), 'ml');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await fail(updates[0]!, problem(409, 'RESOURCE_IN_USE'));
+    expect(within(dialog).getByLabelText('Unit')).toHaveAccessibleDescription("The unit can't be changed while the ingredient has stock or reservations.");
+    expect(within(dialog).getByLabelText('Unit')).toHaveValue('ml');
+    expect(inventory).toHaveLength(2);
+    // The reloaded row shows stock now, so the unit is locked.
+    await answer(inventory[1]!, pageOf([rice, { ...bulgur, onHand: 100, available: 100 }, oldOil]));
+    expect(within(screen.getByRole('dialog')).getByLabelText('Unit')).toBeDisabled();
+  });
+
+  it('shows 422 field errors under their fields', async () => {
+    const { user, dialog, updates } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await fail(
+      updates[0]!,
+      new ApiProblemError(422, { type: 'about:blank', title: 'Validation failed', status: 422, code: 'VALIDATION_FAILED', errors: [{ field: 'lowStockThreshold', message: 'lowStockThreshold must not be less than 0' }] }),
+    );
+    expect(within(dialog).getByLabelText('Low-stock threshold (g)')).toHaveAccessibleDescription(
+      expect.stringContaining('lowStockThreshold must not be less than 0'),
+    );
+  });
+
+  it.each([
+    [404, 'RESOURCE_NOT_FOUND', 'This ingredient no longer exists.', 2],
+    [403, 'FORBIDDEN', 'The changes were not saved.', 1],
+  ])('shows %i %s in the form', async (status, code, text, loads) => {
+    const { user, dialog, updates, inventory } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await fail(updates[0]!, problem(status, code));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(text);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(`Code: ${code}`);
+    expect(within(dialog).getByRole('button', { name: 'Save changes' })).toHaveFocus();
+    expect(inventory).toHaveLength(loads);
+  });
+
+  it.each([
+    ['no answer', new NetworkError()],
+    ['a 503 answer', problem(503, 'SERVICE_UNAVAILABLE')],
+  ])('says the change may have been saved after %s, keeps the values and reloads', async (_label, error) => {
+    const { user, dialog, updates, inventory } = await openEdit(rice);
+    await user.clear(within(dialog).getByLabelText('Name'));
+    await user.type(within(dialog).getByLabelText('Name'), 'Basmati');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await fail(updates[0]!, error);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('The changes may have been saved.');
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Basmati');
+    expect(inventory).toHaveLength(2);
+  });
+
+  it('deactivates with DELETE after the confirmation, announces it and reloads', async () => {
+    const { user, dialog, deactivations, updates, inventory } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    const confirm = screen.getByRole('dialog', { name: 'Deactivate Rice?' });
+    expect(confirm).toHaveAccessibleDescription(expect.stringContaining('stays in history, stock records and existing pending orders'));
+    expect(within(confirm).getByRole('button', { name: 'Deactivate' })).toHaveFocus();
+
+    await user.click(within(confirm).getByRole('button', { name: 'Deactivate' }));
+    expect(deactivations[0]!.query).toBe(rice.ingredientId);
+    expect(updates).toHaveLength(0);
+    await answer(deactivations[0]!, asIngredient(rice, { active: false }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Rice deactivated.')).toBeInTheDocument();
+    expect(inventory).toHaveLength(2);
+  });
+
+  it('treats the 200 for an ingredient that was already inactive as success', async () => {
+    const { user, dialog, deactivations } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    await user.click(screen.getByRole('button', { name: 'Deactivate' }));
+    // Someone else deactivated it first: the server changes nothing and answers 200 with the current state.
+    await answer(deactivations[0]!, asIngredient(rice, { active: false, updatedAt: '2026-12-09T09:00:00Z' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Rice deactivated.')).toBeInTheDocument();
+  });
+
+  it('goes back to the form on Cancel in the confirmation, without a request', async () => {
+    const { user, dialog, deactivations } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('dialog', { name: 'Edit ingredient: Rice' })).toBeInTheDocument();
+    expect(deactivations).toHaveLength(0);
+  });
+
+  it('says it may have been deactivated after no answer, back in the form, and reloads', async () => {
+    const { user, dialog, deactivations, inventory } = await openEdit(rice);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    await user.click(screen.getByRole('button', { name: 'Deactivate' }));
+    await fail(deactivations[0]!, new NetworkError());
+    const form = screen.getByRole('dialog', { name: 'Edit ingredient: Rice' });
+    expect(within(form).getByRole('alert')).toHaveTextContent('The ingredient may have been deactivated.');
+    expect(inventory).toHaveLength(2);
+  });
+
+  it('reactivates an inactive ingredient with PUT active: true and its saved values', async () => {
+    const { user, dialog, updates, deactivations } = await openEdit(oldOil);
+    expect(within(dialog).getByText('Inactive')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Deactivate ingredient' })).toBeNull();
+    await user.clear(within(dialog).getByLabelText('Name'));
+    await user.type(within(dialog).getByLabelText('Name'), 'Unsaved edit');
+    await user.click(within(dialog).getByRole('button', { name: 'Reactivate ingredient' }));
+    expect(updates[0]!.query).toEqual({ id: oldOil.ingredientId, input: { name: 'Old oil', unit: 'ml', lowStockThreshold: 5000, active: true } });
+    expect(deactivations).toHaveLength(0);
+    await answer(updates[0]!, asIngredient(oldOil, { active: true }));
+    expect(screen.getByText('Old oil reactivated.')).toBeInTheDocument();
+  });
+
+  it('keeps an inactive ingredient inactive when its changes are saved (PUT active: false)', async () => {
+    const { user, dialog, updates } = await openEdit(oldOil);
+    await user.clear(within(dialog).getByLabelText('Low-stock threshold (ml)'));
+    await user.type(within(dialog).getByLabelText('Low-stock threshold (ml)'), '10');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(updates[0]!.query.input).toEqual({ name: 'Old oil', unit: 'ml', lowStockThreshold: 10, active: false });
   });
 });

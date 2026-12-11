@@ -164,6 +164,18 @@ export interface IngredientCreate {
 }
 
 /** `Ingredient`: response of `POST /ingredients` (201). The stock record starts with onHand 0 and reserved 0. */
+/**
+ * `IngredientUpdate`: body of `PUT /ingredients/{ingredientId}`, every field required. The server
+ * trims the name; the unit can't change while the ingredient has stock or active reservations
+ * (`409 RESOURCE_IN_USE`); `active: false` has the same effect as `DELETE`.
+ */
+export interface IngredientUpdate {
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+  active: boolean;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -248,6 +260,31 @@ export interface RecipeLineInput {
 /** `RecipeInput`: request body of `PUT /recipes/{menuItemId}`. At least one line, each ingredient once. */
 export interface RecipeInput {
   lines: RecipeLineInput[];
+}
+
+/**
+ * `MenuItemCreate`: body of `POST /menu-items`. The server trims the name (1–100 characters after
+ * trimming); the description is at most 500 characters; the price is 0–9999999999.99 TRY in steps of
+ * 0.01. The recipe starts at version 1. Names don't have to be unique.
+ */
+export interface MenuItemCreate {
+  name: string;
+  description?: string;
+  price: number;
+  active?: boolean;
+  recipe: RecipeInput;
+}
+
+/**
+ * `MenuItemUpdate`: body of `PUT /menu-items/{menuItemId}`. A full replace of name, price and
+ * `active`; a description that is left out stays as it is. `active: false` archives the item
+ * (`409 RESOURCE_IN_USE` while it is in a `PENDING` or `PREPARING` order), `true` restores it.
+ */
+export interface MenuItemUpdate {
+  name: string;
+  description?: string;
+  price: number;
+  active: boolean;
 }
 
 /** `RecipePage`: response of `GET /recipes` (current versions) and `GET /recipes/{menuItemId}/versions`. */

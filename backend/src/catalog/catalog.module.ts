@@ -4,6 +4,7 @@ import { AuditService } from '../audit/audit.service';
 import { DatabaseModule } from '../database/database.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { InventoryService } from '../inventory/inventory.service';
+import { OrderLookupModule } from '../orders/order-lookup.module';
 import { CatalogService } from './catalog.service';
 import { INGREDIENT_AUDIT } from './ingredients/ingredient-audit';
 import { IngredientsController } from './ingredients/ingredients.controller';
@@ -23,10 +24,12 @@ import { RecipesService } from './recipes/recipes.service';
  * row of a new ingredient through `STOCK_RECORDS`, bound to the inventory module's
  * InventoryService, and writes its audit entries through `INGREDIENT_AUDIT`, bound to the audit
  * module's AuditService. S3-37A endpoints: IngredientsController (`/ingredients`) and
- * MenuItemsController (`POST`/`GET /menu-items`; update and archive have no service yet).
+ * MenuItemsController (`/menu-items`: create, read, update and archive). Archiving asks
+ * OrderLookup (OrderLookupModule) for open orders; that module imports neither the catalog nor
+ * the orders module, so there is no cycle.
  */
 @Module({
-  imports: [DatabaseModule, AuditModule, InventoryModule],
+  imports: [DatabaseModule, AuditModule, InventoryModule, OrderLookupModule],
   controllers: [RecipesController, IngredientsController, MenuItemsController],
   providers: [
     RecipesService,

@@ -48,6 +48,17 @@ describe('routes', () => {
     expect(parseRoute('#/chef/kitchen')).toMatchObject({ kind: 'page', role: 'CHEF' });
     expect(parseRoute('#/manager/kitchen')).toEqual({ kind: 'not-found', path: '/manager/kitchen' });
   });
+
+  it('maps New menu item to a page of its own inside the Recipes menu entry', () => {
+    expect(parseRoute('#/manager/recipes/new/')).toMatchObject({
+      kind: 'page',
+      role: 'MANAGER',
+      item: { page: 'manager-recipes', path: '/manager/recipes' },
+      sub: { view: 'new-menu-item', path: '/manager/recipes/new', title: 'New menu item' },
+    });
+    expect(parseRoute('#/manager/recipes')).not.toHaveProperty('sub');
+    expect(parseRoute('#/manager/recipes/edit')).toEqual({ kind: 'not-found', path: '/manager/recipes/edit' });
+  });
 });
 
 describe('App role preview and navigation', () => {
@@ -382,8 +393,10 @@ describe('sample-data screens', () => {
       ],
       page: { number: 1, size: 100, totalItems: 1, totalPages: 1 },
     };
+    const noOrders = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
     const fetchImpl = vi.fn<typeof fetch>(async (input) => {
-      const body = String(input).startsWith('/v1/menu-items') ? menuPage : waiter;
+      const url = String(input);
+      const body = url.startsWith('/v1/menu-items') ? menuPage : url.startsWith('/v1/orders') ? noOrders : waiter;
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
     const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
@@ -395,7 +408,15 @@ describe('sample-data screens', () => {
     expect(screen.queryByText('Menemen')).toBeNull();
     // An empty draft: nothing to send yet, and no order request.
     expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
-    expect(fetchImpl.mock.calls.map(([input]) => String(input))).toEqual(['/v1/auth/me', '/v1/menu-items?page=1&size=100&active=true']);
+    // My open orders asks for the signed-in waiter's orders (two lists); nothing is sent.
+    expect(await screen.findByText('You have no open orders.')).toBeInTheDocument();
+    const urls = fetchImpl.mock.calls.map(([input]) => String(input));
+    expect(urls[0]).toBe('/v1/auth/me');
+    expect(urls).toHaveLength(4);
+    expect(urls).toContain('/v1/menu-items?page=1&size=100&active=true');
+    expect(urls).toContain(`/v1/orders?status=PENDING&status=PREPARING&sort=-createdAt&page=1&size=50&createdBy=${waiter.id}`);
+    expect(urls.filter((url) => url.startsWith(`/v1/orders?status=READY&sort=-createdAt&page=1&size=50&createdBy=${waiter.id}&from=`))).toHaveLength(1);
+    expect(fetchImpl.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
   });
 
   it('shows a configuration error without a role menu, demo text, Change role or sample data', () => {

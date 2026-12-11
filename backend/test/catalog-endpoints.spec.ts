@@ -12,6 +12,7 @@ const ID = '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a51';
 const INGREDIENT = { name: 'Tomato', unit: 'g', lowStockThreshold: 500 };
 const INGREDIENT_UPDATE = { ...INGREDIENT, active: true };
 const MENU_ITEM = { name: 'Tomato Soup', price: 80, recipe: { lines: [{ ingredientId: ID, quantity: 300 }] } };
+const MENU_ITEM_UPDATE = { name: 'Tomato Soup', price: 80, active: true };
 
 type Method = 'get' | 'post' | 'put' | 'delete';
 
@@ -37,6 +38,8 @@ describe('ingredient and menu item endpoints', () => {
     ['get', '/v1/menu-items', undefined],
     ['get', `/v1/menu-items/${ID}`, undefined],
     ['post', '/v1/menu-items', MENU_ITEM],
+    ['put', `/v1/menu-items/${ID}`, MENU_ITEM_UPDATE],
+    ['delete', `/v1/menu-items/${ID}`, undefined],
   ] as const)('%s %s is 401 without an access token', async (method, path, body) => {
     const pending = request(app.getHttpServer())[method](path);
     const response = await (body === undefined ? pending : pending.send(body));
@@ -49,6 +52,8 @@ describe('ingredient and menu item endpoints', () => {
     ['put', `/ingredients/${ID}`, INGREDIENT_UPDATE],
     ['delete', `/ingredients/${ID}`, undefined],
     ['post', '/menu-items', MENU_ITEM],
+    ['put', `/menu-items/${ID}`, MENU_ITEM_UPDATE],
+    ['delete', `/menu-items/${ID}`, undefined],
   ] as const)('%s %s is 403 for CHEF and WAITER', async (method, path, body) => {
     for (const role of ['CHEF', 'WAITER'] as const) {
       const response = await as(role, method, path, body);
@@ -117,6 +122,31 @@ describe('ingredient and menu item endpoints', () => {
     [{ ...MENU_ITEM, featured: true }, 'featured'],
   ])('POST /menu-items with %j is 422 VALIDATION_FAILED on %s', async (body, field) => {
     const response = await as('MANAGER', 'post', '/menu-items', body);
+    expect(response.status).toBe(422);
+    expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(fields(response.body)).toEqual([field]);
+  });
+
+  it.each([
+    ['put', '/menu-items/not-a-uuid', MENU_ITEM_UPDATE],
+    ['delete', '/menu-items/not-a-uuid', undefined],
+  ] as const)('%s %s is 400 VALIDATION_FAILED on menuItemId', async (method, path, body) => {
+    const response = await as('MANAGER', method, path, body);
+    expect(response.status).toBe(400);
+    expect(fields(response.body)).toEqual(['menuItemId']);
+  });
+
+  it.each([
+    [{ ...MENU_ITEM_UPDATE, name: '   ' }, 'name'],
+    [{ ...MENU_ITEM_UPDATE, name: 'a'.repeat(101) }, 'name'],
+    [{ ...MENU_ITEM_UPDATE, description: null }, 'description'],
+    [{ ...MENU_ITEM_UPDATE, price: -1 }, 'price'],
+    [{ ...MENU_ITEM_UPDATE, price: 1.234 }, 'price'],
+    [{ name: 'Tomato Soup', price: 80 }, 'active'],
+    [{ ...MENU_ITEM_UPDATE, active: 'false' }, 'active'],
+    [{ ...MENU_ITEM_UPDATE, recipe: MENU_ITEM.recipe }, 'recipe'],
+  ])('PUT /menu-items/{id} with %j is 422 VALIDATION_FAILED on %s', async (body, field) => {
+    const response = await as('MANAGER', 'put', `/menu-items/${ID}`, body);
     expect(response.status).toBe(422);
     expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED' });
     expect(fields(response.body)).toEqual([field]);

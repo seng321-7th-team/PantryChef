@@ -135,6 +135,7 @@ describe('signing in', () => {
     const { calls } = renderApp('#/', (method, path) => {
       if (method === 'POST' && path === '/auth/login') return json(tokenFor(waiter));
       if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
@@ -147,9 +148,12 @@ describe('signing in', () => {
     expect(Object.keys(storedToken() as object).sort()).toEqual(['accessToken', 'expiresAt']);
     // New order, the waiter's start page, loads its menu with the new token.
     expect(await screen.findByText('No dishes on the menu right now.')).toBeInTheDocument();
-    expect(calls).toEqual([
-      expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
-      expect.objectContaining({ method: 'GET', path: '/menu-items', authorization: 'Bearer token-waiter01' }),
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/auth/login', authorization: null });
+    // Then the menu and My open orders (both lists), all with the new token.
+    expect(calls.slice(1).map((call) => `${call.method} ${call.path} ${call.authorization}`).sort()).toEqual([
+      'GET /menu-items Bearer token-waiter01',
+      'GET /orders Bearer token-waiter01',
+      'GET /orders Bearer token-waiter01',
     ]);
   });
 
@@ -179,6 +183,7 @@ describe('an unusable sign-in answer', () => {
     let attempt = 0;
     const { calls } = renderApp('#/', (method, path) => {
       if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       if (method !== 'POST' || path !== '/auth/login') return unexpected(method, path);
       attempt += 1;
       // expiresIn 0 passes the login adapter, but the session rejects it (InvalidTokenResponseError).
@@ -215,7 +220,7 @@ describe('an unusable sign-in answer', () => {
     expect(storedToken()).toMatchObject({ accessToken: 'token-waiter01' });
     expect(reported).toHaveLength(1);
     // Two sign-ins; New order may already have asked for its menu, never before the second one.
-    expect(calls.filter((call) => call.path !== '/menu-items')).toEqual([
+    expect(calls.filter((call) => call.path !== '/menu-items' && call.path !== '/orders')).toEqual([
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
       expect.objectContaining({ method: 'POST', path: '/auth/login', authorization: null }),
     ]);
@@ -697,12 +702,14 @@ describe('Recipes in http mode (#135)', () => {
     updatedAt: '2026-12-07T09:00:00Z',
   };
   const pageOf = (items: unknown[], size: number) => ({ items, page: { number: 1, size, totalItems: items.length, totalPages: 1 } });
+  const soupItem = { id: soupId, name: 'Tomato Soup', price: 120, active: true, availablePortions: 3, createdAt: soup.updatedAt, updatedAt: soup.updatedAt };
 
   it('reads GET /recipes, the first recipe and its versions with the session token', async () => {
     storeToken('stored-token');
     const { calls } = renderApp('#/manager/recipes', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/recipes') return json(pageOf([soup], 50));
+      if (path === '/menu-items') return json(pageOf([soupItem], 100));
       if (path === `/recipes/${soupId}`) return json(soup);
       if (path === `/recipes/${soupId}/versions`) return json(pageOf([soup], 20));
       return unexpected(method, path);
@@ -710,11 +717,60 @@ describe('Recipes in http mode (#135)', () => {
 
     expect(await screen.findByRole('rowheader', { name: 'Tomato' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit recipe' })).toBeEnabled();
+    expect(await screen.findByText('120.00 TRY')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit details' })).toBeEnabled();
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/recipes', 'Bearer stored-token'],
+      ['GET', '/menu-items', 'Bearer stored-token'],
       ['GET', `/recipes/${soupId}`, 'Bearer stored-token'],
       ['GET', `/recipes/${soupId}/versions`, 'Bearer stored-token'],
+    ]);
+  });
+
+  it('opens New menu item at #/manager/recipes/new with Recipes selected and posts the item with the session token', async () => {
+    storeToken('stored-token');
+    const rice = { ...soup.lines[0]!, ingredientName: 'Rice' };
+    const stockRow = {
+      ingredientId: rice.ingredientId,
+      ingredientName: 'Rice',
+      ingredientActive: true,
+      unit: 'g',
+      onHand: 1000,
+      reserved: 0,
+      available: 1000,
+      lowStockThreshold: 0,
+      lowStock: false,
+      updatedAt: '2026-12-10T09:00:00Z',
+    };
+    const created = { id: soupId, name: 'Rice Bowl', price: 90, active: true, availablePortions: 10, createdAt: soup.updatedAt, updatedAt: soup.updatedAt };
+    const { calls } = renderApp('#/manager/recipes/new', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/inventory') return json(pageOf([stockRow], 100));
+      if (method === 'POST' && path === '/menu-items') return json(created, 201);
+      if (path === `/recipes/${soupId}`) return json({ ...soup, menuItemName: 'Rice Bowl', lines: [rice] });
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'New menu item' })).toBeInTheDocument();
+    expect(document.title).toBe('PantryChef – New menu item');
+    const recipesLink = within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Recipes' });
+    expect(recipesLink).toHaveAttribute('aria-current', 'page');
+
+    const user = userEvent.setup();
+    await screen.findByRole('option', { name: 'Rice (g)' });
+    await user.type(screen.getByLabelText('Name *'), 'Rice Bowl');
+    await user.type(screen.getByLabelText('Price (TRY) *'), '90');
+    await user.selectOptions(screen.getByLabelText('Ingredient 1'), rice.ingredientId);
+    await user.type(screen.getByLabelText('Quantity per portion'), '300');
+    await user.click(screen.getByRole('button', { name: 'Create menu item' }));
+
+    expect(await screen.findByRole('heading', { name: 'Initial recipe - v1' })).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['POST', '/menu-items', 'Bearer stored-token'],
+      ['GET', `/recipes/${soupId}`, 'Bearer stored-token'],
     ]);
   });
 
@@ -885,6 +941,9 @@ describe('Edit recipe in http mode (#135)', () => {
       if (method === 'GET' && path === `/recipes/${soupId}`) return json(published ? v2 : v1);
       if (method === 'GET' && path === `/recipes/${soupId}/versions`) return json(pageOf(published ? [v2, { ...v1, current: false }] : [v1], 20));
       if (method === 'GET' && path === '/inventory') return json(pageOf([tomatoStock], 100));
+      if (method === 'GET' && path === '/menu-items') {
+        return json(pageOf([{ id: soupId, name: 'Tomato Soup', price: 120, active: true, availablePortions: 3, createdAt: v1.updatedAt, updatedAt: v1.updatedAt }], 100));
+      }
       if (method === 'PUT' && path === `/recipes/${soupId}`) {
         published = true;
         return json(v2);
@@ -907,7 +966,7 @@ describe('Edit recipe in http mode (#135)', () => {
     expect(JSON.parse(String(put[1]?.body))).toEqual({ lines: [{ ingredientId: tomato, quantity: 250 }] });
     const afterPut = calls.slice(calls.findIndex((call) => call.method === 'PUT'));
     expect(afterPut[0]).toMatchObject({ method: 'PUT', path: `/recipes/${soupId}`, authorization: 'Bearer stored-token' });
-    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
+    expect(afterPut.slice(1).map((call) => call.path).sort()).toEqual(['/menu-items', '/recipes', `/recipes/${soupId}`, `/recipes/${soupId}/versions`].sort());
   });
 });
 
@@ -933,6 +992,7 @@ describe('New order in http mode (#156)', () => {
     const { calls, fetchImpl } = renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       // No answer: the result of the send is unknown.
       if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
       return unexpected(method, path);
@@ -948,7 +1008,8 @@ describe('New order in http mode (#156)', () => {
     expect(headers.get('Authorization')).toBe('Bearer stored-token');
     expect(headers.get('Idempotency-Key')).toMatch(/.{8,}/);
     expect(JSON.parse(String(post[1]?.body))).toEqual({ items: [{ menuItemId: soupId, quantity: 1 }] });
-    expect(calls.map((call) => [call.method, call.path])).toEqual([
+    // My open orders reads GET /orders too; the send is the only POST.
+    expect(calls.filter((call) => !(call.method === 'GET' && call.path === '/orders')).map((call) => [call.method, call.path])).toEqual([
       ['GET', '/auth/me'],
       ['GET', '/menu-items'],
       ['POST', '/orders'],
@@ -972,6 +1033,7 @@ describe('New order in http mode (#156)', () => {
     const result = renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
       return unexpected(method, path);
     });
@@ -1022,6 +1084,7 @@ describe('New order in http mode (#156)', () => {
     renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       if (method === 'POST' && path === '/orders') return new Promise<Response>(() => undefined);
       return unexpected(method, path);
     });
@@ -1038,6 +1101,7 @@ describe('New order in http mode (#156)', () => {
     renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
     const user = userEvent.setup();
@@ -1056,6 +1120,7 @@ describe('New order in http mode (#156)', () => {
       if (path === '/auth/me') return json(waiter);
       if (path === '/auth/login') return json(tokenFor(waiter));
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       if (method === 'POST' && path === '/orders') return Promise.reject(new TypeError('Failed to fetch'));
       return unexpected(method, path);
     });
@@ -1093,6 +1158,7 @@ describe('New order in http mode (#156)', () => {
     renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
@@ -1115,6 +1181,7 @@ describe('New order in http mode (#156)', () => {
     renderApp('#/waiter/new-order', (method, path) => {
       if (path === '/auth/me') return json(otherWaiter);
       if (method === 'GET' && path === '/menu-items') return json(menuPage);
+      if (method === 'GET' && path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
@@ -1123,5 +1190,188 @@ describe('New order in http mode (#156)', () => {
     expect(within(order).queryByRole('alert')).toBeNull();
     expect(within(order).getByText('Add dishes from the menu.')).toBeInTheDocument();
     expect(window.sessionStorage.getItem(attemptStorageKey(waiter.id))).not.toBeNull();
+  });
+});
+
+describe('Edit ingredient and Deactivate in http mode (#135)', () => {
+  const rice = {
+    ingredientId: '9b2e4d10-1c3a-4f5e-8a7b-0c1d2e3f4a52',
+    ingredientName: 'Rice',
+    ingredientActive: true,
+    unit: 'g',
+    onHand: 0,
+    reserved: 0,
+    available: 0,
+    lowStockThreshold: 500,
+    lowStock: true,
+    updatedAt: '2026-12-10T09:00:00Z',
+  };
+  const stock = (item: typeof rice) => ({ items: [item], page: { number: 1, size: 50, totalItems: 1, totalPages: 1 } });
+  const ingredient = (overrides: Record<string, unknown> = {}) => ({
+    id: rice.ingredientId,
+    name: 'Rice',
+    unit: 'g',
+    lowStockThreshold: 500,
+    active: true,
+    createdAt: '2026-12-10T09:00:00Z',
+    updatedAt: '2026-12-10T09:00:00Z',
+    ...overrides,
+  });
+  const problem = (status: number, code: string) =>
+    new Response(JSON.stringify({ type: 'about:blank', title: code, status, code, detail: `Answered ${status}.` }), {
+      status,
+      headers: { 'Content-Type': 'application/problem+json' },
+    });
+
+  async function openEdit(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Edit ingredient: Rice' }));
+    return screen.getByRole('dialog', { name: 'Edit ingredient: Rice' });
+  }
+
+  it('sends PUT /ingredients/{id} with the session token and the full body, then reads the stock levels again', async () => {
+    storeToken('stored-token');
+    let saved = false;
+    const { calls, fetchImpl } = renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(saved ? { ...rice, lowStockThreshold: 800 } : rice));
+      if (method === 'PUT' && path === `/ingredients/${rice.ingredientId}`) {
+        saved = true;
+        return json(ingredient({ lowStockThreshold: 800 }));
+      }
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.clear(within(dialog).getByLabelText(/^Low-stock threshold/));
+    await user.type(within(dialog).getByLabelText(/^Low-stock threshold/), '800');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Changes to Rice saved.')).toBeInTheDocument();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+      ['PUT', `/ingredients/${rice.ingredientId}`, 'Bearer stored-token'],
+      ['GET', '/inventory', 'Bearer stored-token'],
+    ]);
+    const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+    expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rice', unit: 'g', lowStockThreshold: 800, active: true });
+  });
+
+  it('keeps the session on a 403 and shows it in the form', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(rice));
+      if (method === 'PUT') return problem(403, 'FORBIDDEN');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Code: FORBIDDEN');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(storedToken()).toMatchObject({ accessToken: 'stored-token' });
+  });
+
+  it('ends the session when DELETE /ingredients/{id} answers 401', async () => {
+    storeToken('stored-token');
+    renderApp('#/manager/inventory', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (method === 'GET' && path === '/inventory') return json(stock(rice));
+      if (method === 'DELETE') return problem(401, 'UNAUTHENTICATED');
+      return unexpected(method, path);
+    });
+    const user = userEvent.setup();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }));
+
+    expect(await screen.findByText('Your session has expired.')).toBeInTheDocument();
+    expect(storedToken()).toBeNull();
+  });
+});
+
+describe('My open orders in http mode (#156)', () => {
+  const waiter2 = userFor('WAITER', 'waiter02', 'Second Waiter');
+  const ownOrder = (user: User, orderNumber: number) => ({
+    ...figmaSampleOrders()[0]!,
+    id: `00000000-0000-4000-8000-${String(orderNumber).padStart(12, '0')}`,
+    orderNumber,
+    status: 'PENDING' as const,
+    createdBy: { id: user.id, username: user.username, fullName: user.fullName },
+  });
+  const pageOf = (items: unknown[]) => ({ items, page: { number: 1, size: 50, totalItems: items.length, totalPages: items.length ? 1 : 0 } });
+  const myOrders = () => screen.queryByRole('list', { name: 'My open orders' });
+
+  it("shows the signed-in waiter's own orders, read with createdBy and the session token", async () => {
+    storeToken('stored-token');
+    const { fetchImpl } = renderApp('#/waiter/new-order', (method, path) => {
+      if (path === '/auth/me') return json(waiter);
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') return json(pageOf([ownOrder(waiter, 801)]));
+      return unexpected(method, path);
+    });
+
+    expect(await within(await screen.findByRole('list', { name: 'My open orders' })).findAllByText('#801')).not.toHaveLength(0);
+    const orderCalls = fetchImpl.mock.calls.filter(([input]) => String(input).startsWith('/v1/orders'));
+    expect(orderCalls).toHaveLength(2);
+    for (const [input, init] of orderCalls) {
+      expect(new URL(String(input), 'http://app.test').searchParams.get('createdBy')).toBe(waiter.id);
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer stored-token');
+    }
+  });
+
+  it("never shows the previous waiter's orders after sign-out and another sign-in, also when the old answer comes late", async () => {
+    let next = waiter;
+    const heldForFirst: Array<() => void> = [];
+    const heldForSecond: Array<() => void> = [];
+    const { calls, fetchImpl } = renderApp('#/', (method, path, authorization) => {
+      if (method === 'POST' && path === '/auth/login') return json(tokenFor(next));
+      if (method === 'GET' && path === '/menu-items') return json(EMPTY_MENU);
+      if (method === 'GET' && path === '/orders') {
+        // Both waiters' order requests wait until the test answers them.
+        const held = authorization === 'Bearer token-waiter01' ? heldForFirst : heldForSecond;
+        const order = authorization === 'Bearer token-waiter01' ? ownOrder(waiter, 801) : ownOrder(waiter2, 802);
+        return new Promise<Response>((resolve) => held.push(() => resolve(json(pageOf([order])))));
+      }
+      return unexpected(method, path);
+    });
+
+    await signIn('waiter01');
+    await waitFor(() => expect(heldForFirst).toHaveLength(2));
+    expect(screen.getByText('Loading your orders…')).toBeInTheDocument();
+
+    // Sign-out with nothing unsettled: no warning, straight to the sign-in screen.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByLabelText('Username');
+
+    next = waiter2;
+    await signIn('waiter02');
+    expect(await screen.findByText('Second Waiter')).toBeInTheDocument();
+    await waitFor(() => expect(heldForSecond).toHaveLength(2));
+
+    // The first waiter's answers arrive late: they must not appear.
+    await act(async () => heldForFirst.splice(0).forEach((release) => release()));
+    expect(screen.queryByText('#801')).toBeNull();
+    expect(screen.getByText('Loading your orders…')).toBeInTheDocument();
+
+    await act(async () => heldForSecond.splice(0).forEach((release) => release()));
+    await waitFor(() => expect(myOrders()).not.toBeNull());
+    expect(within(myOrders()!).getAllByText('#802')).not.toHaveLength(0);
+    expect(screen.queryByText('#801')).toBeNull();
+
+    // Each waiter's order requests carry their own id and token; none of the first after sign-out.
+    const orderRequests = fetchImpl.mock.calls.filter(([input]) => String(input).startsWith('/v1/orders'));
+    const createdBy = (input: unknown) => new URL(String(input), 'http://app.test').searchParams.get('createdBy');
+    const tokens = orderRequests.map(([input, init]) => `${createdBy(input)} ${new Headers(init?.headers).get('Authorization')}`);
+    expect(tokens).toEqual([
+      `${waiter.id} Bearer token-waiter01`,
+      `${waiter.id} Bearer token-waiter01`,
+      `${waiter2.id} Bearer token-waiter02`,
+      `${waiter2.id} Bearer token-waiter02`,
+    ]);
+    const secondLogin = calls.findIndex((call, i) => i > 0 && call.path === '/auth/login');
+    expect(calls.slice(secondLogin).some((call) => call.authorization === 'Bearer token-waiter01')).toBe(false);
   });
 });
