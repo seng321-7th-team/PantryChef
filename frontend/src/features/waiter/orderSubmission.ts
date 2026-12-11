@@ -40,6 +40,20 @@ export function isDefiniteRejection(error: unknown): boolean {
   return error instanceof ApiProblemError || error instanceof UnexpectedResponseError;
 }
 
+/**
+ * The two answers to a Retry that say no order exists for the key: `409 INSUFFICIENT_STOCK` and
+ * `422 MENU_ITEM_UNAVAILABLE`. The server claims the key before the menu and stock checks and a
+ * failed request stores nothing, so such an answer settles every earlier attempt with the key
+ * (API contract 0.3.0, #158). Other answers to a Retry are inconclusive, and `422
+ * IDEMPOTENCY_KEY_REUSED` means an order exists.
+ */
+export function isNoOrderAnswer(error: unknown): boolean {
+  return (
+    error instanceof ApiProblemError &&
+    ((error.status === 409 && error.code === 'INSUFFICIENT_STOCK') || (error.status === 422 && error.code === 'MENU_ITEM_UNAVAILABLE'))
+  );
+}
+
 /** scr-02b and the other definite rejections of a first send: it created nothing, the draft stays editable. */
 export function rejectionView(error: unknown): OutcomeView {
   if (error instanceof ApiProblemError) {
@@ -78,10 +92,10 @@ export function rejectionView(error: unknown): OutcomeView {
 }
 
 /**
- * A Retry of an unclear send was rejected (for example 401, 403 or 409). This screen treats that
- * answer as being about the Retry only: the first request may still have created the order, so the
- * attempt stays locked. API contract 0.3.0 (#158) says that a few answers to a Retry are
- * conclusive (see `orderSubmissionStore.ts`); using them is a later step.
+ * A Retry of an unclear send was rejected with an answer that doesn't settle the first attempt (for
+ * example 401, 403, 400 or `422 VALIDATION_FAILED`). The first request may still have created the
+ * order, so the attempt stays locked. The answers that do settle it (`isNoOrderAnswer`) never get
+ * here: they unlock the draft like a rejected first send (see `orderSubmissionStore.ts`).
  */
 export function retryRejectedView(error: unknown): OutcomeView {
   const status = error instanceof ApiProblemError || error instanceof UnexpectedResponseError ? error.status : undefined;

@@ -85,8 +85,8 @@ describe('createOrderSubmissionStore', () => {
   it.each([
     ['401 UNAUTHENTICATED', () => problem(401, 'UNAUTHENTICATED')],
     ['403 FORBIDDEN', () => problem(403, 'FORBIDDEN')],
-    ['409 INSUFFICIENT_STOCK', () => problem(409, 'INSUFFICIENT_STOCK')],
-    ['422 MENU_ITEM_UNAVAILABLE', () => problem(422, 'MENU_ITEM_UNAVAILABLE')],
+    ['422 VALIDATION_FAILED', () => problem(422, 'VALIDATION_FAILED')],
+    ['422 IDEMPOTENCY_KEY_REUSED (an order exists)', () => problem(422, 'IDEMPOTENCY_KEY_REUSED')],
     ['404 without Problem Details', () => new ApiProblemError(404)],
   ])('keeps the attempt unclear and locked when a Retry is answered with %s', async (_name, rejection) => {
     const { store, requests } = setup();
@@ -106,6 +106,30 @@ describe('createOrderSubmissionStore', () => {
     expect(store.getSnapshot().settledCount).toBe(2);
   });
 
+  it.each([
+    ['409 INSUFFICIENT_STOCK', () => problem(409, 'INSUFFICIENT_STOCK', { shortages: [{ ingredientId: 'i', ingredientName: 'Minced beef', unit: 'g', required: 600, available: 500 }] }), 'Order not sent: not enough stock'],
+    ['422 MENU_ITEM_UNAVAILABLE', () => problem(422, 'MENU_ITEM_UNAVAILABLE'), "Order not sent: a dish can't be ordered"],
+  ])('unlocks the draft when a Retry is answered with %s: no order exists for the key', async (_name, rejection, title) => {
+    const { store, requests } = setup();
+    store.send(body);
+    requests[0]!.reject(new NetworkError());
+    await settle();
+
+    store.retry();
+    requests[1]!.reject(rejection());
+    await settle();
+
+    const snapshot = store.getSnapshot();
+    expect(snapshot.state).toMatchObject({ phase: 'editing', result: { kind: 'rejected', body, view: { title } } });
+    expect(snapshot.settledCount).toBe(2);
+    expect(snapshot.unresolvedEarlier).toBe(false);
+    // The draft can be sent again as a new order, with a new key; nothing was sent by itself.
+    expect(requests).toHaveLength(2);
+    store.send(body);
+    expect(requests).toHaveLength(3);
+    expect(requests[2]!.key).toBe('key-2');
+  });
+
   it('keeps the safeguards through several rejected Retries and settles only on a success', async () => {
     const { store, requests } = setup();
     store.send(body);
@@ -122,12 +146,12 @@ describe('createOrderSubmissionStore', () => {
     expect(requests).toHaveLength(2);
 
     store.retry();
-    const shortages = [{ ingredientId: 'i', ingredientName: 'Minced beef', unit: 'g', required: 600, available: 500 }];
-    requests[2]!.reject(problem(409, 'INSUFFICIENT_STOCK', { shortages }));
+    const errors = [{ field: 'items', message: 'must not be empty' }];
+    requests[2]!.reject(problem(422, 'VALIDATION_FAILED', { errors }));
     await settle();
-    const afterStock = store.getSnapshot().state;
-    expect(afterStock.phase).toBe('uncertain');
-    expect(afterStock.phase === 'uncertain' && afterStock.view.lines).toEqual(['Minced beef: needs 600 g, only 500 g available.']);
+    const afterValidation = store.getSnapshot().state;
+    expect(afterValidation.phase).toBe('uncertain');
+    expect(afterValidation.phase === 'uncertain' && afterValidation.view.lines).toEqual(['items: must not be empty']);
 
     store.retry();
     requests[3]!.resolve(order);
