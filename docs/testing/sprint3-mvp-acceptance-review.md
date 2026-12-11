@@ -654,3 +654,175 @@ Final Product Owner acceptance and assigned reviewer
 approval remain pending.
 
 Issue #155 remains In Progress.
+
+
+## 20. Live Integrated Product Owner Verification
+
+Execution date: 11 December 2026.
+
+### 20.1 Execution Environment
+
+| Property | Observed value |
+|---|---|
+| Application revision | f3b87837cb72208d6211476f77675010225a2cb6 |
+| Operating system | Windows / WSL 2 |
+| Browser | Microsoft Edge |
+| Docker Desktop | 4.102.0 |
+| Docker Engine | 29.10.1 |
+| Docker Compose | v5.8.1 |
+| PostgreSQL | 18.7 |
+| Application mode | HTTP / API v1 |
+| Demo seed | SUCCESS |
+| Database migrations | Up to date |
+| Container health | 3/3 healthy |
+| API and database | UP |
+
+The local environment blocker documented in Section 19
+was resolved. Live verification was performed using
+an isolated local Docker Compose database.
+
+This is an integrated development baseline review,
+not final release acceptance.
+
+### 20.2 Live Acceptance Scenario Results
+
+| Scenario | Observed evidence | Live assessment |
+|---|---|---|
+| PO-AC-01 | Integrated environment, revision, seed and health verified. | PASS - local readiness |
+| PO-AC-02 | Four demo accounts and role-specific navigation verified. | PARTIAL |
+| PO-AC-03 | Waiter successfully created orders #1, #2 and #3. | PARTIAL |
+| PO-AC-04 | Reservation quantities verified; UI prevented excessive order quantity. | PARTIAL |
+| PO-AC-05 | Preparing transition and physical consumption observed. | PARTIAL |
+| PO-AC-06 | Ready transition preserved stock at 700/0/700 g. | PASS |
+| PO-AC-07 | Pending cancellation and authorized late cancellation verified. | PARTIAL |
+| PO-AC-08 | Manager validation completed 18/18 selected live UI tests. | PARTIAL |
+| PO-AC-09 | Low-stock alerts, stock history and selected audit records verified. | PARTIAL |
+| PO-AC-10 | Integrated role-specific UI reviewed; two order-list screens unavailable. | BLOCKED |
+| PO-AC-11 | Three additional integration findings recorded in S3-04. | PARTIAL |
+| PO-AC-12 | Live evidence documented; final release and reviewer approval pending. | PENDING |
+
+Live scenario assessment: 2 PASS, 8 PARTIAL,
+1 BLOCKED and 1 PENDING.
+
+These are interim scenario-level assessments.
+They must not be interpreted as final acceptance
+criteria closure or a final release decision.
+
+### 20.3 Observed Stock Lifecycle
+
+All quantities refer to Tomato in grams.
+
+| Order | Stage | Physical | Reserved | Available |
+|---|---|---:|---:|---:|
+| #1 | Opening | 1000 | 0 | 1000 |
+| #1 | Pending | 1000 | 300 | 700 |
+| #1 | Preparing | 700 | 0 | 700 |
+| #1 | Ready | 700 | 0 | 700 |
+| #2 | Pending | 700 | 300 | 400 |
+| #2 | Cancelled | 700 | 0 | 700 |
+| #3 | Pending | 700 | 300 | 400 |
+| #3 | Preparing | 400 | 0 | 400 |
+| #3 | Late cancelled | 400 | 0 | 400 |
+
+Intermediate cancellation quantities are supported
+by the observed stock history.
+
+Final stock reconciliation:
+
+- Opening Tomato stock: 1000 g.
+- Order #1 physical consumption: 300 g.
+- Order #2 physical consumption: 0 g.
+- Order #3 physical consumption: 300 g.
+- Final Tomato physical stock: 400 g.
+- Final Tomato reserved stock: 0 g.
+- Final Tomato available stock: 400 g.
+- Test Milk stock: 500/0/500 ml.
+
+Two consumption events of 300 g each and one
+reservation release of 300 g were observed.
+No additional deduction on Ready or automatic
+stock restoration after late cancellation was observed.
+
+### 20.4 Cancellation and Validation Evidence
+
+- Order #2 was created without an optional table label.
+- Pending cancellation accepted an empty optional reason.
+- The reservation was released without physical deduction.
+- Normal Waiter had no direct late-cancellation action
+  for the Ready order in the observed interface.
+- Authorized Waiter created and late-cancelled order #3.
+- Empty late-cancellation reason was rejected.
+- Valid late cancellation succeeded.
+- Consumed stock was not restored.
+- Third Tomato Soup portion was prevented when only
+  two portions were available.
+
+The insufficient-stock result establishes UI prevention.
+Direct backend rejection, atomicity under concurrency,
+negative authorization and repeated-request behavior
+require separate QA evidence.
+
+### 20.5 Manager Workflow Evidence
+
+Issue #154 contains the detailed S3-05 live verification
+results: 18 PASS and 0 FAIL for selected UI tests.
+
+The live session verified ingredient creation,
+zero-stock initialization, threshold validation,
+duplicate ingredient prevention, inventory adjustment,
+duplicate opening stock prevention and persistence.
+
+A separate test menu item was created using test Milk.
+Recipe v1 contained 100 ml per portion.
+Recipe v2 contained 150 ml per portion.
+Both versions appeared in version history.
+
+Existing-order recipe snapshot retention was not
+independently exercised in this session.
+
+### 20.6 Acceptance Findings
+
+| ID | Related UI finding | Observation | Status |
+|---|---|---|---|
+| PO-F01 | S3-04-F09 | Manager Orders list not connected to the API. | BLOCKED |
+| PO-F02 | S3-04-F10 | Dedicated Waiter Orders screen not connected to the API. | BLOCKED |
+| PO-F03 | S3-04-F11 | Menu availability stale immediately after order submission; correct after refresh. | OPEN |
+
+The Manager audit panel displayed actual stock adjustment
+and recipe update events with actor and timestamp.
+
+Manager order-list and cancellation verification
+remain dependent on the corresponding implementation.
+
+Related UI review: PR #207, commit 24f9811.
+Related implementation references: #135, #156, #182.
+
+### 20.7 Supporting QA and Final Release Dependencies
+
+- PR #203 reports an API-backed smoke test on revision
+  5057a54, including POST and PREPARING PATCH replay.
+- PR #203 evidence remains subject to reviewer approval
+  and final release revision reconciliation.
+- Historical frontend regression: 1015/1015 PASS.
+- Historical Manager regression: 362/362 PASS.
+- Historical frontend line coverage: 97.19%.
+- Automated regression baseline: 50bbf49.
+
+Historical frontend coverage is not equivalent to the
+backend release unit-only line coverage requirement.
+
+Remaining activities:
+
+- Reconcile the approved requirements baseline after PR #130.
+- Review final S3-04 and S3-05 dispositions.
+- Reconcile QA results and final release CI evidence.
+- Verify affected integration paths on the final revision.
+- Confirm release unit-only coverage evidence.
+- Obtain assigned reviewer approval and record the
+  final Product Owner acceptance decision.
+
+The live verification provides substantial acceptance
+evidence without certifying untested behavior.
+
+Final release acceptance remains pending.
+Issue #155 remains In Progress.
