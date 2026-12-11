@@ -77,12 +77,14 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 
 | Deliverable | Owner | Location |
 |---|---|---|
-| Ingredient and recipe form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts) |
+| Product backlog refined for Sprint 3 | Burcu Ücük | [`docs/product-backlog.md`](docs/product-backlog.md) |
+| Ingredient, recipe and stock adjustment form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts), [`adjustmentForm.ts`](frontend/src/features/manager/adjustmentForm.ts) |
 | Test plan and order reservation unit test evidence | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
+| PostgreSQL order test cases | Beyzanur Alpay | [`docs/testing/test-cases.md`](docs/testing/test-cases.md#sprint-3-postgresql-order-cases) |
 | Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
 | Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
 | Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
-| Waiter screen: new order from the menu, Send to kitchen, My open orders, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
+| Waiter screen: new order from the menu, Send to kitchen, My open orders with cancel and late cancel, retry window and recovery for unconfirmed orders | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
 | Chef screen: kitchen board with date filters and pagination | Tuğçe Çevik | [`frontend/src/features/kitchen/`](frontend/src/features/kitchen) |
 | Manager screen: stock levels and history, new ingredient, ingredient editing and deactivation, stock adjustments, recipes with versions and editing, menu items (new, edit, archive, restore), orders and audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
 | UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
