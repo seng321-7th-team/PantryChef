@@ -301,16 +301,41 @@ describeWithDatabase('POST /orders flow on PostgreSQL (OrdersService)', () => {
   });
 
   it('6. a 409 or 422 leaves no order, item, reservation, movement or key, and the stock as it was', async () => {
-    const short = await dish({ onHand: 1, quantity: '5' });
+    const sufficient = await insertIngredient(db, { onHand: 10, unit: 'g' });
+    const short = await insertIngredient(db, { onHand: 2, unit: 'g' });
+    const menuItemId = await insertOrderableMenuItem(db, {
+      updatedBy: manager,
+      lines: [
+        { ingredientId: sufficient, quantity: '2' },
+        { ingredientId: short, quantity: '2' },
+      ],
+    });
     const archived = await dish({ onHand: 10, menuItemActive: false });
     const inactive = await dish({ onHand: 10, ingredientActive: false });
     const withoutRecipe = await insertOrderableMenuItem(db, { updatedBy: manager, lines: [] });
     const unknown = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c99';
     const before = await orderTableCounts(db);
-    const stockBefore = await Promise.all([short, archived, inactive].map((fixture) => stockOf(db, fixture.ingredientId)));
+    const ingredients = [sufficient, short, archived.ingredientId, inactive.ingredientId];
+    const readStock = () => Promise.all(ingredients.map((id) => stockOf(db, id)));
+    const stockBefore = await readStock();
+    const readAudit = () => db.selectFrom('audit_logs').selectAll().orderBy('id').execute();
+    const auditBefore = await readAudit();
+
+    const retryKey = nextKey();
+    const order = body([{ menuItemId, quantity: 2 }]);
+    const refused = await attempt(retryKey, order);
+    expect(refused).toMatchObject({
+      status: 409,
+      problem: {
+        code: 'INSUFFICIENT_STOCK',
+        shortages: [{ ingredientId: short, required: 4, available: 2 }],
+      },
+    });
+    expect(await orderTableCounts(db)).toEqual(before);
+    expect(await readStock()).toEqual(stockBefore);
+    expect(await readAudit()).toEqual(auditBefore);
 
     const outcomes = [
-      await attempt(nextKey(), body([{ menuItemId: short.menuItemId, quantity: 1 }])),
       await attempt(nextKey(), body([{ menuItemId: archived.menuItemId, quantity: 1 }])),
       await attempt(nextKey(), body([{ menuItemId: inactive.menuItemId, quantity: 1 }])),
       await attempt(nextKey(), body([{ menuItemId: withoutRecipe, quantity: 1 }])),
@@ -318,14 +343,17 @@ describeWithDatabase('POST /orders flow on PostgreSQL (OrdersService)', () => {
     ];
 
     expect(outcomes.map((outcome) => [outcome.status, outcome.problem?.code])).toEqual([
-      [409, 'INSUFFICIENT_STOCK'],
       [422, 'MENU_ITEM_UNAVAILABLE'],
       [422, 'MENU_ITEM_UNAVAILABLE'],
       [422, 'MENU_ITEM_UNAVAILABLE'],
       [422, 'MENU_ITEM_UNAVAILABLE'],
     ]);
     expect(await orderTableCounts(db)).toEqual(before);
-    expect(await Promise.all([short, archived, inactive].map((fixture) => stockOf(db, fixture.ingredientId)))).toEqual(stockBefore);
+    expect(await readStock()).toEqual(stockBefore);
+
+    const inventory = moduleRef.get(InventoryService, { strict: false });
+    await inventory.adjustStock({ ingredientId: short, quantityDelta: 2, reason: 'PURCHASE_RECEIVED' }, manager);
+    expect(await attempt(retryKey, order)).toMatchObject({ status: 201, replayed: false });
   });
 
   it('7. two items with the same ingredient: two reservations, reserved_after as a running total in item order', async () => {

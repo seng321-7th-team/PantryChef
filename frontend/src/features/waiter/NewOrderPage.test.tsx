@@ -813,3 +813,30 @@ describe('NewOrderPage, My open orders (#156)', () => {
     expect(screen.getByText(/Sample data \(Figma, 20 Nov 2026\)/)).toHaveTextContent('Cancel is not connected in this build.');
   });
 });
+
+describe('NewOrderPage, cancel in My open orders (#156)', () => {
+  it('in http mode with cancel support shows the Cancel action and no "not connected" note; mock mode keeps the sample rows without it', async () => {
+    const [first] = figmaSampleOrders();
+    const waiterId = '00000000-0000-4000-8000-000000000201';
+    const orders = createMockOrdersService({
+      orders: [{ ...first!, status: 'PENDING', createdBy: { id: waiterId, username: 'waiter01', fullName: 'Demo Waiter' } }],
+    });
+    const { store } = controlledService();
+    const view = render(
+      <NewOrderPage
+        mode="http"
+        submissions={store}
+        menuService={createMockMenuService({ items: menu })}
+        myOrders={{ service: orders, userId: waiterId, cancel: { service: orders, canLateCancel: false } }}
+      />,
+    );
+    expect(await screen.findByRole('button', { name: `Cancel order #${first!.orderNumber}` })).toBeInTheDocument();
+    expect(screen.queryByText('Cancel is not connected in this build.')).toBeNull();
+    view.unmount();
+
+    const mock = controlledService();
+    await renderPage(mock.store);
+    expect(within(screen.getByRole('list', { name: 'My open orders' })).queryByRole('button')).toBeNull();
+    expect(screen.getByText(/Sample data \(Figma, 20 Nov 2026\)/)).toHaveTextContent('Cancel is not connected in this build.');
+  });
+});

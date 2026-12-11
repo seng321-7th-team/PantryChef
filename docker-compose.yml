@@ -12,9 +12,9 @@ services:
     build:
       context: ./frontend
       args:
-        # The default is also in frontend/Dockerfile and .env.example. When the order endpoints
-        # exist (S3-16) and the default becomes "http", change all three together.
-        VITE_ORDERS_MODE: ${VITE_ORDERS_MODE:-mock}
+        # "http": the screens use the API through nginx. "mock" builds the sample-data demo instead.
+        # The default is also in frontend/Dockerfile and .env.example; change all three together.
+        VITE_ORDERS_MODE: ${VITE_ORDERS_MODE:-http}
     depends_on:
       api:
         condition: service_healthy
