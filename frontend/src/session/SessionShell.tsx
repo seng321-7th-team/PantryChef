@@ -330,6 +330,7 @@ export function SessionShell(props: SessionShellProps) {
           recipes={services.recipes}
           menu={services.menu}
           auditLog={services.auditLog}
+          canLateCancel={canLateCancel}
           mode="http"
         />
       </Fragment>
