@@ -696,7 +696,8 @@ button {
   color: var(--color-ready-text);
 }
 
-.badge--cancelled {
+.badge--cancelled,
+.badge--inactive {
   background: var(--color-cancelled-bg);
   color: var(--color-cancelled-text);
 }
@@ -923,6 +924,15 @@ button {
 .field__error {
   margin-top: 4px;
   font-size: 12px;
+}
+
+/* scr-04g: the status badge with Deactivate or Reactivate on the same line. */
+.dialog__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .field__hint {

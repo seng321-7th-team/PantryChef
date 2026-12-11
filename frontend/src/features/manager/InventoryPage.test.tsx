@@ -32,3 +32,16 @@ describe('InventoryPage', () => {
     expect(within(stock).getAllByRole('rowheader')).toHaveLength(8);
   });
 });
+
+describe('InventoryPage in mock mode: Edit and Deactivate', () => {
+  it('keeps Edit disabled and the Figma sample records unchanged, with no Inactive badge', () => {
+    render(<InventoryPage mode="mock" ingredientsService={null} createdIngredients={[]} onIngredientCreated={() => {}} />);
+    const stock = screen.getByRole('region', { name: 'Stock' });
+    const edits = within(stock).getAllByRole('button', { name: 'Edit' });
+    expect(edits.length).toBeGreaterThan(0);
+    for (const button of edits) expect(button).toBeDisabled();
+    expect(within(stock).queryByRole('button', { name: /^Edit ingredient:/ })).toBeNull();
+    expect(within(stock).queryByText('Inactive')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

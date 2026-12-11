@@ -164,6 +164,18 @@ export interface IngredientCreate {
 }
 
 /** `Ingredient`: response of `POST /ingredients` (201). The stock record starts with onHand 0 and reserved 0. */
+/**
+ * `IngredientUpdate`: body of `PUT /ingredients/{ingredientId}`, every field required. The server
+ * trims the name; the unit can't change while the ingredient has stock or active reservations
+ * (`409 RESOURCE_IN_USE`); `active: false` has the same effect as `DELETE`.
+ */
+export interface IngredientUpdate {
+  name: string;
+  unit: Unit;
+  lowStockThreshold: number;
+  active: boolean;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
