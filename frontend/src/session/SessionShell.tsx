@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditLogService } from '../api/auditLogService';
 import type { AuthService } from '../api/authService';
 import { createHttpAuditLogService } from '../api/httpAuditLogService';
@@ -119,7 +119,7 @@ function httpRoleNav(role: Role): RoleNav {
 function landingPath(intended: string | null, role: Role): string {
   const route = intended === null ? null : parseRoute(href(intended));
   return route?.kind === 'page' && route.role === role && !NOT_IN_MVP.has(route.item.page)
-    ? route.item.path
+    ? (route.sub?.path ?? route.item.path)
     : startPath(role);
 }
 
@@ -129,7 +129,7 @@ function navigate(path: string) {
 
 function title(route: Route, signedIn: boolean): string {
   if (!signedIn) return 'PantryChef – Sign in';
-  if (route.kind === 'page') return `PantryChef – ${route.item.title}`;
+  if (route.kind === 'page') return `PantryChef – ${route.sub?.title ?? route.item.title}`;
   if (route.kind === 'not-found') return 'PantryChef – Page not found';
   return 'PantryChef';
 }
@@ -146,8 +146,17 @@ export function SessionShell(props: SessionShellProps) {
   const { session } = services;
   // http mode lists ingredients from GET /inventory, so it keeps no list of created ones here.
   const [ingredientDeps] = useState<IngredientsDeps>(() => ({ service: services.ingredients, created: [], onCreated: () => undefined }));
-  const [newOrder] = useState(() => ({ menu: services.menu, submissions: services.submissions }));
   const state = useSyncExternalStore(session.subscribe, session.getState);
+  const signedInUserId = state.status === 'signed-in' ? state.user.id : null;
+  // My open orders reads the signed-in user's orders (`createdBy`), so it follows the user.
+  const newOrder = useMemo(
+    () => ({
+      menu: services.menu,
+      submissions: services.submissions,
+      ...(signedInUserId !== null ? { myOrders: { service: services.orders, userId: signedInUserId } } : {}),
+    }),
+    [services, signedInUserId],
+  );
   const route = useHashRoute();
   const [signInProblem, setSignInProblem] = useState<string | null>(null);
   // The signed-in state the sign-out warning was opened in. A restore or sign-in creates a new
@@ -304,14 +313,16 @@ export function SessionShell(props: SessionShellProps) {
   } else {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
     content = (
-      <Fragment key={route.item.page}>
+      <Fragment key={route.sub?.path ?? route.item.page}>
         <PageContent
           page={route.item.page}
+          {...(route.sub ? { view: route.sub.view } : {})}
           service={services.orders}
           newOrder={newOrder}
           inventory={services.inventory}
           ingredients={ingredientDeps}
           recipes={services.recipes}
+          menu={services.menu}
           auditLog={services.auditLog}
           mode="http"
         />

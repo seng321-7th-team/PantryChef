@@ -18,16 +18,14 @@ in the submission ZIP without draw.io.
 | S2-15 | ER – identity, history and reliability tables | same file, page 2 | [Support ER](database/PantryChef_ER-2-support-er.png) |
 | S2-15 | Database constraints and transaction rules | same file, page 3 | [Constraints](database/PantryChef_ER-3-constraints-and-rules.png) |
 
-The diagrams were drawn for API contract v0.2.1 (Sprint 2). The contract
-[`api/openapi.yaml`](../../api/openapi.yaml) is v0.3.0 on `develop`; the diagrams are brought up to
-date with the code in the second phase of S3-19 (#148).
+The diagrams follow API contract v0.4.0 and the code on `develop` (S3-19, #148).
 
 ## Related documents
 
 | Task | Document | Status |
 |---|---|---|
 | S2-15, S3-15 | [`database-schema.md`](database-schema.md) – tables, DDL, migrations and transaction outlines | Merged (PR #66); migrations in PR #157 and PR #180 |
-| S2-16, S3-19 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-013 | Merged (PR #64); ADR-012 in PR #149, ADR-013 in S3-19 (#148) |
+| S2-16, S3-19 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-013 | Merged (PR #64); ADR-012 in PR #149, ADR-013 in PR #217 (S3-19, #148) |
 | S2-17, S3-14 | [`consistency-review.md`](consistency-review.md) – Architecture–SRS–OpenAPI review | Merged (PR #68); Sprint 3 review (section 8) in PR #158 |
 | S2-23 | [`infrastructure-requirements.md`](infrastructure-requirements.md) and the [deployment view](deployment-view.png) (Emre Boz) | Merged (PR #36) |
 

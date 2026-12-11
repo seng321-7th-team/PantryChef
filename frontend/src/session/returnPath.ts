@@ -11,5 +11,5 @@ export function safeReturnPath(value: string | null | undefined): string | null 
   const path = value.startsWith('#') ? value.slice(1) : value;
   if (!path.startsWith('/') || path.startsWith('//')) return null;
   const route = parseRoute(`#${path}`);
-  return route.kind === 'page' ? route.item.path : null;
+  return route.kind === 'page' ? (route.sub?.path ?? route.item.path) : null;
 }
