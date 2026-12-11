@@ -12,9 +12,9 @@ services:
     build:
       context: ./frontend
       args:
-        # The default is also in frontend/Dockerfile and .env.example. When the order endpoints
-        # exist (S3-16) and the default becomes "http", change all three together.
-        VITE_ORDERS_MODE: ${VITE_ORDERS_MODE:-mock}
+        # "http": the screens use the API through nginx. "mock" builds the sample-data demo instead.
+        # The default is also in frontend/Dockerfile and .env.example; change all three together.
+        VITE_ORDERS_MODE: ${VITE_ORDERS_MODE:-http}
     depends_on:
       api:
         condition: service_healthy
@@ -44,8 +44,9 @@ services:
     restart: unless-stopped
 
   db:
-    # Major version chosen in ADR-012 (rule: ADR-011). CI uses the same version.
-    image: postgres:18
+    # PostgreSQL 18 (ADR-012), exact tag as ADR-011 asks. The CI database uses the same tag;
+    # the Docker Compose check fails if they differ.
+    image: postgres:18.7
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
@@ -56,7 +57,7 @@ services:
       # Local development only, and only on this machine (IR-06).
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      # postgres:18 keeps its data under /var/lib/postgresql/18, so the volume goes one level up.
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18, so the volume goes one level up.
       - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]

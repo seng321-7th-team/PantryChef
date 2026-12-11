@@ -5,7 +5,7 @@ import { RecipeInputDto } from '../recipes/recipe-input.dto';
 import { IsPrice, IsWithinMaxPrice } from './price';
 
 /** JS `trim()` for strings; anything else is left as it is, so `IsString` still rejects it. */
-const trimString = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
+export const trimString = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
 /** Validates an optional field only when it is present: leaving it out is fine, `null` is not. */
 const present =

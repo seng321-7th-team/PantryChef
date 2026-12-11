@@ -1,7 +1,12 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { IngredientsService } from '../../api/ingredientsService';
 import type { InventoryService, ListInventoryQuery } from '../../api/inventoryService';
+import type { Ingredient, IngredientUpdate, InventoryItem, StockAdjustmentInput, StockMovement } from '../../api/types';
 import { StateMessage } from '../../components/StateMessage';
+import { AdjustStockDialog } from './AdjustStockDialog';
+import { EditIngredientDialog, type IngredientChange } from './EditIngredientDialog';
 import { describeLoadError } from './loadErrors';
+import { NewIngredientDialog } from './NewIngredientDialog';
 import { StockHistory } from './StockHistory';
 import { StockTable } from './StockTable';
 import { useLoadedPage } from './useLoadedPage';
@@ -11,24 +16,77 @@ export const INVENTORY_PAGE_SIZE = 50;
 
 type ActiveFilter = 'all' | 'active' | 'inactive';
 
+const plainNumber = new Intl.NumberFormat('en-US', { useGrouping: false });
+const signedNumber = new Intl.NumberFormat('en-US', { useGrouping: false, signDisplay: 'exceptZero' });
+
 const ACTIVE_PARAM: Record<ActiveFilter, boolean | undefined> = { all: undefined, active: true, inactive: false };
 
 interface InventoryStockPageProps {
   service: InventoryService;
+  /**
+   * `POST /ingredients` for New ingredient, and `PUT`/`DELETE /ingredients/{ingredientId}` for Edit
+   * and Deactivate when the service has them. Left out, those buttons stay disabled.
+   */
+  ingredients?: IngredientsService | null;
 }
 
 /**
  * scr-04a in http mode: the stock levels of `GET /inventory`, with the `active` and `lowStock`
- * filters and paging, and History from `GET /inventory/movements`. Adjust, Edit and New ingredient
- * are not connected in this build. The order of the rows is the server's; the contract doesn't
- * define one.
+ * filters and paging, and History from `GET /inventory/movements`. New ingredient opens the same
+ * form as in mock mode and, after a create, loads the stock levels again so the new ingredient
+ * shows with 0 stock. Adjust opens Adjust stock for the row when the service has `adjustStock`
+ * (`POST /inventory/adjustments`); after a recorded or possibly recorded adjustment the stock levels
+ * and the history are loaded again. Edit opens Edit ingredient (scr-04g, with Deactivate and
+ * Reactivate) when the ingredients service has `updateIngredient` and `deactivateIngredient`; after a
+ * saved or possibly saved change the current page is read again with the same filters, so an
+ * ingredient that no longer matches the active filter leaves the page. The order of the rows is the
+ * server's; the contract doesn't define one.
  */
-export function InventoryStockPage({ service }: InventoryStockPageProps) {
+export function InventoryStockPage({ service, ingredients = null }: InventoryStockPageProps) {
   const [page, setPage] = useState(1);
   const [lowOnly, setLowOnly] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const newButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const [adjusting, setAdjusting] = useState<InventoryItem | null>(null);
+  const adjustButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasAdjusting = useRef(false);
+  const [editing, setEditing] = useState<InventoryItem | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasEditing = useRef(false);
+  // Remounting the history reads GET /inventory/movements again from its first page.
+  const [historyKey, setHistoryKey] = useState(0);
   const filterId = useId();
+
+  // Focus goes back to "+ New ingredient" whenever the dialog closes.
+  useEffect(() => {
+    if (wasOpen.current && !dialogOpen) newButtonRef.current?.focus();
+    wasOpen.current = dialogOpen;
+  }, [dialogOpen]);
+
+  // Focus goes back to the row's Adjust button when Adjust stock closes, or to New ingredient if
+  // the row is gone after the reload.
+  useEffect(() => {
+    if (wasAdjusting.current && adjusting === null) {
+      const button = adjustButtonRef.current;
+      if (button?.isConnected) button.focus();
+      else newButtonRef.current?.focus();
+    }
+    wasAdjusting.current = adjusting !== null;
+  }, [adjusting]);
+
+  // The same for Edit ingredient and the row's Edit button.
+  useEffect(() => {
+    if (wasEditing.current && editing === null) {
+      const button = editButtonRef.current;
+      if (button?.isConnected) button.focus();
+      else newButtonRef.current?.focus();
+    }
+    wasEditing.current = editing !== null;
+  }, [editing]);
 
   const load = useCallback(
     (signal: AbortSignal) => {
@@ -45,6 +103,53 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
   const meta = stock.data?.page;
   const error = stock.error === null ? null : describeLoadError(stock.error, 'stock levels');
   const alerts = items.filter((item) => item.ingredientActive && item.lowStock);
+
+  const adjustStock = service.adjustStock;
+  const adjust = adjustStock ? (input: StockAdjustmentInput) => adjustStock.call(service, input) : null;
+  // The row as last loaded, so the numbers under the dialog title follow a reload.
+  const adjustItem = adjusting ? (items.find((item) => item.ingredientId === adjusting.ingredientId) ?? adjusting) : null;
+
+  const updateIngredient = ingredients?.updateIngredient;
+  const deactivateIngredient = ingredients?.deactivateIngredient;
+  const editActions =
+    ingredients && updateIngredient && deactivateIngredient
+      ? {
+          update: (ingredientId: string, input: IngredientUpdate) => updateIngredient.call(ingredients, ingredientId, input),
+          deactivate: (ingredientId: string) => deactivateIngredient.call(ingredients, ingredientId),
+        }
+      : null;
+  const editItem = editing ? (items.find((item) => item.ingredientId === editing.ingredientId) ?? editing) : null;
+
+  function handleIngredientChanged(ingredient: Ingredient, change: IngredientChange) {
+    const text = { saved: 'saved', deactivated: 'deactivated', reactivated: 'reactivated' }[change];
+    setFeedback(change === 'saved' ? `Changes to ${ingredient.name} saved.` : `${ingredient.name} ${text}.`);
+    setEditing(null);
+    stock.retry();
+  }
+
+  function reloadStock() {
+    stock.retry();
+    setHistoryKey((key) => key + 1);
+  }
+
+  function handleAdjusted(movement: StockMovement) {
+    const item = adjustItem;
+    if (item) {
+      setFeedback(
+        `Stock of ${item.ingredientName} adjusted by ${signedNumber.format(movement.quantity)} ${item.unit}. ` +
+          `On hand is now ${plainNumber.format(movement.onHandAfter)} ${item.unit}.`,
+      );
+    }
+    setAdjusting(null);
+    reloadStock();
+  }
+
+  function handleCreated(ingredient: Ingredient) {
+    setFeedback(`${ingredient.name} created. It starts with 0 stock.`);
+    setDialogOpen(false);
+    // The new ingredient has a stock row now; read the current page again to show it.
+    stock.retry();
+  }
 
   let body;
   if (stock.data === null && error !== null) {
@@ -72,7 +177,29 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
       </p>
     );
   } else {
-    body = <StockTable items={items} />;
+    body = (
+      <StockTable
+        items={items}
+        onEdit={
+          editActions
+            ? (item, button) => {
+                editButtonRef.current = button;
+                setFeedback('');
+                setEditing(item);
+              }
+            : undefined
+        }
+        onAdjust={
+          adjust
+            ? (item, button) => {
+                adjustButtonRef.current = button;
+                setFeedback('');
+                setAdjusting(item);
+              }
+            : undefined
+        }
+      />
+    );
   }
 
   return (
@@ -118,11 +245,51 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
             <option value="active">Active only</option>
             <option value="inactive">Inactive only</option>
           </select>
-          <button type="button" className="btn btn--primary" disabled title="Not connected in this build">
+          <button
+            ref={newButtonRef}
+            type="button"
+            className="btn btn--primary"
+            disabled={!ingredients}
+            title={ingredients ? undefined : 'Not connected in this build'}
+            onClick={() => {
+              setFeedback('');
+              setDialogOpen(true);
+            }}
+          >
             + New ingredient
           </button>
         </div>
       </div>
+
+      {/* Always present, so screen readers announce new text politely. Empty until a create, an edit or an adjustment succeeds. */}
+      <p className="page-feedback" aria-live="polite" aria-atomic="true">
+        {feedback}
+      </p>
+
+      {ingredients ? (
+        <NewIngredientDialog open={dialogOpen} service={ingredients} onOpenChange={setDialogOpen} onCreated={handleCreated} />
+      ) : null}
+
+      {editActions && editItem ? (
+        <EditIngredientDialog
+          item={editItem}
+          updateIngredient={editActions.update}
+          deactivateIngredient={editActions.deactivate}
+          onClose={() => setEditing(null)}
+          onChanged={handleIngredientChanged}
+          onReload={stock.retry}
+        />
+      ) : null}
+
+      {adjust && adjustItem ? (
+        <AdjustStockDialog
+          item={adjustItem}
+          adjustStock={adjust}
+          onClose={() => setAdjusting(null)}
+          onAdjusted={handleAdjusted}
+          onReload={reloadStock}
+        />
+      ) : null}
 
       {stock.data !== null && error !== null ? (
         <div className="alert-banner" role="alert">
@@ -175,7 +342,7 @@ export function InventoryStockPage({ service }: InventoryStockPageProps) {
         ) : null}
       </section>
 
-      {historyOpen ? <StockHistory id="stock-history" service={service} ingredients={items} /> : null}
+      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} ingredients={items} /> : null}
     </main>
   );
 }

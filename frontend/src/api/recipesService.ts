@@ -1,5 +1,5 @@
 import type { RequestOptions } from './ordersService';
-import type { Recipe, RecipePage } from './types';
+import type { Recipe, RecipeInput, RecipePage } from './types';
 
 /** Query of `GET /recipes`: the current version of each menu item's recipe. */
 export interface ListRecipesQuery {
@@ -16,13 +16,18 @@ export interface ListRecipeVersionsQuery {
 }
 
 /**
- * Recipe reads of the manager's Recipes screen. `PUT /recipes/{menuItemId}` is not part of it yet.
+ * Recipes of the manager's Recipes screen: the reads and `PUT /recipes/{menuItemId}`.
  * Implementations: HTTP adapter and in-memory mock.
  */
 export interface RecipesService {
   listRecipes(query: ListRecipesQuery, options?: RequestOptions): Promise<RecipePage>;
   getRecipe(menuItemId: string, options?: RequestOptions): Promise<Recipe>;
   listRecipeVersions(menuItemId: string, query: ListRecipeVersionsQuery, options?: RequestOptions): Promise<RecipePage>;
+  /**
+   * `PUT /recipes/{menuItemId}` (MANAGER): publishes a new version with exactly these lines and
+   * returns it (`200`, `Recipe`). Rejects with the errors of `./errors`.
+   */
+  replaceRecipe(menuItemId: string, input: RecipeInput, options?: RequestOptions): Promise<Recipe>;
 }
 
 /** Only the parameters that are set, in contract order. */
