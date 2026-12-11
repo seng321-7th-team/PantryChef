@@ -565,3 +565,92 @@ MVP execution, final integration, release readiness,
 or reviewer approval.
 
 S3-06 is not complete at this stage.
+
+## 19. Updated Acceptance Readiness
+
+Review date: 11 December 2026.
+
+### 19.1 Current Supporting Baseline
+
+| Reference | Revision or Evidence |
+|---|---|
+| Original acceptance preparation | 8e8a4b2 |
+| Frontend regression baseline | 50bbf49 |
+| Current develop baseline | f3b8783 |
+| Approved Product Backlog | PR #128 |
+| Requirements review candidate | PR #130, cd525e1 |
+| Updated UI consistency review | PR #207, 06dc3cb |
+| Manager validation | PRs #184, #231, #242 |
+| Waiter cancellation | PR #237 |
+| Menu item management | PR #238 |
+| Demo scenario evidence | PR #240 |
+
+### 19.2 Supporting Regression Results
+
+| Verification | Result |
+|---|---|
+| Manager regression tests | 362/362 PASS |
+| Frontend test files | 53/53 PASS |
+| Frontend tests | 1015/1015 PASS |
+| Line coverage | 97.19% |
+| Statement coverage | 95.96% |
+| Branch coverage | 91.49% |
+| Function coverage | 97.00% |
+| Typecheck | PASS |
+| Lint | PASS |
+| Production build | PASS |
+
+These results were obtained at revision 50bbf49.
+They support acceptance readiness but do not replace
+integrated Product Owner acceptance.
+
+### 19.3 Acceptance Scenario Evidence Mapping
+
+| Scenario | Available supporting evidence | Final acceptance |
+|---|---|---|
+| PO-AC-01 | Demo preparation and deployment documentation, PRs #235 and #240. | PENDING |
+| PO-AC-02 | Authentication implementation and frontend session tests, #144. | PENDING |
+| PO-AC-03 | Order creation implementation and automated tests, #145 and #156. | PENDING |
+| PO-AC-04 | Reservation implementation and QA unit-test evidence, #145 and PR #230. | PENDING |
+| PO-AC-05 | Order status and stock deduction implementation, #146. | PENDING |
+| PO-AC-06 | Ready transition implementation and stock lifecycle demo evidence, #146 and PR #240. | PENDING |
+| PO-AC-07 | Cancellation implementation and Waiter UI integration, #147 and PR #237. | PENDING |
+| PO-AC-08 | Manager validation and menu management, PRs #184, #231, #238 and #242. | PENDING |
+| PO-AC-09 | Inventory, low-stock and history implementation references, #119 and #120. | PENDING |
+| PO-AC-10 | Approved backlog PR #128; updated UI review PR #207; requirements PR #130 pending. | PENDING |
+| PO-AC-11 | Eight preliminary UI findings documented in PR #207; final acceptance findings pending. | PENDING |
+| PO-AC-12 | Acceptance preparation and supporting evidence register available; final approval pending. | PENDING |
+
+### 19.4 Remaining Dependencies
+
+| Dependency | Current position |
+|---|---|
+| S3-01 (#124) | Final requirements reconciliation pending. |
+| S3-02 (#125) | Product Backlog merged. |
+| S3-03 (#129) | Final requirements review pending. |
+| S3-04 (#153) | Updated implementation evidence documented. |
+| S3-05 (#154) | Manager regression evidence available; final integrated verification pending. |
+| S3-11 (#150) | Merged demo scenario evidence available. |
+| QA verification | Final release-level evidence pending reconciliation. |
+| Integrated MVP | Final Product Owner execution pending. |
+
+### 19.5 Current Acceptance Position
+
+Local live acceptance execution was unavailable because
+the backend environment was not running and Docker was
+not accessible.
+
+Existing implementation, automated regression and
+team demo evidence have been mapped to the planned
+acceptance scenarios without claiming unobserved results.
+
+Current final acceptance results:
+
+- PASS: 0
+- FAIL: 0
+- PENDING: 12
+
+Final Product Owner acceptance and assigned reviewer
+approval remain pending.
+
+Issue #155 remains In Progress.
