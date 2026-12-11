@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ApiProblemError, NetworkError } from '../../api/errors';
@@ -454,6 +454,114 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     // Opening again starts with empty fields.
     await user.click(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' }));
     expect(within(screen.getByRole('dialog')).getByLabelText('Change in on-hand quantity (g)')).toHaveValue('');
+  });
+
+
+  it('S3-05 rejects a malformed ingredient identifier before sending', async () => {
+    const { service, inventory, adjustments } = withAdjustments();
+    const user = userEvent.setup();
+
+    render(<InventoryStockPage service={service} />);
+
+    await answer(inventory[0]!, pageOf([
+      { ...tomatoes, ingredientId: 'invalid-id' },
+    ]));
+
+    await user.click(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Adjust stock: Tomatoes' });
+
+    await fillAndSave(user, dialog, '10', 'OTHER');
+
+    expect(adjustments).toHaveLength(0);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'The ingredient identifier is invalid.',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Save adjustment' })).toHaveFocus();
+  });
+
+  it('S3-05 rejects a null character in the note before sending', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+
+    const note = within(dialog).getByLabelText('Note (optional)');
+
+    fireEvent.change(note, { target: { value: 'before\0after' } });
+
+    await fillAndSave(user, dialog, '10', 'OTHER');
+
+    expect(adjustments).toHaveLength(0);
+    expect(note).toHaveAttribute('aria-invalid', 'true');
+    expect(note).toHaveAccessibleDescription(
+      expect.stringContaining('Note must not contain null characters.'),
+    );
+    expect(note).toHaveFocus();
+
+    fireEvent.change(note, { target: { value: 'Corrected note' } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save adjustment' }));
+
+    expect(adjustments).toHaveLength(1);
+    expect(adjustments[0]!.query).toEqual({
+      ingredientId: tomatoes.ingredientId,
+      quantityDelta: 10,
+      reason: 'OTHER',
+      note: 'Corrected note',
+    });
+  });
+
+  it('S3-05 rejects a note over 500 Unicode code points', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+
+    const note = within(dialog).getByLabelText('Note (optional)');
+
+    fireEvent.change(note, { target: { value: '😀'.repeat(501) } });
+
+    await fillAndSave(user, dialog, '10', 'OTHER');
+
+    expect(adjustments).toHaveLength(0);
+    expect(note).toHaveAccessibleDescription(
+      expect.stringContaining('Note must be 500 characters or fewer.'),
+    );
+    expect(note).toHaveFocus();
+  });
+
+  it('S3-05 accepts a fractional quantity and exactly 500 Unicode code points', async () => {
+    const { user, dialog, adjustments } = await openAdjust();
+
+    const note = '😀'.repeat(500);
+
+    fireEvent.change(
+      within(dialog).getByLabelText('Note (optional)'),
+      { target: { value: note } },
+    );
+
+    await fillAndSave(user, dialog, '0.25', 'INITIAL_STOCK');
+
+    expect(adjustments).toHaveLength(1);
+    expect(adjustments[0]!.query).toEqual({
+      ingredientId: tomatoes.ingredientId,
+      quantityDelta: 0.25,
+      reason: 'INITIAL_STOCK',
+      note,
+    });
+  });
+
+  it('S3-05 does not claim that a pending stock refresh has succeeded', async () => {
+    const { user, dialog, adjustments, inventory } = await openAdjust();
+
+    await fillAndSave(user, dialog, '10', 'OTHER');
+    await fail(adjustments[0]!, new NetworkError());
+
+    expect(inventory).toHaveLength(2);
+    expect(adjustments).toHaveLength(1);
+
+    const alert = within(dialog).getByRole('alert');
+
+    expect(alert).toHaveTextContent('A stock refresh has been requested.');
+    expect(alert).not.toHaveTextContent('The stock levels were loaded again');
+    expect(alert).toHaveTextContent('the change may be applied twice');
+
+    expect(within(dialog).getByLabelText('Change in on-hand quantity (g)')).toHaveValue('10');
   });
 
   it('does not close on Escape while the request runs', async () => {
