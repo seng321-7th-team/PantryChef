@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { RESTAURANT_TIME_ZONE } from '../../api/restaurantDay';
 import type { Order } from '../../api/types';
 import { CellLabel } from '../../components/CellLabel';
 import { OrderStatusBadge } from '../../components/StatusBadge';
@@ -8,14 +10,25 @@ interface OrdersTableProps {
   showRecipeVersions?: boolean;
   /** Late cancel is offered to managers; the waiter frame scr-05c shows it disabled. */
   viewer: 'waiter' | 'manager';
+  /** Created time, creator and total as extra columns (the manager's list from the API). */
+  showDetails?: boolean;
+  /** The action of each row. Without it, the sample screens' disabled cancel buttons are shown. */
+  actionFor?: (order: Order) => ReactNode;
 }
+
+/** Date and time in the restaurant's zone, so an order of an earlier day shows its date. */
+const createdFormat = new Intl.DateTimeFormat('en-GB', { timeZone: RESTAURANT_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' });
+const priceFormat = (price: number) => `${price.toFixed(2)} TRY`;
 
 function lineText(line: Order['items'][number], withVersions: boolean): string {
   return `${line.quantity}× ${line.menuItemName}${withVersions ? ` (v${line.recipeVersion})` : ''}`;
 }
 
-/** "Today's orders" table of scr-05a / scr-05c. Cancel actions are shown disabled: not connected yet. */
-export function OrdersTable({ orders, showRecipeVersions = false, viewer }: OrdersTableProps) {
+/**
+ * Order table of scr-05a / scr-05c. The sample screens show the cancel actions disabled; the
+ * manager's list from the API passes `actionFor` and `showDetails`.
+ */
+export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDetails = false, actionFor }: OrdersTableProps) {
   return (
     // Explicit roles keep the table semantics when narrow screens show the rows as cards.
     <table className="table table--stack table--orders" role="table">
@@ -24,12 +37,27 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer }: Orde
           <th scope="col" role="columnheader">
             Order
           </th>
+          {showDetails ? (
+            <th scope="col" role="columnheader">
+              Created
+            </th>
+          ) : null}
+          {showDetails ? (
+            <th scope="col" role="columnheader">
+              Created by
+            </th>
+          ) : null}
           <th scope="col" role="columnheader">
             Table
           </th>
           <th scope="col" role="columnheader">
             Items
           </th>
+          {showDetails ? (
+            <th scope="col" role="columnheader" className="num">
+              Total
+            </th>
+          ) : null}
           <th scope="col" role="columnheader">
             Status
           </th>
@@ -44,6 +72,18 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer }: Orde
             <th scope="row" role="rowheader" className="table__title">
               #{order.orderNumber}
             </th>
+            {showDetails ? (
+              <td role="cell" className="muted table__inline">
+                <CellLabel>Created</CellLabel>
+                <time dateTime={order.createdAt}>{createdFormat.format(new Date(order.createdAt))}</time>
+              </td>
+            ) : null}
+            {showDetails ? (
+              <td role="cell" className="muted table__inline">
+                <CellLabel>Created by</CellLabel>
+                {order.createdBy.fullName}
+              </td>
+            ) : null}
             <td role="cell" className="muted table__inline">
               <CellLabel>Table</CellLabel>
               {order.tableLabel}
@@ -56,17 +96,24 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer }: Orde
                 ))}
               </ul>
             </td>
+            {showDetails ? (
+              <td role="cell" className="num">
+                <CellLabel>Total</CellLabel>
+                {priceFormat(order.totalPrice)}
+              </td>
+            ) : null}
             <td role="cell" className="table__status">
               <CellLabel>Status</CellLabel>
               <OrderStatusBadge status={order.status} />
             </td>
             <td role="cell" className="table__action">
-              {order.status === 'PENDING' ? (
+              {actionFor ? actionFor(order) : null}
+              {!actionFor && order.status === 'PENDING' ? (
                 <button type="button" className="btn btn--outline-muted" disabled title="Not connected in this build">
                   Cancel…
                 </button>
               ) : null}
-              {order.status === 'PREPARING' || order.status === 'READY' ? (
+              {!actionFor && (order.status === 'PREPARING' || order.status === 'READY') ? (
                 <button
                   type="button"
                   className={viewer === 'manager' ? 'btn btn--outline-danger' : 'btn btn--disabled'}

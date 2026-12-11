@@ -76,7 +76,37 @@ docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2)
 docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
 frontend/           React + TypeScript UI skeleton (Sprint 2, see frontend/README.md)
 .github/            Issue and pull request templates, CI workflows
+docker-compose.yml  Local PostgreSQL for development (Sprint 3)
+.env.example        Environment variables with dummy values, copy to .env
 ```
+
+## Local development
+
+### Run everything with Docker
+
+Only Docker Desktop is needed. `docker-compose.yml` starts three containers (ADR-011): `web` (nginx with the React build), `api` (NestJS) and `db` (PostgreSQL 18).
+
+1. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (letters and digits), `JWT_SECRET` (the command to make one is in the file) and `DEMO_SEED_PASSWORD` (8-128 characters). If port 80 is already used on your machine (IIS, Apache/XAMPP), also set `WEB_PORT`, for example `8081`, and open `http://localhost:8081/` in step 5.
+2. Build and start: `docker compose up -d --build`. The first build takes a few minutes. The API applies the database migrations when it starts.
+3. Check that all three are `healthy`: `docker compose ps`
+4. Load the demo data: `docker compose exec api npm run seed`. It is safe to run again; existing data is kept.
+5. Open `http://localhost/` (or `WEB_PORT` from `.env`) and sign in as `demo_manager`, `demo_chef` or `demo_waiter` with `DEMO_SEED_PASSWORD`. nginx forwards `/v1` to the API, so `http://localhost/v1/health` should return `"status": "UP"`.
+6. Stop with `docker compose down`. The data stays in the `pgdata` volume. `docker compose down -v` deletes it.
+
+The seed adds the Tomato ingredient with no stock and the Tomato Soup menu item with its recipe. The opening stock is entered by the manager in the demo, see [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md). If you change `DEMO_SEED_PASSWORD` after the containers started, run `docker compose up -d` again so the `api` container gets the new value. The seed does not change the password of accounts that already exist. The web container calls the API (`VITE_ORDERS_MODE=http` in `.env`). For the sample-data demo without sign-in, set `VITE_ORDERS_MODE=mock` and run `docker compose up -d --build` again. An `.env` copied from an older `.env.example` may still say `VITE_ORDERS_MODE=mock`: change it to `http` (or delete the line) and run `docker compose up -d --build`.
+
+### Run the API with npm
+
+For backend work, start only the database in Docker and the API on your machine:
+
+1. Install Node.js 26 (the version in `.nvmrc`).
+2. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (also in `DATABASE_URL`), `JWT_SECRET` and `DEMO_SEED_PASSWORD`.
+3. Start the database: `docker compose up -d db`, and check that it is healthy with `docker compose ps`.
+4. Start the API: `cd backend`, `npm ci`, then `npm run start:dev`. It reads the root `.env`, applies the migrations and listens on `PORT` (8080). If the `api` container runs, stop it first with `docker compose stop api`, since both use port 8080.
+5. Check it: `http://localhost:8080/v1/health` should return `"status": "UP"`.
+6. Load the demo data, also in `backend`: `npm run build`, then `npm run seed`. It reads the same `.env`.
+
+More about the API is in [`backend/README.md`](backend/README.md). The frontend runs on its own, see [`frontend/README.md`](frontend/README.md).
 
 ## How to contribute
 

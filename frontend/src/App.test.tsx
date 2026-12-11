@@ -48,6 +48,17 @@ describe('routes', () => {
     expect(parseRoute('#/chef/kitchen')).toMatchObject({ kind: 'page', role: 'CHEF' });
     expect(parseRoute('#/manager/kitchen')).toEqual({ kind: 'not-found', path: '/manager/kitchen' });
   });
+
+  it('maps New menu item to a page of its own inside the Recipes menu entry', () => {
+    expect(parseRoute('#/manager/recipes/new/')).toMatchObject({
+      kind: 'page',
+      role: 'MANAGER',
+      item: { page: 'manager-recipes', path: '/manager/recipes' },
+      sub: { view: 'new-menu-item', path: '/manager/recipes/new', title: 'New menu item' },
+    });
+    expect(parseRoute('#/manager/recipes')).not.toHaveProperty('sub');
+    expect(parseRoute('#/manager/recipes/edit')).toEqual({ kind: 'not-found', path: '/manager/recipes/edit' });
+  });
 });
 
 describe('App role preview and navigation', () => {
@@ -157,6 +168,8 @@ describe('sample-data screens', () => {
   it('keeps one current order behind a toggle and still adds and removes dishes', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
     expect(screen.getAllByRole('complementary', { name: 'Current order' })).toHaveLength(1);
     const toggle = screen.getByRole('button', { name: 'Show order (2 dishes)' });
     const body = document.getElementById(toggle.getAttribute('aria-controls')!)!;
@@ -177,17 +190,46 @@ describe('sample-data screens', () => {
     expect(toggle).toHaveAccessibleName('Show order (2 dishes)');
   });
 
-  it('keeps the waiter draft on the page and does not offer sending', async () => {
+  it('sends the waiter draft to the mock service and shows the new order on the kitchen board', async () => {
     const user = userEvent.setup();
     renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
     const currentOrder = screen.getByRole('complementary', { name: 'Current order' });
     expect(within(currentOrder).queryByText('Lentil Soup')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+    expect(screen.getByText(/Send to kitchen goes to the in-memory mock service/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
     expect(within(currentOrder).getByText('Lentil Soup')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
-    expect(screen.getByText(/Send to kitchen and Cancel are not connected/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    // The mock answers after its simulated latency (900 ms).
+    expect(await within(currentOrder).findByRole('status', {}, { timeout: 3000 })).toHaveTextContent(
+      'Order #1044 sent to the kitchen',
+    );
+
+    window.location.hash = '#/chef/kitchen';
+    expect(await screen.findByText('#1044 · Table 4', {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it('keeps a running send when the waiter opens Orders and comes back', async () => {
+    const user = userEvent.setup();
+    renderAt('#/waiter/new-order');
+    // The mock menu answers after its simulated latency (300 ms).
+    await screen.findByRole('list', { name: 'Menu' }, { timeout: 3000 });
+    await user.click(screen.getByRole('button', { name: 'Add Lentil Soup' }));
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+
+    window.location.hash = '#/waiter/orders';
+    await screen.findByRole('heading', { name: 'Orders', level: 1 });
+    window.location.hash = '#/waiter/new-order';
+    const currentOrder = await screen.findByRole('complementary', { name: 'Current order' });
+    // Either still running or already answered, but never a fresh sample draft that could be sent again.
+    expect(await within(currentOrder).findByRole('status', {}, { timeout: 3000 })).toHaveTextContent(
+      'Order #1044 sent to the kitchen',
+    );
+    expect(within(currentOrder).queryByText('Lentil Soup')).toBeNull();
+    expect(within(currentOrder).getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
   });
 
   it('filters the inventory to low-stock rows and keeps stock changes disabled', async () => {
@@ -201,6 +243,38 @@ describe('sample-data screens', () => {
     expect(rows.map((row) => row.textContent)).toEqual(['Red lentils', 'Chicken breast', 'Minced beef']);
     expect(screen.getByRole('button', { name: 'Low stock only' })).toHaveAttribute('aria-pressed', 'true');
     for (const button of screen.getAllByRole('button', { name: /^(Edit|Adjust)$/ })) expect(button).toBeDisabled();
+  });
+
+  it('keeps a created ingredient listed after another screen, in step with the mock duplicate check', async () => {
+    // Mock mode only: the list and the duplicate answer both come from this app session, not an API.
+    const user = userEvent.setup();
+    renderAt('#/manager/inventory');
+    const bulgurRows = () =>
+      within(screen.getByRole('region', { name: 'Stock' })).queryAllByRole('rowheader', { name: 'Bulgur' });
+    const dialog = () => document.querySelector('dialog')!;
+
+    await user.click(screen.getByRole('button', { name: '+ New ingredient' }));
+    await user.type(within(dialog()).getByLabelText('Name'), 'Bulgur');
+    await user.type(within(dialog()).getByLabelText(/^Low-stock threshold/), '2000');
+    await user.click(within(dialog()).getByRole('button', { name: 'Create ingredient' }));
+    await vi.waitFor(() => expect(bulgurRows()).toHaveLength(1), { timeout: 3000 });
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Recipes' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recipes' })).toBeInTheDocument();
+    await user.click(within(screen.getByRole('navigation', { name: 'Manager menu' })).getByRole('link', { name: 'Inventory' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inventory' })).toBeInTheDocument();
+
+    expect(bulgurRows()).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('4 ingredients at or below their low-stock threshold');
+
+    await user.click(screen.getByRole('button', { name: '+ New ingredient' }));
+    await user.type(within(dialog()).getByLabelText('Name'), 'Bulgur');
+    await user.type(within(dialog()).getByLabelText(/^Low-stock threshold/), '500');
+    await user.click(within(dialog()).getByRole('button', { name: 'Create ingredient' }));
+    expect(
+      await within(dialog()).findByText('An ingredient with this name already exists.', undefined, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(bulgurRows()).toHaveLength(1);
   });
 
   it('keeps each stock amount tied to its column and unit for screen readers and on cards', () => {
@@ -231,15 +305,18 @@ describe('sample-data screens', () => {
     for (const button of within(row).getAllByRole('button')) expect(button).toBeDisabled();
   });
 
-  it('lists every item line of an order separately and keeps the cancel actions disabled', () => {
+  it('lists the mock orders as "Active & today\'s orders" with every item line, and offers Cancel and Late cancel to the manager', async () => {
     renderAt('#/manager/orders');
-    const row = screen.getByRole('rowheader', { name: '#1043' }).closest('tr')!;
+    expect(screen.getByRole('heading', { level: 2, name: "Active & today's orders" })).toBeInTheDocument();
+    const row = (await screen.findByRole('rowheader', { name: '#1043' })).closest('tr')!;
     expect(within(row).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '1× Menemen (v3)',
       '1× Shepherd Salad (v2)',
     ]);
-    expect(within(row).getByRole('button', { name: 'Cancel…' })).toBeDisabled();
-    for (const button of screen.getAllByRole('button', { name: 'Late cancel…' })) expect(button).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Cancel order #1043' })).toBeEnabled();
+    // The demo manager has no extra permissions; the role allows late cancellation (canLateCancel).
+    expect(screen.getByRole('button', { name: 'Late cancel order #1041' })).toBeEnabled();
+    expect(screen.queryByText('Ask a manager to cancel')).toBeNull();
   });
 
   it('selects a recipe from the menu item list on wide screens', async () => {
@@ -294,9 +371,94 @@ describe('sample-data screens', () => {
     expect(screen.getByRole('link', { name: 'Back to orders' })).toHaveAttribute('href', '#/manager/orders');
   });
 
-  it('does not fall back to sample data in http mode', () => {
-    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' });
-    expect(screen.getByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+  it('loads the waiter menu from GET /menu-items in http mode, without sample data', async () => {
+    // http mode needs a session first: a stored token that GET /auth/me accepts for a waiter.
+    const waiter = {
+      id: '00000000-0000-4000-8000-000000000201',
+      username: 'waiter01',
+      fullName: 'Demo Waiter',
+      role: 'WAITER',
+      permissions: [],
+      active: true,
+      createdAt: '2026-11-01T09:00:00Z',
+    };
+    const menuPage = {
+      items: [
+        {
+          id: '00000000-0000-4000-8000-000000000301',
+          name: 'Tomato Soup',
+          price: 80,
+          active: true,
+          availablePortions: 3,
+          createdAt: '2026-11-01T09:00:00Z',
+          updatedAt: '2026-11-01T09:00:00Z',
+        },
+      ],
+      page: { number: 1, size: 100, totalItems: 1, totalPages: 1 },
+    };
+    const noOrders = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      const body = url.startsWith('/v1/menu-items') ? menuPage : url.startsWith('/v1/orders') ? noOrders : waiter;
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
+    window.location.hash = '#/waiter/new-order';
+    render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
+
+    const menu = await screen.findByRole('list', { name: 'Menu' });
+    expect(within(menu).getByText('Tomato Soup')).toBeInTheDocument();
+    expect(screen.queryByText('Menemen')).toBeNull();
+    // An empty draft: nothing to send yet, and no order request.
+    expect(screen.getByRole('button', { name: 'Send to kitchen' })).toBeDisabled();
+    // My open orders asks for the signed-in waiter's orders (two lists); nothing is sent.
+    expect(await screen.findByText('You have no open orders.')).toBeInTheDocument();
+    const urls = fetchImpl.mock.calls.map(([input]) => String(input));
+    expect(urls[0]).toBe('/v1/auth/me');
+    expect(urls).toHaveLength(4);
+    expect(urls).toContain('/v1/menu-items?page=1&size=100&active=true');
+    expect(urls).toContain(`/v1/orders?status=PENDING&status=PREPARING&sort=-createdAt&page=1&size=50&createdBy=${waiter.id}`);
+    expect(urls.filter((url) => url.startsWith(`/v1/orders?status=READY&sort=-createdAt&page=1&size=50&createdBy=${waiter.id}&from=`))).toHaveLength(1);
+    expect(fetchImpl.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
+  });
+
+  it('shows a configuration error without a role menu, demo text, Change role or sample data', () => {
+    renderAt('#/manager/inventory', { VITE_ORDERS_MODE: 'htp', VITE_API_BASE_URL: '/v1' });
+
+    expect(screen.getByText('The app is not configured correctly.')).toBeInTheDocument();
+    expect(screen.getByText('Not configured')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(screen.queryByText(/Demo role preview/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change role' })).toBeNull();
+    expect(screen.queryByText('Tomatoes')).toBeNull();
+    expect(screen.queryByLabelText('Username')).toBeNull();
+  });
+
+  it('does not fall back to sample data in http mode', async () => {
+    // http mode needs a session first: a stored token that GET /auth/me accepts for a manager.
+    const manager = {
+      id: '00000000-0000-4000-8000-000000000401',
+      username: 'manager01',
+      fullName: 'Demo Manager',
+      role: 'MANAGER',
+      permissions: [],
+      active: true,
+      createdAt: '2026-11-01T09:00:00Z',
+    };
+    // GET /inventory answers an empty page: the screen must not fill it with the sample stock.
+    const emptyPage = { items: [], page: { number: 1, size: 50, totalItems: 0, totalPages: 0 } };
+    const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+      new Response(JSON.stringify(String(input).startsWith('/v1/inventory') ? emptyPage : manager), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const tokenStore = { read: () => ({ accessToken: 'jwt', expiresAt: Date.now() + 60_000 }), write: () => true, clear: () => undefined };
+    window.location.hash = '#/manager/inventory';
+    render(<App env={{ VITE_ORDERS_MODE: 'http', VITE_API_BASE_URL: '/v1' }} fetchImpl={fetchImpl} tokenStore={tokenStore} />);
+
+    expect(await screen.findByText('No ingredients yet.')).toBeInTheDocument();
     expect(screen.queryByText('Tomatoes')).toBeNull();
     expect(screen.getByText('API /v1')).toBeInTheDocument();
   });
