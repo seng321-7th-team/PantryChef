@@ -499,7 +499,7 @@ API contract 0.4.0 uses uppercase enum values `PENDING`, `PREPARING`, `READY`, `
 
 The scenarios and traceability below build on the Sprint 2 requirements baseline and Sprint 3 scope decisions. They are intended for test design, not claims of passing tests.
 
-The Sprint 3 submission requires a working MVP, automated GitHub Actions CI, and automated unit tests achieving at least 50% code coverage. The coverage metric and measured code scope shall be defined under S3-23 (#197) and enforced under S3-27; no coverage result is asserted here.
+The Sprint 3 submission requires a working MVP, automated GitHub Actions CI, and at least 50% unit-only line coverage. The backend CI coverage gate under S3-27 (#115) measures combined line coverage from unit and PostgreSQL integration tests. This combined CI result does not replace the release requirement. Unit-only line coverage shall be verified separately on the release commit SHA, following the measurement scope defined under S3-23 (#197). No coverage result is asserted here.
 
 ### 6.1 Business Rules and Invariants
 

@@ -325,7 +325,7 @@ The system should support current stable versions of Chrome and Firefox in the a
 
 Critical business rules shall be covered by automated tests, particularly atomic reservation, concurrent requests, preparation consumption, cancellation, and authorization.
 
-Sprint 3 requires automated GitHub Actions CI and at least 50% unit-test code coverage. The coverage metric and measured code scope shall be defined under S3-23 (#197) and enforced under S3-27. No coverage result is asserted here.
+Sprint 3 requires automated GitHub Actions CI and at least 50% unit-only line coverage. The backend CI coverage gate under S3-27 (#115) measures combined line coverage from unit and PostgreSQL integration tests. Combined CI coverage does not establish compliance with the unit-only release requirement. Unit-only line coverage shall be verified separately on the release commit SHA, following the measurement scope defined under S3-23 (#197). No coverage result is asserted here.
 
 **Verification:** Test execution and CI reports for the submitted version.
 
