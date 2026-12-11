@@ -550,3 +550,111 @@ not accessible.
 No final integrated acceptance is claimed.
 
 Issue #153 remains In Progress.
+
+
+## 18. Live Integrated UI Consistency Verification
+
+Review date: 11 December 2026.
+
+### 18.1 Execution Environment
+
+| Property | Observed value |
+|---|---|
+| Reviewed develop revision | f3b87837cb72208d6211476f77675010225a2cb6 |
+| Environment | Windows, WSL 2, Docker Compose |
+| Docker Engine | 29.10.1 |
+| PostgreSQL | 18.7 |
+| Frontend | HTTP mode, API v1 |
+| Browser | Microsoft Edge |
+| Demo seed | SUCCESS |
+| Initial container health | 3/3 healthy |
+| API and database health | UP |
+
+This section records live observations and supersedes
+the previous local environment availability limitation.
+Historical mock and automated evidence remains unchanged.
+
+### 18.2 Integrated UI and User Story Verification
+
+| Story | Observed behavior | Result |
+|---|---|---|
+| US-01 | Four demo accounts signed in; role-specific navigation observed. | PASS - UI |
+| US-02 | Ingredient creation, required fields, threshold validation and duplicate rejection. | PASS |
+| US-03 | Physical, reserved and available stock displayed consistently. | PASS |
+| US-04 | Valid and invalid adjustments, opening stock and duplicate prevention. | PASS |
+| US-05 | Initial recipe creation, quantity validation and v2 publishing. | PASS |
+| US-06 | Waiter created orders with and without a table label. | PASS |
+| US-07 | Pending order reserved 300 g without physical deduction. | PASS |
+| US-08 | Waiter order appeared on the Chef Kitchen Board. | PASS |
+| US-09 | Preparing transition consumed 300 g and cleared reservation. | PASS |
+| US-10 | Ready transition caused no additional stock deduction. | PASS |
+| US-11 | Pending cancellation released 300 g without physical deduction. | PASS |
+| US-12 | Authorized Waiter late cancellation succeeded with mandatory reason. | PASS - Waiter path |
+| US-13 | Stock history and selected Manager audit events observed. | PARTIAL |
+| US-14 | Low-stock alerts appeared at zero stock and cleared after adjustment. | PASS - observed fixture |
+
+These observations cover selected live UI scenarios.
+They do not constitute full acceptance of all story
+criteria or backend authorization paths.
+
+S3-05 live Manager verification completed 18/18
+selected UI tests successfully. See issue #154.
+
+### 18.3 Observed Stock Lifecycle
+
+All quantities below refer to Tomato in grams.
+
+| Order | Stage | Physical | Reserved | Available |
+|---|---|---:|---:|---:|
+| #1 | Opening | 1000 | 0 | 1000 |
+| #1 | Pending | 1000 | 300 | 700 |
+| #1 | Preparing | 700 | 0 | 700 |
+| #1 | Ready | 700 | 0 | 700 |
+| #2 | Pending | 700 | 300 | 400 |
+| #2 | Cancelled | 700 | 0 | 700 |
+| #3 | Pending | 700 | 300 | 400 |
+| #3 | Preparing | 400 | 0 | 400 |
+| #3 | Late cancelled | 400 | 0 | 400 |
+
+Intermediate cancellation stock states are supported
+by the recorded stock history. Final stock was observed
+as Tomato 400/0/400 g and test Milk 500/0/500 ml.
+
+The Waiter interface prevented selecting a third
+Tomato Soup portion when only two were available.
+
+### 18.4 Updated Historical Findings
+
+| Finding | Live disposition |
+|---|---|
+| S3-04-F01 | Optional table label verified with orders #1 and #2. |
+| S3-04-F02 | Dynamic staff administration absent from observed role navigation. |
+| S3-04-F03 | Real demo account authentication observed; full negative authorization verification remains separate. |
+| S3-04-F04 | Real Chef board displayed and processed created orders. |
+| S3-04-F05 | Uncertain submission and retry behavior not repeated in this UI session. |
+| S3-04-F06 | Live ingredient and recipe creation, validation and version publishing verified. |
+| S3-04-F07 | Normal and authorized Waiter cancellation verified; Manager order list and cancellation remain blocked. |
+| S3-04-F08 | Persistent stock history and selected audit events verified; complete order-history verification remains pending. |
+
+### 18.5 Additional Live Findings
+
+| ID | Observation | Status | Follow-up |
+|---|---|---|---|
+| S3-04-F09 | Manager Orders list displays an API integration placeholder. | BLOCKED | #135, #182 |
+| S3-04-F10 | Dedicated Waiter Orders page displays an API integration placeholder. | BLOCKED | #156, #182 |
+| S3-04-F11 | Available portions remained stale immediately after submission and updated after page refresh. | OPEN - review needed | #156, #182 |
+
+The findings apply to the tested revision and must be
+reconciled with the final integrated implementation.
+No implementation changes are included in this review.
+
+### 18.6 Remaining Review Activities
+
+- Confirm final approved requirements baseline after PR #130.
+- Reconcile the identified integration findings.
+- Verify affected paths on the final release revision.
+- Obtain assigned reviewer approval.
+
+The live review substantially advances S3-04 but
+does not claim final MVP consistency approval.
+Issue #153 remains In Progress.
