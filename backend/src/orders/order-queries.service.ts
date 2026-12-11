@@ -61,15 +61,28 @@ export class OrderQueriesService implements OrderLookup {
     return runInTransaction(
       this.database.db,
       async (trx) => {
-        const row = await this.orders.findOrderById(trx, orderId);
-        if (row === undefined) {
+        const order = await this.findOrder(trx, orderId);
+        if (order === undefined) {
           throw orderNotFound(orderId);
         }
-        const [order] = await this.toOrders(trx, [row]);
         return order;
       },
       ORDER_READ_TRANSACTION,
     );
+  }
+
+  /**
+   * One `Order` read in the caller's transaction, or undefined for an unknown ID. `GET
+   * /orders/{orderId}` and the response of `POST /orders` (S3-16) both use it, so the two bodies
+   * are built by the same queries and mapper.
+   */
+  async findOrder(trx: Transaction<Database>, orderId: string): Promise<Order | undefined> {
+    const row = await this.orders.findOrderById(trx, orderId);
+    if (row === undefined) {
+      return undefined;
+    }
+    const [order] = await this.toOrders(trx, [row]);
+    return order;
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { API_PREFIX } from '../../app.setup';
 import type { AuthenticatedUser } from '../../auth/authenticated-user';
@@ -8,10 +8,11 @@ import { ListMenuItemsQueryDto } from './list-menu-items-query.dto';
 import { MenuItemIdParamsDto } from './menu-item-id-params.dto';
 import type { MenuItem, MenuItemPage } from './menu-item.types';
 import { MenuItemsService } from './menu-items.service';
+import { UpdateMenuItemDto } from './update-menu-item.dto';
 
 /**
- * Tag `Menu Items` in api/openapi.yaml: create and read. `PUT` and `DELETE /menu-items/{menuItemId}`
- * (update and archive) are not served yet: MenuItemsService has no update or archive operation.
+ * Tag `Menu Items` in api/openapi.yaml: create, read, update (`PUT`) and archive (`DELETE`).
+ * Writes are for managers only.
  */
 @Controller('menu-items')
 export class MenuItemsController {
@@ -57,5 +58,25 @@ export class MenuItemsController {
   @Get(':menuItemId')
   getMenuItem(@Param() params: MenuItemIdParamsDto): Promise<MenuItem> {
     return this.menuItems.getMenuItem(params.menuItemId);
+  }
+
+  /** PUT /v1/menu-items/{menuItemId} (operationId updateMenuItem): `200` with the updated item. */
+  @Roles('MANAGER')
+  @Put(':menuItemId')
+  updateMenuItem(@Param() params: MenuItemIdParamsDto, @Body() body: UpdateMenuItemDto): Promise<MenuItem> {
+    return this.menuItems.updateMenuItem(params.menuItemId, {
+      name: body.name,
+      price: body.price,
+      active: body.active,
+      ...(body.description !== undefined ? { description: body.description } : {}),
+    });
+  }
+
+  /** DELETE /v1/menu-items/{menuItemId} (operationId deleteMenuItem): archives the item, `204`. */
+  @Roles('MANAGER')
+  @Delete(':menuItemId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async archiveMenuItem(@Param() params: MenuItemIdParamsDto): Promise<void> {
+    await this.menuItems.archiveMenuItem(params.menuItemId);
   }
 }

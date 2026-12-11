@@ -1,7 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Expression, type ExpressionBuilder, type Kysely, type SqlBool } from 'kysely';
 import type { Database, OrderStatus } from '../database/database.types';
-import type { OrderItemRow, OrderListQuery, OrderRow, StatusHistoryRow } from './order.types';
+import type {
+  IngredientDemand,
+  IngredientShortfall,
+  InsertedOrder,
+  LockedOrder,
+  NewOrder,
+  OrderItemRow,
+  OrderListQuery,
+  OrderRow,
+  OrderStatusChange,
+  StatusHistoryRow,
+} from './order.types';
 
 /** Orders that still hold reservations or are being prepared. */
 export const OPEN_ORDER_STATUSES: readonly OrderStatus[] = ['PENDING', 'PREPARING'];
@@ -68,8 +79,8 @@ export class OrdersRepository {
   }
 
   /**
-   * Items of the given orders. The schema has no position column, so items are sorted by
-   * their ID: stable, but not necessarily the order of the original request.
+   * Items of the given orders, each order's items in the order of the `POST /orders` request
+   * (`line_no`, unique per order: uq_order_items_order_id_line_no).
    */
   async findItems(executor: Kysely<Database>, orderIds: readonly string[]): Promise<OrderItemRow[]> {
     if (orderIds.length === 0) {
@@ -80,7 +91,7 @@ export class OrdersRepository {
       .selectAll('order_items')
       .where('order_items.order_id', 'in', orderIds)
       .orderBy('order_items.order_id')
-      .orderBy('order_items.id')
+      .orderBy('order_items.line_no')
       .execute();
   }
 
@@ -96,6 +107,151 @@ export class OrdersRepository {
       .orderBy('order_status_history.order_id')
       .orderBy('order_status_history.changed_at')
       .orderBy('order_status_history.id')
+      .execute();
+  }
+
+  /**
+   * Writes a new `PENDING` order (S3-16 plan §3 step 7): the `orders` row, its items with
+   * `line_no` 1…n in request order, and the creation entry of the status history
+   * (`NULL → PENDING`). `total_price` is Σ unit price × quantity, computed in PostgreSQL `numeric`.
+   * `created_at`, `updated_at` and `changed_at` all take the transaction's `now()`.
+   */
+  async insertOrder(executor: Kysely<Database>, order: NewOrder): Promise<InsertedOrder> {
+    const prices = order.items.map((item) => item.unitPrice);
+    const quantities = order.items.map((item) => item.quantity);
+    const { id: orderId } = await executor
+      .insertInto('orders')
+      .values({
+        status: 'PENDING',
+        table_label: order.tableLabel ?? null,
+        note: order.note ?? null,
+        total_price: sql<string>`(SELECT sum(line.price * line.quantity)
+          FROM unnest(cast(${prices} as numeric[]), cast(${quantities} as integer[])) AS line(price, quantity))`,
+        created_by: order.createdBy,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+
+    const items = await executor
+      .insertInto('order_items')
+      .values(
+        order.items.map((item, index) => ({
+          order_id: orderId,
+          menu_item_id: item.menuItemId,
+          recipe_version: item.recipeVersion,
+          menu_item_name_snapshot: item.menuItemName,
+          quantity: item.quantity,
+          unit_price: item.unitPrice,
+          note: item.note ?? null,
+          line_no: index + 1,
+        })),
+      )
+      .returning(['id', 'line_no'])
+      .execute();
+
+    await executor
+      .insertInto('order_status_history')
+      .values({ order_id: orderId, from_status: null, to_status: 'PENDING', changed_by: order.createdBy })
+      .execute();
+
+    const itemIds = [...items].sort((a, b) => a.line_no - b.line_no).map((item) => item.id);
+    return { orderId, itemIds };
+  }
+
+  /**
+   * The ingredients whose total demand (Σ quantity per portion × portions over all demands) is
+   * greater than `available`, by ingredient id. Sum and comparison run in PostgreSQL `numeric`, so
+   * no JavaScript float is involved. Reads no table: `available` comes from the stock rows the
+   * caller has locked (`lockStockRows`), and every demanded ingredient must be in it.
+   */
+  async findShortfalls(
+    executor: Kysely<Database>,
+    demands: readonly IngredientDemand[],
+    available: ReadonlyMap<string, string>,
+  ): Promise<IngredientShortfall[]> {
+    if (demands.length === 0) {
+      return [];
+    }
+    const { rows } = await sql<IngredientShortfall>`
+      SELECT demand.ingredient_id::text AS "ingredientId",
+             sum(demand.quantity * demand.portions)::text AS required,
+             stock.available::text AS available
+      FROM unnest(cast(${demands.map((demand) => demand.ingredientId)} as uuid[]),
+                  cast(${demands.map((demand) => demand.quantityPerPortion)} as numeric[]),
+                  cast(${demands.map((demand) => demand.portions)} as integer[]))
+             AS demand(ingredient_id, quantity, portions)
+      JOIN unnest(cast(${[...available.keys()]} as uuid[]), cast(${[...available.values()]} as numeric[]))
+             AS stock(ingredient_id, available)
+        ON stock.ingredient_id = demand.ingredient_id
+      GROUP BY demand.ingredient_id, stock.available
+      HAVING sum(demand.quantity * demand.portions) > stock.available
+      ORDER BY demand.ingredient_id`.execute(executor);
+    return rows;
+  }
+
+  /**
+   * Locks the order row `FOR UPDATE` for a status change (S3-17/S3-18), or returns undefined for an
+   * unknown ID. It is the first lock of the transaction: the stock rows come after it (lock order
+   * K13, database-schema.md §7), and the order's reservations are read and changed only under it.
+   */
+  lockOrderForStatusChange(executor: Kysely<Database>, orderId: string): Promise<LockedOrder | undefined> {
+    return executor
+      .selectFrom('orders')
+      .select(['orders.id', 'orders.order_number', 'orders.status'])
+      .where('orders.id', '=', orderId)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
+  /**
+   * The time of one status change: a single `clock_timestamp()` value. Read it after the order lock,
+   * and give it to every write of the change. Text, so the microseconds that a JavaScript Date would
+   * lose stay.
+   */
+  async readStatusChangeTime(executor: Kysely<Database>): Promise<string> {
+    const { rows } = await sql<{ ts: string }>`select clock_timestamp()::text as ts`.execute(executor);
+    return rows[0].ts;
+  }
+
+  /**
+   * Writes a status change checked under the order lock: `status`, `updated_at` and the columns of the
+   * target (`preparation_started_at`, `ready_at`, or for `CANCELLED` the cancellation columns that
+   * `ck_orders_cancellation` requires: `late_cancellation` is true from `PREPARING` or `READY`), and
+   * one `order_status_history` row. Every time of these two tables is `change.at`, the value that
+   * `readStatusChangeTime` returned after the caller took the order lock: the history then follows the
+   * order in which requests get the lock, not the order in which their transactions start (`now()` is
+   * the transaction's start). The `WHERE status = from` guard must match exactly one row; anything else means the
+   * caller did not hold the lock (a programming error).
+   */
+  async changeStatus(executor: Kysely<Database>, change: OrderStatusChange): Promise<void> {
+    const now = sql<Date>`${change.at}::timestamptz`;
+    const reason = change.reason ?? null;
+    const target =
+      change.to === 'PREPARING'
+        ? { preparation_started_at: now }
+        : change.to === 'READY'
+          ? { ready_at: now }
+          : {
+              // ck_orders_cancellation, ck_orders_late_flag, ck_orders_late_reason
+              cancelled_by: change.changedBy,
+              cancelled_at: now,
+              cancel_reason: reason,
+              previous_status: change.from,
+              late_cancellation: change.from !== 'PENDING',
+            };
+    const updated = await executor
+      .updateTable('orders')
+      .set({ status: change.to, updated_at: now, ...target })
+      .where('orders.id', '=', change.orderId)
+      .where('orders.status', '=', change.from)
+      .executeTakeFirst();
+    if (updated.numUpdatedRows !== 1n) {
+      throw new Error(`Expected to change the status of 1 order from ${change.from}, changed ${updated.numUpdatedRows}.`);
+    }
+
+    await executor
+      .insertInto('order_status_history')
+      .values({ order_id: change.orderId, from_status: change.from, to_status: change.to, changed_by: change.changedBy, reason, changed_at: now })
       .execute();
   }
 

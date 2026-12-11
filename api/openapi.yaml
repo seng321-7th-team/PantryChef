@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PantryChef API
-  version: 0.3.0
+  version: 0.4.0
   summary: Restaurant order management with recipe-based ingredient reservation and exactly-once stock consumption.
   description: |
     PantryChef connects restaurant orders to ingredient inventory. This contract describes
@@ -1368,9 +1368,9 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           description: |
-            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (archived menu item, `active: false`, or
-            its current recipe uses an inactive ingredient) or `IDEMPOTENCY_KEY_REUSED` (same
-            key sent with a different body).
+            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (a menu item is archived, `active: false`,
+            or does not exist, or its current recipe uses an inactive ingredient) or
+            `IDEMPOTENCY_KEY_REUSED` (same key sent with a different body).
           content:
             application/problem+json:
               schema:
@@ -2522,6 +2522,7 @@ components:
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
           multipleOf: 0.01
           description: Price in Turkish lira (TRY).
         active:
@@ -2548,6 +2549,7 @@ components:
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
           multipleOf: 0.01
           description: Price in Turkish lira (TRY).
         active:
@@ -2569,6 +2571,7 @@ components:
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
         active:
           type: boolean
           description: '`false` means archived: the item cannot be ordered, and historical orders keep their references. Archived and inactive are the same state.'
@@ -2710,6 +2713,7 @@ components:
         items:
           type: array
           minItems: 1
+          description: Items are returned in the same sequence as in the `POST /orders` request body.
           items:
             $ref: '#/components/schemas/OrderItem'
         totalPrice:

@@ -324,6 +324,225 @@ This snapshot reflects the December 7 milestone reconciliation. Pull requests ar
 
 **Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level test coverage verification, Sprint Review and Retrospective outcomes are pending.
 
+
+### 4.7 Progress update — December 8, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Ayşe Dural, Emre Boz, Tuğçe Çevik, Burcu Ücük, Beyzanur Alpay
+
+#### Progress
+
+- Idempotency record cleanup was integrated through #213.
+- Authentication response header improvements were integrated through #218.
+- ADR and architecture documentation updates were integrated through #217.
+- Ingredient and menu item endpoint work was integrated through #219.
+- Manager inventory stock levels and history were connected to the API through #211.
+- Manager audit log integration was completed through #221.
+- Recipe and recipe version reading in HTTP mode was integrated through #222.
+- Ingredient form validation was integrated through #184.
+- Waiter menu service and order submission/retry work were integrated through #178 and #177.
+- Kitchen date filtering and pagination were integrated through #191.
+- The Sprint 3 test plan update and acceptance-to-test evidence mapping were integrated through #200 and #202.
+- Docker seed integration from #215, merged on December 7, was available as a resolved deployment dependency.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference |
+| --- | --- | --- |
+| Complete order creation and reservation integration. | Ayşe and designated reviewers | #209 |
+| Complete order status transitions and cancellation integration. | Ayşe and designated reviewers | #210 |
+| Execute the full demo lifecycle after order dependencies are integrated. | Bilgesu | #150 |
+| Continue QA implementation and acceptance evidence collection. | Beyzanur | #194, #198 |
+| Continue deployment and release preparation. | Emre | #117, #118 |
+
+**Evidence:**
+
+- [Idempotency cleanup](https://github.com/seng321-7th-team/PantryChef/pull/213)
+- [Authentication header improvements](https://github.com/seng321-7th-team/PantryChef/pull/218)
+- [Architecture documentation](https://github.com/seng321-7th-team/PantryChef/pull/217)
+- [Ingredient and menu endpoints](https://github.com/seng321-7th-team/PantryChef/pull/219)
+- [Inventory and stock history](https://github.com/seng321-7th-team/PantryChef/pull/211)
+- [Manager audit log](https://github.com/seng321-7th-team/PantryChef/pull/221)
+- [Recipe reading](https://github.com/seng321-7th-team/PantryChef/pull/222)
+- [Ingredient form validation](https://github.com/seng321-7th-team/PantryChef/pull/184)
+- [Waiter menu service](https://github.com/seng321-7th-team/PantryChef/pull/178)
+- [Order submission and retry](https://github.com/seng321-7th-team/PantryChef/pull/177)
+- [Kitchen filters and pagination](https://github.com/seng321-7th-team/PantryChef/pull/191)
+- [Sprint 3 test plan](https://github.com/seng321-7th-team/PantryChef/pull/200)
+- [Acceptance-to-test evidence](https://github.com/seng321-7th-team/PantryChef/pull/202)
+- [Docker seed integration](https://github.com/seng321-7th-team/PantryChef/pull/215)
+
+### 4.8 Progress update — December 9, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Bilgesu Nacak, Ayşe Dural, Emre Boz, Tuğçe Çevik, Beyzanur Alpay
+
+#### Milestone snapshot
+
+| Metric | Count |
+| --- | ---: |
+| Planned tasks | 41 |
+| Tracked tasks | 41 |
+| Closed issues | 11 |
+| Open issues | 30 |
+| Missing task issues | 0 |
+
+#### Project board snapshot
+
+| Status | Cards |
+| --- | ---: |
+| Todo | 1 |
+| In Progress | 33 |
+| Done | 14 |
+| Total | 48 |
+
+These are the December 9 reported snapshots. The board includes pull requests, whereas milestone task counts exclude them. Neither count represents overall MVP completion.
+
+#### Progress and coordination
+
+- PostgreSQL 18.7 image pinning was integrated through #220.
+- Order creation, atomic ingredient reservation and idempotency were integrated through #209.
+- S3-29 (#117) and S3-16 (#145) were reported as newly completed tasks.
+- PR #209 CI passed all five jobs, with 74 backend test suites, 1172 backend tests and 97.58% backend line coverage.
+- Manager recipe editing in HTTP mode was integrated through #226.
+- Manager ingredient creation was connected to POST /ingredients through #224.
+- Retry-window and per-user order recovery improvements were integrated through #223.
+- Project board and impediment tracking updates were recorded under #123 and #139.
+- Completed-task traceability review covered all 11 closed Sprint 3 issues.
+- D-01 to D-11 decision confirmation was recorded under #148 from the Scrum Master's side.
+- CR-S3-03 was recorded as resolved following Docker integration and PostgreSQL version pinning.
+- CR-S3-05 remained dependent on order status transition integration.
+- CR-S3-06 required verification of menu archiving and open-order protection.
+- CR-S3-01 included acceptance checklist reconciliation for #145.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference |
+| --- | --- | --- |
+| Complete order status transitions and cancellation integration. | Ayşe and Beyzanur | #210 |
+| Confirm S3-21 implementation progress. | Beyzanur | #195 |
+| Reconcile unchecked acceptance criteria against implementation evidence. | Ayşe | #141, #142, #143, #144, #145 |
+| Complete menu archiving integration and verify open-order protection. | Tuğçe | #140, #145 |
+| Complete and record the full demo lifecycle. | Bilgesu | #150 |
+| Continue README, release and tag preparation. | Emre | #118 |
+| Continue final consistency and submission readiness reviews. | Bilgesu | #167, #168 |
+
+No new blocking defect was reported in the December 9 Scrum Master impediment update. Existing dependencies and final release verification remained outstanding.
+
+**Evidence:**
+
+- [December 9 board update](https://github.com/seng321-7th-team/PantryChef/issues/123#issuecomment-7556901547)
+- [December 8-9 impediment update](https://github.com/seng321-7th-team/PantryChef/issues/139#issuecomment-7556971413)
+- [December 9 consistency review](https://github.com/seng321-7th-team/PantryChef/issues/167#issuecomment-7557178797)
+- [PostgreSQL 18.7 version pinning](https://github.com/seng321-7th-team/PantryChef/pull/220)
+- [Order creation and reservation](https://github.com/seng321-7th-team/PantryChef/pull/209)
+- [Order creation CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48271935297)
+- [Manager recipe editing](https://github.com/seng321-7th-team/PantryChef/pull/226)
+- [Manager ingredient creation](https://github.com/seng321-7th-team/PantryChef/pull/224)
+- [Order recovery improvements](https://github.com/seng321-7th-team/PantryChef/pull/223)
+
+### 4.9 Progress update — December 10, 2026
+
+**Format:** Asynchronous GitHub coordination
+
+**Recorded by:** Bilgesu Nacak
+
+**Contributors referenced:** Bilgesu Nacak, Ayşe Dural, Tuğçe Çevik, Burcu Ücük
+
+#### Progress and coordination
+
+- Order status transitions, stock deduction and cancellation were integrated through #210, resolving the remaining implementation dependency for the complete demo lifecycle.
+- Waiter order creation was connected to the real HTTP API through #227.
+- Manager stock adjustment was connected to the HTTP API through #229.
+- Recipe form validation improvements were integrated through #231.
+- Waiter menu availability and order quantity handling were improved through #232.
+- The waiter open-orders view was integrated through #233.
+- Menu item update and archive endpoints were integrated through #234. Independent verification of open-order protection remains part of the consistency review.
+- Ingredient editing and deactivation in HTTP mode were integrated through #236.
+- Updated architecture diagrams and documentation were integrated through #228.
+- PR #228 records a follow-up request for a meeting record supporting the React, NestJS and PostgreSQL technology decision in ADR-001. The original decision evidence must be verified before adding such a record.
+
+#### S3-11 demo verification
+
+- The complete MVP demo lifecycle was executed against the real frontend, NestJS API and PostgreSQL database using develop revision `538c72e`.
+- Fresh database migrations passed 3/3.
+- Demo account authentication passed 4/4.
+- Permission isolation and exactly-once stock consumption were verified.
+- Idempotency replay and invalid status transition rejection were verified.
+- Frontend production build and real HTTP integration were verified.
+- Stock movement reconciliation passed 3/3.
+- Recorded demo evidence was attached to #150.
+- PR #239 was opened to document the completed lifecycle and recorded evidence.
+- CI run #652 completed successfully with all five jobs passing.
+- Tuğçe independently reviewed the evidence, watched the recorded demo and approved commit `9ee1cab`, requesting two required documentation corrections and suggesting four optional improvements.
+- All six review corrections were addressed in commit `be10f77`.
+- CI run #653 completed successfully with all five jobs passing.
+- Tuğçe confirmed that both required corrections and all four optional improvements were addressed in commit `be10f77`.
+- PR #239 was approved and merged into develop at commit `4aa1564`.
+- Post-merge CI run #654 passed all five jobs, and the approved and integrated documentation was verified to be identical.
+- Follow-up PR #240 recorded the final S3-11 approval and integration evidence.
+- PR #240 was approved by Tuğçe and merged into develop at commit `4a051e6`.
+- Post-merge CI run #657 passed all five jobs. Formal closure of Issue #150 remains the final administrative action.
+
+#### Verified demo stock values
+
+| Stage | Physical (g) | Reserved (g) | Available (g) |
+| --- | ---: | ---: | ---: |
+| Opening stock | 1000 | 0 | 1000 |
+| PENDING | 1000 | 300 | 700 |
+| PREPARING | 700 | 0 | 700 |
+| READY | 700 | 0 | 700 |
+
+The demo evidence does not replace final sprint acceptance or release-level verification.
+
+#### Blockers and next steps
+
+| Outstanding action | Owner | Reference |
+| --- | --- | --- |
+| Complete formal closure of Issue #150 following the approved and verified integration of PR #240. | Bilgesu | #240, #150 |
+| Verify menu archiving and open-order protection against the integrated implementation. | Bilgesu, Tuğçe | #234, #167 |
+| Verify the original technology selection decision evidence for ADR-001. | Bilgesu, Ayşe | #228 |
+| Reconcile current board statuses, acceptance criteria and outstanding dependencies. | Bilgesu | #123, #139, #167 |
+| Confirm S3-21 implementation progress. | Beyzanur | #195 |
+| Complete release, README and tag preparation. | Emre | #118 |
+| Record actual Sprint Review and Retrospective outcomes. | Bilgesu, Team 7 | #131 |
+| Complete final submission readiness checks. | Bilgesu | #168 |
+
+**Evidence:**
+
+- [Order status transitions and cancellation](https://github.com/seng321-7th-team/PantryChef/pull/210)
+- [Waiter HTTP integration](https://github.com/seng321-7th-team/PantryChef/pull/227)
+- [Stock adjustment integration](https://github.com/seng321-7th-team/PantryChef/pull/229)
+- [Recipe form validation](https://github.com/seng321-7th-team/PantryChef/pull/231)
+- [Waiter menu availability](https://github.com/seng321-7th-team/PantryChef/pull/232)
+- [Waiter open orders](https://github.com/seng321-7th-team/PantryChef/pull/233)
+- [Menu update and archive endpoints](https://github.com/seng321-7th-team/PantryChef/pull/234)
+- [Ingredient editing and deactivation](https://github.com/seng321-7th-team/PantryChef/pull/236)
+- [Architecture documentation and ADR follow-up](https://github.com/seng321-7th-team/PantryChef/pull/228)
+- [Recorded demo evidence](https://github.com/seng321-7th-team/PantryChef/issues/150#issuecomment-7597364299)
+- [Demo verification PR](https://github.com/seng321-7th-team/PantryChef/pull/239)
+- [Initial demo documentation CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48630229128)
+- [Independent reviewer feedback](https://github.com/seng321-7th-team/PantryChef/pull/239#pullrequestreview-6287255686)
+- [Review correction commit](https://github.com/seng321-7th-team/PantryChef/commit/be10f77743ab587ba3f7c460edbc64024a206356)
+- [Updated documentation CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48635340278)
+- [Re-review request](https://github.com/seng321-7th-team/PantryChef/pull/239#issuecomment-7598810250)
+- [Final reviewer confirmation](https://github.com/seng321-7th-team/PantryChef/pull/239#issuecomment-7598940741)
+- [PR #239 integration commit](https://github.com/seng321-7th-team/PantryChef/commit/4aa1564c304141a48e201e93a0ecc955cf878f36)
+- [Post-merge CI #654](https://github.com/seng321-7th-team/PantryChef/actions/runs/48637152227)
+- [Final closure documentation PR #240](https://github.com/seng321-7th-team/PantryChef/pull/240)
+- [PR #240 reviewer approval](https://github.com/seng321-7th-team/PantryChef/pull/240#pullrequestreview-6287899349)
+- [PR #240 integration commit](https://github.com/seng321-7th-team/PantryChef/commit/4a051e6b42c2c7c6e15b12de10afe5a9163bc4ec)
+- [Post-merge CI #657](https://github.com/seng321-7th-team/PantryChef/actions/runs/48643214837)
+
+**Overall status:** Sprint 3 remains in progress. Final MVP acceptance, release-level CI and coverage verification, Sprint Review, Retrospective and submission confirmation remain outstanding.
+
+
 ## 5. Sprint Review
 
 Record the MVP demonstrations, feedback, and resulting action items after the review takes place.
