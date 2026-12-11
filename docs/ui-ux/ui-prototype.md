@@ -5,7 +5,7 @@
 **Task:** S2-33 – Figma Links & UI Documentation (supports S2-28, S2-29)
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
-**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds section 8 on the states the application supports; sections 1–7 are the Sprint 2 record.
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)): sections 1–7 are the Sprint 2 record, section 8 is a snapshot of the application states on 4 Dec, and [section 9](#9-sprint-3-screen-states-at-3b14ed6-s3-36) has the states on `develop` at `3b14ed6` (11 Dec).
 
 Frame names (`scr-…`) are the Figma frame names listed in [`figma-links.md`](figma-links.md). Order flow: `PENDING` → `PREPARING` → `READY`. `CANCELLED` is terminal. There is no delivery feature.
 
@@ -143,6 +143,8 @@ Compared with `develop` at `7270d63` (20 Nov): SRS (PR #54), refined backlog (PR
 
 ## 8. Sprint 3: states supported by the code (S3-36)
 
+> **Dated snapshot (4 Dec 2026, `c13d898`).** For the current states see [section 9](#9-sprint-3-screen-states-at-3b14ed6-s3-36).
+
 Checked against `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026). The approved Sprint 3 rules and the status of each flow are in [`user-flows.md`](user-flows.md#sprint-3-s3-36); the screen-to-frame mapping is in [`figma-links.md`](figma-links.md) section 9. Only the kitchen board loads data; the other screens show sample data.
 
 | State | Kitchen board, observed at `c13d898` | Compared with `scr-07a-states` |
@@ -162,3 +164,46 @@ Other states observed at `c13d898`:
 - The unclear result of a new order, with its locked draft and Retry, is an approved rule ([`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results)) and wasn't observed in the application at `c13d898`.
 
 How these were checked: unit tests with the in-memory mock service and with scripted `fetch` responses for the HTTP adapter and the sign-in screen. None of these states was checked against a running API. Earlier mock-mode browser checks are recorded, with their dates, in [`../../frontend/README.md`](../../frontend/README.md).
+
+## 9. Sprint 3: screen states at `3b14ed6` (S3-36)
+
+Checked on 11 Dec 2026 against `develop` at [`3b14ed6`](https://github.com/seng321-7th-team/PantryChef/tree/3b14ed684ae2e59b56a2191791fb48dbf4438377), API contract 0.4.0. These are the states of http mode, read from the code and [`../../frontend/README.md`](../../frontend/README.md); they weren't reproduced in a running application for this update. Which states have a frame is listed in [`figma-links.md`](figma-links.md#101-screens-on-develop-and-their-frames); `scr-07a-states` has only generic loading, empty and error cards.
+
+The Figma frames remain the Sprint 2 design reference and are not redrawn ([product owner decision, 11 Dec](https://github.com/seng321-7th-team/PantryChef/issues/183#issuecomment-7617361858)). States without a frame are documented here as differences from the prototype.
+
+### 9.1 Loading, empty and error
+
+| Screen | Loading | Empty | Load error |
+|---|---|---|---|
+| Session | "Checking your session…" | – | "Your session couldn't be checked." with Retry and Sign in again |
+| Sign-in | "Signing in…" on the button | – | "Sign-in failed" (`scr-01b`), "Couldn't reach the server" or "Sign-in is not available right now" |
+| New order: menu | "Loading the menu…" | "No dishes on the menu right now." | Reason, with Retry when it can help |
+| New order: My open orders | "Loading your orders…" | "You have no open orders." | Reason with Retry; a failed refresh keeps the list: "Couldn't refresh your orders." |
+| Kitchen board | "Loading orders…" | "No orders to prepare"; an empty column shows "No orders" | Reason with Retry; a failed refresh keeps the cards: "Couldn't refresh the board." |
+| Inventory | "Loading stock levels…" | "No ingredients yet." or "No ingredients match this filter." | Reason, with Retry when it can help; a failed reload keeps the rows |
+| Stock history | "Loading stock history…" | "No stock movements yet." | As Inventory |
+| Recipes (list, recipe, versions) | "Loading recipes…", "Loading the recipe…", "Loading the version history…" | "No recipes yet.", "No versions yet." | As Inventory |
+| Audit log | "Loading the audit log…" | "No audit entries yet." | As Inventory |
+
+On the manager screens a `403` says the user doesn't have access, without Retry. A `401` on a protected request ends the session on every screen.
+
+Other messages: "This screen isn't available for your role.", "This screen isn't part of this version." (Staff permissions), "Page not found". The waiter's Orders screen and the order list of Orders & audit say they aren't connected to the API yet.
+
+### 9.2 Rejected and unclear writes
+
+A rejected write was refused by the server. An unclear one got no answer, a `5xx` or an unreadable success answer, so it may have been applied. Nothing is sent again automatically.
+
+| Action | Rejected | Unclear result |
+|---|---|---|
+| Send to kitchen | "Order not sent…" with the reason, including stock shortages (`scr-02b`); the draft can be changed | "We couldn't confirm the order." Draft locked; Retry with the same key for 10 minutes, then only "Start a new order…" with a duplicate warning |
+| Start preparing, Mark as ready | A conflict says the order was already started or could not be marked as ready, and reloads the board (`scr-03d`) | "The result is unknown." with a Retry using the same key; the board refreshes |
+| New ingredient | Field messages; duplicate name (`scr-04f`) | Says the ingredient may have been created |
+| Edit, deactivate, reactivate ingredient | Messages under the field: duplicate name, unit locked | Says the change may have been saved; stock levels are read again |
+| Adjust stock | On hand below reserved (`scr-04c`), second opening stock, field messages | "The adjustment may have been recorded." Stock and history are read again; the manager is asked to check before repeating |
+| Edit recipe | Messages per line, including an inactive ingredient | "The recipe may have been saved." Recipe and versions are read again; the dialog stays open |
+
+Pending, not on `develop`: the states of cancel and late cancel ([PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237)) and of the menu item forms ([PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238)).
+
+### 9.3 Evidence
+
+The frontend tests use the in-memory mock and scripted `fetch` responses. The [S3-11 demo scenario](../sprint3-demo-scenario.md) records a successful run against a real API on 10 Dec; it doesn't exercise these loading, empty, error or unclear states. The S3-04 review ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)) has a [preliminary report](https://github.com/seng321-7th-team/PantryChef/blob/eb6ec1c3f970abeb1a9fec946c97980d0d39ad35/docs/ui-ux/sprint3-ui-user-story-review.md) in [PR #207](https://github.com/seng321-7th-team/PantryChef/pull/207), still a **draft**, based on `5bd070a` in mock mode.

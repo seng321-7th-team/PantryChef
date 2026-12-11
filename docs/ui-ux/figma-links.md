@@ -5,7 +5,7 @@
 **Task:** S2-33 – Figma Links & UI Documentation
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
-**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds the MVP mapping in section 9; sections 1–8 are the Sprint 2 record.
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)): sections 1–8 are the Sprint 2 record, section 9 is the mapping as checked on 4–5 Dec, and [section 10](#10-sprint-3-status-at-3b14ed6-s3-36) is the status on `develop` at `3b14ed6` (11 Dec).
 
 ## 1. Links
 
@@ -193,6 +193,8 @@ Checked against `develop` at `7270d63` (20 Nov): [SRS](https://github.com/seng32
 
 ## 9. Sprint 3 MVP mapping (S3-36)
 
+> **Dated snapshot (4–5 Dec 2026, `c13d898`).** The Figma and PNG links in 9.1 are still the ones to use. The "Observed" statements, including those in 9.2, and the open points in 9.3 describe that date; for the current status see [section 10](#10-sprint-3-status-at-3b14ed6-s3-36).
+
 Sections 1–8 are the Sprint 2 prototype record and stay as they were. This section maps the Sprint 3 MVP screens to those frames. It was checked against `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026), which has API contract 0.3.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)).
 
 Three things are kept apart:
@@ -276,6 +278,119 @@ Figma check of 5 Dec 2026 (design file, read only):
 
 ### 9.3 Open for review (Bilgesu)
 
-- **Figma frames:** whether the frames are updated for Sprint 3 or only the differences above are documented is not decided.
+- **Figma frames:** decided on 11 Dec: the Sprint 2 frames stay as the reference and are not redrawn ([product owner decision](https://github.com/seng321-7th-team/PantryChef/issues/183#issuecomment-7617361858); section 10.5).
 - **Figma check:** the frames and their links were checked against the Figma file on 5 Dec (section 9.1). Prototype interactions weren't retested in Sprint 3.
 - **Related work:** the screen-by-screen consistency review against the user stories is S3-04 ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)). The Sprint 3 demo, seed data and demo accounts are S3-11 ([#150](https://github.com/seng321-7th-team/PantryChef/issues/150)). This document doesn't repeat them.
+
+## 10. Sprint 3 status at `3b14ed6` (S3-36)
+
+Checked on 11 Dec 2026 against `develop` at [`3b14ed6`](https://github.com/seng321-7th-team/PantryChef/tree/3b14ed684ae2e59b56a2191791fb48dbf4438377), API contract 0.4.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)). The behavior below comes from reading the code and [`../../frontend/README.md`](../../frontend/README.md); the application wasn't run for this update. Flow status is in [`user-flows.md`](user-flows.md#sprint-3-status-at-3b14ed6), screen states in [`ui-prototype.md`](ui-prototype.md#9-sprint-3-screen-states-at-3b14ed6-s3-36).
+
+Status words:
+
+- **Built:** on `develop`, and calls the API in http mode.
+- **Mock-only:** shows sample data in mock mode; not connected, or not offered, in http mode.
+- **Not built:** not on `develop`.
+- **Out of scope:** not part of the Sprint 3 MVP.
+- **Pending:** in an open pull request; not part of `develop`.
+
+Frame coverage:
+
+- **Linked:** a frame exists and is linked here.
+- **Not linked:** a frame exists in the Figma file but this document has no link to it.
+- **No frame:** none of the 39 frames of "03 Screens v2" shows it. This is a documented difference from the Sprint 2 reference; no frame is to be drawn for it ([section 10.5](#105-figma-baseline-and-pending-pull-requests)).
+
+On 11 Dec the page "03 Screens v2" still had 39 frames, with the names listed in section 3 (names and node IDs read from the file; content and prototype interactions weren't rechecked).
+
+### 10.1 Screens on `develop` and their frames
+
+| Screen or state | Status | Coverage | Frame | Difference or note |
+|---|---|---|---|---|
+| Sign-in and wrong credentials | Built | Linked | [`scr-01`][scr-01-login], [`scr-01b`][scr-01b-login-error] | The role buttons on the frame are not in the application's sign-in form |
+| Session expired | Built | Linked | [`scr-01c`][scr-01c-session-expired] | Shown as a message above the sign-in form |
+| New order: menu, current order, send, not enough stock, sent | Built | Linked | [`scr-02a`][scr-02a-waiter-default], [`scr-02b`][scr-02b-waiter-insufficient-stock], [`scr-02c`][scr-02c-waiter-order-sent] | Free-text table instead of the picker. Add and + stop at the portions available |
+| My open orders | Built | Linked | [`scr-02a`][scr-02a-waiter-default] | Rows have no cancel action on `develop`. Refresh and Load more are not drawn |
+| Kitchen board | Built | Linked | [`scr-03a`][scr-03a-kitchen-board], [`scr-03b`][scr-03b-kitchen-deducting], [`scr-03c`][scr-03c-kitchen-preparing], [`scr-03d`][scr-03d-kitchen-conflict], [`scr-03e`][scr-03e-kitchen-ready] | Every order in a valid state has its action. Load more is not drawn |
+| Inventory: stock table and low-stock filter | Built | Linked | [`scr-04a`][scr-04a-inventory] | Pages of 50 rows; the low-stock banner counts the shown page only |
+| Adjust stock and its stock error | Built | Linked | [`scr-04b`][scr-04b-inventory-adjust-dialog], [`scr-04c`][scr-04c-inventory-adjust-error] | Disabled in mock mode |
+| New ingredient, validation, duplicate name | Built (also works in mock mode) | Linked | [`scr-04d`][scr-04d-inventory-new-ingredient], [`scr-04e`][scr-04e-new-ingredient-validation], [`scr-04f`][scr-04f-new-ingredient-duplicate] | – |
+| Edit, deactivate and reactivate an ingredient | Built | Linked | [`scr-04g`][scr-04g-inventory-edit-ingredient], [`scr-04h`][scr-04h-deactivate-confirm], [`scr-04i`][scr-04i-inventory-inactive-ingredient] | Disabled in mock mode |
+| Stock history (movements) | Built | Linked | [`scr-04j`][scr-04j-stock-movements] | Opens below the stock table. No filters and no Reservations tab |
+| Reservations | Not built | Linked | [`scr-04k`][scr-04k-reservations] | The backend has no reservations endpoint |
+| Recipes: list, current recipe, versions | Built | Linked | [`scr-06a`][scr-06a-recipes] | New menu item is disabled on `develop` |
+| Edit recipe | Built | Linked | [`scr-06b`][scr-06b-recipes-edit-dialog] | Disabled in mock mode |
+| Orders & audit: audit log | Built | Linked | [`scr-05a`][scr-05a-orders-and-audit], [`scr-05e`][scr-05e-late-cancel-audit] | Paged list; entity names and `details` aren't shown |
+| Orders & audit: order list and manager cancel | Mock-only | Linked | [`scr-05a`][scr-05a-orders-and-audit], [`scr-05b`][scr-05b-late-cancel-dialog], [`scr-05d`][scr-05d-pending-cancel-dialog] | Cancel and Late cancel are disabled. The approved list rules (10.3) are not built |
+| Waiter: Orders screen | Mock-only | Linked | [`scr-05c`][scr-05c-not-permitted-403], [`scr-05g`][scr-05g-authorized-waiter-orders], [`scr-05h`][scr-05h-authorized-waiter-late-cancelled] | Sample list with disabled actions; the 403 banner and the "Preview as" switch aren't built |
+| Staff permissions | Out of scope (sample screen in mock mode) | Linked | [`scr-08a`][scr-08a-staff-permissions] | Outside the MVP (#124). Not in the menu in http mode |
+| Loading, empty and error states | Built | Linked (generic cards only) | [`scr-07a`][scr-07a-states] | No screen-specific frames |
+| Unclear result of a new order: Retry, 10-minute limit, duplicate warning | Built | No frame | – | – |
+| Sign out while an order is unconfirmed | Built | No frame | – | – |
+| Checking the session, and a failed check | Built | No frame | – | – |
+| Wrong role, screen outside this version, page not found | Built | No frame | – | – |
+| Unclear result of a kitchen status change | Built | No frame | – | – |
+| Unclear result in New ingredient, Edit ingredient, Adjust stock and Edit recipe | Built | No frame | – | – |
+| Inventory filter All / Active only / Inactive only | Built | No frame | – | – |
+| Paging and Load more on lists | Built | No frame | – | – |
+| Narrow-screen layouts | Built | No frame | – | The frames are 1280 × 800 only |
+
+**Not linked.** All 39 main frames are linked in 9.1. The seven frames on "04 Optional states - excluded" (section 3) exist without links. None of them is needed for a screen on `develop`; `scr-06d` and `scr-06g` show variants of New menu item, which is pending.
+
+### 10.2 Pending pull requests
+
+Both were open on 11 Dec. Nothing in this subsection is on `develop`.
+
+**Waiter cancel and late cancel, [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237)**
+
+| Behavior in the pull request | Coverage | Frame | Difference |
+|---|---|---|---|
+| Cancel a Pending order from My open orders, reason optional | Linked | [`scr-02d`][scr-02d-waiter-cancel-dialog] | – |
+| Late cancel dialog, reason required (3–500 characters) | Linked | [`scr-05f`][scr-05f-authorized-waiter-late-cancel] | **Location:** the pull request opens it from **My open orders** on New order; `scr-05f` shows it opened from the **Orders** screen |
+| "Late cancel" action in a My open orders row | No frame | – | `scr-02a` draws no late-cancel button |
+| Waiter without the permission: "Ask a manager to cancel" | Linked | [`scr-02a`][scr-02a-waiter-default] | `scr-05c` ([link][scr-05c-not-permitted-403]) shows the 403 answer as a banner on the Orders screen instead |
+
+The pull request doesn't connect the Orders screen or manager cancel, and doesn't offer cancel in mock mode.
+
+**Menu items on Recipes, [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238)**
+
+| Behavior in the pull request | Coverage | Frame | Difference listed in the pull request |
+|---|---|---|---|
+| New menu item with its initial recipe | Linked | [`scr-06c`][scr-06c-new-menu-item], [`scr-06f`][scr-06f-new-menu-item-validation], [`scr-06e`][scr-06e-menu-item-created], [`scr-06h`][scr-06h-recipes-after-create] | Ingredient is a select with Remove per line; errors appear under the field and Create stays enabled; Back to recipes doesn't select the new item |
+| Edit details | No frame | – | – |
+| Archive item | No frame | – | – |
+| Restore item | No frame | – | – |
+| "Archived" badge | No frame | – | – |
+
+The frames are not redrawn for these choices; they are recorded here as differences.
+
+### 10.3 Differences between the prototype and the MVP
+
+The approved differences of 9.2 still apply. Approved Sprint 3 requirements and business rules take precedence over the prototype. On `develop` at `3b14ed6`:
+
+- **Table:** New order has the optional free-text field, at most 20 characters, as approved.
+- **Roles:** in http mode the role comes from the signed-in account, and the menu shows that role only. Mock mode keeps the demo role choice.
+- **Staff management:** not offered in http mode; opening its address says the screen isn't part of this version.
+- **Kitchen board:** Pending and Preparing show every date; Ready shows only orders created during the current Europe/Istanbul day.
+- **Unclear order result:** built as in [`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results), except that a rejected Retry never unlocks the draft, including the answers the contract treats as conclusive. No frame shows these states.
+- **Manager order list (approved on 11 Dec, not built):** Pending and Preparing orders from every date, and Ready and Cancelled orders created during the current Europe/Istanbul day, under the heading "Active & today's orders" or an equivalent subtitle ([decision](https://github.com/seng321-7th-team/PantryChef/issues/135#issuecomment-7617352883)). `scr-05a` shows "Today's orders".
+- **Not in the frames:** the items marked "No frame" in 10.1.
+- **In the frames, not on `develop`:** cancel and late cancel, the manager's order list, the waiter's Orders screen in http mode, Reservations, the history filters and New menu item.
+
+### 10.4 Related review and demo
+
+- **S3-04 consistency review** ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)): [preliminary report](https://github.com/seng321-7th-team/PantryChef/blob/eb6ec1c3f970abeb1a9fec946c97980d0d39ad35/docs/ui-ux/sprint3-ui-user-story-review.md) in [PR #207](https://github.com/seng321-7th-team/PantryChef/pull/207), which is a **draft** and not on `develop`. It reviewed `5bd070a` in mock mode, so its implementation findings are older than this section.
+- **S3-11 demo** ([#150](https://github.com/seng321-7th-team/PantryChef/issues/150)): [`../sprint3-demo-scenario.md`](../sprint3-demo-scenario.md) covers sign-in, opening stock (Adjust stock), order creation, the kitchen board and stock history on the running application. Its section 8.6 records a run of 10 Dec at `538c72e`.
+
+### 10.5 Figma baseline and pending pull requests
+
+**Product owner decision, 11 Dec** ([#183 comment](https://github.com/seng321-7th-team/PantryChef/issues/183#issuecomment-7617361858)):
+
+- The existing Figma frames remain the Sprint 2 design reference for Sprint 3. Updating or redrawing them isn't required for MVP acceptance.
+- Differences between the prototype and the implemented MVP, and the current flows and states, are documented instead.
+
+So the frames, their links and the 20 Nov export stay as they are, and the screens and states marked "No frame" are documented differences.
+
+Pending pull requests:
+
+- #237 and #238: when merged, move their rows from 10.2 to 10.1.
+- #207: link the report on `develop` once it is merged.

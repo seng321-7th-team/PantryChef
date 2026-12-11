@@ -5,7 +5,7 @@
 **Task:** S2-30 – User-flow Diagrams
 **Owner:** Tuğçe Çevik · **Reviewer:** Ayşe Dural
 **Status:** Draft
-**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds the section "Sprint 3 (S3-36)" before U1; the flows themselves are the Sprint 2 record.
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)) adds two sections before U1: [the status on `develop` at `3b14ed6`](#sprint-3-status-at-3b14ed6) (11 Dec, API contract 0.4.0) and [the approved rules with the 4 Dec snapshot](#sprint-3-s3-36). The flows themselves are the Sprint 2 record.
 
 Frame names (`scr-…`) are the Figma frame names listed in `docs/ui-ux/figma-links.md` (S2-33, merged into `develop` by [PR #71](https://github.com/seng321-7th-team/PantryChef/pull/71) on 20 Nov). Rules and error codes come from [`api/openapi.yaml`](../../api/openapi.yaml) (`develop`, version 0.2.0 since PR #62 was merged on 19 Nov; 0.2.1 since PR #91 on 20 Nov, wording only), the SRS and the refined backlog (merged in PR #54 and PR #55). Order flow: `PENDING` → `PREPARING` → `READY`. `CANCELLED` is terminal. There is no delivery feature.
 
@@ -37,7 +37,71 @@ Some results are Figma variable states on the same frames, not separate frames (
 
 For the general demo, start at `scr-01-login` (Flow 1) and choose a role.
 
+## Sprint 3 status at `3b14ed6`
+
+Checked on 11 Dec 2026 against `develop` at [`3b14ed6`](https://github.com/seng321-7th-team/PantryChef/tree/3b14ed684ae2e59b56a2191791fb48dbf4438377), API contract 0.4.0. The approved rules are in the [next section](#sprint-3-s3-36); frames for each screen are in [`figma-links.md`](figma-links.md#10-sprint-3-status-at-3b14ed6-s3-36). The user stories of each flow are named in the headings of the diagrams below.
+
+The Figma frames remain the Sprint 2 design reference and are not redrawn; where the Sprint 3 flows differ, this section records it, and the approved requirements and business rules take precedence ([product owner decision, 11 Dec](https://github.com/seng321-7th-team/PantryChef/issues/183#issuecomment-7617361858)).
+
+- **Built:** on `develop`, and calls the API in http mode.
+- **Mock-only:** shows sample data in mock mode; not connected, or not offered, in http mode.
+- **Planned:** in the MVP rules or the prototype, but not on `develop`.
+- **Pending:** in an open pull request; not part of `develop`.
+- **Out of scope:** not part of the Sprint 3 MVP.
+
+| Flow | Built | Mock-only | Planned or pending |
+|---|---|---|---|
+| U1 Waiter creates an order | Menu, current order with optional table, Send to kitchen, Retry of an unclear send, My open orders | – | Unlocking the draft after a conclusive rejected Retry (planned) |
+| U1a Sign-in errors | Sign-in, wrong credentials, session restore and expiry, role routing | – | – |
+| U2 Waiter cancels, and late cancel | – | Orders screen with disabled actions | Cancel and late cancel from My open orders: pending, [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237) |
+| U3, U4 Chef prepares an order | Kitchen board, Start preparing, Mark as ready, conflict message, Load more | – | – |
+| U5 Inventory and new ingredient | Stock levels, filters, New ingredient, Adjust stock | – | – |
+| U6 Ingredient lifecycle | Edit, deactivate, reactivate | – | – |
+| U7 Manager cancels orders, audit log | Audit log | Order list; Cancel and Late cancel disabled | Manager order list and cancel (planned; [list rules](#manager-order-list-approved-not-built) approved) |
+| U8 Manager edits a recipe | Recipes, versions, publish a new version | – | – |
+| U9 Common states | Loading, empty and error states on the connected screens | – | – |
+| U10 Inventory history | Stock movements | – | Reservations and history filters (planned) |
+| U11 New menu item | – | – | Pending, [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238), which also adds edit, archive and restore |
+| U12 Late-cancel permission | – | Sample screen | Out of scope ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147)) |
+
+### Implemented behavior
+
+These steps replace the prototype steps of the diagrams where they differ.
+
+- **Sign-in (U1a).** In http mode the application asks for sign-in and opens the page the user asked for, if the role may see it, otherwise the role's start page. A `401` on a protected request, or token expiry, ends the session and returns to sign-in with "Your session has expired."; a `403` doesn't. Mock mode has no sign-in, only the demo role choice.
+- **New order (U1).** The waiter adds dishes up to the portions available, optionally types a table (at most 20 characters) and sends. On success the screen shows the order number. A rejected first send (for example not enough stock, with the shortages) leaves the draft editable. When the result is unclear, the draft is locked and Retry sends the same body and `Idempotency-Key` for 10 minutes; starting a new order needs a duplicate warning. Signing out meanwhile asks first.
+- **Difference from the approved retry rule (U1).** Only a successful Retry settles the order. A rejected Retry keeps it locked, also for `409 INSUFFICIENT_STOCK`, `422 MENU_ITEM_UNAVAILABLE` and `422 IDEMPOTENCY_KEY_REUSED`.
+- **My open orders (U1, U2).** The signed-in waiter's Pending and Preparing orders from every date and today's Ready orders (Europe/Istanbul), refreshed every 20 s, with Load more. No cancel action on `develop`.
+- **Kitchen board (U3, U4).** Any Pending order can be started and any Preparing order marked as ready. An unclear result offers a Retry with the same key. A conflicting change shows a message and reloads the board.
+- **Inventory (U5, U6, U10).** The manager filters the stock table, creates an ingredient, edits, deactivates or reactivates it, adjusts stock with a reason, and opens the movement history below the table.
+- **Orders & audit (U7).** Only the audit log is read from the API. The order list says it isn't connected.
+- **Recipes (U8).** The manager selects a menu item, edits its recipe lines and publishes a new version. New menu item is disabled.
+
+### Manager order list (approved, not built)
+
+[Product owner decision, 11 Dec](https://github.com/seng321-7th-team/PantryChef/issues/135#issuecomment-7617352883), for the order list of Orders & audit (U7):
+
+- Pending and Preparing orders from every date; Ready and Cancelled orders created during the current Europe/Istanbul day (by `createdAt`).
+- Pending: cancel with an optional reason. Preparing and Ready: late cancel with a required reason of 3–500 characters. Cancelled: read-only.
+- The heading is "Active & today's orders", or an equivalent subtitle explains the scope. `scr-05a` shows "Today's orders".
+- An order from an earlier day that is cancelled today leaves the list and stays in the audit log. No order history or date-range filter is needed in Sprint 3.
+
+### Pending flows
+
+Neither is on `develop`.
+
+- **Cancel from My open orders ([PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237)).** A Pending order is cancelled after a confirmation with an optional reason. A Preparing or Ready order shows "Late cancel" to a waiter with `ORDER_LATE_CANCEL`, with a required reason of 3–500 characters; other waiters see "Ask a manager to cancel". **The late cancel opens from My open orders, while `scr-05f` and the U2 diagram show it on the Orders screen.**
+- **Menu items ([PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238)).** New menu item on its own page, then edit details, archive and restore from the Recipes screen. Edit, archive and restore have no frames.
+
+### Evidence
+
+- Behavior above: read from the code on `develop` at `3b14ed6`. The application wasn't run for this update.
+- Running application: the [S3-11 demo scenario](../sprint3-demo-scenario.md) (section 8.6) records a run of 10 Dec at `538c72e` against a real API and PostgreSQL, covering sign-in, an opening-stock adjustment, order creation, Start preparing, Mark as ready and stock history. `frontend/`, `backend/` and `api/` are the same at `3b14ed6`. It doesn't cover cancellation, ingredient editing, recipe editing or the audit log screen.
+- Consistency review: S3-04 ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)) has a [preliminary report](https://github.com/seng321-7th-team/PantryChef/blob/eb6ec1c3f970abeb1a9fec946c97980d0d39ad35/docs/ui-ux/sprint3-ui-user-story-review.md) in [PR #207](https://github.com/seng321-7th-team/PantryChef/pull/207), still a **draft**, based on `5bd070a` in mock mode.
+
 ## Sprint 3 (S3-36)
+
+> **Approved rules and a dated snapshot.** The approved rules in this section (sign-in and session, order lists, order creation) still apply. The "Observed at `c13d898`" statements, the status table and "Live verification" describe 4 Dec; for the current status see [Sprint 3 status at `3b14ed6`](#sprint-3-status-at-3b14ed6).
 
 The flows U1 to U12 below are the Sprint 2 prototype record and stay as drawn. This section records the approved Sprint 3 rules for them and what the application does on `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026, API contract 0.3.0). Approved rules and implemented behavior are listed separately; work that isn't on `develop` is not described as implemented. The mapping of screens to frames and the prototype differences are in [`figma-links.md`](figma-links.md) section 9.
 
@@ -323,5 +387,7 @@ Check of 20 Nov against `develop` at [`7270d63`](https://github.com/seng321-7th-
 The current FR/NFR mapping and the product-owner decisions are maintained in `docs/ui-ux/ui-user-story-review.md` (merged by [PR #50](https://github.com/seng321-7th-team/PantryChef/pull/50)). No backend/NFR pass is inferred from these diagrams.
 
 ## Not drawn (no frame)
+
+This list is about the Sprint 2 prototype. Implemented screens and states without a frame are listed in [`figma-links.md`](figma-links.md#101-screens-on-develop-and-their-frames).
 
 "Show inactive" filter, editing or archiving an existing menu item, staff account management beyond the late-cancel permission. A manager order-creation screen is not drawn on purpose (waiter-only order creation). Stock movements and reservations (U10), new menu item with its first recipe (U11) and the late-cancel permission (U12) are drawn since the 20 Nov export.
