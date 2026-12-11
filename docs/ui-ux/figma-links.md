@@ -5,7 +5,7 @@
 **Task:** S2-33 – Figma Links & UI Documentation
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
-**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)): sections 1–8 are the Sprint 2 record, section 9 is the mapping as checked on 4–5 Dec, and [section 10](#10-sprint-3-status-at-e2d4453-s3-36) is the status on `develop` at `e2d4453` (11 Dec).
+**Sprint 3 update:** S3-36 ([#183](https://github.com/seng321-7th-team/PantryChef/issues/183)): sections 1–8 are the Sprint 2 record, section 9 is the mapping as checked on 4–5 Dec, and [section 10](#10-sprint-3-status-at-f3b8783-s3-36) is the status on `develop` at `f3b8783` (11 Dec).
 
 ## 1. Links
 
@@ -193,7 +193,7 @@ Checked against `develop` at `7270d63` (20 Nov): [SRS](https://github.com/seng32
 
 ## 9. Sprint 3 MVP mapping (S3-36)
 
-> **Dated snapshot (4–5 Dec 2026, `c13d898`).** The Figma and PNG links in 9.1 are still the ones to use. The "Observed" statements, including those in 9.2, and the open points in 9.3 describe that date; for the current status see [section 10](#10-sprint-3-status-at-e2d4453-s3-36).
+> **Dated snapshot (4–5 Dec 2026, `c13d898`).** The Figma and PNG links in 9.1 are still the ones to use. The "Observed" statements, including those in 9.2, and the open points in 9.3 describe that date; for the current status see [section 10](#10-sprint-3-status-at-f3b8783-s3-36).
 
 Sections 1–8 are the Sprint 2 prototype record and stay as they were. This section maps the Sprint 3 MVP screens to those frames. It was checked against `develop` at [`c13d898`](https://github.com/seng321-7th-team/PantryChef/tree/c13d898d2e369ce781b6354bbc163d8d3fc14058) (4 Dec 2026), which has API contract 0.3.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)).
 
@@ -282,9 +282,9 @@ Figma check of 5 Dec 2026 (design file, read only):
 - **Figma check:** the frames and their links were checked against the Figma file on 5 Dec (section 9.1). Prototype interactions weren't retested in Sprint 3.
 - **Related work:** the screen-by-screen consistency review against the user stories is S3-04 ([#153](https://github.com/seng321-7th-team/PantryChef/issues/153)). The Sprint 3 demo, seed data and demo accounts are S3-11 ([#150](https://github.com/seng321-7th-team/PantryChef/issues/150)). This document doesn't repeat them.
 
-## 10. Sprint 3 status at `e2d4453` (S3-36)
+## 10. Sprint 3 status at `f3b8783` (S3-36)
 
-Checked on 11 Dec 2026 against `develop` at [`e2d4453`](https://github.com/seng321-7th-team/PantryChef/tree/e2d4453f704dee43f7542d068483390784b9d029), API contract 0.4.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)). That revision includes the menu item screens of [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238), merged as [`e2d4453`](https://github.com/seng321-7th-team/PantryChef/commit/e2d4453f704dee43f7542d068483390784b9d029). The behavior below comes from reading the code and [`../../frontend/README.md`](../../frontend/README.md); the application wasn't run for this update. Flow status is in [`user-flows.md`](user-flows.md#sprint-3-status-at-e2d4453), screen states in [`ui-prototype.md`](ui-prototype.md#9-sprint-3-screen-states-at-e2d4453-s3-36).
+Checked on 11 Dec 2026 against `develop` at [`f3b8783`](https://github.com/seng321-7th-team/PantryChef/tree/f3b87837cb72208d6211476f77675010225a2cb6), API contract 0.4.0 ([`../../api/openapi.yaml`](../../api/openapi.yaml)). That revision includes the menu item screens of [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238) (merge commit [`e2d4453`](https://github.com/seng321-7th-team/PantryChef/commit/e2d4453f704dee43f7542d068483390784b9d029)), the waiter's cancel and late cancel of [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237) ([`f21a210`](https://github.com/seng321-7th-team/PantryChef/commit/f21a210dced947ac03127645f01061450046cb01)) and the stock adjustment checks of [PR #242](https://github.com/seng321-7th-team/PantryChef/pull/242) ([`3343d3a`](https://github.com/seng321-7th-team/PantryChef/commit/3343d3a0993b136567ab95cf7213a46b2a342076)). The manager's order list with Cancel and Late cancel, [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244), is open and not part of it. The behavior below comes from reading the code and [`../../frontend/README.md`](../../frontend/README.md); the application wasn't run for this update. Flow status is in [`user-flows.md`](user-flows.md#sprint-3-status-at-f3b8783), screen states in [`ui-prototype.md`](ui-prototype.md#9-sprint-3-screen-states-at-f3b8783-s3-36).
 
 Status words:
 
@@ -309,7 +309,12 @@ On 11 Dec the page "03 Screens v2" still had 39 frames, with the names listed in
 | Sign-in and wrong credentials | Built | Linked | [`scr-01`][scr-01-login], [`scr-01b`][scr-01b-login-error] | The role buttons on the frame are not in the application's sign-in form |
 | Session expired | Built | Linked | [`scr-01c`][scr-01c-session-expired] | Shown as a message above the sign-in form |
 | New order: menu, current order, send, not enough stock, sent | Built | Linked | [`scr-02a`][scr-02a-waiter-default], [`scr-02b`][scr-02b-waiter-insufficient-stock], [`scr-02c`][scr-02c-waiter-order-sent] | Free-text table instead of the picker. Add and + stop at the portions available |
-| My open orders | Built | Linked | [`scr-02a`][scr-02a-waiter-default] | Rows have no cancel action on `develop`. Refresh and Load more are not drawn |
+| My open orders | Built | Linked | [`scr-02a`][scr-02a-waiter-default] | Refresh and Load more are not drawn. Cancel and late cancel: see the rows below |
+| Cancel a Pending order from My open orders ([`f21a210`](https://github.com/seng321-7th-team/PantryChef/commit/f21a210dced947ac03127645f01061450046cb01)) | Built | Linked | [`scr-02d`][scr-02d-waiter-cancel-dialog] | Reason optional; the dialog says the reserved ingredients are released. The Cancel button is the one drawn in [`scr-02a`][scr-02a-waiter-default]. Not offered in mock mode |
+| Late cancel dialog for a waiter with `ORDER_LATE_CANCEL` ([`f21a210`](https://github.com/seng321-7th-team/PantryChef/commit/f21a210dced947ac03127645f01061450046cb01)) | Built | Linked | [`scr-05f`][scr-05f-authorized-waiter-late-cancel] | **Location:** it opens from **My open orders** on New order; `scr-05f` shows it opened from the **Orders** screen. Reason of 3–500 characters required; the dialog says consumed stock is not returned |
+| "Late cancel" button in a My open orders row | Built | No frame | – | `scr-02a` draws no late-cancel button |
+| Waiter without the permission: "Ask a manager to cancel" | Built | Linked | [`scr-02a`][scr-02a-waiter-default] | The server's `403 LATE_CANCEL_NOT_PERMITTED` shows as a message above the list; `scr-05c` ([link][scr-05c-not-permitted-403]) shows it as a banner on the Orders screen |
+| Cancel answers (409, 403, 404, 422), unclear result with "Close", locked order, failed-refresh warning ([`f21a210`](https://github.com/seng321-7th-team/PantryChef/commit/f21a210dced947ac03127645f01061450046cb01)) | Built | No frame | – | See [`ui-prototype.md`](ui-prototype.md#92-rejected-and-unclear-writes) |
 | Kitchen board | Built | Linked | [`scr-03a`][scr-03a-kitchen-board], [`scr-03b`][scr-03b-kitchen-deducting], [`scr-03c`][scr-03c-kitchen-preparing], [`scr-03d`][scr-03d-kitchen-conflict], [`scr-03e`][scr-03e-kitchen-ready] | Every order in a valid state has its action. Load more is not drawn |
 | Inventory: stock table and low-stock filter | Built | Linked | [`scr-04a`][scr-04a-inventory] | Pages of 50 rows; the low-stock banner counts the shown page only |
 | Adjust stock and its stock error | Built | Linked | [`scr-04b`][scr-04b-inventory-adjust-dialog], [`scr-04c`][scr-04c-inventory-adjust-error] | Disabled in mock mode |
@@ -324,7 +329,7 @@ On 11 Dec the page "03 Screens v2" still had 39 frames, with the names listed in
 | "Archived" badge on menu items ([`e2d4453`](https://github.com/seng321-7th-team/PantryChef/commit/e2d4453f704dee43f7542d068483390784b9d029)) | Built | No frame | – | – |
 | Edit recipe | Built | Linked | [`scr-06b`][scr-06b-recipes-edit-dialog] | Disabled in mock mode |
 | Orders & audit: audit log | Built | Linked | [`scr-05a`][scr-05a-orders-and-audit], [`scr-05e`][scr-05e-late-cancel-audit] | Paged list; entity names and `details` aren't shown |
-| Orders & audit: order list and manager cancel | Mock-only | Linked | [`scr-05a`][scr-05a-orders-and-audit], [`scr-05b`][scr-05b-late-cancel-dialog], [`scr-05d`][scr-05d-pending-cancel-dialog] | Cancel and Late cancel are disabled. The approved list rules (10.3) are not built |
+| Orders & audit: order list and manager cancel | Mock-only; live list pending ([PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244)) | Linked | [`scr-05a`][scr-05a-orders-and-audit], [`scr-05b`][scr-05b-late-cancel-dialog], [`scr-05d`][scr-05d-pending-cancel-dialog] | Cancel and Late cancel are disabled on `develop`. The approved list rules (10.3) are in [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244) |
 | Waiter: Orders screen | Mock-only | Linked | [`scr-05c`][scr-05c-not-permitted-403], [`scr-05g`][scr-05g-authorized-waiter-orders], [`scr-05h`][scr-05h-authorized-waiter-late-cancelled] | Sample list with disabled actions; the 403 banner and the "Preview as" switch aren't built |
 | Staff permissions | Out of scope (sample screen in mock mode) | Linked | [`scr-08a`][scr-08a-staff-permissions] | Outside the MVP (#124). Not in the menu in http mode |
 | Loading, empty and error states | Built | Linked (generic cards only) | [`scr-07a`][scr-07a-states] | No screen-specific frames |
@@ -344,29 +349,31 @@ On 11 Dec the page "03 Screens v2" still had 39 frames, with the names listed in
 
 Open on 11 Dec. Nothing in this subsection is on `develop`.
 
-**Waiter cancel and late cancel, [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237)**
+**Manager's "Active & today's orders" with Cancel and Late cancel, [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244)**
 
 | Behavior in the pull request | Coverage | Frame | Difference |
 |---|---|---|---|
-| Cancel a Pending order from My open orders, reason optional | Linked | [`scr-02d`][scr-02d-waiter-cancel-dialog] | – |
-| Late cancel dialog, reason required (3–500 characters) | Linked | [`scr-05f`][scr-05f-authorized-waiter-late-cancel] | **Location:** the pull request opens it from **My open orders** on New order; `scr-05f` shows it opened from the **Orders** screen |
-| "Late cancel" action in a My open orders row | No frame | – | `scr-02a` draws no late-cancel button |
-| Waiter without the permission: "Ask a manager to cancel" | Linked | [`scr-02a`][scr-02a-waiter-default] | `scr-05c` ([link][scr-05c-not-permitted-403]) shows the 403 answer as a banner on the Orders screen instead |
+| The list in Orders & audit, Pending and Preparing from every date, Ready and Cancelled from today (10.3) | Linked | [`scr-05a`][scr-05a-orders-and-audit] | The frame's list is titled "Today's orders"; the heading follows the decision |
+| Cancel a Pending order | Linked | [`scr-05d`][scr-05d-pending-cancel-dialog] | – |
+| Late cancel a Preparing or Ready order, reason required | Linked | [`scr-05b`][scr-05b-late-cancel-dialog] | – |
+| Created time, creator and total in each row | No frame | – | `scr-05a` shows number, table, items and status |
+| Unclear result, locked order and failed-refresh warning, as on My open orders | No frame | – | – |
 
-The pull request doesn't connect the Orders screen or manager cancel, and doesn't offer cancel in mock mode.
+The pull request reuses the cancel dialog of [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237).
 
 ### 10.3 Differences between the prototype and the MVP
 
-The approved differences of 9.2 still apply. Approved Sprint 3 requirements and business rules take precedence over the prototype. On `develop` at `e2d4453`:
+The approved differences of 9.2 still apply. Approved Sprint 3 requirements and business rules take precedence over the prototype. On `develop` at `f3b8783`:
 
 - **Table:** New order has the optional free-text field, at most 20 characters, as approved.
 - **Roles:** in http mode the role comes from the signed-in account, and the menu shows that role only. Mock mode keeps the demo role choice.
 - **Staff management:** not offered in http mode; opening its address says the screen isn't part of this version.
 - **Kitchen board:** Pending and Preparing show every date; Ready shows only orders created during the current Europe/Istanbul day.
 - **Unclear order result:** built as in [`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results), except that a rejected Retry never unlocks the draft, including the answers the contract treats as conclusive. No frame shows these states.
-- **Manager order list (approved on 11 Dec, not built):** Pending and Preparing orders from every date, and Ready and Cancelled orders created during the current Europe/Istanbul day, under the heading "Active & today's orders" or an equivalent subtitle ([decision](https://github.com/seng321-7th-team/PantryChef/issues/135#issuecomment-7617352883)). `scr-05a` shows "Today's orders".
+- **Manager order list (approved on 11 Dec; pending in [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244)):** Pending and Preparing orders from every date, and Ready and Cancelled orders created during the current Europe/Istanbul day, under the heading "Active & today's orders" or an equivalent subtitle ([decision](https://github.com/seng321-7th-team/PantryChef/issues/135#issuecomment-7617352883)). `scr-05a` shows "Today's orders".
+- **Waiter cancel (built, [`f21a210`](https://github.com/seng321-7th-team/PantryChef/commit/f21a210dced947ac03127645f01061450046cb01)):** the late cancel opens from My open orders, not from the Orders screen of `scr-05f`; the `403` shows as a message above the list, not as the banner of `scr-05c`; the row of a waiter without the permission says "Ask a manager to cancel". Mock mode offers no cancel, and the waiter's Orders screen is still the sample list.
 - **Not in the frames:** the items marked "No frame" in 10.1.
-- **In the frames, not on `develop`:** cancel and late cancel, the manager's order list, the waiter's Orders screen in http mode, Reservations and the history filters.
+- **In the frames, not on `develop`:** the manager's order list with cancel and late cancel (pending), the waiter's Orders screen in http mode, Reservations and the history filters.
 
 ### 10.4 Related review and demo
 
@@ -384,5 +391,5 @@ So the frames, their links and the 20 Nov export stay as they are, and the scree
 
 Pending pull requests:
 
-- #237: when merged, move its rows from 10.2 to 10.1.
+- [#244](https://github.com/seng321-7th-team/PantryChef/pull/244): when merged, move its rows from 10.2 to 10.1 and update the manager order list in 10.3, [`user-flows.md`](user-flows.md#manager-order-list-approved-pending-in-pr-244) and [`ui-prototype.md`](ui-prototype.md#9-sprint-3-screen-states-at-f3b8783-s3-36).
 - #207: link the report on `develop` once it is merged.
