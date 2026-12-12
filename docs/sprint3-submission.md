@@ -12,7 +12,7 @@
 | Repository | https://github.com/seng321-7th-team/PantryChef |
 | Submission owner | Bilgesu Nacak |
 | Assigned reviewer | Burcu Ücük |
-| Document version | 0.1 — Preliminary submission candidate |
+| Document version | 0.2 — Updated preliminary submission candidate |
 | Preparation date | December 12, 2026 |
 | Development baseline | d367a70dc7a31686a475a9afc187acd36d78c0e4 |
 | Submission status | In Progress — Not Submitted |
@@ -151,6 +151,55 @@ ingredient reservation and exactly-once stock consumption.
 These results represent the documented development-stage
 demo and must not be represented as tests executed on the
 final release revision.
+
+### 4.6 Integrated Product Owner Acceptance Evidence
+
+The [Sprint 3 MVP Acceptance Review](testing/sprint3-mvp-acceptance-review.md)
+was integrated through [PR #225](https://github.com/seng321-7th-team/PantryChef/pull/225)
+at develop revision 9c4372d.
+
+The report records 10/10 successful focused live checks
+on application revision a9c98c6.
+
+| Interim Assessment | Count |
+| --- | ---: |
+| PASS | 9 |
+| PARTIAL | 2 |
+| BLOCKED | 0 |
+| PENDING | 1 |
+| FAIL | 0 |
+| Total | 12 |
+
+The documented findings dispositions are:
+
+- PO-F01: RESOLVED — Manager Orders live verification.
+- PO-F02: ACCEPTED FOLLOW-UP — dedicated Waiter Orders page.
+- PO-F03: RESOLVED — successful-submission menu refresh.
+
+The IDEMPOTENCY_KEY_REUSED presentation limitation
+remains a documented follow-up.
+
+The interim assessment does not establish unconditional
+final MVP acceptance. Final reviewer and release-specific
+verification remain subject to the documented requirements.
+
+Comprehensive negative authorization verification was
+outside the focused live verification scope.
+
+The formal performance verification protocol was not
+executed during these focused UI checks.
+
+The [S3-04 Figma Consistency Review](ui-ux/sprint3-ui-user-story-review.md)
+was integrated through PR #207.
+
+The updated development integration baseline is
+9c4372d842dbaa80ce639cb79c106595d51eba3b.
+
+[CI #736](https://github.com/seng321-7th-team/PantryChef/actions/runs/49019994045)
+completed successfully for this integration baseline.
+
+Final release-specific CI and unit-only coverage
+verification remain pending.
 
 ## 5. CI and Test Evidence
 
