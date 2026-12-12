@@ -658,3 +658,311 @@ No implementation changes are included in this review.
 The live review substantially advances S3-04 but
 does not claim final MVP consistency approval.
 Issue #153 remains In Progress.
+
+
+## 19. Updated Requirements and Live Findings Reconciliation
+
+Review date: 12 December 2026.
+
+This section records the subsequent integration and focused
+live verification results. Historical findings and evidence
+in Sections 1 through 18 remain unchanged.
+
+### 19.1 Reviewed Application Baseline
+
+| Property | Observed value |
+|---|---|
+| Application revision | a9c98c65411e2a8b4ae29a6a88a9f11672e58d67 |
+| Branch | develop |
+| Environment | Windows, WSL 2, Docker Compose |
+| Docker Engine | 29.10.1 |
+| PostgreSQL | 18.7 |
+| Browser | Microsoft Edge |
+| Frontend mode | HTTP, API v1 |
+| Container health | 3/3 healthy |
+| API health | UP |
+| Database health | UP |
+| Existing database | Preserved |
+| Working tree | Clean |
+
+The focused live verification was performed on the integrated
+develop revision, not on a final tagged release revision.
+
+No database reset or additional seed execution was required.
+
+### 19.2 Approved Requirements Reconciliation
+
+The previously outstanding requirements approval dependency
+has been resolved.
+
+| Task | Reference | Status |
+|---|---|---|
+| S3-01 | Issue #124, PR #130 | CLOSED, 9/9 criteria |
+| S3-02 | Issue #125, PR #128 | CLOSED |
+| S3-03 | Issue #129, PR #130 | CLOSED, 10/10 criteria |
+| S3-05 | Issue #154 | CLOSED, 11/11 criteria |
+
+PR #130 was merged at `f6c04c3`.
+
+The approved SRS, functional and non-functional requirements,
+Product Backlog and OpenAPI 0.4.0 contract remain the
+requirements baseline for this review.
+
+The requirements integration recorded four reviewer approvals,
+five successful CI checks and successful post-merge document
+integrity verification.
+
+S3-05 completion is supported by the implementation PRs,
+1015/1015 frontend regression tests, 362/362 Manager regression
+tests, 18/18 selected live validation checks and the final
+frontend reviewer confirmation.
+
+References:
+
+- [Approved requirements](https://github.com/seng321-7th-team/PantryChef/pull/130)
+- [S3-01 completion](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7653086325)
+- [S3-03 completion](https://github.com/seng321-7th-team/PantryChef/issues/129#issuecomment-7653094762)
+- [S3-05 completion](https://github.com/seng321-7th-team/PantryChef/issues/154#issuecomment-7655091336)
+
+### 19.3 Manager Menu Item Design Reconciliation
+
+PR #238 was merged at `e2d4453`.
+
+The post-merge Product Owner design review accepted ten
+implementation-level UI decisions, including:
+
+- Separate Edit details and Edit recipe actions.
+- Archive confirmation and Restore behavior.
+- Archived status badges.
+- Price and description presentation.
+- Ingredient dropdown and recipe line removal.
+- Field-level validation feedback.
+- Create action availability following validation errors.
+- Navigation back to Recipes without automatic item selection.
+
+These adaptations are consistent with the documented prototype
+patterns and do not expand the approved MVP scope.
+
+The author reported 930/930 automated tests and 16/16 real API
+verification checks. The technical review was approved.
+
+The design acceptance is based on documented Figma references,
+implementation and supporting tests. It does not claim a
+new pixel-level Figma inspection or accessibility certification.
+
+Reference:
+
+- [Post-merge UI design review](https://github.com/seng321-7th-team/PantryChef/pull/238#issuecomment-7653177462)
+
+### 19.4 F09 - Manager Orders Integration
+
+Implementation: PR #244, merged at `dbab6ae`.
+
+The previously observed API integration placeholder has been
+replaced with the Active and today's orders panel.
+
+Observed live behavior:
+
+- Existing audit history was retained.
+- Previous-day terminal orders were excluded from the current list.
+- Today's new Pending order was displayed with the correct
+  creator, table, recipe version, total and status.
+- Manager normal cancellation was available for Pending orders.
+- Manager late cancellation was available for Preparing orders.
+- Both cancelled orders remained visible in today's list.
+- Cancelled rows had no further cancellation action.
+
+Order #4, Table 4, contained one Tomato Soup using recipe v1,
+with a total of 80.00 TRY.
+
+The Manager cancelled it without entering a reason.
+The cancellation released 300 g of reserved Tomato without
+changing physical stock.
+
+Order #5, Table 5, was moved to Preparing by the Chef.
+The Manager late-cancellation dialog required a reason
+of 3-500 characters and explained that consumed ingredients
+would not be returned to stock.
+
+An empty reason was rejected with validation feedback.
+A valid reason allowed cancellation without stock restoration.
+
+Disposition: RESOLVED within the observed affected-path scope.
+
+### 19.5 F10 - Dedicated Waiter Orders Page
+
+The frontend owner confirmed that the dedicated Waiter Orders
+page is retained as a separate documented follow-up.
+
+The approved current MVP flow uses My open orders on the
+New order page for waiter status and cancellation actions.
+
+Live verification on the integrated revision confirmed that
+order #4 appeared in My open orders following use of the
+panel's Refresh action.
+
+The order number, table, item, Pending status and Cancel
+action were displayed correctly.
+
+Automatic refresh of this order-list panel immediately
+after submission was not observed. This is distinct from
+the automatic menu availability refresh covered by F11.
+
+The dedicated Orders page has not been claimed as implemented.
+
+Disposition: ACCEPTED FOLLOW-UP for the current MVP scope.
+
+Reference:
+
+- [Frontend owner scope confirmation](https://github.com/seng321-7th-team/PantryChef/issues/156#issuecomment-7653786452)
+
+### 19.6 F11 - Automatic Menu Availability Refresh
+
+Implementation: PR #248, merged at `deeede2`.
+
+The focused live check was performed with Tomato Soup v1,
+requiring 300 g Tomato per portion.
+
+For orders #4 and #5:
+
+- The initial menu displayed one available portion.
+- The Waiter successfully submitted one portion.
+- Tomato Soup changed to Out of stock without page reload.
+- The menu action became unavailable.
+- The submitted cart was cleared.
+- The successful order notice remained visible.
+
+The original stale-availability observation was not reproduced
+in either successful-submission check.
+
+The implementation also includes automated coverage of
+successful replay, conclusive stock-related rejection,
+menu refresh failure and uncertain submission safeguards.
+
+Those additional failure and replay paths were not independently
+re-executed in this focused browser session.
+
+The IDEMPOTENCY_KEY_REUSED presentation limitation remains
+a documented separate follow-up.
+
+Disposition: RESOLVED for the original successful-submission
+availability refresh finding.
+
+Reference:
+
+- [Menu refresh implementation](https://github.com/seng321-7th-team/PantryChef/pull/248)
+
+### 19.7 Focused Live Verification Register
+
+| ID | Verification | Result |
+|---|---|---|
+| UI-LV-01 | Automatic menu availability refresh | PASS |
+| UI-LV-02 | My open orders after manual Refresh | PASS |
+| UI-LV-03 | Manager Orders integration | PASS |
+| UI-LV-04 | Manager normal cancellation | PASS |
+| UI-LV-05 | Reservation release without physical deduction | PASS |
+| UI-LV-06 | Low-stock warning appearance and clearance | PASS |
+| UI-LV-07 | Normal cancellation audit entry | PASS |
+| UI-LV-08 | Manager late cancellation with required reason | PASS |
+| UI-LV-09 | No restoration of consumed stock | PASS |
+| UI-LV-10 | Late cancellation audit entry | PASS |
+
+Focused live verification: 10 PASS, 0 FAIL.
+
+These are selected affected-path UI checks, not a replacement
+for the full requirements, regression or release test suites.
+
+### 19.8 Stock and Audit Reconciliation
+
+All Tomato stock quantities are in grams.
+
+| Stage | On hand | Reserved | Available |
+|---|---:|---:|---:|
+| Initial persisted stock | 400 | 0 | 400 |
+| Order #4 Pending | 400 | 300 | 100 |
+| Order #4 Cancelled | 400 | 0 | 400 |
+| Order #5 Preparing | 100 | 0 | 100 |
+| Order #5 Cancelled | 100 | 0 | 100 |
+
+The physical stock deduction during preparation was 300 g.
+The subsequent late cancellation did not restore that stock.
+
+The Tomato low-stock threshold was 200 g.
+The low-stock warning appeared at 100 g available, cleared
+after normal cancellation restored availability to 400 g,
+and remained visible after preparation and late cancellation.
+
+Test Milk remained at 500/0/500 ml throughout the observed
+inventory checks.
+
+| Order | Actor | Event | Previous status | Time |
+|---|---|---|---|---|
+| #4 | demo_manager | ORDER_CANCELLED | PENDING | 21:21 |
+| #5 | demo_manager | ORDER_LATE_CANCELLED | PREPARING | 21:29 |
+
+Both events were recorded on 12 December 2026.
+
+Displayed order identifiers:
+
+- Normal cancellation: dbe6b199.
+- Late cancellation: dd1235cc.
+
+Late cancellation reason:
+S3-06 Manager late cancellation verification.
+
+The new audit entries became visible when the Manager
+returned to Orders and audit after visiting Inventory.
+
+Immediate automatic audit refresh was not observed.
+
+### 19.9 Updated Findings Disposition
+
+| Finding | Updated disposition | Evidence |
+|---|---|---|
+| F09 | RESOLVED - live verified | PR #244 and Manager cancellation scenarios |
+| F10 | ACCEPTED FOLLOW-UP | Frontend owner confirmation and My open orders verification |
+| F11 | RESOLVED - live verified | PR #248 and two successful submission checks |
+
+Related historical findings:
+
+- F05: additional Retry implementation and automated evidence
+  are available through PR #248; remaining presentation
+  limitations are documented.
+- F07: Manager normal and Preparing late cancellation paths
+  have now been independently verified.
+- F08: additional Manager cancellation audit events and
+  stock reconciliation have been observed.
+
+The historical findings remain preserved for their original
+reviewed revisions.
+
+### 19.10 Review Readiness and Remaining Limitations
+
+The assigned reviewer's requested findings reconciliation
+has been addressed within the documented integration scope.
+
+Reference:
+
+- [Section 18 reviewer feedback](https://github.com/seng321-7th-team/PantryChef/pull/207#issuecomment-7629276946)
+
+The application was shut down safely after verification.
+The PostgreSQL volume `pantrychef_pgdata` was retained.
+
+No application source code changes were required by this review.
+
+Remaining limitations:
+
+- Final release revision reconciliation and CI confirmation.
+- Assigned reviewer final approval.
+- Separate final integrated MVP acceptance under S3-06.
+- Separate release-specific unit-only coverage verification.
+- Dedicated Waiter Orders page and IDEMPOTENCY_KEY_REUSED
+  presentation follow-ups.
+
+The reviewed affected paths are consistent with the approved
+MVP scope and the accepted implementation adaptations.
+
+S3-04 is ready for final reviewer consideration, subject
+to the remaining revision and approval requirements.
+
+Issue #153 remains In Progress until final review and closure.
