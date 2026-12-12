@@ -826,3 +826,227 @@ evidence without certifying untested behavior.
 
 Final release acceptance remains pending.
 Issue #155 remains In Progress.
+
+
+## 21. Updated QA Evidence and Integration Reconciliation
+
+Date: 12 December 2026.
+
+Application integration baseline: `f6c04c3`.
+
+The historical execution results in Sections 19 and 20 remain unchanged.
+This section reconciles subsequent QA evidence, approved requirements,
+review decisions and implementation progress. It does not establish
+final release acceptance.
+
+### 21.1 QA Evidence Register
+
+The QA Engineer provided the following supporting evidence:
+
+| Reference | Evidence | Result |
+|---|---|---|
+| PR #200 | Sprint 3 test plan | Merged |
+| PR #201 | Quality metrics and NFR verification protocol | Merged |
+| PR #202 | Requirements-to-test traceability | Merged |
+| PR #230 | Targeted reservation unit tests on `3b9e5d5` | 43/43 PASS, two suites |
+| PR #204 | PostgreSQL integration and rollback verification | 84 suites, 1399 tests PASS |
+| PR #203 | Real HTTP MVP smoke test on `5057a54` | PASS within recorded scope |
+
+The targeted unit tests cover shared ingredients, portion scaling,
+complete reservations and insufficient-stock rejection before
+order or reservation writes.
+
+The PostgreSQL evidence includes TC-07, where a shortage in the
+second ingredient leaves balances and persisted state unchanged.
+
+Both TC-15 variants verify rollback after business writes during
+PREPARING and cancellation from PENDING, followed by successful
+retry with the same idempotency key.
+
+Evidence references:
+
+- [QA evidence confirmation](https://github.com/seng321-7th-team/PantryChef/pull/225#issuecomment-7623445028)
+- [PR #230 criteria-to-test mapping](https://github.com/seng321-7th-team/PantryChef/pull/230/files)
+- [Targeted test baseline CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48289038328)
+- [PostgreSQL integration evidence](https://github.com/seng321-7th-team/PantryChef/actions/runs/48773507415/job/149943399044)
+- [PR #204 final CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48789265116)
+
+### 21.2 Backend Evidence on the Live PO Revision
+
+The QA Engineer confirmed additional backend evidence on the
+same application revision used for Section 20:
+
+`f3b87837cb72208d6211476f77675010225a2cb6`
+
+| Acceptance scenario | Supporting backend evidence |
+|---|---|
+| PO-AC-02 | Protected-route authorization checks |
+| PO-AC-03 | WAITER-only order creation |
+| PO-AC-04 | Insufficient stock, atomic reservation and replay |
+| PO-AC-05 | Exactly-once stock consumption |
+| PO-AC-07 | Cancellation and transaction rollback |
+| PO-AC-08 | Existing-order recipe snapshot retention |
+| PO-AC-09 | Low-stock boundaries and operation history |
+
+Relevant integration suites:
+
+- `orders-create-http.integration.spec.ts`
+- `orders-create.integration.spec.ts`
+- `orders-status.integration.spec.ts`
+- `orders-status-cancel.integration.spec.ts`
+- `history.integration.spec.ts`
+
+Evidence:
+
+- [QA reconciliation confirmation](https://github.com/seng321-7th-team/PantryChef/pull/225#issuecomment-7630607105)
+- [PostgreSQL CI on the live PO application revision](https://github.com/seng321-7th-team/PantryChef/actions/runs/48789834621/job/149999650268)
+
+These results strengthen the backend portions of the corresponding
+criteria. They do not replace remaining live UI checks or automatically
+promote the PARTIAL assessments to PASS.
+
+### 21.3 Real MVP Smoke Evidence
+
+PR #203 records a real HTTP smoke test on:
+
+`5057a54e1b8c8761fd7260ea8619083e3184a7d4`
+
+The QA environment used Docker Compose, macOS, Safari and
+PostgreSQL 18.7.
+
+Reported results:
+
+- Initial order creation and POST replay returned HTTP 201.
+- The replay returned the same order ID and replay header.
+- PREPARING and its PATCH replay returned HTTP 200.
+- The order subsequently reached READY.
+- PostgreSQL confirmed one order, one reservation and one
+  physical stock deduction.
+
+| State | On hand (g) | Reserved (g) | Available (g) |
+|---|---:|---:|---:|
+| PENDING | 1000 | 300 | 700 |
+| PREPARING | 700 | 0 | 700 |
+| READY | 700 | 0 | 700 |
+
+Tuğçe has formally approved PR #203. The PR remains open as of
+this reconciliation. This supersedes the earlier reviewer-pending
+statement in Section 20.7 without changing the historical smoke result.
+
+References:
+
+- [Smoke test record](https://github.com/seng321-7th-team/PantryChef/blob/f2fb4d2500428795c53f1308ef33b7a0b21a2dc4/docs/testing/sprint3-smoke-test.md)
+- [Smoke baseline CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48776717483)
+- [Tuğçe's approval](https://github.com/seng321-7th-team/PantryChef/pull/203#pullrequestreview-6303711991)
+
+### 21.4 Approved Requirements Baseline
+
+| Task | Reference | Current status |
+|---|---|---|
+| S3-01 | Issue #124 / PR #130 | CLOSED, 9/9 criteria |
+| S3-02 | Issue #125 / PR #128 | CLOSED |
+| S3-03 | Issue #129 / PR #130 | CLOSED, 10/10 criteria |
+
+PR #130 was merged into develop at:
+
+`f6c04c37374239ea546d6428f7e03faefe5fbf14`
+
+Verification:
+
+- Four reviewer approvals recorded.
+- Five required CI checks passed on the integration candidate.
+- Post-merge SRS, FR/NFR and System Vision integrity passed.
+- FR-US mappings: 14/14 consistent.
+- OpenAPI 0.4.0 alignment preserved.
+- Approved scope and business rules preserved.
+
+The previously pending requirements approval dependency is resolved.
+Final integrated MVP compliance remains subject to the remaining
+acceptance checks.
+
+References:
+
+- [PR #130](https://github.com/seng321-7th-team/PantryChef/pull/130)
+- [S3-01 completion](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7653086325)
+- [S3-03 completion](https://github.com/seng321-7th-team/PantryChef/issues/129#issuecomment-7653094762)
+
+### 21.5 Updated UI Implementation Evidence
+
+PR #238: Menu item creation, editing, archive and restore.
+
+- Merged revision: `e2d4453`.
+- Technical review approved.
+- Post-merge Product Owner design review completed.
+- Ten implementation-level UI design decisions accepted.
+- Author-reported automated tests: 930/930 PASS.
+- Author-reported real API verification: 16/16 PASS.
+
+PR #244: Manager Active and today's orders.
+
+- Merged revision: `dbab6ae`.
+- Manager order listing and authorized cancellation implemented.
+- PENDING and PREPARING orders from any date.
+- READY and CANCELLED orders created during the current
+  Europe/Istanbul day.
+- Author-reported live verification supports cancellation
+  and stock reconciliation.
+- Independent affected-path verification remains pending.
+
+PR #248: Waiter menu availability refresh and conclusive Retry.
+
+- Product Owner approval recorded on `15ab361`.
+- Automatic refresh after successful creation, successful replay
+  and applicable stock-related rejection responses.
+- Conclusive rejection unlocks the draft.
+- Unclear outcomes retain retry safeguards.
+- CI #700 passed on the reviewed revision.
+- Subsequent branch revision: `d09c6f7`.
+- Merge and verification of the updated candidate remain pending.
+
+References:
+
+- [PR #238 design acceptance](https://github.com/seng321-7th-team/PantryChef/pull/238#issuecomment-7653177462)
+- [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244)
+- [PR #248](https://github.com/seng321-7th-team/PantryChef/pull/248)
+- [PR #248 reviewed candidate CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/48874312146)
+
+### 21.6 Acceptance Findings Reconciliation
+
+| PO finding | S3-04 finding | Updated disposition |
+|---|---|---|
+| PO-F01 | F09 | Manager Orders implementation merged in #244; independent live verification pending |
+| PO-F02 | F10 | Dedicated Waiter Orders page disposition requested from frontend owner |
+| PO-F03 | F11 | Fix reviewed and approved in #248; merge and live verification pending |
+
+The original observations remain valid for the historical
+application revision used in Section 20.
+
+No finding is closed solely because supporting implementation
+or automated tests exist.
+
+### 21.7 Current Acceptance Position
+
+The historical Section 20 assessment remains:
+
+| Assessment | Count |
+|---|---:|
+| PASS | 2 |
+| PARTIAL | 8 |
+| BLOCKED | 1 |
+| PENDING | 1 |
+| FAIL | 0 |
+| Total | 12 |
+
+Remaining activities:
+
+- Confirm the disposition of the dedicated Waiter Orders page.
+- Complete affected-path live verification after integration.
+- Confirm S3-04 and S3-05 closure.
+- Reconcile the final application revision and CI evidence.
+- Obtain final Product Owner acceptance reviewer approval.
+- Verify release-specific unit-only line coverage of at least 50 percent.
+
+Combined backend CI coverage, frontend coverage and targeted
+unit-test results do not replace the release-specific measurement.
+
+Final integrated MVP acceptance remains pending.
