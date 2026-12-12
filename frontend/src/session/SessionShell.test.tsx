@@ -789,20 +789,25 @@ describe('Recipes in http mode (#135)', () => {
 });
 
 describe('Orders & audit in http mode (#135)', () => {
-  it('reads GET /audit-logs with the session token and no order list', async () => {
+  it('reads GET /audit-logs and both order groups with the session token', async () => {
     storeToken('stored-token');
     const emptyPage = { items: [], page: { number: 1, size: 20, totalItems: 0, totalPages: 0 } };
     const { calls } = renderApp('#/manager/orders', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/audit-logs') return json(emptyPage);
+      if (path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
     expect(await screen.findByText('No audit entries yet.')).toBeInTheDocument();
-    expect(screen.getByText('This list is not connected to the API yet.')).toBeInTheDocument();
-    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
-      ['GET', '/auth/me', 'Bearer stored-token'],
+    expect(await screen.findByText('No active orders, and no orders ready or cancelled today.')).toBeInTheDocument();
+    expect(screen.queryByText('This list is not connected to the API yet.')).toBeNull();
+    const sorted = calls.map((call) => [call.method, call.path, call.authorization]).sort();
+    expect(sorted).toEqual([
       ['GET', '/audit-logs', 'Bearer stored-token'],
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/orders', 'Bearer stored-token'],
+      ['GET', '/orders', 'Bearer stored-token'],
     ]);
   });
 });

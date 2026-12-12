@@ -156,9 +156,29 @@ describe('retry window', () => {
     time.advance(9 * MINUTE);
     store.retry();
     time.advance(2 * MINUTE);
-    requests[1]!.reject(new ApiProblemError(409, { type: 'about:blank', title: 'Insufficient stock', status: 409, code: 'INSUFFICIENT_STOCK' }));
+    requests[1]!.reject(new ApiProblemError(403, { type: 'about:blank', title: 'Forbidden', status: 403, code: 'FORBIDDEN' }));
     await settle();
     expect(store.getSnapshot().state).toMatchObject({ phase: 'uncertain', retryExpired: true, view: { title: "We still couldn't confirm the order." } });
+  });
+
+  it('unlocks the draft when a Retry sent inside the window is answered with a stock answer after the window, and forgets the stored attempt', async () => {
+    const { time, storage, requests, load } = tab();
+    const store = load();
+    store.setUser('u-ayse');
+    await unclearSend(store, requests);
+    expect(stored(storage, 'u-ayse')).toBeDefined();
+    time.advance(9 * MINUTE);
+    store.retry();
+    time.advance(2 * MINUTE);
+    requests[1]!.reject(new ApiProblemError(409, { type: 'about:blank', title: 'Insufficient stock', status: 409, code: 'INSUFFICIENT_STOCK' }));
+    await settle();
+    // The window limits when a Retry may be sent, not how its answer is read: no order exists for the key.
+    expect(store.getSnapshot().state).toMatchObject({ phase: 'editing', result: { kind: 'rejected', body } });
+    expect(stored(storage, 'u-ayse')).toBeUndefined();
+    // A reload doesn't bring the settled attempt back.
+    const reloaded = load();
+    reloaded.setUser('u-ayse');
+    expect(reloaded.getSnapshot().state).toEqual({ phase: 'editing', result: null });
   });
 
   it('closes the window when the clock is set back before the first send', async () => {
