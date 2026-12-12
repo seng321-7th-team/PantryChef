@@ -555,15 +555,15 @@ API operation identifiers were initially cross-checked against contract 0.3.0 (#
 | US-01 | FR-01 | S3-40 (#144), S3-31 (#133), S3-11 (#150) | login, getCurrentUser | Authentication API (#144) and demo seed (#150) closed; integrated acceptance pending. |
 | US-02 | FR-02 | S3-37A (#140), S3-34 (#135), S3-05 (#154) | createIngredient, listIngredients, getIngredient, updateIngredient, deactivateIngredient | Catalog API (#140) closed; ingredient UI and validation PRs #224, #236 and #184 merged; final acceptance pending. |
 | US-03 | FR-03 | S3-37B (#119), S3-34 (#135) | listInventory, getInventoryItem | Inventory API (#119) closed; inventory read implementation #188 merged; final acceptance pending. |
-| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | createStockAdjustment | Stock adjustment API (#119) closed; adjustment UI #229 merged; validation PR #242 under review. |
+| US-04 | FR-04 | S3-37B (#119), S3-34 (#135), S3-05 (#154) | createStockAdjustment | Stock adjustment API (#119) closed; adjustment UI #229 merged; validation PR #242 merged into develop (3343d3a); final integrated acceptance pending. |
 | US-05 | FR-05 | S3-37B (#119), S3-37A (#140), S3-34 (#135), S3-05 (#154) | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | Recipe and catalog APIs (#119, #140) closed; recipe UI #226, validation #231 and menu item UI #238 merged; final integrated acceptance pending. |
 | US-06 | FR-06 | S3-16 (#145), S3-32 (#156), S3-40 (#144) | createOrder | Order creation and authentication APIs (#145, #144) closed; waiter order submission implemented; final acceptance pending. |
 | US-07 | FR-07 | S3-16 (#145), S3-32 (#156) | createOrder, listReservations | Order reservation API (#145) closed; demo lifecycle evidence (#150) completed; reservation unit-test evidence #230 merged; final integrated acceptance pending. |
 | US-08 | FR-08 | S3-16 (#145), S3-33 (#181) | listOrders, getOrder | Order read API (#145) closed; kitchen board implementation available; final acceptance pending. |
 | US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Status and stock deduction API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
 | US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Order status API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
-| US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Cancellation API (#147) closed; waiter cancellation UI PR #237 under review. |
-| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Cancellation and authentication APIs (#147, #144) closed; waiter PR #237 under review; manager cancellation UI pending. |
+| US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Cancellation API (#147) closed; waiter cancellation UI PR #237 merged into develop (f21a210); final integrated acceptance pending. |
+| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Cancellation and authentication APIs (#147, #144) closed; waiter cancellation and late-cancellation UI PR #237 merged into develop (f21a210); manager cancellation UI PR #244 merged into develop (dbab6ae); final integrated acceptance pending. |
 | US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | History and audit API (#120) closed; PR #206 merged; final integrated acceptance pending. |
 | US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Low-stock API (#120) closed; final integrated acceptance pending. |
 
