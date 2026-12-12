@@ -72,7 +72,8 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 |---|---|
 | How to run the MVP | [Local development](#local-development), with Docker or with npm |
 | CI pipeline | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [CI runs on `develop`](https://github.com/seng321-7th-team/PantryChef/actions/workflows/ci.yml?query=branch%3Adevelop) |
-| Unit tests and coverage | The `Backend build and test` and `Frontend build and test` jobs fail below 50% line coverage. Each run shows a coverage table in its summary and keeps the `backend-coverage` and `frontend-coverage` reports as artifacts. Coverage scope: [`quality-metrics.md`](docs/testing/quality-metrics.md) |
+| Tests and coverage in CI | The `Backend build and test` and `Frontend build and test` jobs fail below 50% line coverage. Each run shows a coverage table in its summary and keeps the `backend-coverage` and `frontend-coverage` reports as artifacts. The backend number combines unit and PostgreSQL integration tests |
+| Backend unit-only coverage | The release requirement of at least 50% line coverage from unit tests alone. It is measured separately on the `sprint-3` commit, and the report is attached to the GitHub Release. Scope and command: [`quality-metrics.md`](docs/testing/quality-metrics.md#coverage-scope-and-evidence) |
 | Submitted version | Tag `sprint-3`, [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3) |
 
 | Deliverable | Owner | Location |
@@ -85,7 +86,7 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 | Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
 | MVP smoke test | Beyzanur Alpay | [`docs/testing/sprint3-smoke-test.md`](docs/testing/sprint3-smoke-test.md) |
 | Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
-| Waiter screen: new order from the menu, Send to kitchen, My open orders with cancel and late cancel, retry window and recovery for unconfirmed orders, menu refresh after each answer | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
+| Waiter screen: new order from the menu, Send to kitchen, My open orders with cancel and late cancel, retry window and recovery for unconfirmed orders, menu refresh after a created or replayed order and after an insufficient-stock or unavailable-item rejection | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
 | Chef screen: kitchen board with date filters and pagination | Tuğçe Çevik | [`frontend/src/features/kitchen/`](frontend/src/features/kitchen) |
 | Manager screen: stock levels and history, new ingredient, ingredient editing and deactivation, stock adjustments, recipes with versions and editing, menu items (new, edit, archive, restore), active and today's orders with cancel and late cancel, and the audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
 | UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
