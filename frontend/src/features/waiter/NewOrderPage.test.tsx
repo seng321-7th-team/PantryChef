@@ -1,7 +1,7 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiProblemError } from '../../api/errors';
+import { ApiProblemError, NetworkError } from '../../api/errors';
 import { createMockOrdersService, type MockOrdersService } from '../../api/mock/mockOrdersService';
 import { createMockMenuService } from '../../api/mock/mockMenuService';
 import { figmaSampleOrders } from '../../api/mock/sampleOrders';
@@ -838,5 +838,173 @@ describe('NewOrderPage, cancel in My open orders (#156)', () => {
     await renderPage(mock.store);
     expect(within(screen.getByRole('list', { name: 'My open orders' })).queryByRole('button')).toBeNull();
     expect(screen.getByText(/Sample data \(Figma, 20 Nov 2026\)/)).toHaveTextContent('Cancel is not connected in this build.');
+  });
+});
+
+describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => {
+  /** The mock menu with portions the test can change between two reads. */
+  function changingMenu() {
+    const base = createMockMenuService({ items: menu });
+    const portions = new Map<string, number>();
+    const service: MenuService = {
+      listMenuItems: async (query, options) => {
+        const page = await base.listMenuItems(query, options);
+        return { ...page, items: page.items.map((item) => ({ ...item, availablePortions: portions.get(item.id) ?? item.availablePortions })) };
+      },
+    };
+    return { base, service, setPortions: (name: string, count: number) => void portions.set(id(name), count) };
+  }
+
+  const problem = (status: number, code: string, extra: Record<string, unknown> = {}) =>
+    new ApiProblemError(status, { type: 'about:blank', title: code, status, code, ...extra });
+
+  const menuCard = (name: string) => screen.getByRole('heading', { name }).closest('li')!;
+
+  it('reads the menu again after a sent order and shows the new portions, with the result and the empty cart as before', async () => {
+    const { store, answer } = controlledService();
+    const { base, service, setPortions } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    expect(menuCard('Menemen')).toHaveTextContent('47 portions available');
+    const reads = base.calls.length;
+
+    await user.click(sendButton()!);
+    setPortions('Menemen', 46);
+    await answer();
+
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+    await waitFor(() => expect(menuCard('Menemen')).toHaveTextContent('46 portions available'));
+    expect(within(order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
+    expect(within(order()).getByText('Add dishes from the menu.')).toBeInTheDocument();
+  });
+
+  it('reads the menu again after the replay of an order that an earlier unclear send created, and not after the unclear answer', async () => {
+    const { base: orders, store, sent, answer } = controlledService();
+    const { base, service, setPortions } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    const reads = base.calls.length;
+    orders.failNextCreate('network-after-apply');
+
+    await user.click(sendButton()!);
+    await answer();
+    expect(within(order()).getByRole('alert')).toHaveTextContent("We couldn't confirm the order.");
+    expect(base.calls.length).toBe(reads);
+
+    setPortions('Menemen', 46);
+    await user.click(within(order()).getByRole('button', { name: 'Retry' }));
+    await answer();
+    expect(sent.map((request) => request.key)).toEqual(['key-1', 'key-1']);
+    expect(within(order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
+    expect(orders.snapshot()).toHaveLength(1);
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+    await waitFor(() => expect(menuCard('Menemen')).toHaveTextContent('46 portions available'));
+  });
+
+  it.each([
+    ['insufficient-stock', 'Order not sent: not enough stock'],
+    ['menu-item-unavailable', "Order not sent: a dish can't be ordered"],
+  ] as const)('reads the menu again after the definite answer %s and keeps the cart and the notice', async (fault, title) => {
+    const { base: orders, store, answer } = controlledService();
+    const { base, service, setPortions } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    const reads = base.calls.length;
+    orders.failNextCreate(fault);
+
+    await user.click(sendButton()!);
+    setPortions('Menemen', 2);
+    await answer();
+
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+    await waitFor(() => expect(menuCard('Menemen')).toHaveTextContent('2 portions available'));
+    expect(within(order()).getByRole('alert')).toHaveTextContent(title);
+    expect(within(order()).getByText('Menemen')).toBeInTheDocument();
+    expect(within(order()).getByText('Shepherd Salad')).toBeInTheDocument();
+  });
+
+  it('does not read the menu again after another rejection', async () => {
+    const { store, rejectNext, answer } = controlledService();
+    const { base, service } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    const reads = base.calls.length;
+    rejectNext(problem(422, 'VALIDATION_FAILED', { errors: [{ field: 'items', message: 'must not be empty' }] }));
+
+    await user.click(sendButton()!);
+    await answer();
+    expect(within(order()).getByRole('alert')).toHaveTextContent('Order not sent');
+    expect(base.calls.length).toBe(reads);
+  });
+
+  it('keeps the result when reading the menu fails, warns that the portions may be out of date and refreshes on request', async () => {
+    const { store, answer } = controlledService();
+    const { base, service, setPortions } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+
+    await user.click(sendButton()!);
+    base.failNext('server-error');
+    await answer();
+
+    expect(within(order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
+    const warning = (await screen.findByText("Couldn't refresh the menu.")).closest('[role="status"]') as HTMLElement;
+    expect(warning).toHaveTextContent('The portions shown may be out of date.');
+    // The last menu stays usable.
+    expect(menuCard('Menemen')).toHaveTextContent('47 portions available');
+    expect(screen.getByRole('button', { name: 'Add Menemen' })).toBeEnabled();
+
+    setPortions('Menemen', 46);
+    await user.click(within(warning).getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(screen.queryByText("Couldn't refresh the menu.")).toBeNull());
+    await waitFor(() => expect(menuCard('Menemen')).toHaveTextContent('46 portions available'));
+    expect(within(order()).getByRole('status')).toHaveTextContent('Order #1 sent to the kitchen');
+  });
+
+  it.each([
+    ['409 INSUFFICIENT_STOCK', () => problem(409, 'INSUFFICIENT_STOCK', { shortages: [{ ingredientId: 'i', ingredientName: 'Minced beef', unit: 'g', required: 600, available: 500 }] }), 'Order not sent: not enough stock'],
+    ['422 MENU_ITEM_UNAVAILABLE', () => problem(422, 'MENU_ITEM_UNAVAILABLE'), "Order not sent: a dish can't be ordered"],
+  ])('unlocks the draft when a Retry is answered with %s, shows it as a rejection and reads the menu again', async (_name, rejection, title) => {
+    const { base: orders, store, sent, answer, rejectNext } = controlledService();
+    const { base, service } = changingMenu();
+    const { user, order, table, sendButton } = await renderPage(store, service);
+    orders.failNextCreate('network');
+    await user.click(sendButton()!);
+    await answer();
+    const reads = base.calls.length;
+
+    rejectNext(rejection());
+    await user.click(within(order()).getByRole('button', { name: 'Retry' }));
+    await answer();
+
+    expect(sent.map((request) => request.key)).toEqual(['key-1', 'key-1']);
+    expect(within(order()).getByRole('alert')).toHaveTextContent(title);
+    expect(within(order()).queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(table()).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Add Menemen' })).toBeEnabled();
+    expect(sendButton()).toBeEnabled();
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+
+    // The waiter can change the draft and send it as a new order with a new key.
+    await user.click(within(order()).getByRole('button', { name: 'Remove one Shepherd Salad' }));
+    await user.click(sendButton()!);
+    expect(sent.map((request) => request.key)).toEqual(['key-1', 'key-1', 'key-2']);
+    await answer();
+  });
+
+  it('keeps the draft locked and does not read the menu again when a Retry gets no clear answer', async () => {
+    const { base: orders, store, sent, answer, rejectNext } = controlledService();
+    const { base, service } = changingMenu();
+    const { user, order, table, sendButton } = await renderPage(store, service);
+    orders.failNextCreate('network');
+    await user.click(sendButton()!);
+    await answer();
+    const reads = base.calls.length;
+
+    rejectNext(new NetworkError());
+    await user.click(within(order()).getByRole('button', { name: 'Retry' }));
+    await answer();
+
+    expect(sent).toHaveLength(2);
+    expect(within(order()).getByRole('alert')).toHaveTextContent("We couldn't confirm the order.");
+    expect(within(order()).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(sendButton()).toBeNull();
+    expect(table()).toHaveAttribute('readonly');
+    expect(base.calls.length).toBe(reads);
   });
 });
