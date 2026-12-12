@@ -16,6 +16,7 @@ import { RecipesPage } from '../features/manager/RecipesPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
 import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
+import type { CancelSupport } from '../features/waiter/MyOpenOrdersPanel';
 import type { MyOrdersService } from '../features/waiter/useMyOpenOrders';
 import { WaiterOrdersPage } from '../features/waiter/WaiterOrdersPage';
 import type { PageId, SubPage } from './routes';
@@ -37,7 +38,7 @@ export interface NewOrderDeps {
   /** Created with an OrdersService that has `createOrder`; lives as long as the shell. */
   submissions: OrderSubmissionStore;
   /** http mode: `GET /orders` with `createdBy` for the signed-in user. The mock demo has no user. */
-  myOrders?: { service: MyOrdersService; userId: string };
+  myOrders?: { service: MyOrdersService; userId: string; cancel?: CancelSupport };
 }
 
 /**
@@ -69,6 +70,8 @@ interface PageContentProps {
   view?: SubPage['view'];
   /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
   auditLog?: AuditLogService;
+  /** `canLateCancel(user)` of the signed-in user, or of the demo role in mock mode. */
+  canLateCancel?: boolean;
 }
 
 /** The screen of one route. Used by the demo role preview (mock mode) and the signed-in app (http mode). */
@@ -83,6 +86,7 @@ export function PageContent({
   menu,
   view,
   auditLog,
+  canLateCancel = false,
 }: PageContentProps) {
   switch (page) {
     case 'waiter-new-order':
@@ -120,7 +124,7 @@ export function PageContent({
       }
       return <RecipesPage mode={mode} />;
     case 'manager-orders':
-      return <OrdersAuditPage mode={mode} {...(auditLog ? { auditLog } : {})} />;
+      return <OrdersAuditPage mode={mode} orders={{ service, canLateCancel }} {...(auditLog ? { auditLog } : {})} />;
     case 'manager-staff':
       return <StaffPermissionsPage mode={mode} />;
   }

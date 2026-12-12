@@ -34,6 +34,18 @@ export const ADJUSTMENT_REASONS: readonly { value: StockAdjustmentReason; label:
 /** `StockAdjustmentInput.note` maxLength in the contract, counted in code points like the API. */
 export const NOTE_MAX_LENGTH = 500;
 
+export const INVALID_ADJUSTMENT_INGREDIENT_ID =
+  'The ingredient identifier is invalid. Reload the inventory and try again.';
+
+export const NOTE_CONTAINS_NULL =
+  'Note must not contain null characters.';
+
+/**
+ * Matches backend IsUUID('all') and validator 13.15.35:
+ * UUID versions 1-8, RFC variant, nil and max.
+ */
+const INGREDIENT_UUID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i;
+
 export function emptyAdjustmentForm(ingredientId: string): AdjustmentFormValues {
   return { ingredientId, quantity: '', reason: '', note: '' };
 }
@@ -52,16 +64,20 @@ export function parseQuantity(text: string): number | null {
 export type AdjustmentFormValidator = (values: AdjustmentFormValues) => AdjustmentFieldErrors;
 
 /**
- * Client-side checks of the Adjust stock form. Only the rules of `StockAdjustmentInput` in
- * api/openapi.yaml: an ingredient, a number that is not 0, positive for `INITIAL_STOCK`, a reason
- * from the list and a note of at most 500 characters. The API stays authoritative, including the
- * stock rules (`NEGATIVE_AVAILABLE_STOCK`, a second `INITIAL_STOCK`). Extend this function for
- * further client checks (S3-05).
+ * Client-side checks aligned with StockAdjustmentInput and the backend DTO:
+ * a valid ingredient UUID, a finite non-zero quantity, positive for INITIAL_STOCK,
+ * an allowed reason and a note of at most 500 code points without null characters.
+ * The API remains authoritative for stock rules, including NEGATIVE_AVAILABLE_STOCK
+ * and duplicate INITIAL_STOCK adjustments.
  */
 export const validateAdjustmentForm: AdjustmentFormValidator = (values) => {
   const errors: AdjustmentFieldErrors = {};
 
-  if (values.ingredientId.trim() === '') errors.ingredientId = 'Choose an ingredient.';
+  if (values.ingredientId.trim() === '') {
+    errors.ingredientId = 'Choose an ingredient.';
+  } else if (!INGREDIENT_UUID.test(values.ingredientId)) {
+    errors.ingredientId = INVALID_ADJUSTMENT_INGREDIENT_ID;
+  }
 
   const quantity = parseQuantity(values.quantity);
   if (values.quantity.trim() === '') {
@@ -78,6 +94,8 @@ export const validateAdjustmentForm: AdjustmentFormValidator = (values) => {
 
   if (Array.from(values.note).length > NOTE_MAX_LENGTH) {
     errors.note = `Note must be ${NOTE_MAX_LENGTH} characters or fewer.`;
+  } else if (values.note.includes('\0')) {
+    errors.note = NOTE_CONTAINS_NULL;
   }
 
   return errors;
@@ -143,7 +161,7 @@ export function describeAdjustmentFailure(error: unknown): AdjustmentFailure {
       notice: {
         title: 'The adjustment may have been recorded.',
         detail:
-          'No clear answer came back. The stock levels were loaded again: check On hand and the history before you try again, or the change may be applied twice.',
+          'No clear answer came back. A stock refresh has been requested. Verify the current On hand quantity and history before you try again, or the change may be applied twice.',
         code: error instanceof ApiProblemError ? error.code : undefined,
       },
     };

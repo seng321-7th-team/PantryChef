@@ -1,7 +1,9 @@
+import { useRef, type ReactNode } from 'react';
 import type { Order, OrderStatus } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { type CancelSupport, useOrderCancelFlow } from '../orders/useOrderCancelFlow';
 import {
   MY_ORDER_LISTS,
   type MyOrderList,
@@ -35,33 +37,39 @@ function mergeMyOrders(data: MyOrdersData): Order[] {
 }
 
 /**
- * One order row, as in scr-02a: number, table, items and status. Cancel isn't connected in this
- * build, so the row has no action; it goes after the status badge once Cancel is connected.
+ * One order row, as in scr-02a: number, table, items and status, and the cancel action after the
+ * status badge when the panel offers one. The mock sample rows have no action.
  */
-export function MyOrderRow({ order }: { order: Order }) {
+export function MyOrderRow({ order, action }: { order: Order; action?: ReactNode }) {
   return (
     <li className="row-list__row">
       <strong>#{order.orderNumber}</strong>
       <span className="muted">{order.tableLabel ? `Table ${order.tableLabel}` : 'No table'}</span>
       <span className="row-list__grow">{order.items.map((line) => `${line.quantity}× ${line.menuItemName}`).join(', ')}</span>
       <OrderStatusBadge status={order.status} />
+      {action ? <span className="row-list__action">{action}</span> : null}
     </li>
   );
 }
+
+export type { CancelSupport } from '../orders/useOrderCancelFlow';
 
 interface MyOpenOrdersPanelProps {
   service: MyOrdersService;
   /** The signed-in user's id (`GET /auth/me`), used as the `createdBy` filter. */
   userId: string;
   options?: UseMyOpenOrdersOptions;
+  /** Cancel and late cancel on the rows; left out, the rows have no action. */
+  cancel?: CancelSupport | null;
 }
 
 /**
  * "My open orders" from the API (#156): the signed-in waiter's Pending and Preparing orders from
  * every date, and their orders created today (Europe/Istanbul) that are Ready, in one list.
  */
-export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPanelProps) {
+export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: MyOpenOrdersPanelProps) {
   const { state, refreshNow, retry, loadMore } = useMyOpenOrders(service, userId, options);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const { data, loadState, loadError, refreshWarning, lastUpdatedAt, refreshing, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
   const orders = data ? mergeMyOrders(data) : [];
@@ -70,11 +78,21 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
   const totalItems = data ? data.active.totalItems + data.ready.totalItems : 0;
   const loadingMoreAny = MY_ORDER_LISTS.some((list) => loadingMore[list]);
   const empty = data !== null && orders.length === 0 && withMore.length === 0;
+  const flow = useOrderCancelFlow({
+    cancel,
+    orders,
+    loadedCount: state.loadedCount,
+    failedCount: state.failedCount,
+    refreshing,
+    refreshWarning,
+    refreshNow,
+    headingRef,
+  });
 
   return (
     <section className="panel" aria-labelledby="my-open-orders" aria-busy={loadState === 'loading' && !data}>
       <div className="panel__title-row">
-        <h2 id="my-open-orders" className="panel__title">
+        <h2 id="my-open-orders" ref={headingRef} tabIndex={-1} className="panel__title">
           My open orders
         </h2>
         <span className="small muted">
@@ -87,7 +105,9 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
         </span>
       </div>
 
-      {refreshWarning && data ? (
+      {flow.notices}
+
+      {refreshWarning && data && !flow.refreshFailedShown ? (
         <Banner
           role="status"
           title="Couldn't refresh your orders."
@@ -124,7 +144,7 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
         <>
           <ul className="row-list" aria-label="My open orders">
             {orders.map((order) => (
-              <MyOrderRow key={order.id} order={order} />
+              <MyOrderRow key={order.id} order={order} action={flow.rowAction(order)} />
             ))}
           </ul>
           {withMore.length > 0 ? (
@@ -143,6 +163,8 @@ export function MyOpenOrdersPanel({ service, userId, options }: MyOpenOrdersPane
           ) : null}
         </>
       ) : null}
+
+      {flow.dialog}
     </section>
   );
 }

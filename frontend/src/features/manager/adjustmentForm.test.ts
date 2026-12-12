@@ -5,6 +5,10 @@ import {
   describeAdjustmentFailure,
   emptyAdjustmentForm,
   INITIAL_STOCK_RECORDED,
+  INVALID_ADJUSTMENT_INGREDIENT_ID,
+  NOTE_CONTAINS_NULL,
+  ADJUSTMENT_REASONS,
+  firstInvalidAdjustmentField,
   parseQuantity,
   toAdjustmentInput,
   validateAdjustmentForm,
@@ -191,5 +195,161 @@ describe('describeAdjustmentFailure', () => {
       title: 'The adjustment was not recorded.',
       detail: 'Something went wrong. Try again.',
     });
+  });
+});
+
+
+describe('S3-05 additional adjustment validation', () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    'accepts UUID version %i',
+    (version) => {
+      expect(validateAdjustmentForm(form({
+        ingredientId: `12345678-abcd-${version}123-8abc-123456789abc`,
+        quantity: '1',
+        reason: 'OTHER',
+      }))).toEqual({});
+    },
+  );
+
+  it.each([
+    '00000000-0000-0000-0000-000000000000',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff',
+    '12345678-ABCD-4123-BABC-123456789ABC',
+  ])('accepts backend-compatible identifier %s', (ingredientId) => {
+    expect(validateAdjustmentForm(form({
+      ingredientId,
+      quantity: '1',
+      reason: 'OTHER',
+    }))).toEqual({});
+  });
+
+  it.each([
+    'not-a-uuid',
+    '12345678-abcd-9123-8abc-123456789abc',
+    '12345678-abcd-4123-7abc-123456789abc',
+    '12345678-abcd-4123-8abc-123456789ab',
+    ' 12345678-abcd-4123-8abc-123456789abc ',
+  ])('rejects malformed identifier %s', (ingredientId) => {
+    expect(validateAdjustmentForm(form({
+      ingredientId,
+      quantity: '1',
+      reason: 'OTHER',
+    })).ingredientId).toBe(INVALID_ADJUSTMENT_INGREDIENT_ID);
+  });
+
+  it('rejects a whitespace-only ingredient identifier', () => {
+    expect(validateAdjustmentForm(form({
+      ingredientId: '   ',
+      quantity: '1',
+      reason: 'OTHER',
+    })).ingredientId).toBe('Choose an ingredient.');
+  });
+
+  it.each([
+    '\0',
+    'before\0after',
+    'text\0',
+  ])('rejects a note containing a null character', (note) => {
+    expect(validateAdjustmentForm(form({
+      quantity: '1',
+      reason: 'OTHER',
+      note,
+    })).note).toBe(NOTE_CONTAINS_NULL);
+  });
+
+  it('accepts exactly 500 Unicode code points', () => {
+    expect(validateAdjustmentForm(form({
+      quantity: '1',
+      reason: 'OTHER',
+      note: 'a'.repeat(499) + '😀',
+    }))).toEqual({});
+  });
+
+  it('rejects 501 Unicode code points', () => {
+    expect(validateAdjustmentForm(form({
+      quantity: '1',
+      reason: 'OTHER',
+      note: '😀'.repeat(501),
+    })).note).toBe('Note must be 500 characters or fewer.');
+  });
+
+  it.each(['0', '+0', '-0', '0.000', '-0.0'])(
+    'rejects zero quantity %s',
+    (quantity) => {
+      expect(validateAdjustmentForm(form({
+        quantity,
+        reason: 'OTHER',
+      })).quantity).toBe('The change cannot be 0.');
+    },
+  );
+
+  it('rejects decimal text that overflows to Infinity', () => {
+    expect(parseQuantity('9'.repeat(400))).toBeNull();
+  });
+
+  it('accepts a positive fractional opening stock quantity', () => {
+    expect(validateAdjustmentForm(form({
+      quantity: '0.25',
+      reason: 'INITIAL_STOCK',
+    }))).toEqual({});
+  });
+
+  it.each(ADJUSTMENT_REASONS.map(({ value }) => value))(
+    'accepts the contract reason %s with a positive quantity',
+    (reason) => {
+      expect(validateAdjustmentForm(form({
+        quantity: '1',
+        reason,
+      }))).toEqual({});
+    },
+  );
+
+  it('prioritizes the ingredient identifier error', () => {
+    expect(firstInvalidAdjustmentField({
+      ingredientId: 'invalid',
+      quantity: 'invalid',
+      reason: 'invalid',
+      note: 'invalid',
+    })).toBe('ingredientId');
+  });
+
+  it('prioritizes quantity before reason and note', () => {
+    expect(firstInvalidAdjustmentField({
+      quantity: 'invalid',
+      reason: 'invalid',
+      note: 'invalid',
+    })).toBe('quantity');
+  });
+
+  it('prioritizes reason before note', () => {
+    expect(firstInvalidAdjustmentField({
+      reason: 'invalid',
+      note: 'invalid',
+    })).toBe('reason');
+  });
+
+  it('returns note when it is the only invalid field', () => {
+    expect(firstInvalidAdjustmentField({
+      note: 'invalid',
+    })).toBe('note');
+  });
+
+  it('returns undefined for a valid form', () => {
+    expect(firstInvalidAdjustmentField({})).toBeUndefined();
+  });
+
+  it('does not claim that an uncertain-outcome refresh has succeeded', () => {
+    const failure = describeAdjustmentFailure(new NetworkError());
+
+    expect(failure.reload).toBe(true);
+    expect(failure.notice?.detail).toContain(
+      'A stock refresh has been requested.',
+    );
+    expect(failure.notice?.detail).not.toContain(
+      'The stock levels were loaded again',
+    );
+    expect(failure.notice?.detail).toContain(
+      'the change may be applied twice',
+    );
   });
 });

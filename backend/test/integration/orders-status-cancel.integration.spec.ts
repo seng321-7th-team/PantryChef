@@ -1,5 +1,5 @@
 import type { TestingModule } from '@nestjs/testing';
-import type { ControlledTransaction, Kysely } from 'kysely';
+import { sql, type ControlledTransaction, type Kysely } from 'kysely';
 import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import type { Database, Permission, Role } from '../../src/database/database.types';
@@ -444,5 +444,69 @@ describeWithDatabase('Order cancellation on PostgreSQL (S3-18, OrderStatusServic
     });
     expect([await orderRow(order.id), await orderRow(prepared.order.id)]).toEqual(rows);
     expect([await stockNumbers(ingredientId), await stockNumbers(prepared.ingredientId)]).toEqual(stock);
+  });
+
+  describe('TC-15: rollback after status writes', () => {
+    const cases = [
+      { target: 'PREPARING', role: 'CHEF', stockAfter: [8, 0, 8] },
+      { target: 'CANCELLED', role: 'WAITER', stockAfter: [10, 0, 10] },
+    ] as const;
+
+    it.each(cases)('rolls back $target when idempotency completion fails', async ({ target, role, stockAfter }) => {
+      const { ingredientId, order } = await pendingOrder(10, 2);
+      const key = nextKey('tc15');
+      const readState = async () => ({
+        order: await orderRow(order.id),
+        stock: await stockOf(db, ingredientId),
+        history: await db.selectFrom('order_status_history').selectAll().where('order_id', '=', order.id).orderBy('id').execute(),
+        reservations: await db.selectFrom('reservations').selectAll().where('order_id', '=', order.id).orderBy('id').execute(),
+        movements: await db.selectFrom('stock_movements').selectAll().where('order_id', '=', order.id).orderBy('id').execute(),
+        audit: await auditOf(order.id),
+        idempotency: await db.selectFrom('idempotency_records').selectAll().where('idempotency_key', '=', key).execute(),
+      });
+      const before = await readState();
+      expect(before.order.status).toBe('PENDING');
+      expect(before.reservations.map((row) => row.status)).toEqual(['ACTIVE']);
+      expect(before.idempotency).toEqual([]);
+
+      // Completion is the final write, after stock, order, history and any cancellation audit.
+      // These objects live in this suite's disposable schema and fire only for this request key.
+      await sql`
+        CREATE FUNCTION tc15_fail_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RAISE EXCEPTION 'TC-15 injected failure at idempotency completion';
+        END;
+        $$
+      `.execute(db);
+      try {
+        await sql`
+          CREATE TRIGGER tc15_fail_completion BEFORE UPDATE ON idempotency_records
+          FOR EACH ROW WHEN (NEW.idempotency_key = ${sql.lit(key)})
+          EXECUTE FUNCTION tc15_fail_completion()
+        `.execute(db);
+
+        await expect(change(order.id, { status: target }, as(role), key)).rejects.toMatchObject({
+          code: 'P0001',
+          message: 'TC-15 injected failure at idempotency completion',
+        });
+        expect(await readState()).toEqual(before);
+      } finally {
+        await sql`DROP TRIGGER IF EXISTS tc15_fail_completion ON idempotency_records`.execute(db);
+        await sql`DROP FUNCTION tc15_fail_completion()`.execute(db);
+      }
+
+      expect(await change(order.id, { status: target }, as(role), key)).toMatchObject({
+        status: 200,
+        replayed: false,
+        body: { id: order.id, status: target },
+      });
+      expect(await stockNumbers(ingredientId)).toEqual(stockAfter);
+      const after = await readState();
+      expect(after.history).toHaveLength(before.history.length + 1);
+      expect(after.movements).toHaveLength(before.movements.length + 1);
+      expect(after.reservations.map((row) => row.status)).toEqual([target === 'PREPARING' ? 'CONSUMED' : 'RELEASED']);
+      expect(after.audit).toHaveLength(before.audit.length + (target === 'CANCELLED' ? 1 : 0));
+      expect(after.idempotency).toHaveLength(1);
+    });
   });
 });
