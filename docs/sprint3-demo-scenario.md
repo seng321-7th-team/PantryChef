@@ -88,9 +88,15 @@ The seed uses a case-insensitive ingredient lookup aligned with the database uni
 
 New menu items receive generated UUIDs instead of a fixed identifier. Existing demo menu items retain their identifiers on repeated seed execution.
 
-Opening stock is recorded separately through the manager-authorized inventory adjustment API.
+Opening stock is recorded separately through the manager-authorized inventory adjustment API, either directly or through the Manager Inventory interface in HTTP mode.
 
 ## 6. Opening stock
+
+Opening stock must be recorded separately from seed
+execution. Use either the API method or the Manager UI
+method below, not both, for the same demo run.
+
+### 6.1 API method
 
 1. Start the backend after running the seed.
 2. Authenticate as demo_manager.
@@ -103,17 +109,83 @@ Opening stock is recorded separately through the manager-authorized inventory ad
 6. Verify HTTP 201 Created.
 7. Verify physical, reserved and available stock.
 
-The verified opening stock is 1000 g physical, 0 g reserved and 1000 g available.
+### 6.2 Manager UI method (HTTP mode)
 
-A repeated INITIAL_STOCK request returns HTTP 409 DUPLICATE_RESOURCE.
+Following the Docker HTTP-mode integration in
+[PR #235](https://github.com/seng321-7th-team/PantryChef/pull/235),
+the Docker web container uses HTTP mode by default.
 
-The rejected duplicate request does not modify existing stock.
+Follow the consolidated setup and seed instructions
+in the [repository README](../README.md).
+
+If an existing local .env file still specifies
+`VITE_ORDERS_MODE=mock`, set it to `http` or remove
+that override, then rebuild the containers using:
+
+```bash
+docker compose up -d --build
+```
+
+After completing the setup and seed execution:
+
+1. Sign in as `demo_manager`.
+2. Open the Inventory screen.
+3. Locate the Tomato ingredient and verify that its
+   initial stock is 0 g physical, 0 g reserved and
+   0 g available in the fresh demo database.
+4. Select Adjust on the Tomato row.
+5. In the Adjust stock dialog, enter a positive
+   quantity change of 1000 g.
+6. Select Opening stock (INITIAL_STOCK) as the reason.
+7. Leave the optional note empty.
+8. Select Save adjustment.
+9. Verify the updated inventory values and stock history.
+
+The UI submits the same manager-authorized inventory
+adjustment operation as the API method.
+
+| Inventory value | Expected result |
+| --- | ---: |
+| Physical stock (On hand) | 1000 g |
+| Reserved stock | 0 g |
+| Available stock | 1000 g |
+
+Stock history should contain one opening-stock adjustment
+with reason INITIAL_STOCK and a quantity change of +1000 g.
+
+### 6.3 Repeatability and uncertain outcomes
+
+The verified opening stock is 1000 g physical,
+0 g reserved and 1000 g available.
+
+A repeated INITIAL_STOCK request returns HTTP 409
+DUPLICATE_RESOURCE. The rejected duplicate request
+does not modify existing stock.
+
+Following the inventory adjustment validation update in
+[PR #242](https://github.com/seng321-7th-team/PantryChef/pull/242),
+an uncertain response must not be interpreted as either
+a confirmed success or a confirmed failure.
+
+If the UI reports that the adjustment may have been
+recorded, verify the current On hand quantity and stock
+history before trying again. A requested refresh does
+not guarantee that the refresh has completed successfully.
 
 Rerunning the seed preserves existing stock quantities.
 
-Use a fresh dedicated demo database for a repeatable complete order lifecycle demonstration.
+Use a fresh dedicated demo database for a repeatable
+complete order lifecycle demonstration.
 
 Never commit passwords, JWT secrets or access tokens.
+
+**Documentation update — 11 December 2026:** The Manager
+UI instructions reflect the integrated implementation
+and Docker configuration at develop revision `f3b8783`.
+This documentation update does not claim a new live
+test execution. The historical verification results
+and recorded demo evidence in Sections 7 onward
+remain unchanged.
 
 ## 7. Demo steps and verified results
 
