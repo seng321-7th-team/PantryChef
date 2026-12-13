@@ -1,12 +1,22 @@
 openapi: 3.1.0
 info:
   title: PantryChef API
-  version: 0.2.1
+  version: 0.4.0
   summary: Restaurant order management with recipe-based ingredient reservation and exactly-once stock consumption.
   description: |
-    PantryChef connects restaurant orders to ingredient inventory. This contract is the
-    Sprint 1 draft of the PantryChef REST API and follows the Project Proposal
-    (`docs/project-proposal.md`) and the System Vision (`docs/system-vision.md`).
+    PantryChef connects restaurant orders to ingredient inventory. This contract describes
+    the PantryChef REST API for the Sprint 3 MVP. It follows the SRS (`docs/srs.md`), the
+    functional and non-functional requirements (`docs/non-functional-requirements.md`), the
+    architecture decisions (`docs/architecture/architecture-decisions.md`) and the
+    Sprint 3 scope decision S3-01 (#124).
+
+    ## MVP scope
+
+    Staff sign in with `POST /auth/login` and read their profile with `GET /auth/me`. Staff
+    accounts, roles and the `ORDER_LATE_CANCEL` permission are provisioned through seed
+    data; there is no staff management API in the Sprint 3 MVP (S3-01, #124 option A).
+    The `/users` operations stay in this contract for the Final stage but are **not
+    implemented** in the MVP; they are marked with `x-mvp-scope: final`.
 
     ## Order lifecycle
 
@@ -15,7 +25,7 @@ info:
     | (new) → `PENDING` | Waiter | `POST /orders` | One `ACTIVE` reservation per order item and required ingredient. `onHand` unchanged. |
     | `PENDING` → `PREPARING` | Chef | `PATCH /orders/{orderId}/status` with `PREPARING` | Reservations become `CONSUMED`; `onHand` is deducted **exactly once**, atomically. |
     | `PREPARING` → `READY` | Chef | `PATCH /orders/{orderId}/status` with `READY` | None. |
-    | `PENDING` → `CANCELLED` | Waiter, Manager | `PATCH /orders/{orderId}/status` with `CANCELLED` | Reservations become `RELEASED`. `onHand` unchanged. |
+    | `PENDING` → `CANCELLED` | Waiter, Manager | `PATCH /orders/{orderId}/status` with `CANCELLED` | Reservations become `RELEASED`. `onHand` unchanged. An `ORDER_CANCELLED` audit entry is written. |
     | `PREPARING` / `READY` → `CANCELLED` | Manager, or Waiter with `ORDER_LATE_CANCEL` | `PATCH /orders/{orderId}/status` with `CANCELLED` and a `reason` | None. Consumed stock is **not** restored and reservations are not released again. An audit entry records who, when, why and the previous status. |
 
     `READY` ends the normal workflow and `CANCELLED` is terminal. A separate `DELIVERED`
@@ -39,7 +49,7 @@ info:
     Ingredients are never hard-deleted. `POST /ingredients` creates an ingredient together
     with its stock record, which starts at `onHand = 0`. The opening stock, like every
     later stock change, is entered with `POST /inventory/adjustments` (reason
-    `INITIAL_STOCK` for the opening stock).
+    `INITIAL_STOCK` for the opening stock, at most once per ingredient).
 
     `DELETE /ingredients/{ingredientId}` is a **soft delete**: it sets `active` to `false`
     (Restaurant Manager only). Recipes, orders, reservations, stock movements and audit
@@ -52,19 +62,71 @@ info:
 
     `POST /orders` requires an `Idempotency-Key` header. Repeating a request with the same
     key and the same body returns the original response (with `Idempotent-Replayed: true`)
-    and does not create a second order. `PATCH /orders/{orderId}/status` accepts the same
+    and does not create a second order. Only successful (`2xx`) responses are stored and
+    replayed: after an error response (for example `409 INSUFFICIENT_STOCK`) nothing is kept
+    for the key, and a later request with the same key is processed again as a new request. `PATCH /orders/{orderId}/status` accepts the same
     header; a repeated `PREPARING` request never deducts stock twice.
 
     Keys are scoped to the authenticated user and the operation (for a status change, the
     order). A request whose key is still being processed waits until the first request
     finishes and then receives its saved response (`Idempotent-Replayed: true`); if the
     first request failed, the waiting request is processed normally. There is no separate
-    "in progress" error. A `POST /orders` without the header returns `400`.
+    "in progress" error. A `POST /orders` without the header returns `400 BAD_REQUEST`.
+
+    Retrying `POST /orders` after an unclear result: the order transaction claims the key
+    first, before the menu, recipe and stock checks, and commits it together with the order
+    and the saved response. If an earlier attempt with the key is still running, the retry
+    waits for it. A retry by the same user with the same key and the same body therefore
+    settles every earlier attempt with that key that reached the server before the retry:
+
+    - `201` with `Idempotent-Replayed: true`: an earlier attempt created the order; this is
+      its saved response.
+    - `201` without `Idempotent-Replayed: true`: no earlier attempt created an order; the
+      retry created it.
+    - `409 INSUFFICIENT_STOCK` or `422 MENU_ITEM_UNAVAILABLE`: no order exists for the key.
+    - `422 IDEMPOTENCY_KEY_REUSED`: an order exists for the key, created with a different body.
+    - Every other response is inconclusive. `400`, `401`, `403`, `413`, `415`,
+      `422 VALIDATION_FAILED` and `429` are returned before the key is checked; after `500`,
+      `503` or no response, the outcome of the retry itself is unknown. Retry again with the
+      same key; after `401`, first sign in again as the same user (keys of another user are a
+      separate scope).
+
+    An attempt that reaches the server only after the retry was processed (for example one
+    the client had given up on) is not covered. While the order is unchanged, keep using the
+    same key, so that such an attempt is replayed instead of creating a second order.
+
+    Keys are kept for at least 24 hours, counted from the moment the server starts
+    processing the request that stored them (`created_at` of the key record, set by the
+    database). Failed requests store nothing. That moment is never earlier than the client's
+    first attempt with the key, so a retry sent less than 24 hours after the first attempt,
+    measured as elapsed time on the client, is always inside the period; no comparison with
+    the server clock is needed. Clients should stop retrying much earlier (for example after
+    10 minutes) and then look for the order in their open orders (`GET /orders?createdBy=`).
+    After the period, a request with the same key is processed as a new request.
 
     ## Errors
 
     All errors use RFC 9457 Problem Details (`application/problem+json`) with an
-    additional machine-readable `code` field.
+    additional machine-readable `code` field (`ErrorCode` lists the general codes and their
+    HTTP status).
+
+    - Validation: a request body that fails validation returns `422 VALIDATION_FAILED`
+      with `errors[]`; this includes unknown fields, since request bodies accept only the
+      documented fields. An invalid query or path parameter, or an `Idempotency-Key`
+      outside 8–64 characters, returns `400 VALIDATION_FAILED` with `errors[]`. Malformed
+      JSON and a missing `Idempotency-Key` return `400 BAD_REQUEST`.
+    - Operations that read or write the database return `503 SERVICE_UNAVAILABLE` with
+      `Retry-After` when the database is unreachable, or when a transaction still fails after
+      its bounded deadlock or serialization retries (ADR-004). In these cases the transaction
+      is not committed. If the connection to the database is lost while the transaction is
+      being committed, however, the server cannot tell whether it was committed. An order
+      request can be retried safely with the same `Idempotency-Key` (see Duplicate-request
+      protection); for other writes the client first reads the current state (for example
+      `GET /inventory`) and retries only if the change is missing.
+    - Unexpected server errors return `500 INTERNAL_ERROR`. As with a connection lost during
+      the commit, the transaction may or may not have been committed: an order request is
+      retried with the same `Idempotency-Key`; for other writes the client first reads the
+      current state.
   contact:
     name: PantryChef Team 7
   license:
@@ -81,7 +143,12 @@ tags:
   - name: Auth
     description: Staff authentication and the current user profile.
   - name: Users
-    description: Staff account management (Restaurant Manager only).
+    description: |
+      Staff account management (Restaurant Manager only). **Not implemented in the Sprint 3
+      MVP (S3-01, #124 option A); planned for the Final stage.** In the MVP, staff accounts
+      and the `ORDER_LATE_CANCEL` permission come from seed data, and users read their own
+      profile with `GET /auth/me`.
+    x-mvp-scope: final
   - name: Ingredients
     description: Ingredient catalogue (name, unit of measure, low-stock threshold, active flag). Ingredients are deactivated, never hard-deleted.
   - name: Inventory
@@ -113,17 +180,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
         '429':
-          description: Too many health checks from the same client; retry after the `Retry-After` delay.
-          headers:
-            Retry-After:
-              description: Seconds to wait before retrying.
-              schema:
-                type: integer
-                minimum: 1
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          $ref: '#/components/responses/TooManyRequests'
         '503':
           description: The service or one of its dependencies is unavailable.
           content:
@@ -180,6 +237,16 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /auth/me:
     get:
@@ -196,13 +263,22 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users:
     get:
       tags: [Users]
       operationId: listUsers
       summary: List staff users
-      description: 'Roles: MANAGER.'
+      description: |
+        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
+        stage.**
+
+        Roles: MANAGER.
+      x-mvp-scope: final
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
@@ -236,8 +312,12 @@ paths:
       operationId: createUser
       summary: Create a staff user
       description: |
+        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
+        stage.** In the MVP, staff accounts come from seed data.
+
         Roles: MANAGER. Grants a role and, optionally, the `ORDER_LATE_CANCEL` permission
         (meaningful for waiters; managers can always late-cancel).
+      x-mvp-scope: final
       requestBody:
         required: true
         content:
@@ -272,7 +352,12 @@ paths:
       tags: [Users]
       operationId: getUser
       summary: Get a staff user
-      description: 'Roles: MANAGER.'
+      description: |
+        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
+        stage.** Users read their own profile with `GET /auth/me`.
+
+        Roles: MANAGER.
+      x-mvp-scope: final
       responses:
         '200':
           description: The user.
@@ -291,8 +376,14 @@ paths:
       operationId: updateUser
       summary: Replace a staff user's profile, role and permissions
       description: |
+        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
+        stage.** In the MVP, roles and the `ORDER_LATE_CANCEL` permission come from seed
+        data and no API changes them.
+
         Roles: MANAGER. Setting `active` to `false` deactivates the account (users are never
-        hard-deleted so that audit history stays intact). Permission changes are audited.
+        hard-deleted so that audit history stays intact). Permission changes are audited
+        (`USER_PERMISSIONS_CHANGED`).
+      x-mvp-scope: final
       requestBody:
         required: true
         content:
@@ -346,6 +437,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Ingredients]
       operationId: createIngredient
@@ -358,8 +453,10 @@ paths:
         opening stock is entered afterwards with `POST /inventory/adjustments` and reason
         `INITIAL_STOCK`, so every stock change has an `ADJUSTMENT` movement and an audit entry.
 
-        Ingredient names are unique, including inactive ingredients (`409 DUPLICATE_RESOURCE`);
-        reactivate an inactive ingredient with `PUT /ingredients/{ingredientId}` instead of
+        Ingredient names are unique, including inactive ingredients. Names are compared after
+        removing leading and trailing whitespace and ignoring letter case, so "tomato" conflicts
+        with an existing "Tomato" (`409 DUPLICATE_RESOURCE`; see `IngredientCreate.name`).
+        Reactivate an inactive ingredient with `PUT /ingredients/{ingredientId}` instead of
         creating it again.
       requestBody:
         required: true
@@ -391,9 +488,33 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: |
+            `DUPLICATE_RESOURCE`: another ingredient, active or inactive, has the same name after
+            trimming and ignoring letter case. Nothing was created.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                duplicateName:
+                  summary: '"tomato" is sent while "Tomato" exists'
+                  value:
+                    type: /problems/duplicate-resource
+                    title: Duplicate resource
+                    status: 409
+                    code: DUPLICATE_RESOURCE
+                    detail: An ingredient named "Tomato" already exists.
+                    instance: /v1/ingredients
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /ingredients/{ingredientId}:
     parameters:
@@ -410,10 +531,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Ingredient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Ingredients]
       operationId: updateIngredient
@@ -450,8 +577,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags: [Ingredients]
       operationId: deactivateIngredient
@@ -493,12 +628,18 @@ paths:
                     active: false
                     createdAt: '2026-11-01T09:00:00Z'
                     updatedAt: '2026-11-17T10:15:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory:
     get:
@@ -536,6 +677,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /ingredients/{ingredientId}/stock:
     parameters:
@@ -552,10 +697,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InventoryItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/adjustments:
     post:
@@ -569,6 +720,12 @@ paths:
         corrections after a late cancellation. Adjustments are also allowed for inactive
         ingredients. Rejected with
         `409 NEGATIVE_AVAILABLE_STOCK` if the result would make `onHand` lower than `reserved`.
+
+        **Opening stock once:** at most one `INITIAL_STOCK` adjustment is recorded per
+        ingredient. A second one returns `409 DUPLICATE_RESOURCE`, the stock does not change and
+        nothing is recorded, so a retried opening-stock request cannot add the stock twice.
+        Later changes, including the correction of a wrong opening stock, use the other reasons
+        (for example `PHYSICAL_COUNT_CORRECTION`).
       requestBody:
         required: true
         content:
@@ -599,9 +756,34 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: |
+            `NEGATIVE_AVAILABLE_STOCK`: the adjustment would make `onHand` lower than
+            `reserved`; or `DUPLICATE_RESOURCE`: reason `INITIAL_STOCK` was sent for an
+            ingredient that already has an `INITIAL_STOCK` adjustment. Nothing was changed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                initialStockAlreadyRecorded:
+                  summary: Second INITIAL_STOCK for the same ingredient
+                  value:
+                    type: /problems/duplicate-resource
+                    title: Duplicate resource
+                    status: 409
+                    code: DUPLICATE_RESOURCE
+                    detail: The opening stock of this ingredient is already recorded; use another reason, for example PHYSICAL_COUNT_CORRECTION.
+                    instance: /v1/inventory/adjustments
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/movements:
     get:
@@ -649,6 +831,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /inventory/low-stock-alerts:
     get:
@@ -669,6 +855,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /menu-items:
     get:
@@ -678,7 +868,8 @@ paths:
       description: |
         Roles: MANAGER, CHEF, WAITER. `availablePortions` shows how many portions can be
         ordered right now based on available stock, so waiters avoid selling unavailable dishes.
-        It is `0` when the current recipe uses an inactive ingredient.
+        It is `0` when the menu item is archived (`active: false`) or its current recipe uses an
+        inactive ingredient.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
@@ -700,6 +891,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Menu Items]
       operationId: createMenuItem
@@ -707,7 +902,10 @@ paths:
       description: |
         Roles: MANAGER. A menu item cannot be created without a recipe; the recipe starts at
         version 1. Every recipe line must reference an existing, active ingredient
-        (`422 INGREDIENT_INACTIVE` otherwise).
+        (`422 INGREDIENT_INACTIVE` otherwise). An empty `recipe.lines` or a repeated
+        `ingredientId` returns `422 VALIDATION_FAILED` with `errors[]` (see `RecipeInput`).
+
+        Menu item names do not have to be unique, so this operation has no `409` response.
       requestBody:
         required: true
         content:
@@ -730,10 +928,16 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /menu-items/{menuItemId}:
     parameters:
@@ -750,15 +954,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MenuItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Menu Items]
       operationId: updateMenuItem
       summary: Replace a menu item's name, price and active flag
-      description: 'Roles: MANAGER. The recipe is managed with `PUT /recipes/{menuItemId}`.'
+      description: |
+        Roles: MANAGER. The recipe is managed with `PUT /recipes/{menuItemId}`.
+
+        `active: false` archives the menu item, exactly like `DELETE /menu-items/{menuItemId}`,
+        and follows the same rule: it fails with `409 RESOURCE_IN_USE` while the item is in a
+        `PENDING` or `PREPARING` order. `active: true` restores an archived item so it can be
+        ordered again.
+
+        `409` has only this meaning here. Menu item names do not have to be unique, so there is
+        no `DUPLICATE_RESOURCE` for menu items.
       requestBody:
         required: true
         content:
@@ -781,20 +1000,36 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: '`RESOURCE_IN_USE`: `active: false` was requested while the menu item is in a `PENDING` or `PREPARING` order. Nothing was changed.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     delete:
       tags: [Menu Items]
       operationId: deleteMenuItem
       summary: Archive a menu item
       description: |
-        Roles: MANAGER. The menu item is archived and can no longer be ordered; historical
-        orders keep their references. Fails with `409 RESOURCE_IN_USE` while the item is in
-        a `PENDING` or `PREPARING` order.
+        Roles: MANAGER. Archives the menu item: sets `active` to `false`, the same as
+        `PUT /menu-items/{menuItemId}` with `active: false`. An archived item is not removed;
+        it can no longer be ordered, and historical orders keep their references. Fails with
+        `409 RESOURCE_IN_USE` while the item is in a `PENDING` or `PREPARING` order.
+        Restore it with `PUT` and `active: true`.
       responses:
         '204':
           description: The menu item was archived.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -803,6 +1038,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes:
     get:
@@ -833,6 +1072,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes/{menuItemId}/versions:
     parameters:
@@ -860,6 +1103,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /recipes/{menuItemId}:
     parameters:
@@ -876,10 +1123,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     put:
       tags: [Recipes]
       operationId: replaceRecipe
@@ -889,7 +1142,9 @@ paths:
         use the new version; existing orders keep their `recipeVersion` and reservations are
         not recalculated. Every line must reference an existing, active ingredient
         (`422 INGREDIENT_INACTIVE` otherwise); older versions that use a now inactive
-        ingredient stay unchanged. The change is audited (`RECIPE_UPDATED`).
+        ingredient stay unchanged. An empty `lines` or a repeated `ingredientId` returns
+        `422 VALIDATION_FAILED` with `errors[]` (see `RecipeInput`). The change is audited
+        (`RECIPE_UPDATED`).
       requestBody:
         required: true
         content:
@@ -911,8 +1166,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders:
     get:
@@ -920,17 +1183,33 @@ paths:
       operationId: listOrders
       summary: List orders
       description: |
-        Roles: MANAGER, CHEF, WAITER. The kitchen screen uses `status=PENDING&sort=createdAt`
-        (oldest first).
+        Roles: MANAGER, CHEF, WAITER. The kitchen screen uses
+        `status=PENDING&status=PREPARING&sort=createdAt` (oldest first), so cancelled and
+        ready orders never appear as preparation tasks.
+
+        A waiter's open orders use `createdBy` with the user ID from `GET /auth/me`, for
+        example `status=PENDING&status=PREPARING&status=READY&createdBy=<id>&sort=-createdAt`.
+        `READY` is not closed by a later status, so the screen limits the list with `from`
+        (for example the start of the day). `createdBy` does not change who may call this
+        operation.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
         - name: status
           in: query
-          description: Filter by order status.
+          description: |
+            Filter by one or more order statuses; repeat the parameter for several values
+            (`status=PENDING&status=PREPARING`). A single value works as before. Without the
+            parameter, orders of every status are returned.
           required: false
+          style: form
+          explode: true
           schema:
-            $ref: '#/components/schemas/OrderStatus'
+            type: array
+            uniqueItems: true
+            minItems: 1
+            items:
+              $ref: '#/components/schemas/OrderStatus'
         - name: sort
           in: query
           description: Sort by creation time. `createdAt` is oldest first; `-createdAt` is newest first.
@@ -939,6 +1218,16 @@ paths:
             type: string
             enum: [createdAt, -createdAt]
             default: -createdAt
+        - name: createdBy
+          in: query
+          description: |
+            Return only orders created by this user (`Order.createdBy.id`). Can be combined
+            with the repeated `status` filter and with `from` and `to`.
+          required: false
+          schema:
+            type: string
+            format: uuid
+          example: 3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
       responses:
@@ -952,12 +1241,20 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Orders]
       operationId: createOrder
       summary: Create an order and reserve its ingredients
       description: |
-        Roles: WAITER. In one transaction the system computes the required
+        Roles: WAITER. Every authenticated user with the `WAITER` role may create orders;
+        there is no separate order-creation permission (S3-01, #124). CHEF and MANAGER
+        receive `403 FORBIDDEN`.
+
+        In one transaction the system computes the required
         ingredients from each menu item's recipe (recipe quantity x ordered quantity), checks
         that every ingredient has enough available stock, and creates one `ACTIVE`
         reservation per order item and ingredient (an ingredient used by two order items
@@ -965,6 +1262,9 @@ paths:
 
         If any ingredient is short, nothing is reserved and `409 INSUFFICIENT_STOCK` is
         returned with the list of shortages.
+
+        After an error or no response, retry with the same `Idempotency-Key` and body; which
+        responses settle earlier attempts is listed under Duplicate-request protection.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
       requestBody:
@@ -1062,15 +1362,23 @@ paths:
                         unit: g
                         required: 500
                         available: 320
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           description: |
-            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (archived or inactive menu item, or
-            its current recipe uses an inactive ingredient) or `IDEMPOTENCY_KEY_REUSED` (same
-            key sent with a different body).
+            `VALIDATION_FAILED`, `MENU_ITEM_UNAVAILABLE` (a menu item is archived, `active: false`,
+            or does not exist, or its current recipe uses an inactive ingredient) or
+            `IDEMPOTENCY_KEY_REUSED` (same key sent with a different body).
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders/{orderId}:
     parameters:
@@ -1087,10 +1395,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /orders/{orderId}/status:
     parameters:
@@ -1106,7 +1420,7 @@ paths:
         |---|---|---|---|
         | `PREPARING` | `PENDING` | CHEF | One atomic transaction: `ACTIVE` reservations become `CONSUMED` and the same quantities are deducted from `onHand`. `available` does not decrease a second time. |
         | `READY` | `PREPARING` | CHEF | No stock movement. |
-        | `CANCELLED` | `PENDING` | WAITER, MANAGER | `ACTIVE` reservations become `RELEASED`; `onHand` unchanged. `reason` optional. |
+        | `CANCELLED` | `PENDING` | WAITER, MANAGER | `ACTIVE` reservations become `RELEASED`; `onHand` unchanged. `reason` optional. An `ORDER_CANCELLED` audit entry records the user, time, reason (if given) and previous status. |
         | `CANCELLED` | `PREPARING`, `READY` | MANAGER, or WAITER with `ORDER_LATE_CANCEL` | Late cancellation. `reason` is **required**. Consumed stock is **not** restored and reservations are not released again; corrections use `POST /inventory/adjustments`. An `ORDER_LATE_CANCELLED` audit entry records the user, time, reason and previous status. |
 
         **Exactly-once deduction:** repeating a `PREPARING` request with the same
@@ -1117,6 +1431,26 @@ paths:
         A chef trying to cancel, or a waiter cancelling without the permission, gets `403`
         (`FORBIDDEN` or `LATE_CANCEL_NOT_PERMITTED`). A late cancellation without a reason
         returns `422 CANCELLATION_REASON_REQUIRED`.
+
+        **Error precedence:** when several checks fail, the first one in this order decides
+        the response:
+
+        1. `401` – missing, invalid or expired token.
+        2. `400 BAD_REQUEST` (malformed JSON), `400 VALIDATION_FAILED` (invalid `orderId` or
+           `Idempotency-Key`) or `422 VALIDATION_FAILED` (body that does not match `OrderStatusUpdate`,
+           including a `reason` shorter than 3 characters).
+        3. `404 RESOURCE_NOT_FOUND` – the order does not exist.
+        4. `403 FORBIDDEN` – the role may never request this target status (a CHEF requesting
+           `CANCELLED`, a WAITER or MANAGER requesting `PREPARING` or `READY`).
+        5. `409 INVALID_STATUS_TRANSITION` – the order's current status does not allow the
+           transition (also for a repeated request without a matching `Idempotency-Key`).
+        6. `403 LATE_CANCEL_NOT_PERMITTED` – late cancellation by a WAITER without
+           `ORDER_LATE_CANCEL`.
+        7. `422 CANCELLATION_REASON_REQUIRED` – late cancellation without a `reason`.
+
+        A replay with the same `Idempotency-Key` and body is answered before step 3 with the
+        saved response. A reused key with a different body returns `422 IDEMPOTENCY_KEY_REUSED`
+        at the same point.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyOptional'
       requestBody:
@@ -1177,6 +1511,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/InvalidTransition'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           description: '`VALIDATION_FAILED`, `CANCELLATION_REASON_REQUIRED` or `IDEMPOTENCY_KEY_REUSED`.'
           content:
@@ -1193,6 +1531,10 @@ paths:
                     code: CANCELLATION_REASON_REQUIRED
                     detail: A reason is required to cancel an order in PREPARING or READY.
                     instance: /v1/orders/7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11/status
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /reservations:
     get:
@@ -1236,6 +1578,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /reservations/{reservationId}:
     parameters:
@@ -1252,12 +1598,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /audit-logs:
     get:
@@ -1296,6 +1648,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
   securitySchemes:
@@ -1393,7 +1749,12 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: Client-generated unique key (UUID recommended). Keys are kept for 24 hours. A missing key returns `400`.
+      description: |
+        Client-generated unique key (UUID recommended). Keys are kept for at least 24 hours
+        from the start of the request that stored them (see Duplicate-request protection);
+        only successful (`2xx`) responses are stored and replayed. A missing key returns
+        `400 BAD_REQUEST`. A key that does not match this schema (8–64 characters) returns
+        `400 VALIDATION_FAILED` with `errors[]` (`field`: `Idempotency-Key`).
       schema:
         type: string
         minLength: 8
@@ -1402,7 +1763,13 @@ components:
       name: Idempotency-Key
       in: header
       required: false
-      description: Optional client-generated unique key that makes retries safe.
+      description: |
+        Optional client-generated unique key (UUID recommended) that makes retries safe. Keys
+        are scoped to the user and the order and kept for at least 24 hours from the start of
+        the request that stored them (see Duplicate-request protection); only successful
+        (`2xx`) responses are stored and replayed. A key that is sent but does not match this
+        schema (8–64 characters) returns `400 VALIDATION_FAILED` with `errors[]` (`field`:
+        `Idempotency-Key`).
       schema:
         type: string
         minLength: 8
@@ -1418,10 +1785,23 @@ components:
       description: '`true` when the response is a replay of an earlier request with the same `Idempotency-Key`.'
       schema:
         type: boolean
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 1
 
   responses:
     BadRequest:
-      description: The request is malformed (invalid JSON, wrong parameter type or format, or a missing required header such as `Idempotency-Key`).
+      description: |
+        `BAD_REQUEST`: the request body is not valid JSON, or the required `Idempotency-Key`
+        header is missing.
+
+        `VALIDATION_FAILED`: a query or path parameter, or a sent `Idempotency-Key` header, has
+        the wrong type or format or is out of range (for example `active=maybe`, an `orderId`
+        that is not a UUID, or an `Idempotency-Key` shorter than 8 or longer than 64
+        characters); `errors[]` names each invalid parameter (`field`: `Idempotency-Key` for
+        the header). Request body validation errors return `422` instead.
       content:
         application/problem+json:
           schema:
@@ -1467,7 +1847,49 @@ components:
                 detail: Order 1042 is already PREPARING; stock was not deducted again.
                 instance: /v1/orders/7d1f0c2e-5b7a-4c1e-9a3f-2f6b8f0d9a11/status
     UnprocessableContent:
-      description: The request is well-formed but fails validation or a business rule.
+      description: The request body is well-formed JSON but fails validation (`VALIDATION_FAILED` with `errors[]`, also for unknown request fields) or a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: '`PAYLOAD_TOO_LARGE`: the request body is larger than the server limit.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: '`UNSUPPORTED_MEDIA_TYPE`: the request body is not `application/json`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: '`RATE_LIMITED`: too many requests from the same client; retry after the `Retry-After` delay.'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: '`INTERNAL_ERROR`: unexpected server error. The transaction may or may not have been committed; retry an order request with the same `Idempotency-Key`, and for other writes first read the current state.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE`: the database is unreachable, or the transaction still failed
+        (deadlock or serialization failure) after its bounded retries (ADR-004). In these cases
+        the transaction was not committed. If the connection was lost while the transaction was
+        being committed, the server cannot tell whether it was committed. Retry after the
+        `Retry-After` delay: an order request with the same `Idempotency-Key`; for other
+        writes, first read the current state (for example `GET /inventory`).
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
       content:
         application/problem+json:
           schema:
@@ -1506,7 +1928,7 @@ components:
           description: Correlation identifier for server logs.
         errors:
           type: array
-          description: Field-level validation errors.
+          description: Field-level validation errors; present when `code` is `VALIDATION_FAILED`.
           items:
             $ref: '#/components/schemas/FieldError'
         shortages:
@@ -1516,8 +1938,21 @@ components:
             $ref: '#/components/schemas/StockShortage'
     ErrorCode:
       type: string
-      description: Machine-readable error code.
+      description: |
+        Machine-readable error code. General codes and their HTTP status:
+
+        | Code | Status | Meaning |
+        |---|---|---|
+        | `BAD_REQUEST` | 400 | Malformed request: the body is not valid JSON, or the required `Idempotency-Key` header is missing. |
+        | `VALIDATION_FAILED` | 422 / 400 | `422`: the request body fails schema or field validation, including unknown fields. `400`: a query or path parameter, or a sent `Idempotency-Key` header, fails validation. Both include `errors[]`. |
+        | `PAYLOAD_TOO_LARGE` | 413 | Request body larger than the server limit. |
+        | `UNSUPPORTED_MEDIA_TYPE` | 415 | Request body is not `application/json`. |
+        | `RATE_LIMITED` | 429 | Too many requests from the same client; see `Retry-After`. |
+        | `CLIENT_ERROR` | 4xx | Any other client error without a more specific code (for example `405` or an unknown route). |
+        | `INTERNAL_ERROR` | 500 | Unexpected server error. |
+        | `SERVICE_UNAVAILABLE` | 503 | The database is unreachable, or a transaction still fails after its bounded retries (ADR-004); see `Retry-After`. |
       enum:
+        - BAD_REQUEST
         - VALIDATION_FAILED
         - UNAUTHENTICATED
         - INVALID_CREDENTIALS
@@ -1533,14 +1968,19 @@ components:
         - MENU_ITEM_UNAVAILABLE
         - INGREDIENT_INACTIVE
         - IDEMPOTENCY_KEY_REUSED
+        - PAYLOAD_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - RATE_LIMITED
+        - CLIENT_ERROR
         - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
     FieldError:
       type: object
       required: [field, message]
       properties:
         field:
           type: string
-          description: JSON path of the invalid field.
+          description: JSON path of the invalid body field (for example `items[0].quantity`), or the name of the invalid query, path or header parameter (for example `Idempotency-Key`).
         message:
           type: string
           description: Why the value is invalid.
@@ -1602,10 +2042,12 @@ components:
       type: string
       description: |
         Additional permission. `ORDER_LATE_CANCEL` lets a waiter cancel orders in
-        `PREPARING` or `READY`. It does not create a new role.
+        `PREPARING` or `READY`. It does not create a new role. In the Sprint 3 MVP it is
+        assigned through seed data; no API grants or revokes it (S3-01, #124).
       enum: [ORDER_LATE_CANCEL]
     LoginRequest:
       type: object
+      additionalProperties: false
       required: [username, password]
       properties:
         username:
@@ -1629,8 +2071,9 @@ components:
           enum: [Bearer]
         expiresIn:
           type: integer
-          description: Lifetime of the token in seconds.
+          description: Lifetime of the token in seconds; at most one hour (NFR-17).
           minimum: 1
+          maximum: 3600
         user:
           $ref: '#/components/schemas/User'
     UserSummary:
@@ -1731,12 +2174,21 @@ components:
       enum: [g, ml, piece]
     IngredientCreate:
       type: object
+      additionalProperties: false
       required: [name, unit, lowStockThreshold]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '\S'
+          description: |
+            Leading and trailing whitespace is removed before validation. The length limits
+            apply to the trimmed name. The name must be unique among all ingredients, inactive
+            ones included, compared after trimming and ignoring letter case: "tomato" when
+            "Tomato" exists returns `409 DUPLICATE_RESOURCE`. A blank or spaces-only name
+            returns `422 VALIDATION_FAILED` (`errors[].field`: `name`). Responses return the
+            trimmed name.
         unit:
           $ref: '#/components/schemas/Unit'
         lowStockThreshold:
@@ -1745,12 +2197,22 @@ components:
           description: An alert is raised when `available` is at or below this value.
     IngredientUpdate:
       type: object
+      additionalProperties: false
       required: [name, unit, lowStockThreshold, active]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '\S'
+          description: |
+            Leading and trailing whitespace is removed before validation. The length limits
+            apply to the trimmed name. The name must be unique among the other ingredients,
+            inactive ones included, compared after trimming and ignoring letter case
+            (`409 DUPLICATE_RESOURCE`); keeping the ingredient's own name, or changing only its
+            letter case, is not a conflict. A blank or spaces-only name returns
+            `422 VALIDATION_FAILED` (`errors[].field`: `name`). Responses return the trimmed
+            name.
         unit:
           $ref: '#/components/schemas/Unit'
         lowStockThreshold:
@@ -1845,10 +2307,19 @@ components:
           $ref: '#/components/schemas/PageMeta'
     StockAdjustmentReason:
       type: string
+      description: |
+        Why stock is adjusted. `INITIAL_STOCK` records the opening stock of an ingredient and
+        is accepted at most once per ingredient (a second one returns `409 DUPLICATE_RESOURCE`);
+        later changes use the other reasons.
       enum: [INITIAL_STOCK, PURCHASE_RECEIVED, PHYSICAL_COUNT_CORRECTION, WASTE, LATE_CANCELLATION_CORRECTION, OTHER]
     StockAdjustmentInput:
       type: object
+      additionalProperties: false
       required: [ingredientId, quantityDelta, reason]
+      description: |
+        A stock adjustment. With reason `INITIAL_STOCK`, `quantityDelta` must be positive
+        (`422 VALIDATION_FAILED` otherwise); the other reasons accept a positive or negative
+        `quantityDelta`.
       properties:
         ingredientId:
           type: string
@@ -1857,12 +2328,24 @@ components:
           type: number
           not:
             const: 0
-          description: Positive to add stock, negative to remove stock.
+          description: Positive to add stock, negative to remove stock. Must be positive for `INITIAL_STOCK`.
         reason:
           $ref: '#/components/schemas/StockAdjustmentReason'
         note:
           type: string
           maxLength: 500
+      if:
+        properties:
+          reason:
+            const: INITIAL_STOCK
+        required: [reason]
+      then:
+        properties:
+          ingredientId: true
+          quantityDelta:
+            exclusiveMinimum: 0
+          reason: true
+          note: true
     StockMovementType:
       type: string
       description: |
@@ -1883,7 +2366,16 @@ components:
           $ref: '#/components/schemas/StockMovementType'
         quantity:
           type: number
-          description: Signed change of `onHand` (CONSUME, ADJUSTMENT) or of `reserved` (RESERVE, RELEASE).
+          not:
+            const: 0
+          description: |
+            Signed quantity of the movement:
+
+            - `RESERVE`: positive; `reserved` increases by it, `onHand` unchanged.
+            - `RELEASE`: negative; `reserved` decreases by its absolute value, `onHand` unchanged.
+            - `CONSUME`: negative; **both** `onHand` and `reserved` decrease by its absolute value,
+              so `available` does not change.
+            - `ADJUSTMENT`: non-zero; `onHand` changes by it, `reserved` unchanged.
         onHandAfter:
           type: number
           minimum: 0
@@ -1899,9 +2391,11 @@ components:
           format: uuid
           description: Set for RESERVE, RELEASE and CONSUME.
         reason:
+          description: Set only for `ADJUSTMENT` movements, where it is required.
           $ref: '#/components/schemas/StockAdjustmentReason'
         note:
           type: string
+          description: Optional note of an `ADJUSTMENT` movement.
         performedBy:
           $ref: '#/components/schemas/UserSummary'
         createdAt:
@@ -1932,6 +2426,7 @@ components:
     # ---------- Menu Items & Recipes ----------
     RecipeLineInput:
       type: object
+      additionalProperties: false
       required: [ingredientId, quantity]
       properties:
         ingredientId:
@@ -1943,12 +2438,17 @@ components:
           description: Quantity per single portion, in the ingredient's unit.
     RecipeInput:
       type: object
+      additionalProperties: false
       required: [lines]
       properties:
         lines:
           type: array
           minItems: 1
-          description: Each ingredient may appear only once.
+          description: |
+            At least one line; each ingredient may appear only once. An empty `lines` array
+            or a repeated `ingredientId` returns `422 VALIDATION_FAILED` with `errors[]`, for
+            example `field: lines` or `field: lines[1].ingredientId` (`recipe.lines…` in
+            `POST /menu-items`).
           items:
             $ref: '#/components/schemas/RecipeLineInput'
     RecipeLine:
@@ -2003,36 +2503,53 @@ components:
           $ref: '#/components/schemas/PageMeta'
     MenuItemUpdate:
       type: object
+      additionalProperties: false
       required: [name, price, active]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '\S'
+          description: |
+            Leading and trailing whitespace is removed before validation, and the length
+            limits apply to the trimmed name (menu item names do not have to be unique). A
+            blank or spaces-only name returns `422 VALIDATION_FAILED` (`errors[].field`:
+            `name`). Responses return the trimmed name.
         description:
           type: string
           maxLength: 500
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
           multipleOf: 0.01
           description: Price in Turkish lira (TRY).
         active:
           type: boolean
+          description: '`false` archives the menu item (same as `DELETE`, `409 RESOURCE_IN_USE` while it is in a `PENDING` or `PREPARING` order); `true` restores it.'
     MenuItemCreate:
       type: object
+      additionalProperties: false
       required: [name, price, recipe]
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '\S'
+          description: |
+            Leading and trailing whitespace is removed before validation, and the length
+            limits apply to the trimmed name (menu item names do not have to be unique). A
+            blank or spaces-only name returns `422 VALIDATION_FAILED` (`errors[].field`:
+            `name`). Responses return the trimmed name.
         description:
           type: string
           maxLength: 500
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
           multipleOf: 0.01
           description: Price in Turkish lira (TRY).
         active:
@@ -2054,12 +2571,17 @@ components:
         price:
           type: number
           minimum: 0
+          maximum: 9999999999.99
         active:
           type: boolean
+          description: '`false` means archived: the item cannot be ordered, and historical orders keep their references. Archived and inactive are the same state.'
         availablePortions:
           type: integer
           minimum: 0
-          description: Portions that can be ordered now, computed from available stock and the current recipe. `0` if the recipe uses an inactive ingredient.
+          description: |
+            Portions that can be ordered now, computed from available stock and the current
+            recipe. `0` if the menu item is archived (`active: false`) or the recipe uses an
+            inactive ingredient.
         createdAt:
           type: string
           format: date-time
@@ -2083,6 +2605,7 @@ components:
       enum: [PENDING, PREPARING, READY, CANCELLED]
     OrderItemInput:
       type: object
+      additionalProperties: false
       required: [menuItemId, quantity]
       properties:
         menuItemId:
@@ -2098,6 +2621,7 @@ components:
           description: Free-text note for the kitchen. Does not change the recipe.
     OrderCreate:
       type: object
+      additionalProperties: false
       required: [items]
       properties:
         tableLabel:
@@ -2189,6 +2713,7 @@ components:
         items:
           type: array
           minItems: 1
+          description: Items are returned in the same sequence as in the `POST /orders` request body.
           items:
             $ref: '#/components/schemas/OrderItem'
         totalPrice:
@@ -2227,6 +2752,7 @@ components:
           $ref: '#/components/schemas/PageMeta'
     OrderStatusUpdate:
       type: object
+      additionalProperties: false
       required: [status]
       properties:
         status:
@@ -2290,6 +2816,10 @@ components:
     # ---------- Audit ----------
     AuditAction:
       type: string
+      description: |
+        Audited action. `USER_PERMISSIONS_CHANGED` is written by `PUT /users/{userId}`, which
+        is not implemented in the Sprint 3 MVP, so this value has no writer in the MVP. It
+        stays in the enum (and in the database `CHECK` constraint) for the Final stage.
       enum:
         - ORDER_CANCELLED
         - ORDER_LATE_CANCELLED
@@ -2311,6 +2841,7 @@ components:
           $ref: '#/components/schemas/UserSummary'
         entityType:
           type: string
+          description: Type of the affected entity. `USER` has no writer in the Sprint 3 MVP (see `AuditAction`).
           enum: [ORDER, INGREDIENT, MENU_ITEM, USER]
         entityId:
           type: string

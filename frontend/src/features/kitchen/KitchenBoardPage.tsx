@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { OrdersService } from '../../api/ordersService';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
 import { useMediaQuery } from '../../components/useMediaQuery';
@@ -7,7 +6,7 @@ import { BoardColumn } from './BoardColumn';
 import { BOARD_STATUSES, type BoardStatus, boardIsEmpty, columnTabId } from './kitchenModel';
 import { StatusTabs } from './StatusTabs';
 import { useActionFocus } from './useActionFocus';
-import { useKitchenBoard, type UseKitchenBoardOptions } from './useKitchenBoard';
+import { type KitchenOrdersService, useKitchenBoard, type UseKitchenBoardOptions } from './useKitchenBoard';
 
 const clockFormat = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -20,13 +19,13 @@ const clockFormat = new Intl.DateTimeFormat(undefined, {
 export const STATUS_TABS_QUERY = '(max-width: 640px)';
 
 interface KitchenBoardPageProps {
-  service: OrdersService;
+  service: KitchenOrdersService;
   options?: UseKitchenBoardOptions;
 }
 
 export function KitchenBoardPage({ service, options }: KitchenBoardPageProps) {
-  const { state, runAction, retryLoad, dismissNotice } = useKitchenBoard(service, options);
-  const { data, loadState, loadError, refreshWarning, lastUpdatedAt, actions, notice, moveMessage } = state;
+  const { state, runAction, retryLoad, dismissNotice, loadMore } = useKitchenBoard(service, options);
+  const { data, loadState, loadError, refreshWarning, lastUpdatedAt, actions, notice, moveMessage, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
   // Narrow screens show one column at a time. The choice is only changed by the user; polling and
   // card actions keep it. The same board, cards and actions are used at every width.
@@ -106,6 +105,8 @@ export function KitchenBoardPage({ service, options }: KitchenBoardPageProps) {
                   rememberFocus(order);
                   void runAction(order);
                 }}
+                onLoadMore={() => loadMore(status)}
+                loadingMore={loadingMore[status]}
                 {...(showTabs ? { tab: { id: columnTabId(status), selected: status === selected } } : {})}
               />
             ))}

@@ -1,6 +1,7 @@
 import { createHttpOrdersService } from './httpOrdersService';
 import { createMockOrdersService } from './mock/mockOrdersService';
 import { figmaSampleOrders, manyPendingOrders } from './mock/sampleOrders';
+import { sampleMenuItems } from './mock/sampleScreens';
 import type { OrdersService } from './ordersService';
 
 export type OrdersMode = 'mock' | 'http';
@@ -45,16 +46,17 @@ export function createOrdersService(
     return createHttpOrdersService({ baseUrl: config.apiBaseUrl, getAccessToken });
   }
 
-  const latency = { listLatencyMs: 300, updateLatencyMs: 900 };
+  // The waiter screen shows sampleMenuItems(), so new orders in mock mode use the same items.
+  const shared = { listLatencyMs: 300, updateLatencyMs: 900, menuItems: sampleMenuItems() };
   switch (config.mockScenario) {
     case 'default':
-      return createMockOrdersService({ orders: figmaSampleOrders(), ...latency });
+      return createMockOrdersService({ orders: figmaSampleOrders(), ...shared });
     case 'empty':
-      return createMockOrdersService({ orders: [], ...latency });
+      return createMockOrdersService({ orders: [], ...shared });
     case 'many':
-      return createMockOrdersService({ orders: [...figmaSampleOrders(), ...manyPendingOrders(130)], ...latency });
+      return createMockOrdersService({ orders: [...figmaSampleOrders(), ...manyPendingOrders(130)], ...shared });
     case 'list-error': {
-      const service = createMockOrdersService({ orders: figmaSampleOrders(), ...latency });
+      const service = createMockOrdersService({ orders: figmaSampleOrders(), ...shared });
       service.failNext('list', 'server-error');
       return service;
     }

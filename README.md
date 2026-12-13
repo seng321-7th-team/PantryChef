@@ -53,9 +53,9 @@ Sprint 2 covers the requirements and the architecture. The table below links to 
 | Frontend UI skeleton (React + TypeScript, mock data, stretch goal) | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
 | C4 (context, container, component), UML (use case, sequence, state, class) and ER diagrams | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Database schema | Ayşe Dural | [`docs/architecture/database-schema.md`](docs/architecture/database-schema.md) |
-| Architecture decision records (ADR-001 to ADR-011) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| Architecture decision records (ADR-001 to ADR-011 in Sprint 2, now up to ADR-013) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
 | Architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`docs/architecture/consistency-review.md`](docs/architecture/consistency-review.md) |
-| OpenAPI contract v0.2.1 | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
+| OpenAPI contract (v0.2.1 in Sprint 2, now v0.4.0) | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
 | Infrastructure and deployment requirements, deployment view | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`deployment-view.png`](docs/architecture/deployment-view.png) |
 | Sprint 3 CI/CD and Docker readiness | Emre Boz | [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
 | Repository setup for Sprint 2 and docs link check | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -64,19 +64,97 @@ Sprint 2 covers the requirements and the architecture. The table below links to 
 | Deliverables consistency review and retrospective agenda | Bilgesu Nacak | [`sprint2-deliverables-consistency-review.md`](docs/sprint2-deliverables-consistency-review.md), [`sprint2-review-retrospective-agenda.md`](docs/sprint2-review-retrospective-agenda.md) |
 | Submission package | Bilgesu Nacak | [`docs/sprint2-submission.md`](docs/sprint2-submission.md) |
 
+## Sprint 3 deliverables
+
+Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pull requests are in the [Sprint 3 milestone](https://github.com/seng321-7th-team/PantryChef/milestone/3).
+
+| What | Where |
+|---|---|
+| How to run the MVP | [Local development](#local-development), with Docker or with npm |
+| CI pipeline | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [CI runs on `develop`](https://github.com/seng321-7th-team/PantryChef/actions/workflows/ci.yml?query=branch%3Adevelop) |
+| Tests and coverage in CI | The `Backend build and test` and `Frontend build and test` jobs fail below 50% line coverage. Each run shows a coverage table in its summary and keeps the `backend-coverage` and `frontend-coverage` reports as artifacts. The backend number combines unit and PostgreSQL integration tests |
+| Backend unit-only coverage | The release requirement of at least 50% line coverage from unit tests alone. It is measured separately on the `sprint-3` commit, and the report is attached to the GitHub Release. Scope and command: [`quality-metrics.md`](docs/testing/quality-metrics.md#coverage-scope-and-evidence) |
+| Submitted version | Tag `sprint-3`, [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3) |
+
+| Deliverable | Owner | Location |
+|---|---|---|
+| Product backlog, SRS and non-functional requirements refined for Sprint 3 | Burcu Ücük | [`product-backlog.md`](docs/product-backlog.md), [`srs.md`](docs/srs.md), [`non-functional-requirements.md`](docs/non-functional-requirements.md) |
+| Ingredient, recipe and stock adjustment form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts), [`adjustmentForm.ts`](frontend/src/features/manager/adjustmentForm.ts) |
+| Figma and user story consistency review | Burcu Ücük | [`docs/ui-ux/sprint3-ui-user-story-review.md`](docs/ui-ux/sprint3-ui-user-story-review.md) |
+| MVP acceptance review before the release (final acceptance is recorded in [#155](https://github.com/seng321-7th-team/PantryChef/issues/155)) | Burcu Ücük | [`docs/testing/sprint3-mvp-acceptance-review.md`](docs/testing/sprint3-mvp-acceptance-review.md) |
+| Test plan and order reservation unit test evidence | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
+| PostgreSQL order test cases | Beyzanur Alpay | [`docs/testing/test-cases.md`](docs/testing/test-cases.md#sprint-3-postgresql-order-cases) |
+| Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
+| Requirements–test traceability matrix | Beyzanur Alpay | [`docs/testing/traceability-matrix.md`](docs/testing/traceability-matrix.md) |
+| MVP smoke test | Beyzanur Alpay | [`docs/testing/sprint3-smoke-test.md`](docs/testing/sprint3-smoke-test.md) |
+| Frontend app shell, sign-in and role routing | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
+| Waiter screen: new order from the menu, Send to kitchen, My open orders with cancel and late cancel, retry window and recovery for unconfirmed orders, menu refresh after a created or replayed order and after an insufficient-stock or unavailable-item rejection | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter) |
+| Chef screen: kitchen board with date filters and pagination | Tuğçe Çevik | [`frontend/src/features/kitchen/`](frontend/src/features/kitchen) |
+| Manager screen: stock levels and history, new ingredient, ingredient editing and deactivation, stock adjustments, recipes with versions and editing, menu items (new, edit, archive, restore), active and today's orders with cancel and late cancel, and the audit log | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| UI flows, Figma links and differences from the prototype | Tuğçe Çevik | [`user-flows.md`](docs/ui-ux/user-flows.md), [`figma-links.md`](docs/ui-ux/figma-links.md), [`ui-prototype.md`](docs/ui-ux/ui-prototype.md) |
+| Ingredient and menu item API | Tuğçe Çevik | [`backend/src/catalog/`](backend/src/catalog) |
+| OpenAPI contract v0.4.0 and architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`consistency-review.md`](docs/architecture/consistency-review.md) |
+| Architecture decisions (ADRs) updated for Sprint 3 | Ayşe Dural | [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| C4, UML and ER diagrams updated to contract v0.4.0 | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md) |
+| Backend project skeleton (NestJS, Kysely, PostgreSQL) | Ayşe Dural | [`backend/README.md`](backend/README.md) |
+| Database schema and migrations | Ayşe Dural | [`database-schema.md`](docs/architecture/database-schema.md), [`backend/src/database/`](backend/src/database) |
+| Sign-in and role guard | Ayşe Dural | [`backend/src/auth/`](backend/src/auth) |
+| Orders: creation with ingredient reservation and idempotency, status changes with stock deduction, cancellation | Ayşe Dural | [`backend/src/orders/`](backend/src/orders) |
+| Recipe API with versions, stock adjustments and available portions | Emre Boz | [`backend/src/catalog/recipes/`](backend/src/catalog/recipes), [`backend/src/inventory/`](backend/src/inventory) |
+| Low-stock alerts, stock movements and audit log | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/audit/`](backend/src/audit) |
+| CI pipeline: frontend, backend with PostgreSQL, OpenAPI lint, Docker Compose and docs link checks | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Coverage gate (at least 50% of lines) | Emre Boz | [`backend/package.json`](backend/package.json), [`frontend/vite.config.ts`](frontend/vite.config.ts) |
+| Required checks and branch rules | Emre Boz | [`docs/git-workflow.md`](docs/git-workflow.md), [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
+| Docker images and docker compose (web, api, db) | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile), [`frontend/Dockerfile`](frontend/Dockerfile) |
+| Seed data, demo scenario and its verification against the API | Bilgesu Nacak | [`backend/src/seed/`](backend/src/seed), [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md) |
+| RACI and meeting notes | Bilgesu Nacak | [`sprint3-raci.md`](docs/sprint3-raci.md), [`sprint3-meeting-notes.md`](docs/sprint3-meeting-notes.md) |
+| Issue, pull request and blocker tracking | Bilgesu Nacak | [#139](https://github.com/seng321-7th-team/PantryChef/issues/139) |
+| Deliverable consistency review and submission package | Bilgesu Nacak | [#167](https://github.com/seng321-7th-team/PantryChef/issues/167), [#168](https://github.com/seng321-7th-team/PantryChef/issues/168) |
+
 ## Repository layout
 
 ```text
 api/                OpenAPI contract (api/openapi.yaml)
 docs/               Project documents
 docs/diagrams/      Diagram files (Sprint 1 diagrams are in docs/system-vision.md)
-docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2)
-docs/testing/       Test plan, test cases and quality metrics (Sprint 2)
-docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2)
+docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2 and 3)
+docs/testing/       Test plan, test cases and quality metrics (Sprint 2 and 3)
+docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2 and 3)
 docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
-frontend/           React + TypeScript UI skeleton (Sprint 2, see frontend/README.md)
+backend/            NestJS API (Sprint 3, see backend/README.md)
+frontend/           React + TypeScript frontend (see frontend/README.md)
 .github/            Issue and pull request templates, CI workflows
+docker-compose.yml  Starts web, api and db (Sprint 3, see Local development)
+.env.example        Environment variables with dummy values, copy to .env
 ```
+
+## Local development
+
+### Run everything with Docker
+
+Only Docker Desktop is needed. `docker-compose.yml` starts three containers (ADR-011): `web` (nginx with the React build), `api` (NestJS) and `db` (PostgreSQL 18).
+
+1. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (letters and digits), `JWT_SECRET` (the command to make one is in the file) and `DEMO_SEED_PASSWORD` (8-128 characters). If port 80 is already used on your machine (IIS, Apache/XAMPP), also set `WEB_PORT`, for example `8081`, and open `http://localhost:8081/` in step 5.
+2. Build and start: `docker compose up -d --build`. The first build takes a few minutes. The API applies the database migrations when it starts.
+3. Check that all three are `healthy`: `docker compose ps`
+4. Load the demo data: `docker compose exec api npm run seed`. It is safe to run again; existing data is kept.
+5. Open `http://localhost/` (or `WEB_PORT` from `.env`) and sign in as `demo_manager`, `demo_chef` or `demo_waiter` with `DEMO_SEED_PASSWORD`. nginx forwards `/v1` to the API, so `http://localhost/v1/health` should return `"status": "UP"`.
+6. Stop with `docker compose down`. The data stays in the `pgdata` volume. `docker compose down -v` deletes it.
+
+The seed adds the Tomato ingredient with no stock and the Tomato Soup menu item with its recipe. The opening stock is entered by the manager in the demo, see [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md). If you change `DEMO_SEED_PASSWORD` after the containers started, run `docker compose up -d` again so the `api` container gets the new value. The seed does not change the password of accounts that already exist. The web container calls the API (`VITE_ORDERS_MODE=http` in `.env`). For the sample-data demo without sign-in, set `VITE_ORDERS_MODE=mock` and run `docker compose up -d --build` again. An `.env` copied from an older `.env.example` may still say `VITE_ORDERS_MODE=mock`: change it to `http` (or delete the line) and run `docker compose up -d --build`.
+
+### Run the API with npm
+
+For backend work, start only the database in Docker and the API on your machine:
+
+1. Install Node.js 26 (the version in `.nvmrc`).
+2. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (also in `DATABASE_URL`), `JWT_SECRET` and `DEMO_SEED_PASSWORD`.
+3. Start the database: `docker compose up -d db`, and check that it is healthy with `docker compose ps`.
+4. Start the API: `cd backend`, `npm ci`, then `npm run start:dev`. It reads the root `.env`, applies the migrations and listens on `PORT` (8080). If the `api` container runs, stop it first with `docker compose stop api`, since both use port 8080.
+5. Check it: `http://localhost:8080/v1/health` should return `"status": "UP"`.
+6. Load the demo data, also in `backend`: `npm run build`, then `npm run seed`. It reads the same `.env`.
+
+More about the API is in [`backend/README.md`](backend/README.md). The frontend runs on its own, see [`frontend/README.md`](frontend/README.md).
 
 ## How to contribute
 

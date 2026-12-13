@@ -1,0 +1,3 @@
+# Backend-specific output (node_modules/, dist/ and .env are ignored at the repository root)
+coverage/
+*.tsbuildinfo

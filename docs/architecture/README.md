@@ -1,8 +1,9 @@
 # PantryChef – Architecture Diagrams
 
-Sprint 2 architecture deliverables of the Lead Software Architect (Ayşe Dural). Each diagram is kept
-as an editable draw.io file; every page is also exported as PNG so it can be viewed on GitHub and
-included in the submission ZIP without draw.io.
+Architecture deliverables of the Lead Software Architect (Ayşe Dural): the diagrams made in Sprint 2
+and the architecture documents kept up to date in Sprint 3 (S3-19, #148). Each diagram is kept as an
+editable draw.io file; every page is also exported as PNG so it can be viewed on GitHub and included
+in the submission ZIP without draw.io.
 
 | Task | Diagram | Source | PNG |
 |---|---|---|---|
@@ -17,15 +18,15 @@ included in the submission ZIP without draw.io.
 | S2-15 | ER – identity, history and reliability tables | same file, page 2 | [Support ER](database/PantryChef_ER-2-support-er.png) |
 | S2-15 | Database constraints and transaction rules | same file, page 3 | [Constraints](database/PantryChef_ER-3-constraints-and-rules.png) |
 
-All diagrams follow the API contract [`api/openapi.yaml`](../../api/openapi.yaml) (v0.2.1).
+The diagrams follow API contract v0.4.0 and the code on `develop` (S3-19, #148).
 
 ## Related documents
 
 | Task | Document | Status |
 |---|---|---|
-| S2-15 | [`database-schema.md`](database-schema.md) – tables, DDL and transaction outlines | Merged (PR #66) |
-| S2-16 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-011 | Merged (PR #64) |
-| S2-17 | [`consistency-review.md`](consistency-review.md) – Architecture–SRS–OpenAPI review | Merged (PR #68) |
+| S2-15, S3-15 | [`database-schema.md`](database-schema.md) – tables, DDL, migrations and transaction outlines | Merged (PR #66); migrations in PR #157 and PR #180 |
+| S2-16, S3-19 | [`architecture-decisions.md`](architecture-decisions.md) – ADR-001 to ADR-013 | Merged (PR #64); ADR-012 in PR #149, ADR-013 in PR #217 (S3-19, #148) |
+| S2-17, S3-14 | [`consistency-review.md`](consistency-review.md) – Architecture–SRS–OpenAPI review | Merged (PR #68); Sprint 3 review (section 8) in PR #158 |
 | S2-23 | [`infrastructure-requirements.md`](infrastructure-requirements.md) and the [deployment view](deployment-view.png) (Emre Boz) | Merged (PR #36) |
 
 All related documents are merged into `develop`.

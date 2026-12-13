@@ -1,24 +1,45 @@
 import { ApiProblemError, NetworkError, UnexpectedResponseError } from '../../api/errors';
+import { createdToday, restaurantDayStart } from '../../api/restaurantDay';
 import type { KitchenTargetStatus, ListOrdersQuery, Order } from '../../api/types';
 
 export const BOARD_STATUSES = ['PENDING', 'PREPARING', 'READY'] as const;
 export type BoardStatus = (typeof BOARD_STATUSES)[number];
 
-/** First page only; later pages are not loaded in this build. API maximum is 100. */
+/** Page size of each column request (API maximum 100). Later pages are loaded with Load more. */
 export const PAGE_SIZE = 100;
 /** Within the 15–30 s range of ADR-010. */
 export const DEFAULT_POLL_INTERVAL_MS = 20_000;
 
-export const columnQueries: Record<BoardStatus, ListOrdersQuery> = {
-  PENDING: { status: 'PENDING', sort: 'createdAt', page: 1, size: PAGE_SIZE },
-  PREPARING: { status: 'PREPARING', sort: 'createdAt', page: 1, size: PAGE_SIZE },
-  READY: { status: 'READY', sort: '-createdAt', page: 1, size: PAGE_SIZE },
+/** Pending and Preparing oldest first (#181); Ready newest first. */
+export const columnSort: Record<BoardStatus, ListOrdersQuery['sort']> = {
+  PENDING: 'createdAt',
+  PREPARING: 'createdAt',
+  READY: '-createdAt',
 };
+
+/**
+ * The `GET /orders` query of one column page (#181): Pending and Preparing from every date, oldest
+ * first; Ready only from the start of the restaurant's current day (`from` is inclusive). These
+ * status filters never return CANCELLED orders.
+ */
+export function columnQuery(status: BoardStatus, page: number, now: Date): ListOrdersQuery {
+  const query: ListOrdersQuery = { status, sort: columnSort[status], page, size: PAGE_SIZE };
+  return status === 'READY' ? { ...query, from: restaurantDayStart(now) } : query;
+}
+
+/**
+ * Whether an order belongs in the column of `status` on the restaurant day of `now` (#181): Ready
+ * lists only orders created since that day began, the same rule as the `from` of its query; the
+ * other columns have no date limit.
+ */
+export function inColumnWindow(status: BoardStatus, order: Order, now: Date): boolean {
+  return status !== 'READY' || createdToday(order.createdAt, now);
+}
 
 export const columnText: Record<BoardStatus, { title: string; subtitle: string }> = {
   PENDING: { title: 'Pending', subtitle: 'Reserved · stock not deducted yet' },
   PREPARING: { title: 'Preparing', subtitle: 'Stock deducted once' },
-  READY: { title: 'Ready', subtitle: 'Waiting for pickup' },
+  READY: { title: 'Ready', subtitle: 'Today · waiting for pickup' },
 };
 
 /** Element ids that link a status tab and its column on narrow screens. */
@@ -62,7 +83,7 @@ export interface ColumnData {
 export type BoardData = Record<BoardStatus, ColumnData>;
 
 function compareForColumn(status: BoardStatus) {
-  const direction = columnQueries[status].sort === 'createdAt' ? 1 : -1;
+  const direction = columnSort[status] === 'createdAt' ? 1 : -1;
   return (a: Order, b: Order) => direction * a.createdAt.localeCompare(b.createdAt);
 }
 
@@ -78,8 +99,19 @@ export function findLoadedStatus(board: BoardData, orderId: string): BoardStatus
  *   is updated; totals stay as the server reported them.
  * - Card not on any loaded page, or in another column: the board is left unchanged. Whether the
  *   change is already counted cannot be told from a first page, so the next refresh reconciles it.
+ * - New status whose column would not list the order on the restaurant day of `now` (a Ready
+ *   order created before today, #181): the card only leaves `from`; the new column and its total
+ *   stay as they were.
  */
-export function moveOrder(board: BoardData, updated: Order, from: BoardStatus): BoardData {
+export function moveOrder(
+  board: BoardData,
+  updated: Order,
+  from: BoardStatus,
+  /** When the change is applied; sets the restaurant day of the Ready column. */
+  now: Date,
+  /** How many orders of a column are loaded at most (its loaded pages × PAGE_SIZE). */
+  loadedLimit: (status: BoardStatus) => number = () => PAGE_SIZE,
+): BoardData {
   const current = findLoadedStatus(board, updated.id);
 
   if (current !== undefined && current === updated.status) {
@@ -97,9 +129,9 @@ export function moveOrder(board: BoardData, updated: Order, from: BoardStatus): 
       totalItems: Math.max(0, source.totalItems - 1),
     },
   };
-  if (isBoardStatus(updated.status)) {
+  if (isBoardStatus(updated.status) && inColumnWindow(updated.status, updated, now)) {
     const target = next[updated.status];
-    const orders = [...target.orders, updated].sort(compareForColumn(updated.status)).slice(0, PAGE_SIZE);
+    const orders = [...target.orders, updated].sort(compareForColumn(updated.status)).slice(0, loadedLimit(updated.status));
     next[updated.status] = { orders, totalItems: target.totalItems + 1 };
   }
   return next;

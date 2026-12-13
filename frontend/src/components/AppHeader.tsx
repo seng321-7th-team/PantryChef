@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { href, type RoleNav } from '../navigation/routes';
 
+/** The signed-in user (http mode). Without it the header shows the demo role preview. */
+export interface HeaderAccount {
+  fullName: string;
+  roleLabel: string;
+  onSignOut: () => void;
+}
+
 interface AppHeaderProps {
-  /** Menu of the previewed role; null on the role selection screen. */
+  /** Menu of the previewed or signed-in role; null when no menu applies. */
   roleNav: RoleNav | null;
   currentPath: string | null;
   dataSourceLabel: string;
+  account?: HeaderAccount;
+  /** The app is not configured: no role text or role actions, only the data source label. */
+  notConfigured?: boolean;
 }
 
 /**
- * Top bar from the Figma navigation component (03 Screens v2). The role is a demo preview chosen on
- * the start screen; there is no sign-in or sign-out in this build.
+ * Top bar from the Figma navigation component (03 Screens v2). In mock mode the role is a demo
+ * preview chosen on the start screen ("Change role"). In http mode it shows the signed-in user and
+ * Sign out.
  *
  * On narrow screens (see app.css) the same menu and context are shown in a panel that the Menu
  * button opens and closes. The panel closes with Escape, when a link in it is chosen, or when the
  * user clicks outside the header.
  */
-export function AppHeader({ roleNav, currentPath, dataSourceLabel }: AppHeaderProps) {
+export function AppHeader({ roleNav, currentPath, dataSourceLabel, account, notConfigured = false }: AppHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -80,7 +91,11 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel }: AppHeaderPr
           </nav>
         ) : null}
         <div className="app-header__context">
-          {roleNav ? (
+          {notConfigured ? null : account ? (
+            <span>
+              <strong>{account.fullName}</strong> ({account.roleLabel})
+            </span>
+          ) : roleNav ? (
             <span>
               Demo role preview: <strong>{roleNav.label}</strong>
             </span>
@@ -88,7 +103,11 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel }: AppHeaderPr
             <span>Demo role preview</span>
           )}
           <span className="app-header__source">{dataSourceLabel}</span>
-          {roleNav ? (
+          {notConfigured ? null : account ? (
+            <button type="button" className="app-header__link app-header__sign-out" onClick={account.onSignOut}>
+              Sign out
+            </button>
+          ) : roleNav ? (
             <a className="app-header__link" href={href('/')}>
               Change role
             </a>

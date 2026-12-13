@@ -10,9 +10,12 @@ interface BoardColumnProps {
   onAction: (order: Order) => void;
   /** Set on narrow screens, where the column is the panel of its status tab. */
   tab?: { id: string; selected: boolean };
+  /** Loads the column's next page (shown while more orders exist than are loaded). */
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
 }
 
-export function BoardColumn({ status, column, actions, onAction, tab }: BoardColumnProps) {
+export function BoardColumn({ status, column, actions, onAction, tab, onLoadMore, loadingMore = false }: BoardColumnProps) {
   const { title, subtitle } = columnText[status];
   const headingId = `column-${status.toLowerCase()}`;
   const shown = column.orders.length;
@@ -53,6 +56,17 @@ export function BoardColumn({ status, column, actions, onAction, tab }: BoardCol
           ))}
         </ul>
       )}
+      {shown < total && onLoadMore ? (
+        <button
+          type="button"
+          className="button button--secondary board-column__more"
+          aria-label={`Load more ${title} orders`}
+          disabled={loadingMore}
+          onClick={onLoadMore}
+        >
+          {loadingMore ? 'Loading…' : 'Load more'}
+        </button>
+      ) : null}
     </section>
   );
 }

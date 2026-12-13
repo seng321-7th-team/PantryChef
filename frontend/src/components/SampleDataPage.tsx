@@ -8,6 +8,8 @@ interface SampleDataPageProps {
   mode: OrdersMode;
   /** What this screen cannot do yet, shown under the title. */
   notImplemented: string;
+  /** Why http mode shows nothing, when the screen has a more specific reason than the default. */
+  httpDetail?: string;
   actions?: ReactNode;
   children: ReactNode;
 }
@@ -16,7 +18,7 @@ interface SampleDataPageProps {
  * Frame for the waiter and manager screens. They have no API requests yet: mock mode shows the
  * Figma sample data read-only, and http mode says so instead of falling back to sample data.
  */
-export function SampleDataPage({ title, subtitle, mode, notImplemented, actions, children }: SampleDataPageProps) {
+export function SampleDataPage({ title, subtitle, mode, notImplemented, httpDetail, actions, children }: SampleDataPageProps) {
   return (
     <main className="page">
       <div className="page__title-row">
@@ -30,7 +32,10 @@ export function SampleDataPage({ title, subtitle, mode, notImplemented, actions,
         <StateMessage
           tone="neutral"
           title="This screen is not connected to the API yet."
-          detail="Only the kitchen board sends API requests in this build. Use mock mode to see this screen with sample data."
+          detail={
+            httpDetail ??
+            'Only the kitchen board sends API requests in this build. Use mock mode to see this screen with sample data.'
+          }
         />
       ) : (
         <>

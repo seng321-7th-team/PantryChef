@@ -55,9 +55,25 @@ export const ROLE_NAV: Record<Role, RoleNav> = {
 
 export const ROLES: Role[] = ['WAITER', 'CHEF', 'MANAGER'];
 
+/**
+ * A screen of its own inside a menu entry: the menu keeps the entry selected. New menu item
+ * (scr-06c) is a page in the Figma frames, not a dialog of Recipes.
+ */
+export interface SubPage {
+  view: 'new-menu-item';
+  parent: PageId;
+  path: string;
+  /** Browser tab title. */
+  title: string;
+}
+
+export const SUB_PAGES: readonly SubPage[] = [
+  { view: 'new-menu-item', parent: 'manager-recipes', path: '/manager/recipes/new', title: 'New menu item' },
+];
+
 export type Route =
   | { kind: 'role-select' }
-  | { kind: 'page'; role: Role; item: NavItem }
+  | { kind: 'page'; role: Role; item: NavItem; sub?: SubPage }
   | { kind: 'not-found'; path: string };
 
 export function href(path: string): string {
@@ -75,6 +91,9 @@ export function parseRoute(hash: string): Route {
   for (const role of ROLES) {
     const item = ROLE_NAV[role].items.find((candidate) => candidate.path === path);
     if (item) return { kind: 'page', role, item };
+    const sub = SUB_PAGES.find((candidate) => candidate.path === path);
+    const parent = sub && ROLE_NAV[role].items.find((candidate) => candidate.page === sub.parent);
+    if (sub && parent) return { kind: 'page', role, item: parent, sub };
   }
   return { kind: 'not-found', path };
 }

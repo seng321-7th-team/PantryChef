@@ -1,7 +1,7 @@
 # PantryChef — Quality Metrics and Verification Criteria
 
 **Task:** S2-19 · **Owner:** Beyzanur Alpay · **Reviewer:** Emre Boz  
-**Status:** Review draft. All results pending.
+**Status:** The Sprint 2 sections document the historical baseline. Current test and coverage results are in the Sprint 3 section.
 
 The NFR identifiers and proposed performance targets follow [PR #51](https://github.com/seng321-7th-team/PantryChef/pull/51). The verification protocol and pass conditions are proposed for peer review.
 
@@ -42,3 +42,39 @@ Record achieved concurrency, request counts by endpoint and response status, suc
 
 - [S2-25 / Issue #34](https://github.com/seng321-7th-team/PantryChef/issues/34) lists HTTPS, secrets handling and backup/restore. Ask Emre to link the agreed deployment checks and recovery targets. Verify HTTPS and secret injection in the deployed test environment and retain sanitized evidence.
 - For backup/restore, perform a restore into an isolated environment and compare order, reservation and inventory consistency. Record backup age at simulated failure and time to restore service. Emre and proposed NFR-16 in #51 suggest RPO ≤24 hours and RTO ≤30 minutes. The [infrastructure requirements](https://github.com/seng321-7th-team/PantryChef/blob/develop/docs/architecture/infrastructure-requirements.md) call for a restore trial. Numerical targets and restore evidence remain pending. NFR-15 measures transaction rollback.
+
+## Sprint 3 quality metrics and verification criteria
+
+Owner Beyzanur Alpay · Reviewer Emre Boz · [S3-23](https://github.com/seng321-7th-team/PantryChef/issues/197) · [S3-27](https://github.com/seng321-7th-team/PantryChef/issues/115)
+
+### Coverage scope and evidence
+
+[PR #137](https://github.com/seng321-7th-team/PantryChef/pull/137) configures separate gates of at least 50% **lines**. Backend Jest collects production TypeScript via src/**/*.ts, including uncovered source files. The PostgreSQL-enabled CI job runs npm run test:cov and includes both unit and integration contributions. Frontend Vitest/V8 measures src/**/*.{ts,tsx}, excludes src/**/*.test.{ts,tsx} and src/test/**, and includes source mock/sample modules. Keep the source globs unchanged when comparing runs. Statements, branches and functions remain diagnostic metrics. [CI workflow](../../.github/workflows/ci.yml) · [Backend config](../../backend/package.json) · [Frontend config](../../frontend/vite.config.ts)
+
+| Execution | Result on develop 9f5b9b0700adfd03e3fe3cc596b0b0f6cf4b1210 |
+|---|---|
+| Backend source unit suites only, local macOS arm64, Node 26.14.0 | 20 suites, 262 tests passed, **83.42% lines**. Selected src specs and kept the existing production source denominator. |
+| Backend combined, [GitHub Actions](https://github.com/seng321-7th-team/PantryChef/actions/runs/47663639760/job/146126590535) | 24 suites, 327 tests passed, **96.07% lines**. Includes both PostgreSQL migration suites. |
+| Frontend local macOS arm64, Node 26.14.0 | 12 suites, 192 tests passed, **95.82% lines**. |
+
+After [ingredient API PR #170](https://github.com/seng321-7th-team/PantryChef/pull/170) merged, the same backend source-unit selection ran locally on develop commit 511b30e082c2015d5dbd6f04fc5362d4f7a0c02d with 21 suites, 289 passing tests and **84.90% lines**. [The combined backend CI job on that commit](https://github.com/seng321-7th-team/PantryChef/actions/runs/47676745983/job/146168186156) passed 25 suites and 354 tests with **96.42% lines** including PostgreSQL 18 migration tests. The frontend CI job passed 192 tests with **95.82% lines**.
+
+Reproduce the backend source-unit measurement after npm ci from backend/.
+
+```sh
+env -u TEST_DATABASE_URL npm run test:cov -- --runInBand --testPathPatterns '^.*/src/.*[.]spec[.]ts$'
+```
+
+Save coverage/coverage-summary.json and the test log before another run overwrites coverage/. Record selection, commit, environment and execution date. On the release SHA, repeat unit-only and combined measurements and link both artifacts or sanitized reports. Any CI policy change belongs to S3-27. Current figures describe the baseline, while release coverage and MVP smoke remain pending.
+
+### Proposed NFR-01 and NFR-02 protocol
+
+Provision the same release SHA in a clean local Docker Compose stack with PostgreSQL 18. Record API/schema version, CPU, RAM, OS, Node, PostgreSQL and k6 versions. Seed approximately 50 ingredients, 20 menu items and 500 orders. Provide sufficient stock for the entire run. Use test users with valid read and waiter-write roles. Reset test data between runs.
+
+Authenticate the test users once in k6 `setup()` and pass role-appropriate bearer tokens to the VUs. Keep login requests outside the measured route metrics and check that `JWT_EXPIRES_IN_SECONDS` covers warm-up and measurement (default 3,600 s).
+
+Record the effective API database pool size (`POOL_MAX_CONNECTIONS`, default 10) and connection timeout (5,000 ms). Keep pool wait in the measured request latency. A pool timeout can return HTTP `503 SERVICE_UNAVAILABLE` with `Retry-After: 5`. Count that response once as an unexpected HTTP response. Count a request with no response by the 10-second client deadline as a client timeout. Link server `POOL_TIMEOUT` logs when available. [Pool timeout handling #186](https://github.com/seng321-7th-team/PantryChef/pull/186)
+
+Use 20 concurrent VUs with 1 second think time. Warm up for 1 minute, excluded from metrics, then measure for 5 minutes. Choose 40% GET /v1/orders, 40% GET /v1/inventory and 20% POST /v1/orders. Generate a unique Idempotency-Key per new logical write. Count all attempts by route and status. Measure elapsed request duration per route, with p95 calculated over successful requests. Report achieved concurrency, successful sample counts, unexpected responses, 10-second timeouts and the inventory state before and after the run.
+
+Proposed evaluation requires at least 200 successful samples per route, p95 ≤2 s for each read route and ≤3 s for creation, unexpected failures plus timeouts ≤1% of attempts, and zero inventory invariant violations. Report an insufficient sample count as inconclusive. Agree a longer fixed measurement window before rerunning when needed. The workload and latency thresholds require S3-03 team confirmation, and no performance run has been recorded. [S3-03 draft](https://github.com/seng321-7th-team/PantryChef/pull/130)

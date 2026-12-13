@@ -6,6 +6,8 @@
 **Owner:** Tuğçe Çevik · **Reviewer:** Bilgesu Nacak
 **Status:** Draft
 
+**Sprint 3 demo:** this file is the Sprint 2 click-through of the Figma prototype. The Sprint 3 demo of the running application, with its seed data, demo accounts, setup steps and expected stock values, is S3-11 ([#150](https://github.com/seng321-7th-team/PantryChef/issues/150)).
+
 This is a click-through script for the Figma prototype (39 frames, export of 20 Nov 2026). It describes the intended prototype click path. It does not call any backend; errors and states are drawn frames or Figma variable states. Frame names are listed in [`figma-links.md`](figma-links.md).
 
 **General demo start:** open the *General demo prototype* link in `figma-links.md`. It starts at `scr-01-login`. Choose a role with the prototype-only buttons (Waiter, Chef, Manager). The two Flow 8 / Flow 9 links start directly at their frames and are for short side demos. Flow 2 to Flow 7 and Flow 10 to Flow 13 can be opened from the flow list in the prototype sidebar.
