@@ -80,6 +80,8 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 |---|---|---|
 | Product backlog, SRS and non-functional requirements refined for Sprint 3 | Burcu Ücük | [`product-backlog.md`](docs/product-backlog.md), [`srs.md`](docs/srs.md), [`non-functional-requirements.md`](docs/non-functional-requirements.md) |
 | Ingredient, recipe and stock adjustment form validation | Burcu Ücük | [`ingredientForm.ts`](frontend/src/features/manager/ingredientForm.ts), [`recipeForm.ts`](frontend/src/features/manager/recipeForm.ts), [`adjustmentForm.ts`](frontend/src/features/manager/adjustmentForm.ts) |
+| Figma and user story consistency review | Burcu Ücük | [`docs/ui-ux/sprint3-ui-user-story-review.md`](docs/ui-ux/sprint3-ui-user-story-review.md) |
+| MVP acceptance review before the release (final acceptance is recorded in [#155](https://github.com/seng321-7th-team/PantryChef/issues/155)) | Burcu Ücük | [`docs/testing/sprint3-mvp-acceptance-review.md`](docs/testing/sprint3-mvp-acceptance-review.md) |
 | Test plan and order reservation unit test evidence | Beyzanur Alpay | [`docs/testing/test-plan.md`](docs/testing/test-plan.md) |
 | PostgreSQL order test cases | Beyzanur Alpay | [`docs/testing/test-cases.md`](docs/testing/test-cases.md#sprint-3-postgresql-order-cases) |
 | Quality metrics, coverage scope and NFR checks | Beyzanur Alpay | [`docs/testing/quality-metrics.md`](docs/testing/quality-metrics.md) |
@@ -107,6 +109,7 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 | Seed data, demo scenario and its verification against the API | Bilgesu Nacak | [`backend/src/seed/`](backend/src/seed), [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md) |
 | RACI and meeting notes | Bilgesu Nacak | [`sprint3-raci.md`](docs/sprint3-raci.md), [`sprint3-meeting-notes.md`](docs/sprint3-meeting-notes.md) |
 | Issue, pull request and blocker tracking | Bilgesu Nacak | [#139](https://github.com/seng321-7th-team/PantryChef/issues/139) |
+| Deliverable consistency review and submission package | Bilgesu Nacak | [#167](https://github.com/seng321-7th-team/PantryChef/issues/167), [#168](https://github.com/seng321-7th-team/PantryChef/issues/168) |
 
 ## Repository layout
 
