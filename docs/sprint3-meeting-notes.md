@@ -757,10 +757,1024 @@ coverage verification, Sprint Review, Retrospective
 and submission confirmation remain outstanding.
 
 
+### 4.11 Progress update — December 12, 2026
+
+**Format:** Asynchronous team coordination and GitHub evidence.
+
+**Recorded by:** Bilgesu Nacak.
+
+**Contributors referenced:** Burcu Ucuk, Bilgesu Nacak,
+Ayse Dural, Beyzanur Alpay, Emre Boz and Tugce Cevik.
+
+#### Milestone and board snapshot
+
+| Metric | Result |
+| --- | ---: |
+| Planned tasks | 41 |
+| Closed tasks | 30 |
+| Open tasks | 11 |
+| Task completion | 73.17% |
+| Closed-issue acceptance criteria | 178/182 |
+| Unchecked closed-issue criteria | 4 |
+
+| Board status | Cards |
+| --- | ---: |
+| Todo | 0 |
+| In Progress | 13 |
+| Done | 39 |
+| Total | 52 |
+
+The project board includes 41 task issues and
+11 additional pull request cards.
+
+These figures represent the recorded December 12
+checkpoint rather than the final Sprint 3 status.
+
+#### Progress and coordination
+
+- Requirements documentation was integrated through PR #130.
+- All six QA tasks (#194–#199) were closed.
+- Manager form validation (#154) was completed.
+- Waiter screen implementation (#156) was completed.
+- Frontend–backend integration (#182) was closed.
+- Demo documentation follow-up #246 was merged.
+- December 11 coordination records were integrated
+  through PR #247.
+- Menu availability refresh and retry improvements
+  were integrated through PR #248.
+- Review and reconciliation activities continued
+  for PRs #207, #216 and #225.
+
+#### Real-stack integration evidence
+
+Tugce documented eight successful real-stack flows
+on revision `deeede2c2982daa9e32e1f13f6b2f89091054e7e`.
+
+The environment used PostgreSQL 18.7, the actual API
+and a browser with Node 24.19.0 on Windows.
+
+The recorded execution was not a Docker-based run.
+Docker and Node 26 verification were supported
+by separate CI and team evidence.
+
+#### Findings and dependencies
+
+- The architecture-related checklist discrepancies
+  were reconciled.
+- Four unchecked criteria remained under #125.
+- F09 was resolved within the verified Manager
+  Orders scope.
+- F10 was recorded as an accepted follow-up.
+- F11 was resolved within the documented
+  successful-submission scope.
+- Final release, acceptance and submission
+  reconciliation remained outstanding.
+
+#### Individual feedback collection
+
+Written Sprint Review and Retrospective feedback
+was received from Burcu, Beyzanur, Emre and Tugce.
+
+The feedback reflects their respective progress
+and verification checkpoints on December 12.
+
+Subsequent release and acceptance changes are
+recorded separately in Section 4.12.
+
+#### Evidence
+
+- [December 12 board record](https://github.com/seng321-7th-team/PantryChef/issues/123#issuecomment-7658004283)
+- [December 12 blocker record](https://github.com/seng321-7th-team/PantryChef/issues/139#issuecomment-7658105405)
+- [December 12 consistency audit](https://github.com/seng321-7th-team/PantryChef/issues/167#issuecomment-7657848568)
+- [Real-stack integration evidence](https://github.com/seng321-7th-team/PantryChef/issues/182#issuecomment-7653933545)
+- [Demo documentation integration](https://github.com/seng321-7th-team/PantryChef/pull/246)
+- [Coordination documentation integration](https://github.com/seng321-7th-team/PantryChef/pull/247)
+- [Menu refresh and retry integration](https://github.com/seng321-7th-team/PantryChef/pull/248)
+
+### 4.12 Progress update — December 13, 2026
+
+**Format:** Asynchronous GitHub coordination,
+release reconciliation and individual written feedback.
+
+**Recorded by:** Bilgesu Nacak.
+
+#### Current milestone snapshot
+
+| Metric | Result |
+| --- | ---: |
+| Planned tasks | 41 |
+| Closed tasks | 35 |
+| Open tasks | 6 |
+| Task completion | 85.37% |
+| Closed-issue acceptance criteria | 222/222 |
+| Unchecked closed-issue criteria | 0 |
+| Owner alignment | 41/41 |
+| Designated reviewer alignment | 41/41 |
+
+#### Release and acceptance reconciliation
+
+- PR #207 and PR #225 were integrated.
+- PR #249 reconciled seven outdated implementation
+  status references across requirements documents.
+- PR #216 integrated the README deliverable references.
+- PR #245 integrated the release into main.
+- The `sprint-3` release was published.
+- Issue #153 was closed with 9/9 criteria satisfied.
+- PR #252 integrated final acceptance reconciliation.
+- Issue #155 was closed with 12/12 criteria satisfied.
+- The final Product Owner decision is ACCEPTED.
+
+#### Verified release baseline
+
+| Verification | Result |
+| --- | --- |
+| Release tag | sprint-3 |
+| Release commit | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
+| Post-release documentation | 3200f1f2ffa4a206df122032ee5a34af541040d0 |
+| Final release CI #745 | 5/5 PASS |
+| Backend unit-only suites | 55/55 PASS |
+| Backend unit-only tests | 989/989 PASS |
+| Backend unit-only line coverage | 84.27% |
+| Backend combined line coverage | 97.78% |
+| Frontend line coverage | 97.29% |
+| Minimum coverage threshold | 50% — PASS |
+| Final Product Owner acceptance | ACCEPTED |
+
+The final acceptance reconciliation in PR #252
+is post-release documentation.
+
+It must not be represented as part of the
+already tagged MVP source revision.
+
+#### Scrum Master coordination
+
+- The remaining four checklist discrepancies
+  in #125 were reconciled.
+- All 57 previously identified unchecked criteria
+  have been addressed.
+- The final task allocation audit confirmed
+  all 41 owner and reviewer assignments.
+- Final board reconciliation was submitted in #123
+  for Burcu's independent confirmation.
+- Final blocker reconciliation was submitted in #139
+  for Emre's independent confirmation.
+- Independent release approval was recorded in #118.
+- The S3-13 Version 1.0 submission candidate was
+  pushed in PR #250 at revision `122c818`.
+- Candidate CI #748 passed.
+- The S3-12 Version 1.0 consistency candidate was
+  pushed in PR #251 at revision `9298c81`.
+- Candidate CI #749 passed.
+
+#### Outstanding activities
+
+| Reference | Responsible parties | Status |
+| --- | --- | --- |
+| #118 | Emre / Bilgesu | Reviewer approved; closure pending |
+| #123 | Bilgesu / Burcu | Final board review pending |
+| #131 | Bilgesu / Tugce | Meeting documentation in progress |
+| #139 | Bilgesu / Emre | Final tracking review pending |
+| #167 / #251 | Bilgesu / Beyzanur | Independent review pending |
+| #168 / #250 | Bilgesu / Burcu | Submission review and upload pending |
+
+#### Evidence
+
+- [Sprint 3 release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3)
+- [Release integration](https://github.com/seng321-7th-team/PantryChef/pull/245)
+- [Implementation status reconciliation](https://github.com/seng321-7th-team/PantryChef/pull/249)
+- [Final acceptance reconciliation](https://github.com/seng321-7th-team/PantryChef/pull/252)
+- [Final Product Owner decision](https://github.com/seng321-7th-team/PantryChef/issues/155#issuecomment-7671224020)
+- [Final UI reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/153#issuecomment-7670003451)
+- [Final release CI #745](https://github.com/seng321-7th-team/PantryChef/actions/runs/49052912343)
+- [Release reviewer approval](https://github.com/seng321-7th-team/PantryChef/issues/118#issuecomment-7674393872)
+- [Final board reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/123#issuecomment-7674596915)
+- [Final blocker reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/139#issuecomment-7674610196)
+- [Submission candidate CI #748](https://github.com/seng321-7th-team/PantryChef/actions/runs/49123992825)
+- [Consistency candidate CI #749](https://github.com/seng321-7th-team/PantryChef/actions/runs/49124417303)
+
 ## 5. Sprint Review
 
-Record the MVP demonstrations, feedback, and resulting action items after the review takes place.
+### 5.1 Review format and feedback provenance
+
+The Sprint Review is documented through asynchronous
+written team feedback and GitHub verification evidence.
+
+No synchronous meeting attendance is claimed.
+
+Four team members provided individual feedback
+on December 12, 2026, as reported to the Scrum Master.
+
+The Scrum Master's assessment was prepared on
+December 13, 2026.
+
+| Team member | Individual feedback |
+| --- | --- |
+| Burcu Ücük | Received — December 12 |
+| Bilgesu Nacak | Author assessment — December 13 |
+| Ayşe Dural | Requested; not yet received |
+| Beyzanur Alpay | Received — December 12 |
+| Emre Boz | Received — December 12 |
+| Tuğçe Çevik | Received — December 12 |
+
+Individual contributions below are English summaries
+of the supplied feedback, not verbatim quotations.
+
+Historical participant assessments are retained
+within their original verification scopes.
+
+The updated release and acceptance results
+are recorded separately in Section 5.8.
+
+### 5.2 Burcu Ücük — Product Owner & Requirements Engineer
+
+**Feedback date:** December 12, 2026.
+
+#### Completed responsibilities and deliverables
+
+- S3-01 (#124): Defined the MVP scope and exclusions.
+- S3-02 (#125): Refined the backlog, user stories
+  and acceptance criteria.
+- S3-03 (#129): Updated functional and non-functional
+  requirements and OpenAPI 0.4.0 alignment.
+- S3-04 (#153 / #207): Prepared the 968-line
+  Figma–User Story consistency report.
+- S3-05 (#154): Implemented and verified Manager
+  form validation; 11/11 acceptance criteria.
+- S3-06 (#155 / #225): Prepared the 1441-line
+  preliminary MVP acceptance review.
+
+Additional contributions included independent
+requirements and frontend reviews, scope verification
+and team coordination.
+
+#### Achievement of planned objectives
+
+At the original feedback checkpoint, four of
+six assigned tasks were formally closed.
+
+The remaining two tasks had substantial
+documentation and live verification evidence,
+with formal closure and release reconciliation pending.
+
+Reported verification results:
+
+| Verification | Result |
+| --- | --- |
+| US–FR traceability | 14/14 PASS |
+| Historical API operation traceability | 27/27 PASS |
+| Manager regression tests | 362/362 PASS |
+| Frontend regression tests | 1015/1015 PASS |
+| Historical frontend line coverage | 97.19% |
+| Manager live validation | 18/18 PASS |
+| Focused integrated live verification | 10/10 PASS |
+
+These measurements belong to their recorded
+historical application revisions and scopes.
+
+#### Dependencies and limitations
+
+The interim Product Owner assessment recorded
+9 PASS, 2 PARTIAL and 1 PENDING results.
+
+Formal reviewer approvals, release reconciliation
+and release-specific unit-only coverage were
+outstanding when the feedback was supplied.
+
+The dedicated Waiter Orders page and
+IDEMPOTENCY_KEY_REUSED presentation limitation
+were documented follow-ups.
+
+The formal performance protocol was not
+executed during the focused live UI verification.
+
+#### MVP assessment
+
+The Product Owner assessed the principal
+functional goals as substantially achieved,
+subject to final release and reviewer confirmation.
+
+The final updated acceptance decision appears
+in Section 5.8.
+
+Evidence: #124, #125, #129, #153, #154, #155,
+PRs #128, #130, #207 and #225.
+
+### 5.3 Bilgesu Nacak — Scrum Master & Agile Process Coach
+
+**Assessment date:** December 13, 2026.
+
+#### Responsibilities and deliverables
+
+| Task | Evidence | Status at assessment |
+| --- | --- | --- |
+| S3-07 | #123 | Board reconciliation submitted |
+| S3-08 | #126 / #127 | Closed — 3/3 |
+| S3-09 | #131 / #132, #193, #212, #241, #247 | Final records in progress |
+| S3-10 | #139 | Final tracking review requested |
+| S3-11 | #150 / #151, #239, #240, #246 | Closed — 3/3 |
+| S3-12 | #167 / #251 | Final review candidate prepared |
+| S3-13 | #168 / #250 | Final submission candidate prepared |
+
+The Scrum Master maintained task assignments,
+project board records, sprint coordination,
+impediment tracking and contribution evidence.
+
+The RACI matrix documented all six team members'
+responsibilities across the 41 planned tasks.
+
+The demo preparation included four role-specific
+accounts, sample ingredients, menu items and recipes.
+
+The documented Tomato Soup demonstration verified
+reservation and exactly-once stock consumption.
+
+| State | Physical (g) | Reserved (g) | Available (g) |
+| --- | ---: | ---: | ---: |
+| Opening | 1000 | 0 | 1000 |
+| Pending | 1000 | 300 | 700 |
+| Preparing | 700 | 0 | 700 |
+| Ready | 700 | 0 | 700 |
+
+The stock values refer to the historical demo
+execution, not a newly executed release test.
+
+The S3-12 consistency document contains 499 lines.
+Its candidate CI #749 passed.
+
+The S3-13 submission document contains 542 lines.
+Its candidate CI #748 passed.
+
+Independent review contributions covered S3-01,
+S3-04, S3-28, S3-30 and S3-36.
+
+#### Achievement of planned objectives
+
+Two of seven assigned tasks were formally closed
+at the December 13 assessment checkpoint.
+
+Other responsibilities had prepared deliverables
+or completed author-side checks, with independent
+reviews, final coordination and submission pending.
+
+The team-level audit established:
+
+- 41/41 task references identified.
+- 41/41 owner and reviewer assignments aligned.
+- 35/41 milestone issues closed.
+- 222/222 closed-issue criteria checked.
+- All 57 previously identified unchecked
+  criteria reconciled.
+- Final release and coverage evidence verified.
+
+Issue closure is an administrative metric,
+not a quantitative measurement of individual effort.
+
+#### Outstanding responsibilities
+
+Final board and blocker approvals, meeting records,
+consistency review, submission package approval
+and Microsoft Teams confirmation remain outstanding.
+
+#### MVP assessment
+
+The published MVP, successful CI and standalone
+84.27% backend unit-only coverage satisfy the
+three principal technical Sprint 3 deliverables.
+
+Final submission authorization remains separate
+from technical acceptance.
+
+### 5.4 Ayşe Dural — Lead Software Architect & Technical Lead
+
+**Individual written feedback:** Pending.
+
+Ayse's individual Sprint Review and Retrospective
+feedback was requested but had not been received
+at the time of this documentation.
+
+The following is an evidence-based contribution
+summary prepared by the Scrum Master.
+
+It is not an individual statement from Ayse.
+
+| Task | Issue | Verified deliverable |
+| --- | --- | --- |
+| S3-14 | #142 | Architecture–SRS–OpenAPI consistency |
+| S3-15 | #143 | Database schema and migrations |
+| S3-16 | #145 | Order creation and atomic reservation |
+| S3-17 | #146 | Order status and stock deduction |
+| S3-18 | #147 | Order cancellation |
+| S3-19 | #148 | Architecture diagrams and ADR updates |
+| S3-39 | #141 | Backend project skeleton |
+| S3-40 | #144 | Authentication and role guard |
+
+All eight assigned issues are closed.
+
+Their recorded acceptance criteria total
+53/53 checked.
+
+Representative implementation evidence includes
+PRs #149, #157, #158, #173, #180, #185,
+#186, #208, #209, #210, #213, #217, #218 and #228.
+
+The technical contribution evidence is available.
+
+No personal evaluation, retrospective opinion,
+or individual approval is attributed to Ayse
+without her direct feedback.
+
+### 5.5 Beyzanur Alpay — QA & Test Automation Engineer
+
+**Feedback date:** December 12, 2026.
+
+#### Completed responsibilities and deliverables
+
+- S3-20 (#194 / #200): Software test plan.
+- S3-21 (#195 / #230): Reservation, portion
+  calculation and insufficient-stock unit tests.
+- S3-22 (#196 / #204): PostgreSQL integration tests
+  for reservation, cancellation, idempotency,
+  concurrency and transaction rollback.
+- S3-23 (#197 / #201): Quality metrics,
+  coverage scope and performance criteria.
+- S3-24 (#198 / #202): Requirements–test
+  traceability matrix.
+- S3-25 (#199 / #203): Actual Docker Compose
+  MVP smoke test and supporting documentation.
+
+The smoke test covered order creation, reservation,
+Preparing and Ready transitions, idempotent replay
+and PostgreSQL stock consistency.
+
+Additional responsibilities included reviews of
+requirements, backend development, CI coverage
+and Product Owner acceptance evidence.
+
+#### Achievement of planned objectives
+
+All six assigned QA tasks were completed
+and formally closed.
+
+The corresponding acceptance criteria total
+12/12 checked.
+
+The planned test automation, traceability,
+documentation and smoke-test objectives
+were achieved.
+
+#### Dependencies and limitations
+
+At the original feedback checkpoint, the release
+SHA, standalone unit-only coverage and remaining
+Product Owner acceptance criteria required reconciliation.
+
+The defined performance verification protocol
+had not yet been executed.
+
+Historical test results remain associated
+with their tested revisions and execution scope.
+
+#### MVP assessment
+
+The QA assessment identified substantial evidence
+for the critical order and inventory workflows.
+
+Final acceptance was conditional at the original
+feedback checkpoint.
+
+The subsequent QA release confirmation and
+formal acceptance approval are recorded in Section 5.8.
+
+### 5.6 Emre Boz — DevOps & CI/CD Infrastructure Engineer
+
+**Feedback date:** December 12, 2026.
+
+#### Completed responsibilities and deliverables
+
+- S3-26 (#114): GitHub Actions CI pipeline.
+- S3-27 (#115): Minimum 50% coverage gate.
+- S3-28 (#116): Repository protection rules.
+- S3-29 (#117): Docker environment and run steps.
+- S3-37B (#119): Recipe and inventory adjustment API.
+- S3-38 (#120): Low-stock alerts and operational history.
+
+Six of seven assigned tasks were closed
+when the feedback was supplied.
+
+#### Achievement of planned objectives
+
+The DevOps and backend coding objectives
+were reported complete.
+
+A standalone backend unit-only line coverage
+measurement of 84.27% was reported, with
+release-specific confirmation still planned.
+
+#### Dependencies and limitations
+
+S3-30 (#118) remained open.
+
+Release integration depended on acceptance
+documentation and requirements-status reconciliation.
+
+There was no public deployment.
+
+The application runs locally using Docker Compose.
+
+#### MVP assessment
+
+The principal MVP goals were considered achieved.
+
+The order, ingredient reservation, kitchen,
+stock deduction and cancellation workflows
+were supported by actual API and database evidence.
+
+Final release publication and coverage
+reconciliation are recorded in Section 5.8.
+
+### 5.7 Tuğçe Çevik — Implementation & Integration Engineer
+
+**Feedback date:** December 12, 2026.
+
+#### Completed responsibilities and deliverables
+
+- S3-31 (#133): Application shell and session.
+- S3-32 (#156): Waiter screen and actual API integration.
+- S3-33 (#181): Chef screen.
+- S3-34 (#135): Manager screen and operations.
+- S3-35 (#182): Frontend–backend integration.
+- S3-36 (#183): Figma and UI documentation.
+- S3-37A (#140): Ingredient and menu item API.
+
+Representative evidence includes PRs #227,
+#229, #233, #234, #236, #237, #238, #243,
+#244 and #248.
+
+#### Achievement of planned objectives
+
+All seven assigned tasks were formally closed.
+
+Eight real-stack flows passed on develop
+revision `deeede2c2982daa9e32e1f13f6b2f89091054e7e`.
+
+The execution used actual PostgreSQL, API
+and browser interactions.
+
+#### Dependencies and limitations
+
+The dedicated Waiter Orders page remained
+a documented follow-up.
+
+The presentation of the 422
+IDEMPOTENCY_KEY_REUSED response remained
+a separate limitation.
+
+Mock mode and narrow-screen browser
+verification were not executed in that run.
+
+Manager cancellation uncertain outcomes
+and selected 403/404/409 responses were
+covered by tests rather than live execution.
+
+Local execution used Node 24.19.0 on Windows.
+Linux and Node 26 verification were supported
+by GitHub CI.
+
+At the feedback checkpoint, PRs #225, #216
+and #245 were awaiting integration.
+
+#### MVP assessment
+
+The actual-stack order, kitchen, inventory
+and Manager workflows were reported functional
+within the documented verification scope.
+
+Evidence:
+https://github.com/seng321-7th-team/PantryChef/issues/182#issuecomment-7653933545
+
+### 5.8 Final release and acceptance reconciliation
+
+The December 12 individual feedback is historical.
+
+The following subsequent events were verified
+through GitHub on December 13:
+
+| Item | Final verified status |
+| --- | --- |
+| Product Owner assigned tasks | 6/6 closed |
+| S3-04 #153 | Closed — 9/9 |
+| S3-06 #155 | Closed — 12/12 |
+| QA assigned tasks | 6/6 closed |
+| Architecture assigned tasks | 8/8 closed |
+| Integration assigned tasks | 7/7 closed |
+| DevOps assigned tasks | 6/7 closed |
+| PR #216 | Merged |
+| PR #245 | Merged |
+| PR #249 | Merged |
+| PR #252 | Approved and merged |
+| Sprint 3 release | Published |
+| Final release CI #745 | 5/5 PASS |
+| Backend unit-only coverage | 84.27% |
+
+Beyzanur confirmed the release-specific QA evidence
+and subsequently approved PR #252.
+
+Burcu recorded the final Product Owner decision:
+
+**ACCEPTED — 12/12 PASS.**
+
+The final assessment contains zero PARTIAL,
+BLOCKED, PENDING or FAIL criteria.
+
+Release-specific coverage exceeds the mandatory
+threshold by 34.27 percentage points.
+
+The application is accepted within its approved
+scope and recorded verification limitations.
+
+No exhaustive live authorization verification,
+formal performance execution or public deployment
+is claimed.
+
+Historical feedback remains unchanged by this
+subsequent reconciliation.
+
+### 5.9 Sprint goal assessment
+
+| Mandatory deliverable | Verified outcome |
+| --- | --- |
+| Working MVP | Accepted within documented scope |
+| GitHub Actions CI | Successful release CI |
+| Minimum 50% unit test coverage | 84.27% unit-only — PASS |
+
+The technical Sprint 3 deliverables are supported
+by verified release evidence.
+
+The final administrative submission process
+remains subject to independent reviews,
+coordination records and Teams confirmation.
 
 ## 6. Sprint Retrospective
 
-Record the team’s observations and agreed improvements after the retrospective takes place.
+### 6.1 Burcu Ücük — Product Owner feedback
+
+**Feedback date:** December 12, 2026.
+
+#### What went well
+
+- Clear MVP scope and requirements provided
+  a shared implementation reference.
+- GitHub issues, reviews and PRs improved traceability.
+- Requirements, implementation and QA evidence
+  remained connected.
+- Automated tests and CI reduced integration risk.
+- Actual API and PostgreSQL verification
+  complemented mock and automated testing.
+- Cross-role coordination helped reconcile UI
+  and business-rule inconsistencies.
+- Historical evidence and revision-specific
+  verification records were preserved.
+
+#### Challenges
+
+- Interdependent tasks complicated late-stage
+  acceptance and review coordination.
+- Frequent develop updates required repeated
+  synchronization and regression reconciliation.
+- Different integration completion times
+  initially limited some live acceptance checks.
+- Merge conflicts, local Docker access and
+  environment preparation consumed additional time.
+- Some scope and UI decisions required
+  clarification during integration.
+- Release and acceptance documentation
+  dependencies complicated closure sequencing.
+
+#### Improvement proposals and action items
+
+- Prepare an early dependency matrix and
+  prioritized integration plan.
+- Define acceptance criteria, test methods,
+  reviewers and completion evidence before coding.
+- Schedule regular intermediate review checkpoints.
+- Prefer smaller, manageable pull requests.
+- Prepare shared demo data and actual-stack
+  smoke scenarios earlier.
+- Standardize revision, environment, scope
+  and result information in test evidence.
+- Separate pre-release and post-release verification
+  through a common release checklist.
+- Maintain explicit deferred-functionality
+  and non-blocking finding records.
+
+### 6.2 Bilgesu Nacak — Scrum Master assessment
+
+**Assessment date:** December 13, 2026.
+
+#### What went well
+
+- Explicit allocation of 41 tasks and reviewers.
+- Regular use of issues, board updates, PRs and CI.
+- Continued dependency and impediment monitoring.
+- Independent implementation and documentation reviews.
+- Actual-stack demonstration of critical stock behavior.
+- Revision-specific evidence and acceptance traceability.
+- Collaborative reconciliation of checklist discrepancies.
+- Clear distinction between release and later documentation.
+
+#### Challenges
+
+- Dependency sequencing increased coordination effort.
+- Review and approval activity concentrated
+  near the submission deadline.
+- Unchecked criteria in closed issues required
+  additional verification.
+- Frequent branch synchronization increased workload.
+- Release and acceptance closure ordering
+  required careful coordination.
+- Local environment preparation and disk-space
+  limitations consumed time.
+- Meeting and submission completion depended
+  on participant and reviewer responses.
+
+#### Improvement proposals and action items
+
+- Establish a task dependency matrix during planning.
+- Define reviewers and evidence requirements early.
+- Audit board status and acceptance checklists
+  regularly throughout the sprint.
+- Establish shared review response expectations.
+- Schedule an actual-stack integration checkpoint
+  before the final sprint days.
+- Standardize CI and coverage evidence.
+- Begin release and submission preparation earlier.
+- Schedule Review and Retrospective feedback collection
+  in advance.
+- Maintain a shared release and follow-up checklist.
+
+### 6.3 Ayşe Dural — Individual feedback pending
+
+Individual retrospective feedback was requested
+but has not yet been received.
+
+No personal opinions or retrospective decisions
+are attributed to Ayse.
+
+This section may be supplemented when her
+direct feedback becomes available.
+
+### 6.4 Beyzanur Alpay — QA feedback
+
+**Feedback date:** December 12, 2026.
+
+#### What went well
+
+- Unit and integration tests progressed
+  alongside implementation.
+- Critical scenarios covered both successful
+  and unsuccessful operations.
+- Transaction and database consistency
+  received explicit attention.
+- PR reviews and CI served as quality gates.
+- Actual Docker Compose smoke tests
+  complemented automated evidence.
+- Test results were linked to requirements,
+  issues, PRs and commit revisions.
+
+#### Challenges
+
+- Dependent implementation and documentation
+  tasks completed at different times.
+- Test evidence and status documentation
+  required repeated updates.
+- Unit-only and combined coverage reconciliation
+  needed additional coordination.
+- Actual environment setup and testing
+  required more preparation than expected.
+
+#### Improvement proposals and action items
+
+- Define critical test scenarios before implementation.
+- Map technical dependencies earlier.
+- Distribute reviews and integration throughout the sprint.
+- Share testable revisions earlier across team roles.
+- Standardize test environment and data setup.
+- Record SHA, test scope and CI links consistently.
+- Automate a separate unit-only coverage output.
+- Extend end-to-end regression coverage.
+- Expand negative role-authorization tests.
+- Execute the documented performance protocol.
+- Use a shared pre-release verification checklist.
+
+### 6.5 Emre Boz — DevOps feedback
+
+**Feedback date:** December 12, 2026.
+
+#### What went well
+
+Every PR underwent CI and review processes.
+
+Reviews helped identify actual implementation defects.
+
+#### Challenges
+
+- PRs #174 and #175 individually passed CI,
+  but their combined integration caused
+  a develop regression on December 7.
+- PR #214 resolved the integration problem.
+- Docker initially started with sample/mock data;
+  the HTTP-mode issue was addressed through #235.
+- Interdependent PRs sometimes waited
+  several days for review.
+
+#### Improvement proposals and action items
+
+- Prefer smaller PRs and shorter review cycles.
+- Start release preparation earlier.
+- Require branches to be current with develop
+  before merging, subject to agreed repository policy.
+- Perform an actual Docker end-to-end
+  verification several days before release.
+
+Emre offered to configure the relevant
+branch synchronization requirement.
+
+This is a proposed action, not a claim
+that the policy has already been changed.
+
+### 6.6 Tuğçe Çevik — Integration feedback
+
+**Feedback date:** December 12, 2026.
+
+#### What went well
+
+- OpenAPI provided a shared implementation contract.
+- Changes were managed through PR, CI and review.
+- Decisions were recorded in issues.
+- Actual execution and automated-only evidence
+  were distinguished.
+
+#### Challenges
+
+The following observations were reported
+by the integration engineer:
+
+- Some tasks progressed sequentially while
+  awaiting decisions or reviews.
+- Questions concerning session and naming rules
+  were raised on November 25 and answered
+  on December 2.
+- Two initial reviews took approximately 16–20 hours.
+- PR #244 depended on #237 integration.
+- Seven PRs required approximately 20 develop merges.
+- Manual conflicts repeatedly involved
+  frontend/README.md.
+- Manager list, Figma frame and Waiter Orders
+  scope decisions were clarified late.
+- Retry behavior and Manager late cancellation
+  required later contract reconciliation.
+- Stale menu availability was discovered
+  during actual integration review.
+- Some Product Owner feedback arrived
+  after implementation.
+- Documentation updates lagged behind integration.
+- PR #243 required three revisions.
+- Nine PRs merged during December 10–11,
+  with substantial late-evening activity.
+- Local Docker limitations required reliance
+  on CI and a teammate's Docker execution.
+
+These process measurements are participant-reported
+observations, not independently recomputed statistics.
+
+#### Improvement proposals and action items
+
+- Request reviews immediately when opening PRs.
+- Define expected review response times.
+- Record decisions before implementation.
+- Prefer small and frequent pull requests.
+- Schedule a mid-sprint actual-stack smoke test.
+- Update traceability with feature changes.
+- Coordinate editing of shared README files.
+- Prepare common Docker/WSL setup notes.
+- Maintain one decision register with response deadlines.
+- Preserve the Waiter Orders and error-presentation
+  follow-ups in the next-phase backlog.
+
+The previously outstanding release integration
+and final acceptance items were resolved on
+December 13, as recorded in Section 5.8.
+
+### 6.7 Consolidated retrospective observations
+
+The received feedback shows recurring themes
+across product, coordination, QA, DevOps
+and integration responsibilities.
+
+#### Practices worth retaining
+
+- Clear requirements and API contracts.
+- Independent code and documentation reviews.
+- Automated CI and regression verification.
+- Actual-stack smoke tests.
+- Explicit verification scopes and revisions.
+- Traceable issue and PR evidence.
+
+#### Main process improvement areas
+
+- Earlier dependency and scope decisions.
+- More evenly distributed review activity.
+- Smaller integration increments.
+- Earlier actual-stack verification.
+- Standardized environment preparation.
+- Timely documentation and checklist updates.
+- Clear release-specific coverage procedures.
+
+### 6.8 Proposed next-phase action register
+
+The following actions consolidate the available
+individual feedback.
+
+Owners are suggested according to current roles.
+These are proposals requiring team confirmation,
+not unanimously approved retrospective decisions.
+
+| ID | Proposed improvement | Suggested responsibility | Target checkpoint |
+| --- | --- | --- | --- |
+| RET-01 | Prepare dependency matrix | Bilgesu / Ayse | Next planning |
+| RET-02 | Define review response expectations | Entire team | Next planning |
+| RET-03 | Use smaller PRs | Entire team | Continuous |
+| RET-04 | Evaluate up-to-date merge requirement | Emre | Early next phase |
+| RET-05 | Mid-phase actual-stack smoke test | Beyzanur / Tugce | Mid-phase |
+| RET-06 | Automated standalone unit-only coverage | Emre / Beyzanur | Early next phase |
+| RET-07 | Synchronize feature and evidence updates | Entire team | Each feature PR |
+| RET-08 | Shared Docker/WSL setup notes | Emre | Early next phase |
+| RET-09 | Central scope and decision register | Burcu / Ayse / Bilgesu | Next planning |
+| RET-10 | Execute performance protocol | Beyzanur | Next verification phase |
+| RET-11 | Expand negative authorization and E2E tests | Beyzanur / Ayse / Tugce | Next verification phase |
+| RET-12 | Common release checklist | Emre / Bilgesu / Beyzanur | Before next release |
+| RET-13 | Track deferred functionality and findings | Burcu / Bilgesu | Next backlog refinement |
+| RET-14 | Schedule early retrospective feedback collection | Bilgesu | Next planning |
+| RET-15 | Coordinate shared-document editing | Entire team | Continuous |
+
+The team should prioritize and confirm
+the suggested actions during the next
+planning or coordination checkpoint.
+
+## 7. Final Coordination and Remaining Actions
+
+### 7.1 Outstanding product and verification follow-ups
+
+- Dedicated Waiter Orders page.
+- IDEMPOTENCY_KEY_REUSED presentation improvement.
+- Formal performance protocol execution.
+- Expanded negative authorization and E2E verification.
+- Remaining environment and responsive UI verification.
+
+These are documented limitations or proposed
+next-phase improvements, not new blocking
+defects in the accepted Sprint 3 MVP.
+
+No new issue or approval is claimed solely
+by listing these follow-ups.
+
+### 7.2 Final submission coordination
+
+| Reference | Required action |
+| --- | --- |
+| #118 | Formal closure by owner |
+| #123 | Independent board acceptance |
+| #131 | Assigned reviewer confirmation |
+| #139 | Independent tracking acceptance |
+| #167 / #251 | Final consistency approval and handoff |
+| #168 / #250 | Package approval, upload and confirmation |
+
+The original ADR-001 decision-traceability
+follow-up also remains subject to source
+confirmation where required.
+
+### 7.3 Record limitations and approval
+
+The documented review uses asynchronous
+participant feedback and GitHub evidence.
+
+Four individual feedback submissions were received,
+and the Scrum Master assessment was prepared.
+
+Ayse's technical contributions are documented
+using repository evidence, while her individual
+feedback remains pending.
+
+No synchronous attendance, unanimous agreement
+or unreceived personal opinion is claimed.
+
+Independent S3-09 review by Tugce Cevik
+remains pending.
+
+Issue #131 remains open until its applicable
+acceptance requirements and review are reconciled.
+
+Microsoft Teams submission is not claimed complete.
+
+The final MVP release remains `sprint-3`
+at `67f488acf0f612342e2ba98a01d5db366b6b9a6d`.
