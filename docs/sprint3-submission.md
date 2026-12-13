@@ -608,3 +608,73 @@ No completed Teams submission is claimed.
 - [S3-12 reviewer feedback](https://github.com/seng321-7th-team/PantryChef/pull/251#pullrequestreview-6320867674)
 - [S3-12 consistency review](https://github.com/seng321-7th-team/PantryChef/pull/251)
 - [S3-13 submission package](https://github.com/seng321-7th-team/PantryChef/pull/250)
+
+
+## 12. Supplementary Feedback and Pre-Submission Reconciliation
+
+**Date:** December 13, 2026.
+
+Ayşe Dural's previously outstanding individual Sprint Review
+and Retrospective feedback has now been received.
+
+Her English feedback summary is recorded in Section 8 of
+[sprint3-meeting-notes.md](sprint3-meeting-notes.md).
+
+The earlier pending-feedback statements are preserved as
+historical checkpoint records and superseded by this update.
+
+All six team members are now represented through individual
+written feedback or the Scrum Master's own assessment.
+
+Ayşe's eight assigned issues remain closed with 53/53
+recorded acceptance criteria satisfied.
+
+Her reported technical limitations and Final-stage proposals
+are recorded separately from confirmed team decisions and
+the previously approved Sprint 3 MVP acceptance baseline.
+
+Any impact on the approved MVP scope remains subject to
+Product Owner and relevant technical reviewer confirmation.
+
+### Current Pre-Submission Status
+
+| Item | Status |
+| --- | --- |
+| Planned Sprint 3 tasks | 41 |
+| Closed tasks | 40 |
+| Open tasks | 1 — #168 |
+| Closed-issue acceptance criteria | 241/241 |
+| Individual assessment coverage | 6/6 |
+| S3-09 meeting documentation | Closed; supplementary feedback recorded |
+| S3-10 progress tracking | Closed |
+| S3-12 consistency review | Closed |
+| Original submission authorization | APPROVED FOR SUBMISSION |
+| Supplementary documentation review | Pending |
+| Updated package confirmation | Pending |
+| Microsoft Teams submission | Not yet confirmed |
+
+### Preserved Release Evidence
+
+- Release tag: `sprint-3`.
+- Release revision: `67f488acf0f612342e2ba98a01d5db366b6b9a6d`.
+- Release CI #745: 5/5 PASS.
+- Backend unit-only line coverage: 84.27%.
+- Previously approved MVP acceptance: 12/12 PASS.
+
+No new release, implementation change or coverage measurement
+is claimed through this supplementary documentation.
+
+The original authorization applies to the previously reviewed
+submission package. Confirmation of the supplementary update
+is requested before Microsoft Teams submission.
+
+### Evidence
+
+- [Supplementary meeting record](sprint3-meeting-notes.md#8-supplementary-individual-feedback--ayşe-dural)
+- [Consistency review](sprint3-deliverables-consistency-review.md)
+- [S3-10 closure evidence](https://github.com/seng321-7th-team/PantryChef/issues/139#issuecomment-7676547250)
+- [Original final submission authorization](https://github.com/seng321-7th-team/PantryChef/issues/168#issuecomment-7677108248)
+- [Final submission coordination](https://github.com/seng321-7th-team/PantryChef/issues/168)
+
+Issue #168 remains open until successful submission
+and submission confirmation are recorded.
