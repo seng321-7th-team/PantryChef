@@ -823,7 +823,7 @@ QA task S3-24 (#198) provides the criterion-level test traceability workstream. 
 | US-09 | FR-09 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Status and stock deduction API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
 | US-10 | FR-10 | S3-17 (#146), S3-33 (#181) | updateOrderStatus | Order status API (#146) closed; demo lifecycle evidence (#150) completed; final acceptance pending. |
 | US-11 | FR-11 | S3-18 (#147), S3-32 (#156) | updateOrderStatus | Cancellation API (#147) closed; waiter cancellation UI PR #237 merged into develop (f21a210); final integrated acceptance pending. |
-| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Cancellation and authentication APIs (#147, #144) closed; waiter cancellation and late-cancellation UI PR #237 merged into develop (f21a210); manager cancellation UI and final integrated acceptance pending. |
+| US-12 | FR-12 | S3-18 (#147), S3-32 (#156), S3-34 (#135), S3-40 (#144) | updateOrderStatus | Cancellation and authentication APIs (#147, #144) closed; waiter cancellation and late-cancellation UI PR #237 merged into develop (f21a210); manager cancellation UI PR #244 merged into develop (dbab6ae); final integrated acceptance pending. |
 | US-13 | FR-13 | S3-38 (#120), S3-34 (#135) | listAuditLogs, listStockMovements | History and audit API (#120) closed; PR #206 merged; final integrated acceptance pending. |
 | US-14 | FR-14 | S3-38 (#120), S3-34 (#135) | listLowStockAlerts | Low-stock API (#120) closed; final integrated acceptance pending. |
 
