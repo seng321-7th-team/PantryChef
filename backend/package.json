@@ -61,7 +61,7 @@
     },
     "collectCoverageFrom": ["src/**/*.ts"],
     "coverageDirectory": "./coverage",
-    "coverageReporters": ["text", "json-summary", "html"],
+    "coverageReporters": ["text", "json-summary", "html", ["lcovonly", { "projectRoot": ".." }]],
     "coverageThreshold": {
       "global": {
         "lines": 50
