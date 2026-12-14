@@ -1863,3 +1863,271 @@ agreement is claimed.
 - [Meeting documentation PR](https://github.com/seng321-7th-team/PantryChef/pull/253)
 
 Historical progress snapshots remain unchanged.
+
+
+## 8. Supplementary Individual Feedback — Ayşe Dural
+
+**Received:** December 13, 2026.
+**Role:** Lead Software Architect & Technical Lead.
+**Source:** Individual written feedback supplied to the Scrum Master.
+**Format:** Asynchronous written Sprint Review and Retrospective.
+
+This supplementary record preserves the previously approved historical
+documentation. Statements that Ayşe's individual feedback was pending
+describe the earlier documentation checkpoints and are superseded by
+this dated record.
+
+The following content is an English summary of her supplied feedback,
+not a verbatim quotation. Individual assessments are distinguished from
+independent verification and confirmed team decisions.
+
+### 8.1 Sprint Review — Completed Tasks and Deliverables
+
+#### S3-39 — Backend Project Skeleton
+
+- Issue #141; PR #149.
+- Established the NestJS modular monolith, Kysely data-access layer,
+  migration infrastructure and Node.js 26 environment.
+- Implemented the health endpoint and established the test command.
+
+#### S3-14 — Architecture–SRS–OpenAPI Consistency
+
+- Issue #142; PRs #158 and #209.
+- Updated the API contract to version 0.3.0.
+- Documented the architecture consistency review and CR3 findings.
+- Subsequently updated the contract to version 0.4.0
+  alongside order implementation.
+
+#### S3-15 — Database Schema and Migrations
+
+- Issue #143; PRs #157 and #180.
+- Implemented migrations for orders, reservations, inventory,
+  recipes, users and operation history.
+- Introduced case-insensitive ingredient-name uniqueness.
+- Enforced one INITIAL_STOCK adjustment per ingredient.
+
+#### S3-40 — Authentication and Role Guard
+
+- Issue #144; PRs #173, #186 and #218.
+- Implemented JWT authentication, three roles and server-side
+  enforcement of exceptional late cancellation permission.
+- Added Cache-Control: no-store for the authentication profile
+  endpoint and WWW-Authenticate headers for 401 responses.
+
+#### S3-16 — Order Creation and Stock Reservation
+
+- Issue #145; PRs #185, #208, #213 and #209.
+- Implemented atomic, all-or-nothing ingredient reservation.
+- Used database row locks to prevent over-reservation.
+- Implemented Idempotency-Key handling to prevent duplicate
+  order creation from repeated requests.
+- Implemented cleanup of expired idempotency records
+  using the 24-hour retention policy.
+
+#### S3-17 and S3-18 — Order Transitions and Cancellation
+
+- Issues #146 and #147; PR #210.
+- Implemented exactly-once stock consumption within the
+  transaction for the Preparing transition.
+- Preserved stock quantities during the Ready transition.
+- Implemented reservation release for Pending cancellation.
+- Enforced permission, reason and audit requirements
+  for exceptional late cancellation.
+
+#### S3-19 — Architecture Diagrams and ADRs
+
+- Issue #148; PRs #217 and #228.
+- Updated architecture decision record statuses.
+- Added ADR-013 for authentication and authorization.
+- Updated ten C4, UML and ER diagram pages
+  to reflect the implemented system.
+
+#### Review Contributions
+
+Ayşe reported reviewing:
+
+- S3-03 requirements documentation.
+- S3-21 order reservation test evidence, PR #230.
+- S3-26, S3-29 and S3-31.
+- S3-34 manager integration, PRs #211, #221,
+  #222, #224 and #226.
+- S3-37A ingredient and menu API, PRs #152,
+  #174, #175 and #219.
+- Sprint 3 release integration, PR #245.
+
+### 8.2 Achievement of Sprint Objectives
+
+Ayşe reported completing all eight assigned tasks and reviewing
+her assigned pull requests, including the release integration.
+
+She reported implementing the planned core backend business rules
+and verifying them through CI tests using real PostgreSQL.
+
+S3-17 and S3-18 depended on S3-16 and were completed
+towards the end of the sprint, before the submission deadline.
+
+Independent repository reconciliation confirms:
+
+| Issue | Task | Recorded acceptance criteria |
+| --- | --- | --- |
+| #141 | S3-39 | 6/6 |
+| #142 | S3-14 | 5/5 |
+| #143 | S3-15 | 6/6 |
+| #144 | S3-40 | 6/6 |
+| #145 | S3-16 | 14/14 |
+| #146 | S3-17 | 5/5 |
+| #147 | S3-18 | 6/6 |
+| #148 | S3-19 | 5/5 |
+| Total | 8/8 closed | 53/53 |
+
+### 8.3 Technical Limitations and Final-Stage Follow-ups
+
+Ayşe identified the following proposed API contract 0.5.0 follow-ups:
+
+- Include ingredient name and unit in StockMovement.
+- Define ordering for GET /inventory.
+- Document authentication response headers in the API contract.
+
+She reported the following current technical limitations:
+
+- Paginated lists do not define stable ordering.
+- PUT /recipes does not support Idempotency-Key.
+- The low-stock banner counts only the visible page.
+
+She also proposed:
+
+- Adopting a shared character-length validator.
+- Moving the idempotency cleanup service into its own module.
+
+These are attributed technical observations and proposed follow-ups.
+Their scope and impact remain subject to Product Owner and relevant
+technical reviewer assessment.
+
+No additional defect resolution, implementation, issue creation
+or acceptance decision is claimed by recording them here.
+
+### 8.4 Individual MVP Assessment
+
+Ayşe assessed the MVP as meeting the Sprint 3 objectives.
+
+She reported that the order lifecycle, reservation, Preparing,
+Ready and applicable cancellation workflows function with
+the implemented API and example data.
+
+Her assessment emphasized the following stock invariants:
+
+- Physical stock is not deducted while an order is Pending.
+- Repeated preparation requests do not consume stock twice.
+- The Ready transition does not deduct stock again.
+
+She reported that waiter, chef and manager screens operate
+with the real API and database, and that CI was successful.
+
+This is her individual assessment. The independently approved
+Product Owner acceptance and documented verification limitations
+remain the authoritative integrated acceptance baseline.
+
+### 8.5 Sprint Retrospective — What Went Well?
+
+- Contract-first development and Redocly lint helped align
+  frontend and backend implementation.
+- Real PostgreSQL concurrency and lock-order tests identified
+  problems that unit tests alone could not expose.
+- ADRs and consistency review findings reduced uncertainty.
+- Five required CI checks and pinned Node.js 26.14.0
+  and PostgreSQL 18.7 versions supported environment consistency.
+- AI-assisted development was organized into task-specific sessions.
+- GitHub operations were managed through individual permissions,
+  pre-operation checks and SHA256 verification.
+- Session reports and decision records supported traceability
+  and reduced errors in her reported experience.
+- The team completed the sprint's technical work during
+  the intensive final week before submission.
+
+### 8.6 Sprint Retrospective — What Did Not Go Well?
+
+- Development required substantial time and effort.
+- Tool usage limits affected working hours, including late-night
+  scheduling around usage-limit resets.
+- Repeated handoff records and token-budget management
+  consumed significant time.
+- S3-17 and S3-18 were developed on top of the S3-16 branch,
+  creating dependencies on the underlying pull request.
+- Squash merging required additional branch reconciliation.
+- Concurrency, lock ordering, idempotency and reliable
+  verification infrastructure took longer than planned.
+- Maintaining architecture documentation across multiple open
+  pull requests required placeholders and repeated updates.
+- Diagram exports were completed manually without draw.io CLI.
+- Two repository clone attempts failed because of a slow connection.
+- A separate partial clone was used for documentation work.
+- Windows command-line tooling created additional overhead.
+
+### 8.7 Sprint Retrospective — What Can Be Improved?
+
+Ayşe proposed:
+
+- Dividing large tasks into independent pull requests
+  rather than long dependency chains.
+- Testing each pull request against current develop before merging.
+- Agreeing on review response times and escalation procedures
+  at the beginning of the sprint.
+- Recording meeting decisions on the same day.
+- Keeping large binary files outside ordinary repository history.
+- Planning AI-assisted development around tool usage limits
+  and session boundaries.
+
+### 8.8 Proposed Final-Stage Action Items
+
+| Reference | Proposed action | Attribution |
+| --- | --- | --- |
+| AY-01 | Require branches to be up to date before merging | Ayşe proposal |
+| AY-02 | Establish a 24-hour review and confirmation response period | Ayşe proposal |
+| AY-03 | Split work into independent PRs and limit PR dependencies to two levels | Ayşe plan |
+| AY-04 | Open API contract 0.5.0 follow-up issues during the first week of the Final stage | Ayşe intended action |
+| AY-05 | Move large binary files to release assets or Git LFS | Ayşe proposal |
+
+These identifiers belong to this supplementary record.
+They do not replace the existing retrospective action register.
+
+The proposals are not represented as approved team decisions.
+No branch protection, repository configuration or storage
+changes have been implemented through this record.
+
+### 8.9 Feedback Completeness and Historical Reconciliation
+
+All six team members now have an individual written assessment
+or Scrum Master assessment represented in the meeting documentation.
+
+- Four individual feedback submissions received on December 12.
+- Scrum Master assessment prepared on December 13.
+- Ayşe's supplementary individual feedback received on December 13.
+
+The previously approved meeting documentation remains
+preserved as the historical baseline.
+
+No synchronous attendance or unanimous retrospective
+agreement is claimed.
+
+S3-09 (#131) remains closed. This supplementary record does not
+replace the original independent approval.
+
+The final release identity, existing technical acceptance
+evidence and coverage measurements remain unchanged by
+this documentation-only update.
+
+### 8.10 Supporting Evidence
+
+- [S3-09 meeting documentation](https://github.com/seng321-7th-team/PantryChef/issues/131)
+- [Previously approved meeting notes PR](https://github.com/seng321-7th-team/PantryChef/pull/253)
+- [Backend skeleton](https://github.com/seng321-7th-team/PantryChef/issues/141)
+- [Architecture consistency](https://github.com/seng321-7th-team/PantryChef/issues/142)
+- [Database migrations](https://github.com/seng321-7th-team/PantryChef/issues/143)
+- [Authentication](https://github.com/seng321-7th-team/PantryChef/issues/144)
+- [Order creation](https://github.com/seng321-7th-team/PantryChef/issues/145)
+- [Order transitions](https://github.com/seng321-7th-team/PantryChef/issues/146)
+- [Cancellation](https://github.com/seng321-7th-team/PantryChef/issues/147)
+- [Architecture documentation](https://github.com/seng321-7th-team/PantryChef/issues/148)
+- [Architecture diagrams phase 2](https://github.com/seng321-7th-team/PantryChef/pull/228)
+- [Final MVP acceptance](https://github.com/seng321-7th-team/PantryChef/issues/155)
+- [Final submission coordination](https://github.com/seng321-7th-team/PantryChef/issues/168)
