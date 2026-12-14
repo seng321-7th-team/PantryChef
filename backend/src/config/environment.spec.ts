@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   DEFAULT_JWT_EXPIRES_IN_SECONDS,
   DEFAULT_PORT,
@@ -126,6 +129,47 @@ describe('validateEnvironment', () => {
         }
       },
     );
+  });
+
+  describe('values from files (docker compose)', () => {
+    let folder: string;
+    const path = (name: string): string => join(folder, name);
+
+    beforeAll(() => {
+      folder = mkdtempSync(join(tmpdir(), 'pantrychef-env-'));
+      writeFileSync(path('database_url'), `${DATABASE_URL}\n`);
+      writeFileSync(path('jwt_secret'), JWT_SECRET);
+      writeFileSync(path('short'), 'too-short');
+    });
+
+    afterAll(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+
+    it('reads DATABASE_URL and JWT_SECRET from their _FILE variables', () => {
+      expect(
+        validateEnvironment({
+          DATABASE_URL_FILE: path('database_url'),
+          JWT_SECRET: '',
+          JWT_SECRET_FILE: path('jwt_secret'),
+        }),
+      ).toMatchObject({ DATABASE_URL, JWT_SECRET });
+    });
+
+    it('applies the same rules to a value from a file', () => {
+      expect(problemsOf({ DATABASE_URL, JWT_SECRET_FILE: path('short') })).toEqual([
+        'JWT_SECRET must be at least 32 bytes long (UTF-8).',
+      ]);
+    });
+
+    it('reports a file that cannot be read', () => {
+      expect(
+        problemsOf({ DATABASE_URL_FILE: path('missing'), JWT_SECRET_FILE: path('missing') }),
+      ).toEqual([
+        'DATABASE_URL_FILE points to a file that cannot be read.',
+        'JWT_SECRET_FILE points to a file that cannot be read.',
+      ]);
+    });
   });
 
   describe('JWT_EXPIRES_IN_SECONDS', () => {
