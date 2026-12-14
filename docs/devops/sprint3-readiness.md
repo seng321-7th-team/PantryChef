@@ -36,7 +36,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
 | Docker Compose check | Every PR | Builds and starts `web`, `api` and `db` from `docker-compose.yml`, checks that every migration was applied, calls `/v1/health` and the web app through nginx, runs the demo seed twice and signs in as `demo_manager` | No (S3-29, PRs #122, #171) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
-| SonarQube analysis | Every PR | Code smells, duplication, technical debt | Final |
+| SonarQube analysis | Every PR | Code smells, duplication, technical debt and coverage on SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | No (S4-30) |
 
 New jobs become required only after they pass once on `develop`. Otherwise every open PR would be blocked by a job that cannot pass yet. The OpenAPI lint job worked the same way in Sprint 1: it skipped until `api/openapi.yaml` existed.
 
@@ -113,4 +113,4 @@ Keeping the Node.js version in one file means CI and Docker cannot drift apart.
 |---|---|
 | ORM and migration tool | Ayşe, in the Sprint 3 skeleton |
 | Coverage scope for the 50% gate: folders, metric, whether mock and sample files count. For now `frontend/src` and `backend/src` with line coverage (S3-27) | Beyzanur (S3-23), Emre |
-| SonarQube: SonarCloud (free for public repos) or a local SonarQube container | Emre |
+| SonarQube: SonarCloud (free for public repos) or a local SonarQube container. Decided in S4-30: SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | Emre |
