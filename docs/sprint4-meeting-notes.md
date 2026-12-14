@@ -1,0 +1,301 @@
+# PantryChef — Final Sprint Meeting & Decision Evidence
+
+**Course:** BM321 — Software Engineering
+**Team:** Team 7 (6 members)
+**Sprint:** Sprint 4 — Final Project Delivery
+**Version:** 1.0 — Draft
+**Document owner:** Bilgesu Nacak
+**Independent reviewer:** Tugce Cevik
+**Related issue:** [S4-09 — #263](https://github.com/seng321-7th-team/PantryChef/issues/263)
+**Official deadline:** 27 December 2026, 23:59 Türkiye time
+**Internal submission target:** 26 December 2026, 20:00 Türkiye time
+
+## 1. Purpose
+
+This document maintains traceable Final Sprint planning,
+communication, meeting, decision and retrospective evidence.
+
+It distinguishes completed activities, proposed decisions,
+confirmed decisions and pending individual responses.
+
+Historical Sprint 1-3 records remain unchanged.
+
+## 2. References
+
+- [Sprint 3 meeting records](sprint3-meeting-notes.md)
+- [Sprint 3 release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3)
+- [Final project board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [Final milestone](https://github.com/seng321-7th-team/PantryChef/milestone/4)
+- [S4-08 — Planning baseline](https://github.com/seng321-7th-team/PantryChef/issues/255)
+- [S4-10 — Progress and blockers](https://github.com/seng321-7th-team/PantryChef/issues/264)
+- [Draft planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+
+## 3. Team Responsibilities
+
+| Member | Role |
+| --- | --- |
+| Burcu | Product Owner & Requirements Engineer |
+| Bilgesu | Scrum Master & Agile Process Coach |
+| Ayse | Lead Software Architect & Technical Lead |
+| Beyzanur | QA & Test Automation Engineer |
+| Emre | DevOps & CI/CD Infrastructure Engineer |
+| Tugce | Implementation & Integration Engineer |
+
+## 4. Pre-Sprint Planning Preparation
+
+**Date:** 14 December 2026
+**Record type:** Asynchronous planning preparation
+**Status:** Initial preparation documented
+
+This record describes verified preparation activities.
+It does not represent a completed formal Sprint Planning
+meeting or confirmed attendance by all six members.
+
+### 4.1 Completed Activities
+
+- Final milestone and dedicated project board configured.
+- Final milestone filter established.
+- Six planning and tracking fields configured.
+- Standard issue registration approach communicated.
+- All seven Scrum Master task issues created.
+- Initial RACI, task register, dependency matrix and
+  working agreement prepared.
+- Cross-document validation completed with 35/35 PASS.
+- Initial planning baseline published through Draft PR #281.
+- S4-08 acceptance criteria updated to 6/15.
+
+### 4.2 Initial Planning Baseline
+
+| Metric | Value |
+| --- | ---: |
+| Planned primary tasks | 42 |
+| Planned independent reviews | 42 |
+| Planned workload points | 126 |
+| Tasks per member | 7 |
+| Reviews per member | 7 |
+| Points per member | 21 |
+| Prerequisite edges | 131 |
+| Coordination references | 18 |
+| Detected dependency cycles | 0 |
+| Cross-document validation | 35/35 PASS |
+
+Individual workload capacity and team agreement
+confirmation remain pending.
+
+### 4.3 Issue Registration Snapshot
+
+The following snapshot was recorded on 14 December 2026.
+
+| Member | Registered tasks | Planned tasks |
+| --- | ---: | ---: |
+| Burcu | 5 | 7 |
+| Bilgesu | 7 | 7 |
+| Ayse | 3 | 7 |
+| Beyzanur | 0 | 7 |
+| Emre | 7 | 7 |
+| Tugce | 7 | 7 |
+| Total | 29 | 42 |
+
+This is a historical preparation snapshot, not a
+continuously updated project board count.
+
+### 4.4 Supporting Evidence
+
+- [Initial board configuration](https://github.com/seng321-7th-team/PantryChef/issues/255#issuecomment-7711555552)
+- [Initial planning progress](https://github.com/seng321-7th-team/PantryChef/issues/255#issuecomment-7713200894)
+- [Planning commit](https://github.com/seng321-7th-team/PantryChef/commit/1c8e2301434015c178a25a1c72e0cbd254a09f29)
+- [Draft PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+
+### 4.5 Outstanding Planning Activities
+
+- Complete registration of all 42 primary task issues.
+- Verify project metadata against the planned allocation.
+- Confirm individual availability and workload capacity.
+- Confirm dependency handoffs and schedule risk treatments.
+- Obtain documented team working agreement confirmation.
+- Complete independent Product Owner review of S4-08.
+
+## 5. Meeting and Checkpoint Calendar
+
+All times are Türkiye time.
+
+| Date | Activity | Status |
+| --- | --- | --- |
+| 15 December, 20:00 | Sprint Planning and kickoff | Planned |
+| Daily, 20:00 | Written daily stand-up | Planned |
+| 16 December | Scope freeze | Planned |
+| 20 December, 20:00 | Intermediate actual-stack review | Planned |
+| 23 December, 20:00 | Feature freeze checkpoint | Planned |
+| 25 December | Sprint Review | Planned |
+| 25 December | Sprint Retrospective | Planned |
+| 25 December | Internal jury rehearsal | Planned |
+| 26 December, 12:00 | Final technical evidence handoff | Planned |
+| 26 December, 15:00 | Final consistency audit | Planned |
+| 26 December, 18:00 | Product Owner authorization | Planned |
+| 26 December, 20:00 | Internal Teams submission | Planned |
+| 27 December, 23:59 | Official submission deadline | Scheduled |
+
+The actual jury date remains subject to the instructor's
+announcement.
+
+## 6. Sprint Planning
+
+**Planned date:** 15 December 2026
+**Planned time:** 20:00 Türkiye time
+**Status:** Pending
+
+### Planned Agenda
+
+- Confirm Final Sprint goals and mandatory deliverables.
+- Reconcile task registration and ownership.
+- Confirm individual capacity.
+- Review RACI and dependency matrix.
+- Resolve or explicitly manage schedule pressure.
+- Confirm review SLA and escalation procedures.
+- Confirm shared file ownership and integration rules.
+- Record decisions, action owners and deadlines.
+
+Attendance and decisions will be recorded only after
+actual participation or attributable written confirmation.
+
+## 7. Capacity and Agreement Confirmation
+
+| Member | Capacity | Working agreement | Evidence |
+| --- | --- | --- | --- |
+| Burcu | Pending | Pending | Pending |
+| Bilgesu | Pending | Pending | Pending |
+| Ayse | Pending | Pending | Pending |
+| Beyzanur | Pending | Pending | Pending |
+| Emre | Pending | Pending | Pending |
+| Tugce | Pending | Pending | Pending |
+
+Issue creation alone does not establish capacity or
+working agreement confirmation.
+
+## 8. Decision Register
+
+| ID | Topic | Responsible coordination | Status |
+| --- | --- | --- | --- |
+| S4-DEC-01 | Final scope and staff administration | Burcu / Ayse | Pending decision |
+| S4-DEC-02 | Task allocation and capacity | Bilgesu / Team | Proposed |
+| S4-DEC-03 | Review SLA and escalation rules | Bilgesu / Team | Proposed |
+| S4-DEC-04 | Dependency handoffs and schedule risks | Bilgesu / Task owners | Proposed |
+| S4-DEC-05 | NFR performance targets | Burcu / QA / Technical owners | Pending decision |
+| S4-DEC-06 | SonarQube configuration and quality gate | Emre / QA / Ayse | Pending decision |
+| S4-DEC-07 | Final release identity and tag | Emre / Team | Proposed |
+| S4-DEC-08 | Jury demonstration schedule | Team / Instructor | Pending |
+
+Final decisions require attributable evidence, decision
+date, responsible decision-makers and rationale.
+
+## 9. Daily Written Stand-up Records
+
+Daily records will use the following structure:
+
+- Date and reporting time.
+- Team member and task identifiers.
+- Completed work and evidence.
+- Planned next work.
+- Blockers or explicit absence of blockers.
+- Dependencies requiring coordination.
+- Follow-up actions and responsible owners.
+
+Missing responses will be recorded as pending or
+unavailable rather than inferred.
+
+No daily stand-up attendance is claimed in this
+initial preparation record.
+
+## 10. Intermediate Actual-stack Review
+
+**Planned date:** 20 December 2026
+**Status:** Pending
+
+Planned verification areas:
+
+- One-command Docker startup.
+- Real API and PostgreSQL connectivity.
+- Role-based login and authorization.
+- Order lifecycle and inventory consistency.
+- Global low-stock scenarios.
+- Integration and CI readiness.
+- Dependency and schedule risks.
+
+Actual results, findings and corrective actions
+will be recorded after execution.
+
+## 11. Feature Freeze
+
+**Planned date:** 23 December 2026
+**Status:** Pending
+
+The freeze record will identify the applicable revision,
+completed functionality, outstanding release blockers
+and explicitly authorized corrective changes.
+
+## 12. Final Sprint Review
+
+**Planned date:** 25 December 2026
+**Status:** Pending
+
+The review will record demonstrated functionality,
+Product Owner feedback, acceptance evidence, limitations
+and corrective actions.
+
+No product acceptance is claimed before verification.
+
+## 13. Final Sprint Retrospective
+
+**Planned date:** 25 December 2026
+**Individual feedback target:** 25 December, 16:00
+**Status:** Pending
+
+Each team member will be invited to provide:
+
+- What went well.
+- What did not go well.
+- Improvement suggestions.
+- Dependency and review experience.
+- Individual contribution reflections.
+
+Feedback will be attributed to its actual source.
+
+Sprint 3 RET-01 through RET-15 and AY-01 through AY-05
+will be evaluated against observed Final Sprint outcomes.
+
+## 14. Jury Rehearsal Coordination
+
+**Planned date:** 25 December 2026
+**Related task:** S4-12
+**Status:** Pending
+
+The rehearsal will record presentation responsibilities,
+individual contributions, demonstrated scenarios,
+findings and fallback readiness.
+
+Internal rehearsal is not equivalent to completion
+of the official jury presentation.
+
+## 15. Evidence and Change Control
+
+Each completed record must identify its actual date,
+participants or contributors, decisions, action owners
+and relevant GitHub evidence.
+
+Later feedback is recorded as a dated addition.
+
+Historical records must not be rewritten to imply
+that pending activities were already completed.
+
+## 16. Verification and Approval Status
+
+- Initial planning preparation record: prepared.
+- Initial evidence links: documented.
+- Formal Sprint Planning: pending.
+- Daily stand-up records: pending.
+- Team capacity confirmation: pending.
+- Decision confirmation: pending.
+- Sprint Review and Retrospective: pending.
+- Independent reviewer approval: pending.
+
+S4-09 remains In Progress throughout the Final Sprint.
