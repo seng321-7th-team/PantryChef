@@ -1,0 +1,145 @@
+# PantryChef — Final Sprint Task Register
+
+**Course:** BM321 — Software Engineering
+**Team:** Team 7
+**Sprint:** Sprint 4 — Final Project Delivery
+**Version:** 1.0 — Draft
+**Document owner:** Bilgesu Nacak
+**Reviewer:** Burcu Ücük
+**Related issue:** [S4-08 — #255](https://github.com/seng321-7th-team/PantryChef/issues/255)
+**Registration snapshot:** 14 December 2026
+**Official deadline:** 27 December 2026, 23:59 (Türkiye time)
+**Internal submission target:** 26 December 2026, 20:00 (Türkiye time)
+
+## 1. Purpose
+
+This register provides the planning and GitHub issue
+traceability baseline for all 42 Final Sprint tasks.
+
+The allocation follows the Sprint 4 Final Task Allocation
+v1.0 and the official BM321 Final Submission requirements.
+
+Issue registration is not evidence of task completion.
+
+## 2. References
+
+- [Final milestone](https://github.com/seng321-7th-team/PantryChef/milestone/4)
+- [Final project board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [Final Sprint RACI](sprint4-raci.md)
+- [Sprint 3 meeting records](sprint3-meeting-notes.md)
+
+## 3. Registration Rules
+
+- Each primary task must have one unique GitHub issue.
+- Each task must have one owner and independent reviewer.
+- Estimates represent relative workload, not working hours.
+- Candidate and review dates follow the v1.0 allocation.
+- Default candidate and review deadline time is 18:00 Türkiye time.
+- The specific final submission checkpoints override default times.
+- Pending registrations must be reconciled before S4-08 closure.
+- Task completion requires acceptance evidence and independent approval.
+
+## 4. Master Task Register
+
+| Task | Deliverable | Owner | Reviewer | Points | Candidate | Review due | GitHub issue |
+| --- | --- | --- | --- | ---: | --- | --- | --- |
+| S4-01 | Final Scope & Decision Register | burcucuk5 | ayseddurall | 3 | 2026-12-15 | 2026-12-16 | [#265](https://github.com/seng321-7th-team/PantryChef/issues/265) |
+| S4-02 | Requirements & Traceability Freeze | burcucuk5 | BilgesuNacak | 3 | 2026-12-16 | 2026-12-17 | [#267](https://github.com/seng321-7th-team/PantryChef/issues/267) |
+| S4-03 | Manager & Staff Form Quality | burcucuk5 | tucevik | 4 | 2026-12-19 | 2026-12-20 | [#269](https://github.com/seng321-7th-team/PantryChef/issues/269) |
+| S4-04 | UI / Business-rule Acceptance | burcucuk5 | tucevik | 3 | 2026-12-21 | 2026-12-22 | Pending registration |
+| S4-05 | Final Product Acceptance | burcucuk5 | beyzanuralpayy | 4 | 2026-12-24 | 2026-12-25 | Pending registration |
+| S4-06 | Product Demo & Defense Content | burcucuk5 | BilgesuNacak | 2 | 2026-12-22 | 2026-12-23 | Pending registration |
+| S4-07 | Final Package Authorization | burcucuk5 | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
+| S4-08 | Final Board, RACI & Dependency Matrix | BilgesuNacak | burcucuk5 | 3 | 2026-12-15 | 2026-12-16 | [#255](https://github.com/seng321-7th-team/PantryChef/issues/255) |
+| S4-09 | Meeting & Decision Evidence | BilgesuNacak | tucevik | 3 | 2026-12-25 | 2026-12-26 | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263) |
+| S4-10 | Progress, Blockers & Review SLA | BilgesuNacak | emrboz | 3 | 2026-12-25 | 2026-12-26 | [#264](https://github.com/seng321-7th-team/PantryChef/issues/264) |
+| S4-11 | Demo Seed & Repeatable Fixtures | BilgesuNacak | tucevik | 4 | 2026-12-18 | 2026-12-19 | [#266](https://github.com/seng321-7th-team/PantryChef/issues/266) |
+| S4-12 | Jury Demo Runbook & Rehearsal | BilgesuNacak | burcucuk5 | 3 | 2026-12-25 | 2026-12-26 | [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
+| S4-13 | Final Consistency & Contribution Audit | BilgesuNacak | beyzanuralpayy | 3 | 2026-12-25 | 2026-12-26 | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277) |
+| S4-14 | Final Submission & Teams Confirmation | BilgesuNacak | burcucuk5 | 2 | 2026-12-26 | 2026-12-27 | [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
+| S4-15 | API Contract 0.5.0 & Scope Alignment | ayseddurall | burcucuk5 | 4 | 2026-12-16 | 2026-12-17 | Pending registration |
+| S4-16 | Final Staff Backend & Authorization | ayseddurall | beyzanuralpayy | 4 | 2026-12-19 | 2026-12-20 | Pending registration |
+| S4-17 | Order Lifecycle & Idempotency Hardening | ayseddurall | beyzanuralpayy | 3 | 2026-12-20 | 2026-12-21 | Pending registration |
+| S4-18 | API Compatibility & Backend Quality | ayseddurall | tucevik | 3 | 2026-12-21 | 2026-12-22 | Pending registration |
+| S4-19 | Architecture, C4/UML/ER & ADR Sync | ayseddurall | emrboz | 3 | 2026-12-23 | 2026-12-24 | Pending registration |
+| S4-20 | Backend Debt Remediation & Review | ayseddurall | emrboz | 2 | 2026-12-22 | 2026-12-23 | Pending registration |
+| S4-21 | Architecture Defense & Technical Handoff | ayseddurall | burcucuk5 | 2 | 2026-12-24 | 2026-12-25 | Pending registration |
+| S4-22 | Final QA Plan & Acceptance Matrix | beyzanuralpayy | burcucuk5 | 3 | 2026-12-16 | 2026-12-17 | Pending registration |
+| S4-23 | Integration Regression Suite | beyzanuralpayy | ayseddurall | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
+| S4-24 | Automated E2E Suite | beyzanuralpayy | tucevik | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
+| S4-25 | Formal NFR Performance Verification | beyzanuralpayy | emrboz | 3 | 2026-12-22 | 2026-12-23 | Pending registration |
+| S4-26 | Release Candidate Quality Gate | beyzanuralpayy | burcucuk5 | 3 | 2026-12-24 | 2026-12-25 | Pending registration |
+| S4-27 | Final Test Reports & Traceability | beyzanuralpayy | emrboz | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
+| S4-28 | QA Defense & Peer Evidence | beyzanuralpayy | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
+| S4-29 | Single-command Docker Delivery | emrboz | ayseddurall | 4 | 2026-12-18 | 2026-12-19 | [#270](https://github.com/seng321-7th-team/PantryChef/issues/270) |
+| S4-30 | SonarQube Infrastructure & Baseline | emrboz | beyzanuralpayy | 4 | 2026-12-17 | 2026-12-18 | [#271](https://github.com/seng321-7th-team/PantryChef/issues/271) |
+| S4-31 | Inventory & Recipe API Improvements | emrboz | ayseddurall | 3 | 2026-12-19 | 2026-12-20 | [#272](https://github.com/seng321-7th-team/PantryChef/issues/272) |
+| S4-32 | CI Integration, E2E & Unit-only Gates | emrboz | beyzanuralpayy | 3 | 2026-12-20 | 2026-12-21 | [#273](https://github.com/seng321-7th-team/PantryChef/issues/273) |
+| S4-33 | Final SonarQube & Technical Debt Report | emrboz | ayseddurall | 3 | 2026-12-24 | 2026-12-25 | [#274](https://github.com/seng321-7th-team/PantryChef/issues/274) |
+| S4-34 | Final Release, Tag & Evidence Assets | emrboz | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | [#275](https://github.com/seng321-7th-team/PantryChef/issues/275) |
+| S4-35 | Clean-machine, Persistence & DevOps Defense | emrboz | tucevik | 2 | 2026-12-23 | 2026-12-24 | [#276](https://github.com/seng321-7th-team/PantryChef/issues/276) |
+| S4-36 | Dedicated Waiter Orders & Retry UX | tucevik | ayseddurall | 4 | 2026-12-19 | 2026-12-20 | [#256](https://github.com/seng321-7th-team/PantryChef/issues/256) |
+| S4-37 | Manager Global Low-stock & History UI | tucevik | emrboz | 4 | 2026-12-20 | 2026-12-21 | [#257](https://github.com/seng321-7th-team/PantryChef/issues/257) |
+| S4-38 | Final Staff UI & Role Flows | tucevik | ayseddurall | 3 | 2026-12-20 | 2026-12-21 | [#258](https://github.com/seng321-7th-team/PantryChef/issues/258) |
+| S4-39 | Real-stack Integration & E2E Support | tucevik | beyzanuralpayy | 3 | 2026-12-21 | 2026-12-22 | [#259](https://github.com/seng321-7th-team/PantryChef/issues/259) |
+| S4-40 | Frontend Sonar & Regression Hardening | tucevik | emrboz | 3 | 2026-12-22 | 2026-12-23 | [#260](https://github.com/seng321-7th-team/PantryChef/issues/260) |
+| S4-41 | Final UI Smoke & User Documentation | tucevik | BilgesuNacak | 2 | 2026-12-23 | 2026-12-24 | [#261](https://github.com/seng321-7th-team/PantryChef/issues/261) |
+| S4-42 | Integration Defense & Demo Readiness | tucevik | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | [#262](https://github.com/seng321-7th-team/PantryChef/issues/262) |
+
+
+## 5. Planned Allocation Summary
+
+| Member | Tasks | Reviews | Points |
+| --- | ---: | ---: | ---: |
+| burcucuk5 | 7 | 7 | 21 |
+| BilgesuNacak | 7 | 7 | 21 |
+| ayseddurall | 7 | 7 | 21 |
+| beyzanuralpayy | 7 | 7 | 21 |
+| emrboz | 7 | 7 | 21 |
+| tucevik | 7 | 7 | 21 |
+| Total | 42 | 42 | 126 |
+
+## 6. Issue Registration Status
+
+At the initial registration snapshot:
+
+- Planned primary tasks: 42.
+- Registered issues: 24.
+- Pending registrations: 18.
+- Planned self-reviews: 0.
+
+The issue mapping is a dated snapshot and must be updated
+as the remaining task owners create their issues.
+
+## 7. Final Delivery Checkpoints
+
+All times are Türkiye time.
+
+| Checkpoint | Deadline |
+| --- | --- |
+| Planning and registration target | 15 December, 18:00 |
+| Kickoff checkpoint | 15 December, 20:00 |
+| Scope freeze | 16 December |
+| Intermediate integration review | 20 December, 20:00 |
+| Feature freeze | 23 December, 20:00 |
+| Internal jury rehearsal | 25 December |
+| Final technical evidence | 26 December, 12:00 |
+| Final consistency audit | 26 December, 15:00 |
+| Product Owner authorization | 26 December, 18:00 |
+| Internal Teams submission | 26 December, 20:00 |
+| Official submission deadline | 27 December, 23:59 |
+
+## 8. Verification Status
+
+- Planned task allocation: structurally validated.
+- Planned workload balance: structurally validated.
+- GitHub issue reconciliation: incomplete.
+- Project field reconciliation: pending.
+- Dependency analysis: pending.
+- Team capacity confirmation: pending.
+- Independent Product Owner approval: pending.
+
+The register remains a draft until the outstanding
+planning and reconciliation activities are completed.
+
+Historical Sprint 1–3 records remain unchanged.
