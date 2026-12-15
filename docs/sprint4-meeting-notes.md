@@ -299,3 +299,124 @@ that pending activities were already completed.
 - Independent reviewer approval: pending.
 
 S4-09 remains In Progress throughout the Final Sprint.
+
+## 17. Pre-Planning Coordination — 15 December 2026
+
+**Record type:** Asynchronous team coordination
+**Formal Sprint Planning status:** Pending
+**Planned meeting time:** 20:00 Türkiye time
+
+### 17.1 Completed Preparation Activities
+
+The Scrum Master completed the following preparation
+and coordination activities:
+
+- Reviewed all 35 currently registered primary tasks.
+- Compared issue ownership, planned reviewers,
+  workload estimates and candidate/review dates
+  against the planning baseline.
+- Inspected visible Project Board metadata.
+- Reconciled 11 additional task-to-issue mappings.
+- Corrected the missing S4-04 estimate to 3.
+- Populated missing priority fields for S4-15
+  through S4-21.
+- Communicated outstanding registrations and
+  metadata findings to the team.
+- Requested individual workload, availability
+  and working agreement confirmations.
+- Requested clarification of the S4-29
+  dependency classification.
+
+Project field corrections and team communications
+are recorded from the Scrum Master's own activity.
+Independent visual re-verification and teammate
+confirmations remain pending.
+
+### 17.2 Current Planning Snapshot
+
+| Metric | Value |
+| --- | ---: |
+| Planned primary tasks | 42 |
+| Registered primary tasks | 35 |
+| Outstanding registrations | 7 |
+| Planned independent reviews | 42 |
+| Planned workload points | 126 |
+| Planned workload per member | 21 |
+| Open pull requests | 6 |
+
+The outstanding registrations are S4-22 through S4-28.
+
+The historical 14 December preparation snapshot
+of 29 registered tasks remains unchanged.
+
+### 17.3 Refined Sprint Planning Agenda
+
+| Topic | Expected outcome |
+| --- | --- |
+| Final scope | Product Owner scope clarification |
+| Task registration | Reconciliation of all 42 issues |
+| Project metadata | Complete and consistent tracking fields |
+| Individual capacity | Six attributable confirmations |
+| RACI | Ownership and reviewer agreement |
+| Dependencies | Confirmed handoffs and risk treatments |
+| Review SLA | Agreement on response and escalation targets |
+| Delivery schedule | Confirmed checkpoints and evidence handoffs |
+
+The proposed working agreement includes:
+
+- Initial review response within 12 hours.
+- Review decision or justified escalation within 24 hours.
+- Blocker notification within 2 hours.
+- Maximum two levels of dependent pull requests.
+- Daily written progress reporting.
+
+These rules remain proposed until team confirmation
+is documented.
+
+### 17.4 Open Coordination Items
+
+| Item | Responsible coordination | Status |
+| --- | --- | --- |
+| Remaining seven task registrations | Beyzanur | Pending |
+| S4-15 through S4-21 priority confirmation | Ayse | Pending |
+| S4-29 dependency classification | Emre / Bilgesu | Pending |
+| Preliminary planning feedback | Burcu | Pending |
+| Individual capacity confirmations | All members | Pending |
+| Working agreement confirmation | All members | Pending |
+| Schedule handoff decisions | Relevant task owners | Pending |
+
+Priority values proposed for S4-15 through S4-21:
+High for S4-15, S4-16, S4-17, S4-18, S4-19
+and S4-21; Medium for S4-20.
+
+These are provisional metadata values pending
+confirmation by the responsible task owner.
+
+The S4-29 prerequisite classification remains
+unchanged in the planning baseline pending agreement.
+
+### 17.5 Supporting Evidence
+
+- [Final Project Board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [Planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+- [Task register reconciliation](https://github.com/seng321-7th-team/PantryChef/commit/4ab12f82e85aad35de4253879d532366009ad35d)
+- [Progress tracking PR #293](https://github.com/seng321-7th-team/PantryChef/pull/293)
+- [Daily progress and SLA evidence](https://github.com/seng321-7th-team/PantryChef/commit/2591e9b96369a993a27850c692bdbf0c4bc60601)
+- [S4-29 dependency clarification item](https://github.com/seng321-7th-team/PantryChef/issues/270)
+
+Team coordination messages were reported by the
+Scrum Master. No teammate response is inferred.
+
+### 17.6 Record Boundary
+
+This entry records completed asynchronous
+preparation and coordination only.
+
+It does not establish formal meeting attendance,
+confirmed team capacity, approved decisions
+or completed Sprint Planning.
+
+Actual outcomes will be recorded separately
+with attributable evidence.
+
+**Record status:** Interim preparation record.
