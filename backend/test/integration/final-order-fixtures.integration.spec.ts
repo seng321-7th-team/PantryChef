@@ -132,6 +132,31 @@ describeWithDatabase('Final Sprint order scenario fixtures on PostgreSQL', () =>
       expect(ready.body).toMatchObject({ status: 'READY' });
 
       await expectStock(db, fixture.ingredientId, 700, 0, 700);
+
+      const counts = await orderTableCounts(db);
+
+      await expect(
+        createFinalOrderFixture(db, 'lifecycle'),
+      ).rejects.toThrow('Scenario already initialized');
+
+      await expectStock(db, fixture.ingredientId, 700, 0, 700);
+      expect(await orderTableCounts(db)).toEqual(counts);
+
+      expect(
+        await db.selectFrom('users').selectAll().execute(),
+      ).toHaveLength(4);
+
+      expect(
+        await db.selectFrom('ingredients').selectAll().execute(),
+      ).toHaveLength(1);
+
+      expect(
+        await db.selectFrom('menu_items').selectAll().execute(),
+      ).toHaveLength(1);
+
+      expect(
+        await db.selectFrom('recipes').selectAll().execute(),
+      ).toHaveLength(1);
     });
   });
 
