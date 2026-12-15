@@ -7,7 +7,8 @@
 **Document owner:** Bilgesu Nacak
 **Reviewer:** Burcu Ücük
 **Related issue:** [S4-08 — #255](https://github.com/seng321-7th-team/PantryChef/issues/255)
-**Registration snapshot:** 14 December 2026
+**Initial registration snapshot:** 14 December 2026
+**Latest reconciliation:** 15 December 2026
 **Official deadline:** 27 December 2026, 23:59 (Türkiye time)
 **Internal submission target:** 26 December 2026, 20:00 (Türkiye time)
 
@@ -46,10 +47,10 @@ Issue registration is not evidence of task completion.
 | S4-01 | Final Scope & Decision Register | burcucuk5 | ayseddurall | 3 | 2026-12-15 | 2026-12-16 | [#265](https://github.com/seng321-7th-team/PantryChef/issues/265) |
 | S4-02 | Requirements & Traceability Freeze | burcucuk5 | BilgesuNacak | 3 | 2026-12-16 | 2026-12-17 | [#267](https://github.com/seng321-7th-team/PantryChef/issues/267) |
 | S4-03 | Manager & Staff Form Quality | burcucuk5 | tucevik | 4 | 2026-12-19 | 2026-12-20 | [#269](https://github.com/seng321-7th-team/PantryChef/issues/269) |
-| S4-04 | UI / Business-rule Acceptance | burcucuk5 | tucevik | 3 | 2026-12-21 | 2026-12-22 | Pending registration |
-| S4-05 | Final Product Acceptance | burcucuk5 | beyzanuralpayy | 4 | 2026-12-24 | 2026-12-25 | Pending registration |
-| S4-06 | Product Demo & Defense Content | burcucuk5 | BilgesuNacak | 2 | 2026-12-22 | 2026-12-23 | Pending registration |
-| S4-07 | Final Package Authorization | burcucuk5 | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
+| S4-04 | UI / Business-rule Acceptance | burcucuk5 | tucevik | 3 | 2026-12-21 | 2026-12-22 | [#282](https://github.com/seng321-7th-team/PantryChef/issues/282) |
+| S4-05 | Final Product Acceptance | burcucuk5 | beyzanuralpayy | 4 | 2026-12-24 | 2026-12-25 | [#285](https://github.com/seng321-7th-team/PantryChef/issues/285) |
+| S4-06 | Product Demo & Defense Content | burcucuk5 | BilgesuNacak | 2 | 2026-12-22 | 2026-12-23 | [#287](https://github.com/seng321-7th-team/PantryChef/issues/287) |
+| S4-07 | Final Package Authorization | burcucuk5 | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
 | S4-08 | Final Board, RACI & Dependency Matrix | BilgesuNacak | burcucuk5 | 3 | 2026-12-15 | 2026-12-16 | [#255](https://github.com/seng321-7th-team/PantryChef/issues/255) |
 | S4-09 | Meeting & Decision Evidence | BilgesuNacak | tucevik | 3 | 2026-12-25 | 2026-12-26 | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263) |
 | S4-10 | Progress, Blockers & Review SLA | BilgesuNacak | emrboz | 3 | 2026-12-25 | 2026-12-26 | [#264](https://github.com/seng321-7th-team/PantryChef/issues/264) |
@@ -57,13 +58,13 @@ Issue registration is not evidence of task completion.
 | S4-12 | Jury Demo Runbook & Rehearsal | BilgesuNacak | burcucuk5 | 3 | 2026-12-25 | 2026-12-26 | [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
 | S4-13 | Final Consistency & Contribution Audit | BilgesuNacak | beyzanuralpayy | 3 | 2026-12-25 | 2026-12-26 | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277) |
 | S4-14 | Final Submission & Teams Confirmation | BilgesuNacak | burcucuk5 | 2 | 2026-12-26 | 2026-12-27 | [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
-| S4-15 | API Contract 0.5.0 & Scope Alignment | ayseddurall | burcucuk5 | 4 | 2026-12-16 | 2026-12-17 | Pending registration |
-| S4-16 | Final Staff Backend & Authorization | ayseddurall | beyzanuralpayy | 4 | 2026-12-19 | 2026-12-20 | Pending registration |
-| S4-17 | Order Lifecycle & Idempotency Hardening | ayseddurall | beyzanuralpayy | 3 | 2026-12-20 | 2026-12-21 | Pending registration |
-| S4-18 | API Compatibility & Backend Quality | ayseddurall | tucevik | 3 | 2026-12-21 | 2026-12-22 | Pending registration |
-| S4-19 | Architecture, C4/UML/ER & ADR Sync | ayseddurall | emrboz | 3 | 2026-12-23 | 2026-12-24 | Pending registration |
-| S4-20 | Backend Debt Remediation & Review | ayseddurall | emrboz | 2 | 2026-12-22 | 2026-12-23 | Pending registration |
-| S4-21 | Architecture Defense & Technical Handoff | ayseddurall | burcucuk5 | 2 | 2026-12-24 | 2026-12-25 | Pending registration |
+| S4-15 | API Contract 0.5.0 & Scope Alignment | ayseddurall | burcucuk5 | 4 | 2026-12-16 | 2026-12-17 | [#280](https://github.com/seng321-7th-team/PantryChef/issues/280) |
+| S4-16 | Final Staff Backend & Authorization | ayseddurall | beyzanuralpayy | 4 | 2026-12-19 | 2026-12-20 | [#283](https://github.com/seng321-7th-team/PantryChef/issues/283) |
+| S4-17 | Order Lifecycle & Idempotency Hardening | ayseddurall | beyzanuralpayy | 3 | 2026-12-20 | 2026-12-21 | [#286](https://github.com/seng321-7th-team/PantryChef/issues/286) |
+| S4-18 | API Compatibility & Backend Quality | ayseddurall | tucevik | 3 | 2026-12-21 | 2026-12-22 | [#288](https://github.com/seng321-7th-team/PantryChef/issues/288) |
+| S4-19 | Architecture, C4/UML/ER & ADR Sync | ayseddurall | emrboz | 3 | 2026-12-23 | 2026-12-24 | [#291](https://github.com/seng321-7th-team/PantryChef/issues/291) |
+| S4-20 | Backend Debt Remediation & Review | ayseddurall | emrboz | 2 | 2026-12-22 | 2026-12-23 | [#292](https://github.com/seng321-7th-team/PantryChef/issues/292) |
+| S4-21 | Architecture Defense & Technical Handoff | ayseddurall | burcucuk5 | 2 | 2026-12-24 | 2026-12-25 | [#294](https://github.com/seng321-7th-team/PantryChef/issues/294) |
 | S4-22 | Final QA Plan & Acceptance Matrix | beyzanuralpayy | burcucuk5 | 3 | 2026-12-16 | 2026-12-17 | Pending registration |
 | S4-23 | Integration Regression Suite | beyzanuralpayy | ayseddurall | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
 | S4-24 | Automated E2E Suite | beyzanuralpayy | tucevik | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
@@ -108,8 +109,47 @@ At the initial registration snapshot:
 - Pending registrations: 18.
 - Planned self-reviews: 0.
 
-The issue mapping is a dated snapshot and must be updated
-as the remaining task owners create their issues.
+### 15 December 2026 — Registration Reconciliation
+
+| Metric | Initial snapshot | Current snapshot |
+| --- | ---: | ---: |
+| Planned primary tasks | 42 | 42 |
+| Registered issues | 24 | 35 |
+| Pending registrations | 18 | 7 |
+
+| Member | Registered | Planned |
+| --- | ---: | ---: |
+| burcucuk5 | 7 | 7 |
+| BilgesuNacak | 7 | 7 |
+| ayseddurall | 7 | 7 |
+| beyzanuralpayy | 0 | 7 |
+| emrboz | 7 | 7 |
+| tucevik | 7 | 7 |
+| Total | 35 | 42 |
+
+The remaining registrations are S4-22 through S4-28.
+
+Issue descriptions were compared against the planned
+task allocation for owner, reviewer, estimate and dates.
+
+Project metadata inspection identified a missing
+estimate for S4-04 and missing priority values for
+S4-15 through S4-21.
+
+The Scrum Master reports completing these fields.
+Independent visual re-verification and confirmation
+of the proposed priority values remain pending.
+
+The S4-29 dependency classification requires team
+clarification: S4-01 is a prerequisite in the
+planning matrix but is described as coordination
+in the registered issue.
+
+The dependency baseline remains unchanged pending
+an explicit team decision.
+
+The issue mapping remains incomplete and will be
+reconciled when the remaining issues are registered.
 
 ## 7. Final Delivery Checkpoints
 
