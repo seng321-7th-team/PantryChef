@@ -65,13 +65,13 @@ Issue registration is not evidence of task completion.
 | S4-19 | Architecture, C4/UML/ER & ADR Sync | ayseddurall | emrboz | 3 | 2026-12-23 | 2026-12-24 | [#291](https://github.com/seng321-7th-team/PantryChef/issues/291) |
 | S4-20 | Backend Debt Remediation & Review | ayseddurall | emrboz | 2 | 2026-12-22 | 2026-12-23 | [#292](https://github.com/seng321-7th-team/PantryChef/issues/292) |
 | S4-21 | Architecture Defense & Technical Handoff | ayseddurall | burcucuk5 | 2 | 2026-12-24 | 2026-12-25 | [#294](https://github.com/seng321-7th-team/PantryChef/issues/294) |
-| S4-22 | Final QA Plan & Acceptance Matrix | beyzanuralpayy | burcucuk5 | 3 | 2026-12-16 | 2026-12-17 | Pending registration |
-| S4-23 | Integration Regression Suite | beyzanuralpayy | ayseddurall | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
-| S4-24 | Automated E2E Suite | beyzanuralpayy | tucevik | 4 | 2026-12-21 | 2026-12-22 | Pending registration |
-| S4-25 | Formal NFR Performance Verification | beyzanuralpayy | emrboz | 3 | 2026-12-22 | 2026-12-23 | Pending registration |
-| S4-26 | Release Candidate Quality Gate | beyzanuralpayy | burcucuk5 | 3 | 2026-12-24 | 2026-12-25 | Pending registration |
-| S4-27 | Final Test Reports & Traceability | beyzanuralpayy | emrboz | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
-| S4-28 | QA Defense & Peer Evidence | beyzanuralpayy | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | Pending registration |
+| S4-22 | Final QA Plan & Acceptance Matrix | beyzanuralpayy | burcucuk5 | 3 | 2026-12-16 | 2026-12-17 | [#297](https://github.com/seng321-7th-team/PantryChef/issues/297) |
+| S4-23 | Integration Regression Suite | beyzanuralpayy | ayseddurall | 4 | 2026-12-21 | 2026-12-22 | [#298](https://github.com/seng321-7th-team/PantryChef/issues/298) |
+| S4-24 | Automated E2E Suite | beyzanuralpayy | tucevik | 4 | 2026-12-21 | 2026-12-22 | [#299](https://github.com/seng321-7th-team/PantryChef/issues/299) |
+| S4-25 | Formal NFR Performance Verification | beyzanuralpayy | emrboz | 3 | 2026-12-22 | 2026-12-23 | [#300](https://github.com/seng321-7th-team/PantryChef/issues/300) |
+| S4-26 | Release Candidate Quality Gate | beyzanuralpayy | burcucuk5 | 3 | 2026-12-24 | 2026-12-25 | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301) |
+| S4-27 | Final Test Reports & Traceability | beyzanuralpayy | emrboz | 2 | 2026-12-25 | 2026-12-26 | [#302](https://github.com/seng321-7th-team/PantryChef/issues/302) |
+| S4-28 | QA Defense & Peer Evidence | beyzanuralpayy | BilgesuNacak | 2 | 2026-12-25 | 2026-12-26 | [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
 | S4-29 | Single-command Docker Delivery | emrboz | ayseddurall | 4 | 2026-12-18 | 2026-12-19 | [#270](https://github.com/seng321-7th-team/PantryChef/issues/270) |
 | S4-30 | SonarQube Infrastructure & Baseline | emrboz | beyzanuralpayy | 4 | 2026-12-17 | 2026-12-18 | [#271](https://github.com/seng321-7th-team/PantryChef/issues/271) |
 | S4-31 | Inventory & Recipe API Improvements | emrboz | ayseddurall | 3 | 2026-12-19 | 2026-12-20 | [#272](https://github.com/seng321-7th-team/PantryChef/issues/272) |
@@ -165,8 +165,28 @@ Product Owner review remain pending.
 See the dependency clarification in
 [sprint4-dependency-matrix.md](sprint4-dependency-matrix.md).
 
-The issue mapping remains incomplete and will be
-reconciled when the remaining issues are registered.
+### Complete Issue Registration — 15 December 2026
+
+All seven remaining QA tasks (S4-22 through S4-28)
+have been registered as issues #297 through #303.
+
+- Planned primary tasks: 42.
+- Registered primary issues: 42.
+- Pending registrations: 0.
+- Unique task identifiers: 42.
+- Standard issue section structure: 42/42.
+- Planned workload: 126 points.
+- Planned allocation: seven tasks, seven reviews
+  and 21 points per member.
+
+All six members have registered their seven tasks.
+
+Project Board metadata, individual capacity,
+working agreement confirmations and independent
+Product Owner approval remain subject to verification.
+
+The initial 24/42 and intermediate 35/42 snapshots
+are retained as historical planning evidence.
 
 ## 7. Final Delivery Checkpoints
 
@@ -190,7 +210,7 @@ All times are Türkiye time.
 
 - Planned task allocation: structurally validated.
 - Planned workload balance: structurally validated.
-- GitHub issue reconciliation: incomplete.
+- GitHub issue registration reconciliation: 42/42 complete.
 - Project field reconciliation: pending.
 - Dependency analysis: pending.
 - Team capacity confirmation: pending.
