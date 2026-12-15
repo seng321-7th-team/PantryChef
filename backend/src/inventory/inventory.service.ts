@@ -291,12 +291,17 @@ function stockLevels(db: Kysely<Database>) {
 }
 
 function movements(db: Kysely<Database>) {
-  return db.selectFrom('stock_movements as sm').innerJoin('users as u', 'u.id', 'sm.performed_by');
+  return db
+    .selectFrom('stock_movements as sm')
+    .innerJoin('users as u', 'u.id', 'sm.performed_by')
+    .innerJoin('ingredients as i', 'i.id', 'sm.ingredient_id');
 }
 
 const MOVEMENT_COLUMNS = [
   'sm.id',
   'sm.ingredient_id',
+  'i.name as ingredient_name',
+  'i.unit',
   'sm.type',
   'sm.quantity',
   'sm.on_hand_after',
@@ -314,6 +319,8 @@ const MOVEMENT_COLUMNS = [
 function toStockMovement(row: {
   id: string;
   ingredient_id: string;
+  ingredient_name: string;
+  unit: StockMovement['unit'];
   type: StockMovementType;
   quantity: string;
   on_hand_after: string;
@@ -330,6 +337,8 @@ function toStockMovement(row: {
   return {
     id: row.id,
     ingredientId: row.ingredient_id,
+    ingredientName: row.ingredient_name,
+    unit: row.unit,
     type: row.type,
     quantity: Number(row.quantity),
     onHandAfter: Number(row.on_hand_after),

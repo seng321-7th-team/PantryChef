@@ -40,6 +40,9 @@ export type InventoryItemPage = Page<InventoryItem>;
 export interface StockMovement {
   id: string;
   ingredientId: string;
+  /** Current name and unit of the ingredient, inactive ingredients included. */
+  ingredientName: string;
+  unit: Unit;
   type: StockMovementType;
   quantity: number;
   onHandAfter: number;

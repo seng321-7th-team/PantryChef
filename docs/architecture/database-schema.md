@@ -618,6 +618,7 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | `Order.statusHistory[]` | rows of `order_status_history` |
 | `User.permissions[]` | rows of `user_permissions` |
 | `InventoryItem.ingredientName`, `.unit`, `.lowStockThreshold`, `.ingredientActive` | joined from `ingredients` |
+| `StockMovement.ingredientName`, `.unit` | joined from `ingredients` |
 | `InventoryItem.lowStock` | computed: `ingredients.active AND available <= low_stock_threshold` |
 | `MenuItem.availablePortions` | computed from the current recipe and `inventory.available`; `0` if a line uses an inactive ingredient |
 | `*.createdBy`, `*.performedBy`, `*.changedBy`, `actor` (`UserSummary`) | joined from `users` |

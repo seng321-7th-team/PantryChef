@@ -92,8 +92,8 @@ describeWithDatabase('History reads on PostgreSQL', () => {
       inventory = new InventoryService(new DatabaseService(database.db), new AuditService());
       manager = await insertUser(database.db, 'MANAGER');
       waiter = await insertUser(database.db, 'WAITER');
-      flour = await insertIngredient(database.db, { onHand: 100 });
-      milk = await insertIngredient(database.db, { onHand: 100 });
+      flour = await insertIngredient(database.db, { name: 'Flour', unit: 'g', onHand: 100 });
+      milk = await insertIngredient(database.db, { name: 'Milk', unit: 'ml', onHand: 100 });
     });
 
     afterAll(async () => {
@@ -146,6 +146,8 @@ describeWithDatabase('History reads on PostgreSQL', () => {
       expect(all.items[1]).toEqual({
         id: reserve.movementId,
         ingredientId: flour,
+        ingredientName: 'Flour',
+        unit: 'g',
         type: 'RESERVE',
         quantity: 30,
         onHandAfter: 100,
@@ -189,6 +191,23 @@ describeWithDatabase('History reads on PostgreSQL', () => {
         totalItems: 3,
         totalPages: 2,
       });
+    });
+
+    it('names the ingredient of every movement, also after a rename or a deactivation', async () => {
+      const ingredientId = await insertIngredient(database.db, { name: 'Old name', unit: 'piece', onHand: 10 });
+      await inventory.adjustStock({ ingredientId, quantityDelta: 2, reason: 'PURCHASE_RECEIVED' }, manager);
+      const read = async () => (await inventory.listStockMovements({ ...FIRST_PAGE, ingredientId })).items;
+      expect(await read()).toEqual([expect.objectContaining({ ingredientName: 'Old name', unit: 'piece' })]);
+
+      await database.db
+        .updateTable('ingredients')
+        .set({ name: 'New name', active: false })
+        .where('id', '=', ingredientId)
+        .execute();
+
+      expect(await read()).toEqual([
+        expect.objectContaining({ ingredientId, ingredientName: 'New name', unit: 'piece', quantity: 2 }),
+      ]);
     });
 
     it('orders movements of one transaction by id, so pages do not overlap', async () => {
