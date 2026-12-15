@@ -473,3 +473,42 @@ or resolved blocker is claimed in this record.
 - Record actual Sprint Planning outcomes after confirmation.
 
 **Record status:** Interim daily observation.
+
+## 17. Dependency Risk Follow-up — 15 December 2026
+
+**Related risk:** S4-RISK-03
+**Related task:** S4-29
+
+The task owner clarified that S4-01 is a prerequisite
+for final acceptance and closure, while S4-11 is
+a coordination dependency.
+
+PR #278 may proceed through normal review, CI and
+merge without waiting for S4-01 approval.
+
+Issue #270 must remain open until the approved
+scope is available and the task owner completes
+the final scope compatibility verification.
+
+### Risk Status
+
+| Item | Status |
+| --- | --- |
+| S4-29 classification discrepancy | Resolved with task owner |
+| Updated issue description | Verified |
+| Project Board field reconciliation | Pending verification |
+| PR #278 integration | Pending normal review and merge |
+| S4-29 final scope verification | Pending |
+| Other schedule handoff risks | Open |
+| Overall S4-RISK-03 | Open — partially mitigated |
+
+### Evidence
+
+- [S4-29 issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [PR #278](https://github.com/seng321-7th-team/PantryChef/pull/278)
+- [Planning clarification commit](https://github.com/seng321-7th-team/PantryChef/commit/d067a642ad8e6d6b421933a93b853e45af0e99db)
+
+The historical daily risk snapshot remains unchanged.
+
+No overall dependency risk closure, completed PR merge
+or final task acceptance is claimed.
