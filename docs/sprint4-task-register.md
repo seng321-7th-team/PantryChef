@@ -145,8 +145,25 @@ clarification: S4-01 is a prerequisite in the
 planning matrix but is described as coordination
 in the registered issue.
 
-The dependency baseline remains unchanged pending
-an explicit team decision.
+### S4-29 Dependency Clarification — 15 December 2026
+
+The task owner confirmed S4-01 as a prerequisite
+and S4-11 as a coordination dependency.
+
+The updated issue description was verified on GitHub.
+
+PR #278 may proceed through normal review and merge
+without waiting for S4-01 approval. Final acceptance
+and closure of issue #270 require approved scope
+and a final compatibility check by the task owner.
+
+The dependency graph remains unchanged.
+
+Project Board field re-verification and independent
+Product Owner review remain pending.
+
+See the dependency clarification in
+[sprint4-dependency-matrix.md](sprint4-dependency-matrix.md).
 
 The issue mapping remains incomplete and will be
 reconciled when the remaining issues are registered.

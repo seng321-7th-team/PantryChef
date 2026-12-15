@@ -271,3 +271,42 @@ This draft does not claim that all calendar conflicts
 have been resolved.
 
 Historical Sprint 1–3 records remain unchanged.
+
+## 12. Dependency Clarification — 15 December 2026
+
+### S4-29 — Docker Delivery
+
+**Source:** Written coordination response from Emre
+on 15 December 2026, reported by the Scrum Master.
+
+The task owner confirmed the following interpretation:
+
+- S4-01 remains a prerequisite for final task acceptance.
+- S4-11 remains a coordination dependency.
+- Development, review and merge of PR #278 may proceed
+  independently of S4-01 approval, subject to normal
+  review, CI and integration requirements.
+- Issue #270 must remain open until S4-01 is approved
+  and Docker delivery is checked against the approved scope.
+- The task owner is responsible for the final scope
+  compatibility verification and closure evidence.
+
+The issue description has been updated and verified.
+Project Board field re-verification remains pending.
+
+Evidence:
+
+- [S4-29 issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Docker delivery PR #278](https://github.com/seng321-7th-team/PantryChef/pull/278)
+- [S4-01 scope issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [S4-11 fixture issue #266](https://github.com/seng321-7th-team/PantryChef/issues/266)
+
+This clarification distinguishes PR integration
+from final task acceptance and issue closure.
+
+No prerequisite or coordination edge has changed.
+
+The existing graph structure, schedule pressure
+analysis and structural dependency chains remain
+unchanged. Other schedule handoff decisions and
+independent Product Owner review remain pending.
