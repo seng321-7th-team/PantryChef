@@ -420,3 +420,45 @@ Actual outcomes will be recorded separately
 with attributable evidence.
 
 **Record status:** Interim preparation record.
+
+## 18. S4-29 Dependency Decision — 15 December 2026
+
+**Related decision:** S4-DEC-04
+**Decision scope:** Docker delivery dependency clarification
+**Source:** Emre's written coordination response,
+reported by the Scrum Master.
+
+### Confirmed Interpretation
+
+- S4-01 remains a prerequisite for final task acceptance.
+- S4-11 remains a coordination dependency.
+- PR #278 review and merge may proceed without waiting
+  for S4-01 approval, subject to normal integration gates.
+- Issue #270 remains open until S4-01 approval and final
+  verification against the approved scope.
+- Emre is responsible for issue and board reconciliation
+  and final scope compatibility verification.
+- Bilgesu is responsible for planning documentation.
+
+### Verification and Evidence
+
+The updated issue description was verified on GitHub.
+
+- [S4-29 issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Docker PR #278](https://github.com/seng321-7th-team/PantryChef/pull/278)
+- [Planning clarification commit](https://github.com/seng321-7th-team/PantryChef/commit/d067a642ad8e6d6b421933a93b853e45af0e99db)
+
+### Decision Status
+
+The specific S4-29 classification is clarified
+with the task owner.
+
+No dependency graph edge, task allocation,
+estimate or delivery date has changed.
+
+Project Board re-verification, broader S4-DEC-04
+schedule handoff decisions and formal Sprint Planning
+remain pending.
+
+The earlier preparation record is preserved as
+a historical snapshot.
