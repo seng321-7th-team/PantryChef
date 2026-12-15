@@ -1,0 +1,501 @@
+﻿# PantryChef — Final Scope & Decision Register
+
+**Course:** BM321 — Software Engineering
+**Team:** Team 7
+**Sprint:** Sprint 4 — Final Project Delivery
+**Version:** 0.1 — Draft
+**Document owner:** Burcu Ucuk
+**Independent reviewer:** Ayse Dural
+**Related issue:** [S4-01 — #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+**Initial review date:** 15 December 2026
+**Planning baseline:** `1dac8c15e27e3251db15ac56f4a8ab56bd171a5a`
+**Historical release:** `sprint-3`
+**Historical release SHA:** `67f488acf0f612342e2ba98a01d5db366b6b9a6d`
+**Status:** Draft — Decision confirmation in progress
+
+## 1. Purpose
+
+This document establishes the proposed Final Sprint product scope,
+business-rule baseline, quality requirements and centralized
+Product Owner decision register.
+
+It distinguishes:
+
+- Previously accepted Sprint 3 requirements.
+- Proposed Final Sprint improvements.
+- Conditional functionality requiring team confirmation.
+- Mandatory delivery and verification requirements.
+- Explicitly excluded functionality.
+- Pending decisions and outstanding verification activities.
+
+Scope approval does not constitute implementation completion
+or successful product acceptance.
+
+### 1.1 Source Baseline
+
+| ID | Source |
+| --- | --- |
+| SRC-01 | [Software Requirements Specification](srs.md) |
+| SRC-02 | [Product Backlog](product-backlog.md) |
+| SRC-03 | [Functional and Non-Functional Requirements](non-functional-requirements.md) |
+| SRC-04 | [OpenAPI contract](../api/openapi.yaml) |
+| SRC-05 | [Sprint 3 meeting records](sprint3-meeting-notes.md) |
+| SRC-06 | [Sprint 3 MVP acceptance review](testing/sprint3-mvp-acceptance-review.md) |
+| SRC-07 | [Sprint 3 submission evidence](sprint3-submission.md) |
+| SRC-08 | [Quality metrics and verification criteria](testing/quality-metrics.md) |
+| SRC-09 | [Final Sprint RACI](sprint4-raci.md) |
+| SRC-10 | [Final Sprint task register](sprint4-task-register.md) |
+| SRC-11 | [Final Sprint dependency matrix](sprint4-dependency-matrix.md) |
+| SRC-12 | [Final Sprint working agreement](sprint4-working-agreement.md) |
+| SRC-13 | [S4-01 initial decision proposals](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7713466122) |
+| SRC-14 | [DevOps NFR confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7735920709) |
+
+## 2. Sprint 3 Accepted Product Baseline
+
+Sprint 3 established the operational PantryChef MVP for
+Waiter, Chef and Restaurant Manager roles.
+
+The historical Product Owner acceptance decision was ACCEPTED,
+with 12/12 acceptance criteria passed.
+
+The recorded backend unit-only line coverage was 84.27%.
+
+These results apply to the historical Sprint 3 release.
+They must not be represented as verified Final Sprint results.
+
+### 2.1 Preserved Functional Requirements
+
+| Requirement | User story | Functional area | Proposed Final priority |
+| --- | --- | --- | --- |
+| FR-01 | US-01 | Authentication and role-based authorization | MUST |
+| FR-02 | US-02 | Ingredient management | MUST |
+| FR-03 | US-03 | Inventory quantity visibility | MUST |
+| FR-04 | US-04 | Authorized stock adjustments | MUST |
+| FR-05 | US-05 | Recipe and menu management | MUST |
+| FR-06 | US-06 | Authorized order creation | MUST |
+| FR-07 | US-07 | Atomic ingredient reservation | MUST |
+| FR-08 | US-08 | Pending order visibility | MUST |
+| FR-09 | US-09 | Preparation and stock consumption | MUST |
+| FR-10 | US-10 | Ready status transition | MUST |
+| FR-11 | US-11 | Pending order cancellation | MUST |
+| FR-12 | US-12 | Authorized late cancellation | MUST |
+| FR-13 | US-13 | Order, inventory and audit history | MUST |
+| FR-14 | US-14 | Low-stock monitoring | MUST |
+
+Existing identifiers and historical acceptance evidence
+shall remain unchanged.
+
+S4-02 will establish the detailed Final requirements,
+user-story and acceptance-test traceability baseline.
+
+## 3. Proposed Final Functional Scope
+
+| Scope item | Priority | Planned task | Status |
+| --- | --- | --- | --- |
+| Preserve existing FR-01 through FR-14 | MUST | S4-02, S4-04, S4-05 | Existing baseline |
+| Dedicated Waiter Orders | MUST | S4-36 | Proposed |
+| Retry and recovery UX | MUST | S4-17, S4-36 | Proposed |
+| Global low-stock monitoring | MUST | S4-37 | Proposed |
+| Inventory and history improvements | MUST | S4-31, S4-37 | Proposed |
+| API 0.5.0 contract alignment | MUST | S4-15, S4-18 | Proposed |
+| Order lifecycle and idempotency hardening | MUST | S4-17 | Proposed |
+| Manager form quality and validation | MUST | S4-03 | Proposed |
+| Staff administration | Conditional | S4-03, S4-16, S4-38 | Pending decision |
+| Real-stack frontend integration | MUST | S4-39, S4-41 | Proposed |
+| Critical security and reliability remediation | MUST | S4-20, S4-40 | Proposed |
+| Low-risk maintainability refactoring | SHOULD | S4-18, S4-20, S4-40 | Proposed |
+
+This classification is a Product Owner proposal.
+It does not claim that the proposed functionality
+has already been implemented or accepted.
+
+## 4. Prioritization and Change Control
+
+### MUST
+
+Required product behavior, critical business rules,
+mandatory academic deliverables and release-blocking
+quality conditions.
+
+### SHOULD
+
+Beneficial improvements that may be deferred through
+an explicit Product Owner decision when capacity is limited.
+
+### CONDITIONAL
+
+Functionality requiring a documented scope decision
+before dependent implementation and acceptance.
+
+### OUT OF SCOPE
+
+Functionality excluded from the current delivery baseline.
+
+Any material scope change must document its rationale,
+affected requirements, dependencies, capacity impact,
+acceptance conditions and responsible decision-makers.
+
+Mandatory Final deliverables cannot be removed through
+ordinary backlog prioritization.
+
+## 5. Proposed Out-of-Scope Functionality
+
+| Functionality | Proposed decision |
+| --- | --- |
+| Purchase orders — US-15 | OUT OF SCOPE |
+| Goods receipt — US-16 | OUT OF SCOPE |
+| Table reservations | OUT OF SCOPE |
+| Customer self-ordering | OUT OF SCOPE |
+| Payments and billing | OUT OF SCOPE |
+| Delivery and courier tracking | OUT OF SCOPE |
+| Delivered order status | OUT OF SCOPE |
+| Third-party delivery integrations | OUT OF SCOPE |
+| Supplier API integration | OUT OF SCOPE |
+| Advanced analytics and accounting | OUT OF SCOPE |
+| Multi-branch management | OUT OF SCOPE |
+| Hardware stock sensing | OUT OF SCOPE |
+| Automatic restoration of consumed ingredients | OUT OF SCOPE |
+
+These exclusions preserve the established Sprint 3 boundaries
+unless an explicit Final scope change is approved.
+
+## 6. Staff Administration Decision
+
+### 6.1 Existing Baseline
+
+Staff authentication and server-side authorization
+were included in Sprint 3.
+
+Staff accounts and ORDER_LATE_CANCEL permissions
+were provisioned through seed data.
+
+Dynamic staff administration was excluded from the
+Sprint 3 MVP and identified as potential Final functionality.
+
+### 6.2 Proposed Final Scope
+
+The existing OpenAPI contract identifies the following
+operations as planned Final-stage functionality:
+
+| Operation | Purpose |
+| --- | --- |
+| GET /users | List staff accounts |
+| POST /users | Create staff accounts |
+| GET /users/{userId} | Retrieve a staff account |
+| PUT /users/{userId} | Update profile, role, permissions and active status |
+
+The preliminary Product Owner recommendation is to
+include Manager-only staff administration, subject to
+technical feasibility and team capacity confirmation.
+
+### 6.3 Proposed Acceptance Conditions
+
+- Staff operations enforce Manager authorization server-side.
+- Existing Waiter, Chef and Manager roles remain unchanged.
+- Invalid input is rejected without unintended data changes.
+- Unauthorized access and permission escalation are prevented.
+- Account deactivation preserves historical audit references.
+- Staff accounts are not physically deleted.
+- Permission changes are auditable.
+- ORDER_LATE_CANCEL remains meaningful for authorized Waiters.
+- Staff UI behavior follows the approved API contract.
+- Existing authentication and authorization behavior is preserved.
+- Unit, integration and applicable E2E tests verify the approved flows.
+
+Detailed security and account lifecycle edge cases
+must be agreed with the Technical Lead.
+
+### 6.4 Decision Status
+
+PENDING.
+
+Required technical inputs:
+
+- Ayse Dural: backend, API and security feasibility.
+- Tugce Cevik: frontend and integration feasibility.
+
+If staff administration is excluded, affected tasks
+must be explicitly reconciled without expanding scope
+or claiming unimplemented functionality.
+
+## 7. Business Rules and Invariants
+
+The following existing business rules must be preserved.
+
+| Rule | Required behavior |
+| --- | --- |
+| BR-01 | Supported states: Pending, Preparing, Ready and Cancelled |
+| BR-02 | Ingredient reservation is atomic |
+| BR-03 | Available stock equals physical stock minus reserved stock |
+| BR-04 | Pending orders reserve ingredients without deducting physical stock |
+| BR-05 | Preparing consumes reservations and deducts physical stock exactly once |
+| BR-06 | Ready causes no additional stock deduction |
+| BR-07 | Pending cancellation releases reservations without deducting physical stock |
+| BR-08 | Preparing or Ready cancellation requires elevated authorization and a reason |
+| BR-09 | Late cancellation does not automatically restore consumed ingredients |
+| BR-10 | Unauthorized operations and invalid transitions are rejected |
+| BR-11 | Duplicate requests do not create duplicate inventory effects |
+| BR-12 | Significant order and inventory operations are traceable |
+| BR-13 | New ingredients begin with zero stock; opening stock uses a separate authorized INITIAL_STOCK adjustment |
+
+Additional preservation conditions:
+
+- Order creation remains restricted to authenticated Waiters.
+- No additional order-creation permission is introduced implicitly.
+- UI visibility does not replace server-side authorization.
+- Existing order ingredient requirements preserve recipe snapshots.
+- Concurrent valid operations must not produce negative available stock.
+- Failed transactions must not leave partially committed state.
+- Exceptional cancellation must preserve audit history.
+
+## 8. NFR Targets and Verification Conditions
+
+### 8.1 Performance Protocol
+
+The proposed Final performance protocol retains
+the existing NFR-01 and NFR-02 measurement baseline.
+
+| Parameter | Proposed condition |
+| --- | --- |
+| Environment | Clean local Docker Compose stack |
+| Load generator | k6 on the same machine |
+| Concurrent users | 20 virtual users |
+| Think time | 1 second |
+| Warm-up | 1 minute, excluded from results |
+| Measurement window | 5 minutes |
+| GET /v1/orders | 40 percent |
+| GET /v1/inventory | 40 percent |
+| POST /v1/orders | 20 percent |
+| Successful samples | Minimum 200 per endpoint |
+| Read latency | p95 <= 2 seconds per endpoint |
+| Order creation latency | p95 <= 3 seconds |
+| Unexpected failures and timeouts | <= 1 percent of attempts |
+| Request timeout | 10 seconds |
+| Inventory invariant violations | Zero |
+
+Verification conditions:
+
+- Authenticate test users before measured requests.
+- Use role-appropriate access tokens.
+- Use a fresh Idempotency-Key for every new logical order.
+- Provide sufficient stock for warm-up and measurement.
+- Record tested commit SHA and environment details.
+- Record CPU, RAM, OS and relevant software versions.
+- Record database pool configuration.
+- Report sample counts and p95 separately for each endpoint.
+- Count unexpected failures and timeouts once per attempt.
+- Verify inventory consistency before and after execution.
+- Classify insufficient sample counts as inconclusive.
+- Reconcile evidence against the final release revision.
+
+### 8.2 DevOps Confirmation
+
+On 15 December 2026, Emre Boz confirmed the
+feasibility of the proposed NFR-01 and NFR-02 protocol
+without changing its numerical targets.
+
+The confirmation includes:
+
+- Docker Compose from S4-29, using empty volumes.
+- k6 execution on the same machine.
+- Sufficient fixture stock for the expected order volume.
+- Reporting the tested commit SHA before the final tag exists.
+- Recording CPU, RAM and operating system.
+- Preserving the existing backup and recovery targets.
+- Separate unit-only coverage verification under S4-32.
+
+The approximate order-volume estimate in the DevOps
+response is a fixture-planning consideration, not a
+measured performance result or fixed acceptance threshold.
+
+Evidence: SRC-14.
+
+Technical Lead and QA confirmation remain pending.
+
+### 8.3 Remaining Non-Functional Requirements
+
+| ID | Quality area | Proposed verification condition |
+| --- | --- | --- |
+| NFR-03 | Atomic transactions | Zero partial commits in tested failures |
+| NFR-04 | Inventory consistency | Zero invariant violations |
+| NFR-05 | Duplicate operation protection | One logical effect per repeated operation |
+| NFR-06 | Authorization | Valid role cases pass; denied actions leave data unchanged |
+| NFR-07 | Input validation | Invalid requests cause no unintended data changes |
+| NFR-08 | Traceability | Required actor, timestamp and audit evidence available |
+| NFR-09 | Operational feedback | Clear feedback for applicable successful and failed actions |
+| NFR-10 | Role-appropriate UI | Approved role-specific flows operate correctly |
+| NFR-11 | Modular design | Relevant responsibilities retain maintainable boundaries |
+| NFR-12 | API consistency | Reviewed contract and implemented behavior agree |
+| NFR-13 | Browser compatibility | Critical flows verified in agreed Chrome and Firefox versions |
+| NFR-14 | Automated verification | Critical rules covered by tests; unit-only line coverage >= 50 percent |
+| NFR-15 | Failure recovery | No partial state persists after failed transactions |
+| NFR-16 | Backup and restore | RPO <= 24 hours; RTO <= 30 minutes |
+| NFR-17 | Authentication and secrets | Secure password storage, token lifetime <= 1 hour and protected secrets |
+
+Existing NFR obligations remain applicable.
+
+Formal Final verification results must be recorded
+under the relevant QA, DevOps and acceptance tasks.
+
+The SonarQube quality gate policy remains subject
+to the applicable QA and DevOps agreement.
+
+No unexecuted test or unmeasured quality target
+is represented as passed.
+
+## 9. Sprint 3 Technical Follow-up Classification
+
+The following observations were recorded in the
+Sprint 3 supplementary architect feedback.
+
+| Follow-up | Proposed treatment | Related tasks |
+| --- | --- | --- |
+| StockMovement ingredient name and unit | MUST — API and UI consistency | S4-15, S4-31, S4-37 |
+| GET /inventory ordering | MUST — explicit contract behavior | S4-15, S4-31 |
+| Authentication response headers | MUST — contract consistency | S4-15, S4-18 |
+| Stable ordering of paginated lists | MUST — deterministic retrieval | S4-18 |
+| PUT /recipes idempotency | Evaluate correctness and contract impact | S4-15, S4-18, S4-31 |
+| Low-stock banner limited to visible page | MUST — global low-stock correctness | S4-37, S4-04 |
+| Shared character-length validator | SHOULD — subject to technical assessment | S4-18, S4-20 |
+| Separate idempotency cleanup module | SHOULD — maintainability | S4-17, S4-20 |
+
+These are proposed classifications rather than verified
+defect resolutions or additional approved task assignments.
+
+Implementation ownership and API changes must be
+coordinated with the relevant technical owners.
+
+A SHOULD classification must not defer a confirmed
+release-blocking correctness or security defect.
+
+## 10. Mandatory Final Delivery Conditions
+
+The Final planning baseline preserves:
+
+- Updated requirements, backlog and traceability.
+- Consistent architecture and API documentation.
+- Single-command Docker startup.
+- Automated unit, integration and E2E verification.
+- Separate unit-only coverage evidence.
+- Executed SonarQube analysis and technical debt reporting.
+- Traceable release revision and delivery evidence.
+- Presentation, live demonstration and individual defense.
+- Individual contribution evidence.
+- Independent QA and Product Owner acceptance.
+- Final consistency audit and Microsoft Teams submission.
+
+Delivery checkpoints follow the approved planning baseline:
+
+| Checkpoint | Target |
+| --- | --- |
+| Feature freeze | 23 December, 20:00 |
+| Release candidate verification | 24 December |
+| Product acceptance and rehearsal | 25 December |
+| Final technical evidence | 26 December, 12:00 |
+| Final consistency audit | 26 December, 15:00 |
+| Product Owner authorization | 26 December, 18:00 |
+| Internal Teams submission | 26 December, 20:00 |
+| Official deadline | 27 December, 23:59 |
+
+All times are Turkiye time.
+
+## 11. Centralized Decision Register
+
+| Decision | Subject | Proposed outcome | Source | Status | Affected tasks |
+| --- | --- | --- | --- | --- | --- |
+| S4-D01 | Existing product baseline | Preserve FR-01–14 and BR-01–13 | SRC-01–07 | Existing baseline | S4-02, S4-04, S4-05 |
+| S4-D02 | Staff administration | Include Manager-only administration if approved | SRC-04, SRC-13 | Pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
+| S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14 | Partially confirmed | S4-22, S4-25 |
+| S4-D04 | Procurement and reservations | Preserve existing exclusions | SRC-01, SRC-02 | Proposed | S4-02, S4-15 |
+| S4-D05 | Final functional improvements | Prioritize approved operational improvements | SRC-05, SRC-10 | Proposed | S4-03, S4-17, S4-18, S4-31, S4-36, S4-37 |
+| S4-D06 | Refactoring | SHOULD unless necessary for mandatory correctness | SRC-05, SRC-13 | Proposed | S4-18, S4-20, S4-40 |
+| S4-D07 | Backup and recovery | Retain existing RPO and RTO targets | SRC-03, SRC-14 | Partially confirmed | S4-22, S4-29, S4-35 |
+| S4-D08 | Unit-only verification | Preserve separate >= 50 percent line coverage | SRC-03, SRC-07, SRC-14 | Existing requirement; Final verification pending | S4-22, S4-27, S4-32 |
+| S4-D09 | Release conditions | Preserve mandatory Final delivery evidence | SRC-09–12 | Planning baseline | S4-05, S4-07, S4-13, S4-14, S4-26, S4-34 |
+
+### 11.1 Decision Ownership and Rationale
+
+The Product Owner owns scope and prioritization decisions.
+
+The Technical Lead confirms API, architectural and
+security feasibility.
+
+The QA Engineer confirms verification conditions and
+acceptance measurement feasibility.
+
+The DevOps Engineer confirms infrastructure,
+deployment and operational measurement conditions.
+
+The Implementation and Integration Engineer confirms
+frontend and integration feasibility.
+
+The Scrum Master records coordination, dependencies,
+capacity risks and agreed schedule adjustments.
+
+### 11.2 Confirmation Register
+
+| Participant | Required input | Current evidence |
+| --- | --- | --- |
+| Burcu Ucuk | Preliminary scope and priority proposal | Recorded in SRC-13 |
+| Ayse Dural | Staff backend, API, security and NFR feasibility | Pending |
+| Tugce Cevik | Staff UI and integration feasibility | Pending |
+| Emre Boz | NFR environment and DevOps feasibility | Confirmed in SRC-14 |
+| Beyzanur Alpay | QA protocol and verification conditions | Pending |
+| Bilgesu Nacak | Planning and decision coordination | Coordination requested |
+
+Unreceived feedback must not be represented as approval.
+
+## 12. Downstream Task Impact
+
+| Task | Required S4-01 output |
+| --- | --- |
+| S4-02 | Approved scope and requirement priorities |
+| S4-03 | Staff scope and form acceptance conditions |
+| S4-11 | Approved demo scope and fixture requirements |
+| S4-15 | Approved API scope and contract decisions |
+| S4-16 | Staff administration and authorization decisions |
+| S4-22 | Approved NFR and acceptance conditions |
+| S4-25 | Confirmed performance verification protocol |
+| S4-29 | Final scope compatibility conditions |
+| S4-36 | Approved Waiter workflow improvements |
+| S4-38 | Approved Staff UI scope |
+
+Dependent preparation may proceed with documented
+assumptions where permitted by the planning baseline.
+
+Dependent final acceptance requires verified inputs.
+
+No downstream task is closed by this document.
+
+## 13. Verification and Approval Status
+
+| S4-01 criterion | Draft status |
+| --- | --- |
+| Source review and classification | Initial review recorded |
+| Final scope, priorities and Staff decision | Pending confirmation |
+| Existing business-rule preservation | Documented |
+| NFR targets and verification responsibilities | Partial confirmation |
+| Centralized decision register | Draft established |
+| Supporting evidence and independent approval | Pending |
+
+### Outstanding Activities
+
+- Confirm the Staff administration scope.
+- Confirm remaining NFR and verification conditions.
+- Reconcile proposed technical follow-up classifications.
+- Update decision approval states using attributable evidence.
+- Validate mandatory Final delivery requirements.
+- Reconcile affected downstream tasks.
+- Complete independent Technical Lead review.
+- Verify applicable CI and the exact reviewed revision.
+
+### Current Decision
+
+DRAFT — Final scope confirmation remains in progress.
+
+No Final implementation, performance result,
+product acceptance or submission authorization
+is asserted by this document.
+
+Sprint 3 historical records and release evidence
+remain unchanged.
