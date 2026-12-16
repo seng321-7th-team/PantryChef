@@ -1,4 +1,4 @@
-﻿# PantryChef — Final Scope & Decision Register
+# PantryChef — Final Scope & Decision Register
 
 **Course:** BM321 — Software Engineering
 **Team:** Team 7
@@ -373,8 +373,7 @@ Sprint 3 supplementary architect feedback.
 | StockMovement ingredient name and unit | MUST — API and UI consistency | S4-15, S4-31, S4-37 |
 | GET /inventory ordering | MUST — explicit contract behavior | S4-15, S4-31 |
 | Authentication response headers | MUST — contract consistency | S4-15, S4-18 |
-| Stable ordering of paginated lists | MUST — deterministic retrieval | S4-18 |
-| PUT /recipes idempotency | Evaluate correctness and contract impact | S4-15, S4-18, S4-31 |
+| PUT /recipes idempotency | Evaluate correctness and contract impact | S4-15, S4-31 |
 | Low-stock banner limited to visible page | MUST — global low-stock correctness | S4-37, S4-04 |
 | Shared character-length validator | SHOULD — subject to technical assessment | S4-18, S4-20 |
 | Separate idempotency cleanup module | SHOULD — maintainability | S4-17, S4-20 |
