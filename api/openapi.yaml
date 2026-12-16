@@ -293,6 +293,9 @@ paths:
       summary: List staff users
       description: |
         Roles: MANAGER. Lists staff accounts, inactive ones included unless `active` is set.
+
+        **Order (guaranteed):** `username` ascending. Usernames are unique, so pagination is
+        stable in this order.
       x-mvp-scope: final
       parameters:
         - $ref: '#/components/parameters/Page'
