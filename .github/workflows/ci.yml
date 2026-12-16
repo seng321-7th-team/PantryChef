@@ -140,20 +140,39 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Unit tests with unit-only coverage
+        # Only the specs in backend/src, without test/ and the database (S4-32). Same 50% line limit as below.
+        # This is the number for the 50% unit test requirement; the step below adds the integration tests.
+        run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
+
       - name: Tests with coverage
         # Unit and PostgreSQL integration tests. Fails when line coverage is below 50%
         # (coverageThreshold in backend/package.json, S3-27).
         run: npm run test:cov
 
       - name: Coverage summary
-        if: ${{ !cancelled() && hashFiles('backend/coverage/coverage-summary.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('backend/coverage*/coverage-summary.json') != '' }}
         run: |
           node -e '
-            const t = require("./coverage/coverage-summary.json").total;
-            const rows = ["lines", "statements", "branches", "functions"]
-              .map((k) => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`);
-            console.log(["### Backend test coverage", "", "| Metric | Coverage | Covered |", "| --- | --- | --- |", ...rows, "", "Gate: lines >= 50%"].join("\n"));
+            const { existsSync, readFileSync } = require("node:fs");
+            const reports = [["Backend unit tests only", "coverage-unit"], ["Backend unit and integration tests", "coverage"]];
+            for (const [title, folder] of reports) {
+              const file = `${folder}/coverage-summary.json`;
+              if (!existsSync(file)) continue;
+              const t = JSON.parse(readFileSync(file, "utf8")).total;
+              const rows = ["lines", "statements", "branches", "functions"]
+                .map((k) => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`);
+              console.log([`### ${title}`, "", "| Metric | Coverage | Covered |", "| --- | --- | --- |", ...rows, "", "Gate: lines >= 50%", ""].join("\n"));
+            }
           ' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unit-only coverage report
+        if: ${{ !cancelled() && hashFiles('backend/coverage-unit/coverage-summary.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-unit-coverage
+          path: backend/coverage-unit/
+          retention-days: 30
 
       - name: Upload coverage report
         if: ${{ !cancelled() && hashFiles('backend/coverage/coverage-summary.json') != '' }}

@@ -15,6 +15,7 @@ build/
 target/
 out/
 coverage/
+coverage-unit/
 
 # Logs and local environment files
 *.log
