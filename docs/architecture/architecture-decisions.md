@@ -552,6 +552,11 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, merged in #210, `1e96b9c`).
 - **`GET /auth/me`:** returns the profile from the database, not from the token; an account that no
   longer exists or is inactive gets `401 UNAUTHENTICATED`.
+- **Account status and permissions on every request (S4-15 decision, #280; implementation in
+  S4-16):** the server checks the account's active status and current permissions on every
+  request, not only the token claims. A deactivated account or a removed permission takes effect on
+  the user's next request: a token issued before the deactivation gets `401 UNAUTHENTICATED` at
+  once, and a permission change applies without signing in again (API 0.5.0, `PUT /users/{userId}`).
 
 ### Alternatives considered
 - **Passport with a JWT strategy (`@nestjs/passport`):** the usual NestJS pattern. Not used (PR #173):
@@ -563,9 +568,10 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 ### Consequences
 - Every route is protected unless it is marked `@Public()`; a new public route also needs
   `security: []` in the contract.
-- Role and permissions are read from the token, so a role or permission change takes effect at the
-  latest when the user's current token expires (at most one hour). `GET /auth/me` reads the database
-  and rejects an account that no longer exists or is inactive.
+- Until S4-16, role and permissions are read from the token, so a role or permission change takes
+  effect at the latest when the user's current token expires (at most one hour). `GET /auth/me` reads
+  the database and rejects an account that no longer exists or is inactive. S4-16 replaces this with
+  the per-request check above.
 - `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without it.
   Every environment sets its own value (CI, `.env` for Docker Compose; S3-26, S3-29). Changing it signs
   everyone out, because tokens signed with the old value are rejected.
@@ -602,3 +608,4 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 | 0.8 | 2026-12-07 | Ayşe Dural | S3-19 (#148): statuses checked against `develop`; ADR-012 Accepted (PR #149); ADR-001 points to ADR-012 for versions; ADR-002, ADR-004, ADR-005, ADR-007 and ADR-011 stay Proposed and name what they wait for; ADR-013 (Proposed) records the S3-40 authentication implementation (#144, PR #173, PR #186), moved from ADR-006; ADR-002 and ADR-006 state the S3-01 scope (#124); ADR-004 item 6 states the `503` after exhausted retries; ADR-008 cites US-02 AC 8; ADR-010 names the repeated `status` filter (consistency review §8.4 item 9) |
 | 0.9 | 2026-12-08 | Ayşe Dural | S3-19 (#148) phase 2: ADR-005 and the index record the 24-hour cleanup merged in #213 (`3b604ff`); ADR-013 records the gaps closed by PR #218 (`5c26178`); ADR-002 names the modules that #209 added (`fd84aac`) and that #210 added (merged, `1e96b9c`); ADR-005 Accepted (key claim and replay merged in #209); ADR-011 Accepted and ADR-012 name `postgres:18.7` (PR #220, `4a9dd25`); ADR-002, ADR-004 and ADR-013 marked what changes when #210 is merged |
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 (#148): #210 merged (`1e96b9c`); ADR-002, ADR-004 and ADR-007 Accepted after the approval of decisions D-01 to D-11 in #148; ADR-002 names `IdempotencyModule`, `OrderStatusService` and `IdempotencyCleanupService`; ADR-013 records the late-cancel check as merged |
+| 0.11 | 2026-12-16 | Ayşe Dural | S4-15 (#280): ADR-013 (Proposed) records that account status and permissions are checked on every request, so a deactivation or a removed permission takes effect on the next request (implementation in S4-16) |
