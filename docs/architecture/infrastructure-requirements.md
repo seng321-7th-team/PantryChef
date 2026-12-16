@@ -19,7 +19,7 @@ This document describes where and how PantryChef runs: the runtime parts, the en
 | Database | Stores orders, reservations, stock, recipes, users and audit records | PostgreSQL (ADR-001). A supported major version is pinned in Sprint 3 (ADR-011). |
 | Reverse proxy | Serves the frontend and forwards `/v1` requests to the backend | nginx in the `web` container, so the browser only talks to one address. Plain HTTP forwarding is enough: the kitchen board polls `GET /v1/orders` every 15 to 30 seconds (team decision, ADR-010), so no WebSocket settings are needed. |
 
-The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database.
+The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database. `docker-compose.yml` also has a one-time `setup` service. It writes the passwords and the signing key to the `secrets` volume before `db` starts and then exits, so it is not part of the running system.
 
 ## 3. Environments
 
