@@ -22,10 +22,10 @@ import { waitUntilLockWaiters } from '../support/wait-for-lock';
  * only then does the test release the rows. No test sleeps for a fixed time.
  *
  * After the release both requests want the same rows in the same order, so one waits for the other
- * and then counts its committed change. PostgreSQL's deadlock counter of the test database
- * (`pg_stat_database.deadlocks`) must not change: the requests wait, they do not deadlock. That
- * counter covers the whole database, which other suites share; so the test also checks, for this
- * suite alone, that `runInTransaction` retried nothing (it logs every retry as a warning).
+ * and then counts its committed change: the requests wait, they do not deadlock. A deadlock would
+ * end one of them with SQLSTATE 40P01 and `runInTransaction` would retry it, logging a warning, so
+ * the test checks that this suite logged no retry. (PostgreSQL's `pg_stat_database.deadlocks` is
+ * not used: it counts the whole database, which the suites running in parallel share.)
  */
 
 const LABEL = 'users_race';
@@ -83,16 +83,6 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     return { release: () => trx.commit().execute().then(() => undefined) };
   }
 
-  /**
-   * Deadlocks PostgreSQL has detected in this database so far. The statistics are read in a fresh
-   * snapshot, so a value just written by the server is seen.
-   */
-  async function deadlocks(): Promise<number> {
-    await sql`SELECT pg_stat_clear_snapshot()`.execute(db);
-    const result = await sql<{ deadlocks: string }>`SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()`.execute(db);
-    return Number(result.rows[0].deadlocks);
-  }
-
   /** The retries `runInTransaction` logged in this suite (one warning each, with the SQLSTATE). */
   function retries(): unknown[] {
     return warn.mock.calls.filter(([message]) => String(message).includes('SQLSTATE'));
@@ -117,14 +107,12 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     const second = await insertUser(db, 'MANAGER');
     expect(await activeManagers()).toEqual([first, second].sort());
 
-    const deadlocksBefore = await deadlocks();
     const barrier = await holdRows([first, second]);
     const requests = [deactivate(first, second), deactivate(second, first)];
     await waitUntilLockWaiters(db, APP_NAME, 2, { pending: requests });
     await barrier.release();
     const responses = await Promise.all(requests);
 
-    expect(await deadlocks()).toBe(deadlocksBefore);
     expect(retries()).toEqual([]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
     const conflict = responses.find((response) => response.status === 409);
@@ -151,14 +139,12 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     const first = await insertUser(db, 'MANAGER');
     const second = await insertUser(db, 'MANAGER');
 
-    const deadlocksBefore = await deadlocks();
     const barrier = await holdRows([first, second]);
     const requests = [deactivate(first, second), deactivate(second, first)];
     await waitUntilLockWaiters(db, APP_NAME, 2, { pending: requests });
     await barrier.release();
     const responses = await Promise.all(requests);
 
-    expect(await deadlocks()).toBe(deadlocksBefore);
     expect(retries()).toEqual([]);
     expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect(await activeManagers()).toEqual([keeper]);
