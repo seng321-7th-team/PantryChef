@@ -5,6 +5,8 @@ import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import type { Database, Permission, Role } from '../../src/database/database.types';
 import type { CreateOrderDto } from '../../src/orders/dto/create-order.dto';
+import { IdempotencyCleanupModule } from '../../src/orders/idempotency/idempotency-cleanup.module';
+import { IdempotencyCleanupService } from '../../src/orders/idempotency/idempotency-cleanup.service';
 import type { OrderStatusUpdateDto } from '../../src/orders/dto/order-status-update.dto';
 import { OrderStatusService } from '../../src/orders/order-status.service';
 import type { Order } from '../../src/orders/order.types';
@@ -27,7 +29,8 @@ import { waitUntilLockWaiters } from '../support/wait-for-lock';
  * - orders-status-cancel.integration.spec.ts: PENDING and late cancellations one at a time, the
  *   PREPARING / PENDING cancellation race, the TC-15 rollback.
  *
- * The services run in OrderCreationModule and OrdersModule with their production bindings
+ * The services run in OrderCreationModule, OrdersModule and IdempotencyCleanupModule with their
+ * production bindings
  * (order-fixtures.ts) over a pool of their own whose `application_name` the lock barriers count;
  * the test's own pool seeds data, holds locks and observes pg_stat_activity. No test sleeps for a
  * fixed time. Stock is compared as PostgreSQL `numeric` text (`stockOf`).
@@ -54,6 +57,7 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
   let moduleRef: TestingModule;
   let orders: OrdersService;
   let status: OrderStatusService;
+  let cleanup: IdempotencyCleanupService;
   const users = { waiter: '', lateWaiter: '', chef: '', manager: '' };
   let keys = 0;
   const open: ControlledTransaction<Database>[] = [];
@@ -61,8 +65,9 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
   beforeAll(async () => {
     database = await createTestDatabase(LABEL);
     db = database.db;
-    moduleRef = await compileOrderCreation(apiKysely(LABEL, { maxConnections: 8, applicationName: APP_NAME }), [OrdersModule]);
+    moduleRef = await compileOrderCreation(apiKysely(LABEL, { maxConnections: 8, applicationName: APP_NAME }), [OrdersModule, IdempotencyCleanupModule]);
     orders = moduleRef.get(OrdersService);
+    cleanup = moduleRef.get(IdempotencyCleanupService);
     status = moduleRef.get(OrderStatusService);
     users.waiter = await insertUser(db, 'WAITER');
     users.lateWaiter = await insertUser(db, 'WAITER');
@@ -501,5 +506,33 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
       ['PENDING', 'PREPARING'],
     ]);
     expect(delta(before, await counts())).toEqual(onlyChanged({ order_status_history: 1, stock_movements: 1 }));
+  });
+  it('8. a key older than 24 hours is removed by the cleanup: the same key and body then create a new order, not a replay (ADR-005)', async () => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const { ingredientId, menuItemId } = await dish(5);
+    const order: CreateOrderDto = { items: [{ menuItemId, quantity: 1 }] };
+    const key = nextKey('order-key');
+
+    const first = await create(key, order);
+    expect(first).toMatchObject({ status: 201, replayed: false });
+    const firstId = first.body?.id ?? '';
+    // Within 24 hours the key answers with the saved response.
+    expect(await create(key, order)).toMatchObject({ status: 201, replayed: true, body: { id: firstId } });
+
+    await db
+      .updateTable('idempotency_records')
+      .set({ created_at: sql<Date>`now() - interval '24 hours 1 second'` })
+      .where('user_id', '=', users.waiter)
+      .where('idempotency_key', '=', key)
+      .execute();
+    await expect(cleanup.runOnce()).resolves.toBe(1);
+    expect(await keyRecords(key)).toEqual([]);
+
+    const again = await create(key, order);
+
+    expect(again).toMatchObject({ status: 201, replayed: false, body: { status: 'PENDING' } });
+    expect(again.body?.id).not.toBe(firstId);
+    expect(await keyRecords(key)).toEqual([{ operation_scope: 'POST /orders', state: 'COMPLETED' }]);
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '5', reserved: '2', available: '3' });
   });
 });
