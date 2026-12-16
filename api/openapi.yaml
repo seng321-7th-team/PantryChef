@@ -413,9 +413,11 @@ paths:
           `errors[].field` `permissions`.
         - `active: false` deactivates the account; it is never deleted (ADR-008). `active: true`
           reactivates it.
-        - Every change writes one `USER_PERMISSIONS_CHANGED` audit entry (`entityType: USER`)
-          with the actor and the old and new values. A request that changes nothing returns
-          `200` with the current state and writes no audit entry.
+        - Every change writes an audit entry (`entityType: USER`) with the actor and, in
+          `details`, the old and new values: a change of `active` writes `USER_STATUS_CHANGED`,
+          a change of `permissions` writes `USER_PERMISSIONS_CHANGED`. When one request changes
+          both, two separate entries are written. A request that changes nothing returns `200`
+          with the current state and writes no audit entry.
 
         **When a change takes effect:** on the user's next request. The server checks the
         account's active status and permissions on every request, so an access token issued
@@ -1269,7 +1271,10 @@ paths:
         **Same content, no new version:** if the request has the same set of ingredients and
         quantities as the menu item's current recipe version (line order does not matter), no
         new version is created and no audit entry is written; the current version is returned
-        with `200`. If anything differs, a new version is created as described above (ADR-007).
+        with `200`. This holds even if an ingredient in the lines has been deactivated since:
+        the request returns `200` and nothing changes. An inactive ingredient is rejected with
+        `422 INGREDIENT_INACTIVE` only when a new version would be created. If anything differs,
+        a new version is created as described above (ADR-007).
         So a repeated request or a retry never creates a second version, clients need no change
         (this operation has no `Idempotency-Key`), and the operation keeps the meaning of `PUT`.
       requestBody:
@@ -2990,15 +2995,17 @@ components:
     AuditAction:
       type: string
       description: |
-        Audited action. `USER_PERMISSIONS_CHANGED` is written by `PUT /users/{userId}` for
-        every change of a staff account's active status or permissions, with the old and new
-        values in `details`. It had no writer in the Sprint 3 MVP.
+        Audited action. `PUT /users/{userId}` writes `USER_STATUS_CHANGED` for a change of a
+        staff account's active status and `USER_PERMISSIONS_CHANGED` for a change of its
+        permissions, each with the old and new values in `details`; a request that changes both
+        writes two entries. `USER_PERMISSIONS_CHANGED` had no writer in the Sprint 3 MVP.
       enum:
         - ORDER_CANCELLED
         - ORDER_LATE_CANCELLED
         - STOCK_ADJUSTED
         - RECIPE_UPDATED
         - USER_PERMISSIONS_CHANGED
+        - USER_STATUS_CHANGED
         - INGREDIENT_DEACTIVATED
         - INGREDIENT_REACTIVATED
     AuditLogEntry:
