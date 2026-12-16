@@ -63,8 +63,14 @@ function deriveKey(password: string, salt: Buffer, keyBytes: number, params: Scr
   });
 }
 
+/** Standard base64 (not base64url) with the trailing `=` padding cut off. */
 function toBase64(bytes: Buffer): string {
-  return bytes.toString('base64').replace(/=+$/, '');
+  const padded = bytes.toString('base64');
+  let end = padded.length;
+  while (padded.endsWith('=', end)) {
+    end -= 1;
+  }
+  return padded.slice(0, end);
 }
 
 /** Decodes canonical unpadded base64 only; anything else returns undefined. */
