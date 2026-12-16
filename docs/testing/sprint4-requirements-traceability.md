@@ -1,0 +1,145 @@
+# PantryChef - Sprint 4 Requirements Traceability Matrix
+
+**Owner:** Burcu Ucuk
+**Reviewer:** Bilgesu Nacak
+**Related issue:** #267
+**Status:** DRAFT - Planned coverage; Final execution pending.
+**Develop baseline:** 6c6b164
+**Scope dependency:** #265 / PR #304
+**API candidate:** PR #305
+
+## 1. Source References
+
+- [Software Requirements Specification](../srs.md)
+- [Functional and Non-Functional Requirements](../non-functional-requirements.md)
+- [Product Backlog](../product-backlog.md)
+- [OpenAPI contract](../../api/openapi.yaml)
+- [API 0.5.0 candidate](https://github.com/seng321-7th-team/PantryChef/pull/305)
+- [Figma frame mapping](../ui-ux/figma-links.md)
+- [Existing QA traceability matrix](traceability-matrix.md)
+- [Existing test cases](test-cases.md)
+- [Quality metrics](quality-metrics.md)
+- [Final task register](../sprint4-task-register.md)
+- [Scope decision](https://github.com/seng321-7th-team/PantryChef/issues/265)
+
+Existing Figma frames are reference designs, not evidence that
+the Final implementation or updated design has been verified.
+
+Existing TC identifiers refer to previously documented regression
+cases. S4-RTC identifiers below are proposed candidate tests,
+subject to QA reconciliation under S4-22 (#297).
+
+## 2. Functional Requirements Traceability
+
+| FR | US | API operation IDs | Figma reference | Related Final issues | Planned test coverage |
+| --- | --- | --- | --- | --- | --- |
+| FR-01 | US-01 | login, getCurrentUser | scr-01, scr-01b, scr-01c | #280, #283, #288 | TC-03, TC-18, TC-23, TC-25, TC-28 |
+| FR-02 | US-02 | listIngredients, createIngredient, getIngredient, updateIngredient, deactivateIngredient | scr-04d through scr-04i | #269 | TC-04, TC-05, TC-14, TC-30, TC-31; S4-RTC-01 |
+| FR-03 | US-03 | listInventory, getInventoryItem | scr-04a | #280, #272, #257 | TC-02, TC-06, TC-07, TC-08, TC-12, TC-16, TC-20; S4-RTC-02 |
+| FR-04 | US-04 | createStockAdjustment | scr-04b, scr-04c | #269, #272 | TC-03, TC-05, TC-19; S4-RTC-01 |
+| FR-05 | US-05 | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | scr-06a, scr-06b, scr-06c, scr-06e, scr-06f, scr-06h | #269, #280, #272 | TC-01, TC-14; S4-RTC-03 |
+| FR-06 | US-06 | createOrder | scr-02a, scr-02b, scr-02c | #286, #256 | TC-03, TC-06, TC-07, TC-09, TC-10, TC-21; S4-RTC-13 |
+| FR-07 | US-07 | createOrder, listReservations, getReservation | scr-02a, scr-02b, scr-04k | #286 | TC-01, TC-06, TC-07, TC-08, TC-09, TC-15, TC-26, TC-33; S4-RTC-14 |
+| FR-08 | US-08 | listOrders, getOrder | scr-03a | #259 | TC-03, TC-11, TC-21, TC-23 |
+| FR-09 | US-09 | updateOrderStatus | scr-03b, scr-03c, scr-03d | #286, #259 | TC-03, TC-11, TC-12, TC-13, TC-15, TC-21, TC-24, TC-27 |
+| FR-10 | US-10 | updateOrderStatus | scr-03e | #286, #259 | TC-11, TC-13, TC-21, TC-24, TC-28, TC-29 |
+| FR-11 | US-11 | updateOrderStatus | scr-02d, scr-05d | #286, #256 | TC-13, TC-15, TC-16, TC-22 |
+| FR-12 | US-12 | updateOrderStatus | scr-05b, scr-05c, scr-05f, scr-05g, scr-05h | #283, #286, #256 | TC-17, TC-18, TC-19, TC-22, TC-23, TC-25, TC-32 |
+| FR-13 | US-13 | listAuditLogs, listStockMovements, listReservations | scr-04j, scr-04k, scr-05a, scr-05e | #272, #257 | TC-05, TC-17, TC-19; S4-RTC-04 |
+| FR-14 | US-14 | listLowStockAlerts, listInventory | scr-04a | #257 | TC-02, TC-20, TC-31; S4-RTC-05 |
+| FR-15 | US-17 | listUsers, getUser, updateUser | scr-08a; reduced-scope Final alignment pending | #269, #280, #283, #258 | S4-RTC-06 through S4-RTC-11 |
+| FR-16 | US-18 | listOrders, getOrder, updateOrderStatus | scr-02a, scr-02d, scr-05f, scr-05g, scr-05h, scr-07a; Final dedicated view alignment pending | #256, #259 | S4-RTC-12, S4-RTC-15 |
+| FR-17 | US-19 | createOrder, getOrder, listOrders | scr-02a, scr-02b, scr-02c, scr-07a; recovery-state design confirmation pending | #286, #256, #259 | S4-RTC-13, S4-RTC-14, S4-RTC-16 |
+
+All functional requirements have planned coverage.
+This statement concerns traceability only, not test execution.
+
+## 3. Proposed Final Test Cases
+
+| Test ID | Requirement | Scenario and expected result | Status |
+| --- | --- | --- | --- |
+| S4-RTC-01 | FR-02, FR-04, FR-05 | Invalid Manager form input is rejected with appropriate feedback and no unintended mutation. | Planned |
+| S4-RTC-02 | FR-03 | Inventory pages follow the reviewed ordering under unchanged dataset conditions. | Planned |
+| S4-RTC-03 | FR-05 | Identical current recipe content creates no unnecessary new version; intervening and concurrent updates follow the reviewed contract. | Contract clarification pending |
+| S4-RTC-04 | FR-13 | Movement responses include the ingredient name and applicable unit snapshot. Historical unit behavior follows the reviewed contract. | Planned |
+| S4-RTC-05 | FR-14 | Low-stock summary covers active low-stock ingredients across pages and excludes deactivated ingredients. | Planned |
+| S4-RTC-06 | FR-15 | Manager lists and views accounts with applicable filters and pagination; unauthorized roles are denied. | Planned |
+| S4-RTC-07 | FR-15 | Eligible account activation and deactivation succeed; self-deactivation and last-active-Manager deactivation are rejected. | Planned |
+| S4-RTC-08 | FR-15 | Waiter permission grant/revoke succeeds; assignment to another role is rejected. | Planned |
+| S4-RTC-09 | FR-15 | Staff status and permission changes produce audit evidence with old and new values. | Planned |
+| S4-RTC-10 | FR-15 | Existing authentication and authorization behavior reflects status and permission changes according to the reviewed contract. | Contract confirmation pending |
+| S4-RTC-11 | FR-15 | Invalid updates are rejected; excluded create, role-change, password and deletion flows are not introduced. | Planned |
+| S4-RTC-12 | FR-16 | Dedicated Waiter Orders shows own-order tracking, current statuses and appropriate loading, empty and failure states. | Planned |
+| S4-RTC-13 | FR-06, FR-17 | A repeated logical order submission reuses its idempotency key; a new order uses a fresh key. | Planned |
+| S4-RTC-14 | FR-07, FR-17 | Lost-response and concurrent retry scenarios produce at most one logical order effect and preserve inventory invariants. | Planned |
+| S4-RTC-15 | FR-16 | Authorized Pending and late cancellation follow existing permission, reason, reservation and stock rules. Unauthorized attempts produce no mutation. | Planned |
+| S4-RTC-16 | FR-17 | Confirmed rejection and uncertain outcome are distinguished; recovery UI does not report unconfirmed success. | Planned |
+
+## 4. New User Story Acceptance Coverage
+
+Numbers refer to the acceptance criteria in the Final backlog
+candidate.
+
+| User story | Acceptance criteria | Planned cases |
+| --- | --- | --- |
+| US-17 | 1, 2 | S4-RTC-06 |
+| US-17 | 3, 4 | S4-RTC-07 |
+| US-17 | 5, 6 | S4-RTC-08 |
+| US-17 | 7 | S4-RTC-09 |
+| US-17 | 8, 9 | S4-RTC-11 |
+| US-17 | 10 | S4-RTC-10 |
+| US-18 | 1, 5 | S4-RTC-12 |
+| US-18 | 2, 3, 4 | S4-RTC-15 |
+| US-19 | 1, 3 | S4-RTC-13 |
+| US-19 | 2, 6 | S4-RTC-14 |
+| US-19 | 4, 5 | S4-RTC-16 |
+
+## 5. Non-Functional Requirements Traceability
+
+| NFR | Verification area | Planned evidence issues |
+| --- | --- | --- |
+| NFR-01 | Read p95 latency | #300 |
+| NFR-02 | Order creation p95 and error rate | #300 |
+| NFR-03 | Atomic transaction regression | #298, #301 |
+| NFR-04 | Inventory invariant verification | #298, #300 |
+| NFR-05 | Duplicate operation prevention | #286, #298, #299 |
+| NFR-06 | Authorization and denied-operation checks | #283, #298, #299 |
+| NFR-07 | Input validation | #269, #298, #299 |
+| NFR-08 | Audit and traceability checks | #283, #298, #302 |
+| NFR-09 | Operational feedback | #269, #256, #299 |
+| NFR-10 | Role-specific UI | #258, #282, #299 |
+| NFR-11 | Maintainability and architecture review | #288, #292, #260 |
+| NFR-12 | API contract consistency | #280, #288 |
+| NFR-13 | Browser compatibility | #299, #261 |
+| NFR-14 | Automated verification and unit-only coverage | #273, #298, #299, #302 |
+| NFR-15 | Failure recovery and transaction rollback | #286, #298 |
+| NFR-16 | RPO and RTO verification | #276, #301 |
+| NFR-17 | Authentication, token and secret protection | #283, #288, #270, #301 |
+
+NFR acceptance thresholds are defined by the SRS and the Final
+scope candidate. QA execution and formal acceptance remain pending.
+
+## 6. Verification and Review Responsibilities
+
+- S4-04 (#282): UI and business-rule acceptance.
+- S4-05 (#285): independent Final product acceptance evidence.
+- S4-22 (#297): QA plan and acceptance matrix reconciliation.
+- S4-23 (#298): integration regression.
+- S4-24 (#299): automated E2E verification.
+- S4-25 (#300): formal performance measurements.
+- S4-26 (#301): release candidate quality gate.
+- S4-27 (#302): final test reports and traceability.
+
+## 7. Outstanding Alignment
+
+- Final scope approval under #265.
+- Recipe retry and concurrency clarification under PR #305.
+- Final Staff and Waiter design alignment with Tucevik.
+- Proposed test identifier and coverage reconciliation with QA.
+- Independent S4-02 review by Bilgesu Nacak.
+
+US-15 and US-16 remain outside the proposed Final scope and
+are not treated as Final delivery commitments.
+
+No Final test case is recorded as executed or passed by this
+requirements-planning document.
