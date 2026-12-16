@@ -1278,8 +1278,17 @@ paths:
         the request returns `200` and nothing changes. An inactive ingredient is rejected with
         `422 INGREDIENT_INACTIVE` only when a new version would be created. If anything differs,
         a new version is created as described above (ADR-007).
-        So a repeated request or a retry never creates a second version, clients need no change
-        (this operation has no `Idempotency-Key`), and the operation keeps the meaning of `PUT`.
+        The comparison uses the version that is current when the request is processed. Requests
+        for the same menu item are applied one at a time, so:
+        - a repeated request or a retry creates no new version as long as the current version
+          still has the same content;
+        - of two concurrent requests with the same content, at most one creates a new version;
+          the other finds that content in the current version and returns `200` without a new
+          version;
+        - if a different update has changed the current version in between, a retry is compared
+          with that version and creates a new version when its content differs.
+        This operation has no `Idempotency-Key`; clients need no change, and the operation keeps
+        the meaning of `PUT`.
       requestBody:
         required: true
         content:
