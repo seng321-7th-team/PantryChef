@@ -64,6 +64,7 @@ async function insertReserveMovement(
       order_id: orderId,
       reservation_id: reservation.id,
       type: 'RESERVE',
+      unit_snapshot: 'g',
       quantity,
       on_hand_after: '100',
       reserved_after: quantity,
@@ -210,6 +211,24 @@ describeWithDatabase('History reads on PostgreSQL', () => {
       ]);
     });
 
+    it('keeps the unit of a movement after the unit of its ingredient changes', async () => {
+      const ingredientId = await insertIngredient(database.db, { name: 'Unit change', unit: 'g' });
+      await inventory.adjustStock({ ingredientId, quantityDelta: 500, reason: 'INITIAL_STOCK' }, manager);
+      await inventory.adjustStock({ ingredientId, quantityDelta: -500, reason: 'WASTE' }, manager);
+      // Allowed by PUT /ingredients/{ingredientId} once nothing is in stock or reserved.
+      await database.db.updateTable('ingredients').set({ unit: 'piece' }).where('id', '=', ingredientId).execute();
+
+      const added = await inventory.adjustStock({ ingredientId, quantityDelta: 3, reason: 'PURCHASE_RECEIVED' }, manager);
+
+      expect(added).toMatchObject({ quantity: 3, unit: 'piece' });
+      const { items } = await inventory.listStockMovements({ ...FIRST_PAGE, ingredientId });
+      expect(items.map(({ quantity, unit }) => [quantity, unit])).toEqual([
+        [3, 'piece'],
+        [-500, 'g'],
+        [500, 'g'],
+      ]);
+    });
+
     it('orders movements of one transaction by id, so pages do not overlap', async () => {
       const ingredientId = await insertIngredient(database.db, { onHand: 10 });
       await database.db.transaction().execute(async (tx) => {
@@ -219,6 +238,7 @@ describeWithDatabase('History reads on PostgreSQL', () => {
             .values({
               ingredient_id: ingredientId,
               type: 'ADJUSTMENT',
+              unit_snapshot: 'g',
               quantity,
               on_hand_after: '10',
               reserved_after: '0',
