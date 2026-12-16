@@ -3,7 +3,7 @@
 **Course:** BM321 — Software Engineering
 **Team:** Team 7
 **Sprint:** Sprint 4 — Final Project Delivery
-**Version:** 0.2 — Decision reconciliation draft
+**Version:** 0.3 — API contract reconciliation draft
 **Document owner:** Burcu Ucuk
 **Independent reviewer:** Ayse Dural
 **Related issue:** [S4-01 — #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
@@ -52,7 +52,7 @@ or successful product acceptance.
 | SRC-15 | [Technical Lead feasibility](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7765806911) |
 | SRC-16 | [Frontend and integration feasibility](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770434033) |
 | SRC-17 | [Product Owner reduced scope decision](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770492118) |
-| SRC-18 | [API 0.5.0 contract review candidate](https://github.com/seng321-7th-team/PantryChef/pull/305) |
+| SRC-18 | [Approved and merged API 0.5.0 contract](https://github.com/seng321-7th-team/PantryChef/pull/305) |
 
 ## 2. Sprint 3 Accepted Product Baseline
 
@@ -101,7 +101,7 @@ user-story and acceptance-test traceability baseline.
 | Retry and recovery UX | MUST | S4-17, S4-36 | Proposed |
 | Global low-stock monitoring | MUST | S4-37 | Proposed |
 | Inventory and history improvements | MUST | S4-31, S4-37 | Proposed |
-| API 0.5.0 contract alignment | MUST | S4-15, S4-18 | Proposed |
+| API 0.5.0 contract alignment | MUST | S4-15, S4-18 | Contract merged; implementation compatibility verification pending |
 | Order lifecycle and idempotency hardening | MUST | S4-17 | Proposed |
 | Manager form quality and validation | MUST | S4-03 | Proposed |
 | Reduced Manager-only staff administration | MUST | S4-03, S4-16, S4-38 | PO decision recorded; formal review pending |
@@ -216,9 +216,15 @@ Sources: SRC-15, SRC-16, SRC-17.
 - Account and permission changes must follow the agreed token enforcement policy.
 - Unit, integration and applicable E2E tests verify approved flows.
 
-The API 0.5.0 review candidate proposes enforcement on the
+The approved API 0.5.0 contract specifies enforcement on the
 next request for deactivation and permission changes.
-This contract behavior remains subject to S4-15 review.
+
+S4-15 PR #305 received Product Owner approval and was merged
+into develop at revision `38d582c98950ea114d87b305cc66165fb91ef027`.
+
+This confirms the API contract decision. Staff implementation,
+runtime authorization verification, QA confirmation and independent
+S4-01 approval remain pending.
 
 ### 6.4 Decision Status
 
@@ -373,7 +379,7 @@ Sprint 3 supplementary architect feedback.
 | StockMovement ingredient name and unit | MUST — API and UI consistency | S4-15, S4-31, S4-37 |
 | GET /inventory ordering | MUST — explicit contract behavior | S4-15, S4-31 |
 | Authentication response headers | MUST — contract consistency | S4-15, S4-18 |
-| PUT /recipes idempotency | Evaluate correctness and contract impact | S4-15, S4-31 |
+| PUT /recipes idempotency | MUST - reviewed same-current-content behavior, serialized updates and no unnecessary version creation; implementation verification pending | S4-15, S4-31 |
 | Low-stock banner limited to visible page | MUST — global low-stock correctness | S4-37, S4-04 |
 | Shared character-length validator | SHOULD — subject to technical assessment | S4-18, S4-20 |
 | Separate idempotency cleanup module | SHOULD — maintainability | S4-17, S4-20 |
@@ -423,7 +429,7 @@ All times are Turkiye time.
 | Decision | Subject | Proposed outcome | Source | Status | Affected tasks |
 | --- | --- | --- | --- | --- | --- |
 | S4-D01 | Existing product baseline | Preserve FR-01–14 and BR-01–13 | SRC-01–07 | Existing baseline | S4-02, S4-04, S4-05 |
-| S4-D02 | Staff administration | Reduced Manager-only listing, active status and Waiter permission management | SRC-15, SRC-16, SRC-17 | PO confirmed; independent review pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
+| S4-D02 | Staff administration | Reduced Manager-only listing, active status and Waiter permission management | SRC-15, SRC-16, SRC-17, SRC-18 | PO confirmed; API contract merged; independent review pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
 | S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14, SRC-15 | Technical Lead and DevOps confirmed; QA pending | S4-22, S4-25 |
 | S4-D04 | Procurement and reservations | Preserve existing exclusions | SRC-01, SRC-02 | Proposed | S4-02, S4-15 |
 | S4-D05 | Final functional improvements | Prioritize approved operational improvements | SRC-05, SRC-10 | Proposed | S4-03, S4-17, S4-18, S4-31, S4-36, S4-37 |
