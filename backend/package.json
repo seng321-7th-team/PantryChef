@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
+    "test:unit:cov": "npm run test:cov -- --roots=src --coverageDirectory=coverage-unit",
     "seed": "node dist/seed/seed.js"
   },
   "dependencies": {
@@ -61,7 +62,7 @@
     },
     "collectCoverageFrom": ["src/**/*.ts"],
     "coverageDirectory": "./coverage",
-    "coverageReporters": ["text", "json-summary", "html"],
+    "coverageReporters": ["text", "json-summary", "html", ["lcovonly", { "projectRoot": ".." }]],
     "coverageThreshold": {
       "global": {
         "lines": 50

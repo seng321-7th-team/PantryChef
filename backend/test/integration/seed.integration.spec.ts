@@ -2,7 +2,7 @@ import { AuditService } from '../../src/audit/audit.service';
 import { DatabaseService } from '../../src/database/database.service';
 import { InventoryService } from '../../src/inventory/inventory.service';
 import { RecipesService } from '../../src/catalog/recipes/recipes.service';
-import { seedDemoData } from '../../src/seed/seed';
+import { seedDemoData, seedEmptyDatabase } from '../../src/seed/seed';
 import {
   createTestDatabase,
   describeWithDatabase,
@@ -138,6 +138,35 @@ describeWithDatabase('MVP demo seed on PostgreSQL', () => {
       .execute();
 
     expect(after).toEqual(before);
+  });
+
+  it('seeds an empty database on the first start and skips it afterwards', async () => {
+    const firstStart = await createTestDatabase('seed_first_start');
+
+    try {
+      const service = new DatabaseService(firstStart.db);
+      const audit = new AuditService();
+      const start = (): Promise<boolean> =>
+        seedEmptyDatabase(
+          firstStart.db,
+          new InventoryService(service, audit),
+          new RecipesService(service, audit),
+          password,
+        );
+
+      expect(await start()).toBe(true);
+      expect(await firstStart.db.selectFrom('users').selectAll().execute()).toHaveLength(4);
+
+      // A manager renames the demo ingredient. The next start must not create Tomato again.
+      await firstStart.db.updateTable('ingredients').set({ name: 'Cherry Tomato' }).execute();
+
+      expect(await start()).toBe(false);
+      expect(await firstStart.db.selectFrom('ingredients').select('name').execute()).toEqual([
+        { name: 'Cherry Tomato' },
+      ]);
+    } finally {
+      await firstStart.destroy();
+    }
   });
 
   it('reuses an existing ingredient with a different name case', async () => {

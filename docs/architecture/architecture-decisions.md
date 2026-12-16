@@ -539,8 +539,10 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   3600 (NFR-17).
 - **Signing key:** `JWT_SECRET` from the environment, at least 32 bytes (UTF-8, after trimming) and
   without a default: the API does not start without it, and the error names the variable, never the
-  value. The CI jobs set a test value; `docker-compose.yml` reads it from `.env` and stops when it is
-  missing; the root `.env.example` leaves it empty and shows a command that generates one.
+  value. The backend CI job sets a test value. `docker-compose.yml` takes it from `.env`; when it is
+  missing there, the `setup` service generates a random one on the first start and the API reads it
+  from a file (`JWT_SECRET_FILE`). The root `.env.example` leaves it empty and shows a command that
+  generates one.
 - **Route protection:** `AuthModule` registers two global guards (`APP_GUARD`) that run in this order.
   `JwtAuthGuard` requires `Authorization: Bearer <token>` on every route that is not marked
   `@Public()` (only `GET /health` and `POST /auth/login` are); every failure is the same
@@ -573,7 +575,7 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   the database and rejects an account that no longer exists or is inactive. S4-16 replaces this with
   the per-request check above.
 - `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without it.
-  Every environment sets its own value (CI, `.env` for Docker Compose; S3-26, S3-29). Changing it signs
+  Every environment has its own value (CI; `.env` or a generated one for Docker Compose). Changing it signs
   everyone out, because tokens signed with the old value are rejected.
 - The guards run before validation, so a request without a valid token gets `401` even when its body
   is invalid.
