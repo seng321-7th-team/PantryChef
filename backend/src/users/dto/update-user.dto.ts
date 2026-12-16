@@ -28,7 +28,7 @@ export class UpdateUserDto {
 /** A validated `UserUpdate` with at least one field. */
 export interface UserUpdateInput {
   active?: boolean;
-  permissions?: Permission[];
+  permissions?: readonly Permission[];
 }
 
 export const EMPTY_UPDATE_MESSAGE = 'Send active, permissions or both.';
