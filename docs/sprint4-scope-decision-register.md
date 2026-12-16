@@ -3,7 +3,7 @@
 **Course:** BM321 — Software Engineering
 **Team:** Team 7
 **Sprint:** Sprint 4 — Final Project Delivery
-**Version:** 0.1 — Draft
+**Version:** 0.2 — Decision reconciliation draft
 **Document owner:** Burcu Ucuk
 **Independent reviewer:** Ayse Dural
 **Related issue:** [S4-01 — #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
@@ -11,7 +11,7 @@
 **Planning baseline:** `1dac8c15e27e3251db15ac56f4a8ab56bd171a5a`
 **Historical release:** `sprint-3`
 **Historical release SHA:** `67f488acf0f612342e2ba98a01d5db366b6b9a6d`
-**Status:** Draft — Decision confirmation in progress
+**Status:** Staff scope confirmed by Product Owner; QA confirmation and independent review pending
 
 ## 1. Purpose
 
@@ -49,6 +49,10 @@ or successful product acceptance.
 | SRC-12 | [Final Sprint working agreement](sprint4-working-agreement.md) |
 | SRC-13 | [S4-01 initial decision proposals](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7713466122) |
 | SRC-14 | [DevOps NFR confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7735920709) |
+| SRC-15 | [Technical Lead feasibility](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7765806911) |
+| SRC-16 | [Frontend and integration feasibility](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770434033) |
+| SRC-17 | [Product Owner reduced scope decision](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770492118) |
+| SRC-18 | [API 0.5.0 contract review candidate](https://github.com/seng321-7th-team/PantryChef/pull/305) |
 
 ## 2. Sprint 3 Accepted Product Baseline
 
@@ -100,7 +104,7 @@ user-story and acceptance-test traceability baseline.
 | API 0.5.0 contract alignment | MUST | S4-15, S4-18 | Proposed |
 | Order lifecycle and idempotency hardening | MUST | S4-17 | Proposed |
 | Manager form quality and validation | MUST | S4-03 | Proposed |
-| Staff administration | Conditional | S4-03, S4-16, S4-38 | Pending decision |
+| Reduced Manager-only staff administration | MUST | S4-03, S4-16, S4-38 | PO decision recorded; formal review pending |
 | Real-stack frontend integration | MUST | S4-39, S4-41 | Proposed |
 | Critical security and reliability remediation | MUST | S4-20, S4-40 | Proposed |
 | Low-risk maintainability refactoring | SHOULD | S4-18, S4-20, S4-40 | Proposed |
@@ -172,51 +176,67 @@ were provisioned through seed data.
 Dynamic staff administration was excluded from the
 Sprint 3 MVP and identified as potential Final functionality.
 
-### 6.2 Proposed Final Scope
+### 6.2 Confirmed Product Owner Scope
 
-The existing OpenAPI contract identifies the following
-operations as planned Final-stage functionality:
+On 16 December 2026, the Product Owner selected the
+reduced Manager-only staff administration scope,
+following backend and frontend feasibility confirmations.
 
-| Operation | Purpose |
+| Operation | Final scope decision |
 | --- | --- |
-| GET /users | List staff accounts |
-| POST /users | Create staff accounts |
-| GET /users/{userId} | Retrieve a staff account |
-| PUT /users/{userId} | Update profile, role, permissions and active status |
+| GET /users | In scope; Manager only |
+| GET /users/{userId} | In scope; Manager only |
+| PUT /users/{userId} | In scope; active status and ORDER_LATE_CANCEL only |
+| POST /users | Out of scope; accounts remain seed-provisioned |
+| Role changes | Out of scope |
+| Password management | Out of scope |
+| Physical account deletion | Out of scope |
 
-The preliminary Product Owner recommendation is to
-include Manager-only staff administration, subject to
-technical feasibility and team capacity confirmation.
+The reduced scope limits security risk and avoids
+account lifecycle functionality that cannot be adequately
+verified within the remaining sprint capacity.
 
-### 6.3 Proposed Acceptance Conditions
+Sources: SRC-15, SRC-16, SRC-17.
+
+### 6.3 Acceptance Conditions
 
 - Staff operations enforce Manager authorization server-side.
 - Existing Waiter, Chef and Manager roles remain unchanged.
-- Invalid input is rejected without unintended data changes.
-- Unauthorized access and permission escalation are prevented.
+- Invalid requests are rejected without unintended data changes.
+- A Manager cannot deactivate their own account.
+- The last active Manager cannot be deactivated.
+- ORDER_LATE_CANCEL may only be assigned to a Waiter.
+- Staff changes produce audit records containing the actor and old and new values.
 - Account deactivation preserves historical audit references.
-- Staff accounts are not physically deleted.
-- Permission changes are auditable.
-- ORDER_LATE_CANCEL remains meaningful for authorized Waiters.
-- Staff UI behavior follows the approved API contract.
-- Existing authentication and authorization behavior is preserved.
-- Unit, integration and applicable E2E tests verify the approved flows.
+- Staff accounts are never physically deleted.
+- Staff listing supports role and active filters and pagination.
+- The UI displays appropriate 401, 403, 409 and 422 feedback.
+- Staff flows support keyboard access and the agreed 375 px and 768 px layouts.
+- Staff UI behavior follows the independently reviewed API contract.
+- Account and permission changes must follow the agreed token enforcement policy.
+- Unit, integration and applicable E2E tests verify approved flows.
 
-Detailed security and account lifecycle edge cases
-must be agreed with the Technical Lead.
+The API 0.5.0 review candidate proposes enforcement on the
+next request for deactivation and permission changes.
+This contract behavior remains subject to S4-15 review.
 
 ### 6.4 Decision Status
 
-PENDING.
+Product Owner decision: CONFIRMED on 16 December 2026.
 
-Required technical inputs:
+- Technical Lead feasibility: confirmed in SRC-15.
+- Frontend and integration feasibility: confirmed in SRC-16.
+- Product Owner decision: recorded in SRC-17.
+- Independent S4-01 formal approval: pending.
+- Implementation and acceptance verification: pending.
 
-- Ayse Dural: backend, API and security feasibility.
-- Tugce Cevik: frontend and integration feasibility.
+S4-03, S4-15, S4-16 and S4-38 must align with this reduced scope.
 
-If staff administration is excluded, affected tasks
-must be explicitly reconciled without expanding scope
-or claiming unimplemented functionality.
+S4-38 depends on the integration of the API contract,
+staff backend and S4-03 form acceptance conditions.
+The frontend owner reported a schedule risk if the required
+backend and API changes merge later than 19 December.
+The Scrum Master must coordinate any schedule adjustment.
 
 ## 7. Business Rules and Invariants
 
@@ -310,7 +330,7 @@ measured performance result or fixed acceptance threshold.
 
 Evidence: SRC-14.
 
-Technical Lead and QA confirmation remain pending.
+The Technical Lead confirmed the unchanged NFR-01/02 targets and inventory invariant checks on 16 December 2026 (SRC-15). QA feasibility and verification condition confirmation remain pending.
 
 ### 8.3 Remaining Non-Functional Requirements
 
@@ -404,8 +424,8 @@ All times are Turkiye time.
 | Decision | Subject | Proposed outcome | Source | Status | Affected tasks |
 | --- | --- | --- | --- | --- | --- |
 | S4-D01 | Existing product baseline | Preserve FR-01–14 and BR-01–13 | SRC-01–07 | Existing baseline | S4-02, S4-04, S4-05 |
-| S4-D02 | Staff administration | Include Manager-only administration if approved | SRC-04, SRC-13 | Pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
-| S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14 | Partially confirmed | S4-22, S4-25 |
+| S4-D02 | Staff administration | Reduced Manager-only listing, active status and Waiter permission management | SRC-15, SRC-16, SRC-17 | PO confirmed; independent review pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
+| S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14, SRC-15 | Technical Lead and DevOps confirmed; QA pending | S4-22, S4-25 |
 | S4-D04 | Procurement and reservations | Preserve existing exclusions | SRC-01, SRC-02 | Proposed | S4-02, S4-15 |
 | S4-D05 | Final functional improvements | Prioritize approved operational improvements | SRC-05, SRC-10 | Proposed | S4-03, S4-17, S4-18, S4-31, S4-36, S4-37 |
 | S4-D06 | Refactoring | SHOULD unless necessary for mandatory correctness | SRC-05, SRC-13 | Proposed | S4-18, S4-20, S4-40 |
@@ -436,9 +456,9 @@ capacity risks and agreed schedule adjustments.
 
 | Participant | Required input | Current evidence |
 | --- | --- | --- |
-| Burcu Ucuk | Preliminary scope and priority proposal | Recorded in SRC-13 |
-| Ayse Dural | Staff backend, API, security and NFR feasibility | Pending |
-| Tugce Cevik | Staff UI and integration feasibility | Pending |
+| Burcu Ucuk | Reduced Staff scope decision and priority proposal | Recorded in SRC-13 and SRC-17 |
+| Ayse Dural | Staff backend, API, security and NFR feasibility | Confirmed in SRC-15; formal review pending |
+| Tugce Cevik | Staff UI and integration feasibility | Confirmed in SRC-16 |
 | Emre Boz | NFR environment and DevOps feasibility | Confirmed in SRC-14 |
 | Beyzanur Alpay | QA protocol and verification conditions | Pending |
 | Bilgesu Nacak | Planning and decision coordination | Coordination requested |
@@ -472,7 +492,7 @@ No downstream task is closed by this document.
 | S4-01 criterion | Draft status |
 | --- | --- |
 | Source review and classification | Initial review recorded |
-| Final scope, priorities and Staff decision | Pending confirmation |
+| Final scope, priorities and Staff decision | Staff decision recorded; full scope review pending |
 | Existing business-rule preservation | Documented |
 | NFR targets and verification responsibilities | Partial confirmation |
 | Centralized decision register | Draft established |
@@ -480,8 +500,8 @@ No downstream task is closed by this document.
 
 ### Outstanding Activities
 
-- Confirm the Staff administration scope.
-- Confirm remaining NFR and verification conditions.
+- Reconcile the confirmed reduced Staff administration scope with downstream tasks.
+- Obtain QA confirmation of NFR and verification conditions.
 - Reconcile proposed technical follow-up classifications.
 - Update decision approval states using attributable evidence.
 - Validate mandatory Final delivery requirements.
@@ -491,7 +511,7 @@ No downstream task is closed by this document.
 
 ### Current Decision
 
-DRAFT — Final scope confirmation remains in progress.
+DRAFT — Reduced Staff scope confirmed by the Product Owner; remaining verification conditions and independent formal approval pending.
 
 No Final implementation, performance result,
 product acceptance or submission authorization
