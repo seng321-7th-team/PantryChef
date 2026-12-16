@@ -1,6 +1,8 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { Roles } from '../auth/decorators';
+import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+import type { AuthenticatedUser } from '../auth/authenticated-user';
+import { CurrentUser, Roles } from '../auth/decorators';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { toUserUpdate, UpdateUserDto } from './dto/update-user.dto';
 import { UserIdParamsDto } from './dto/user-id-params.dto';
 import { StaffService, type UserPage } from './staff.service';
 import type { UserProfile } from './users.service';
@@ -29,5 +31,18 @@ export class UsersController {
   @Get(':userId')
   getUser(@Param() params: UserIdParamsDto): Promise<UserProfile> {
     return this.staff.getUser(params.userId);
+  }
+
+  /**
+   * PUT /v1/users/{userId} (operationId updateUser): `active` and `permissions` only; `200` with the
+   * user after the change, or unchanged when nothing changed.
+   */
+  @Put(':userId')
+  updateUser(
+    @Param() params: UserIdParamsDto,
+    @Body() body: UpdateUserDto,
+    @CurrentUser() caller: AuthenticatedUser,
+  ): Promise<UserProfile> {
+    return this.staff.updateUser(params.userId, toUserUpdate(body), caller.id);
   }
 }

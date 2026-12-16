@@ -2,11 +2,15 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Kysely } from 'kysely';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import type { Database, Role } from '../../src/database/database.types';
+import type { Database, Permission, Role } from '../../src/database/database.types';
+import type { Order } from '../../src/orders/order.types';
+import { StaffService } from '../../src/users/staff.service';
 import type { UserProfile } from '../../src/users/users.service';
 import { startApi } from '../support/api-app';
 import { signTestToken } from '../support/auth-fixtures';
 import { problemSchemaViolations, userPageSchemaViolations, userSchemaViolations } from '../support/contract-shapes';
+import { insertIngredient } from '../support/fixtures';
+import { insertOrderableMenuItem } from '../support/order-fixtures';
 import { createTestDatabase, describeWithDatabase, type TestDatabase } from '../support/test-database';
 
 /**
@@ -196,6 +200,332 @@ describeWithDatabase('/v1/users on PostgreSQL (HTTP)', () => {
       expect(response.status).toBe(401);
       expect(response.headers['www-authenticate']).toBe('Bearer');
       expect(response.body).toMatchObject({ code: 'UNAUTHENTICATED' });
+    });
+  });
+
+  describe('PUT /v1/users/{userId}', () => {
+    let accounts = 0;
+
+    /** A fresh account for one test, so the tests do not depend on each other. */
+    async function freshAccount(role: Role, options: { active?: boolean; lateCancel?: boolean } = {}): Promise<string> {
+      accounts += 1;
+      return insertAccount(`put.${role.toLowerCase()}.${accounts}`, role, options);
+    }
+
+    function usernameOf(id: string): string {
+      const entry = Object.entries(ids).find(([, value]) => value === id);
+      if (entry === undefined) {
+        throw new Error(`no account ${id}`);
+      }
+      return entry[0];
+    }
+
+    async function put(userId: string, body: unknown, as = 'anna.manager'): Promise<request.Response> {
+      return request(server).put(`/v1/users/${userId}`).set('Authorization', await bearer(as)).send(body as object);
+    }
+
+    async function stored(id: string): Promise<{ role: Role; active: boolean; permissions: Permission[] }> {
+      const user = await db.selectFrom('users').select(['role', 'active']).where('id', '=', id).executeTakeFirstOrThrow();
+      const permissions = await db.selectFrom('user_permissions').select('permission').where('user_id', '=', id).execute();
+      return { ...user, permissions: permissions.map((row) => row.permission) };
+    }
+
+    function auditOf(id: string) {
+      return db
+        .selectFrom('audit_logs')
+        .select(['action', 'actor_id', 'entity_type', 'entity_id', 'previous_status', 'reason', 'details', 'occurred_at'])
+        .where('entity_id', '=', id)
+        .orderBy('occurred_at')
+        .orderBy('action', 'desc')
+        .execute();
+    }
+
+    function expectUnchangedProblem(response: request.Response, status: number, code: string, userId: string): void {
+      expect(response.status).toBe(status);
+      expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
+      expect(problemSchemaViolations(response.body)).toEqual([]);
+      expect(response.body).toMatchObject({ status, code, instance: `/v1/users/${userId}` });
+    }
+
+    it('deactivates a waiter: 200 with the User, the row is kept and USER_STATUS_CHANGED is audited with the old and new value', async () => {
+      const waiter = await freshAccount('WAITER');
+      const usersBefore = await db.selectFrom('users').select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+
+      const response = await put(waiter, { active: false });
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toMatch(/^application\/json/);
+      expect(userSchemaViolations(response.body)).toEqual([]);
+      expect(response.body).toMatchObject({ id: waiter, role: 'WAITER', active: false, permissions: [] });
+      expect(response.body).toEqual((await get(`/users/${waiter}`)).body);
+      expect(response.text).not.toContain('HASHMARKER');
+      expect(await stored(waiter)).toEqual({ role: 'WAITER', active: false, permissions: [] });
+      const usersAfter = await db.selectFrom('users').select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+      expect(usersAfter.n).toBe(usersBefore.n);
+      expect(await auditOf(waiter)).toEqual([
+        {
+          action: 'USER_STATUS_CHANGED',
+          actor_id: ids['anna.manager'],
+          entity_type: 'USER',
+          entity_id: waiter,
+          previous_status: null,
+          reason: null,
+          details: { previousActive: true, active: false },
+          occurred_at: expect.any(Date) as unknown,
+        },
+      ]);
+    });
+
+    it('reactivates an account with active: true and audits the change back', async () => {
+      const chef = await freshAccount('CHEF', { active: false });
+
+      const response = await put(chef, { active: true });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ active: true });
+      expect((await auditOf(chef)).map((entry) => [entry.action, entry.details])).toEqual([
+        ['USER_STATUS_CHANGED', { previousActive: false, active: true }],
+      ]);
+    });
+
+    it('a deactivated account is signed out at once: its token gets 401, and works again after reactivation', async () => {
+      const waiter = await freshAccount('WAITER');
+      const token = await bearer(usernameOf(waiter));
+      await request(server).get('/v1/ingredients').set('Authorization', token).expect(200);
+
+      expect((await put(waiter, { active: false })).status).toBe(200);
+      const rejected = await request(server).get('/v1/ingredients').set('Authorization', token);
+      expect(rejected.status).toBe(401);
+      expect(rejected.body).toMatchObject({ code: 'UNAUTHENTICATED' });
+
+      expect((await put(waiter, { active: true })).status).toBe(200);
+      await request(server).get('/v1/ingredients').set('Authorization', token).expect(200);
+    });
+
+    it('grants ORDER_LATE_CANCEL to a waiter and removes it with permissions: [], each audited as USER_PERMISSIONS_CHANGED', async () => {
+      const waiter = await freshAccount('WAITER');
+
+      const granted = await put(waiter, { permissions: ['ORDER_LATE_CANCEL'] });
+      expect(granted.status).toBe(200);
+      expect(granted.body).toMatchObject({ permissions: ['ORDER_LATE_CANCEL'], active: true });
+      expect(await stored(waiter)).toEqual({ role: 'WAITER', active: true, permissions: ['ORDER_LATE_CANCEL'] });
+
+      const removed = await put(waiter, { permissions: [] });
+      expect(removed.status).toBe(200);
+      expect(removed.body).toMatchObject({ permissions: [] });
+      expect(await stored(waiter)).toEqual({ role: 'WAITER', active: true, permissions: [] });
+
+      expect((await auditOf(waiter)).map((entry) => [entry.action, entry.actor_id, entry.details])).toEqual([
+        ['USER_PERMISSIONS_CHANGED', ids['anna.manager'], { previousPermissions: [], permissions: ['ORDER_LATE_CANCEL'] }],
+        ['USER_PERMISSIONS_CHANGED', ids['anna.manager'], { previousPermissions: ['ORDER_LATE_CANCEL'], permissions: [] }],
+      ]);
+    });
+
+    it('a change of both writes two entries in the same transaction, and GET /audit-logs lists them', async () => {
+      const waiter = await freshAccount('WAITER', { lateCancel: true });
+
+      const response = await put(waiter, { active: false, permissions: [] }, 'emre.manager');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ active: false, permissions: [] });
+      const entries = await auditOf(waiter);
+      expect(entries.map((entry) => [entry.action, entry.actor_id, entry.details])).toEqual([
+        ['USER_STATUS_CHANGED', ids['emre.manager'], { previousActive: true, active: false }],
+        ['USER_PERMISSIONS_CHANGED', ids['emre.manager'], { previousPermissions: ['ORDER_LATE_CANCEL'], permissions: [] }],
+      ]);
+      expect(entries[0].occurred_at).toEqual(entries[1].occurred_at);
+
+      const logs = await get(`/audit-logs?action=USER_STATUS_CHANGED&entityId=${waiter}`);
+      expect(logs.status).toBe(200);
+      expect((logs.body as { items: unknown[] }).items).toEqual([
+        expect.objectContaining({
+          action: 'USER_STATUS_CHANGED',
+          entityType: 'USER',
+          entityId: waiter,
+          actor: { id: ids['emre.manager'], username: 'emre.manager', fullName: 'Full emre.manager' },
+          details: { previousActive: true, active: false },
+        }),
+      ]);
+    });
+
+    it.each([
+      ['the same active flag', { active: true }],
+      ['the same permissions', { permissions: ['ORDER_LATE_CANCEL'] }],
+      ['both unchanged', { active: true, permissions: ['ORDER_LATE_CANCEL'] }],
+    ])('a request with %s returns 200 with the current state and writes no audit entry', async (_name, body) => {
+      const waiter = await freshAccount('WAITER', { lateCancel: true });
+
+      const response = await put(waiter, body);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ id: waiter, active: true, permissions: ['ORDER_LATE_CANCEL'] });
+      expect(await auditOf(waiter)).toEqual([]);
+    });
+
+    it('active: false for an account that is already inactive is a request that changes nothing', async () => {
+      const chef = await freshAccount('CHEF', { active: false });
+
+      const response = await put(chef, { active: false });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ active: false });
+      expect(await auditOf(chef)).toEqual([]);
+    });
+
+    it.each<Role>(['CHEF', 'MANAGER'])('ORDER_LATE_CANCEL for a %s is 422 VALIDATION_FAILED on permissions; nothing is changed', async (role) => {
+      const target = await freshAccount(role);
+
+      const response = await put(target, { active: false, permissions: ['ORDER_LATE_CANCEL'] });
+
+      expectUnchangedProblem(response, 422, 'VALIDATION_FAILED', target);
+      expect(response.body).toMatchObject({
+        type: '/problems/validation-failed',
+        title: 'Validation failed',
+        detail: 'One or more fields are invalid.',
+        errors: [{ field: 'permissions', message: 'ORDER_LATE_CANCEL can only be given to a WAITER.' }],
+      });
+      expect(await stored(target)).toEqual({ role, active: true, permissions: [] });
+      expect(await auditOf(target)).toEqual([]);
+    });
+
+    it('a manager deactivating their own account is 409 CANNOT_DEACTIVATE_SELF; nothing is changed', async () => {
+      const response = await put(ids['anna.manager'], { active: false }, 'anna.manager');
+
+      expectUnchangedProblem(response, 409, 'CANNOT_DEACTIVATE_SELF', ids['anna.manager']);
+      expect(response.body).toMatchObject({
+        type: '/problems/cannot-deactivate-self',
+        title: 'Cannot deactivate own account',
+        detail: 'A manager cannot deactivate their own account.',
+      });
+      expect(await stored(ids['anna.manager'])).toMatchObject({ active: true });
+      expect(await auditOf(ids['anna.manager'])).toEqual([]);
+    });
+
+    it('a manager can deactivate another manager while one stays active', async () => {
+      const other = await freshAccount('MANAGER');
+
+      const response = await put(other, { active: false });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ role: 'MANAGER', active: false });
+    });
+
+    it('the last active manager cannot be deactivated: 409 LAST_ACTIVE_MANAGER, nothing is changed (service on PostgreSQL)', async () => {
+      // Over HTTP the caller is itself an active manager, so another one always remains unless two
+      // requests race (users-concurrency.integration.spec.ts). Here only one manager is active and
+      // the actor is a waiter, which the controller's @Roles would not let through.
+      const staff = app.get(StaffService);
+      const target = ids['anna.manager'];
+      const others = await db
+        .selectFrom('users')
+        .select('id')
+        .where('role', '=', 'MANAGER')
+        .where('active', '=', true)
+        .where('id', '!=', target)
+        .execute();
+      // Test data only: the other managers are made inactive directly, then restored.
+      await db.updateTable('users').set({ active: false }).where('id', 'in', others.map((row) => row.id)).execute();
+      try {
+        const error: unknown = await staff.updateUser(target, { active: false }, ids['deniz.waiter']).catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ code: 'LAST_ACTIVE_MANAGER' });
+        expect((error as { toProblem(): object }).toProblem()).toEqual({
+          type: '/problems/last-active-manager',
+          title: 'Last active manager',
+          status: 409,
+          code: 'LAST_ACTIVE_MANAGER',
+          detail: 'The last active manager cannot be deactivated.',
+        });
+        expect(await stored(target)).toMatchObject({ active: true });
+        expect(await auditOf(target)).toEqual([]);
+      } finally {
+        await db.updateTable('users').set({ active: true }).where('id', 'in', others.map((row) => row.id)).execute();
+      }
+    });
+
+    it('returns 404 RESOURCE_NOT_FOUND for an ID without an account', async () => {
+      const missing = '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b';
+
+      expectUnchangedProblem(await put(missing, { active: false }), 404, 'RESOURCE_NOT_FOUND', missing);
+    });
+
+    it.each([
+      ['a role change', { role: 'MANAGER' }, ['role']],
+      ['a name change', { fullName: 'Someone Else' }, ['fullName']],
+      ['a password', { password: 'S3cure-Passw0rd' }, ['password']],
+      ['an empty body', {}, ['active', 'permissions']],
+      ['a wrong type', { active: 'no' }, ['active']],
+    ])('%s is 422 VALIDATION_FAILED and changes nothing', async (_name, body, fields) => {
+      const waiter = await freshAccount('WAITER');
+
+      const response = await put(waiter, body);
+
+      expectUnchangedProblem(response, 422, 'VALIDATION_FAILED', waiter);
+      expect([...new Set((response.body as { errors: Array<{ field: string }> }).errors.map((error) => error.field))]).toEqual(fields);
+      expect(await stored(waiter)).toEqual({ role: 'WAITER', active: true, permissions: [] });
+      expect(await auditOf(waiter)).toEqual([]);
+    });
+
+    it('is 403 FORBIDDEN for a WAITER and a CHEF; nothing is changed', async () => {
+      const waiter = await freshAccount('WAITER');
+
+      for (const as of ['deniz.waiter', 'fatma.chef']) {
+        const response = await put(waiter, { active: false }, as);
+        expect(response.status).toBe(403);
+        expect(response.body).toMatchObject({ code: 'FORBIDDEN' });
+      }
+      expect(await stored(waiter)).toMatchObject({ active: true });
+    });
+
+    it('is 401 UNAUTHENTICATED without a token', async () => {
+      const waiter = await freshAccount('WAITER');
+
+      const response = await request(server).put(`/v1/users/${waiter}`).send({ active: false });
+
+      expect(response.status).toBe(401);
+      expect(await stored(waiter)).toMatchObject({ active: true });
+    });
+
+    it('removing ORDER_LATE_CANCEL takes effect on the waiter\'s next request: the same token gets 403 on a late cancellation', async () => {
+      const waiter = await freshAccount('WAITER', { lateCancel: true });
+      const chef = await freshAccount('CHEF');
+      const flour = await insertIngredient(db, { name: 'Flour for users test', unit: 'g', onHand: 10_000 });
+      const pizza = await insertOrderableMenuItem(db, {
+        name: 'Pizza for users test',
+        price: '240.00',
+        updatedBy: ids['anna.manager'],
+        lines: [{ ingredientId: flour, quantity: '200' }],
+      });
+      // The token says ORDER_LATE_CANCEL; only the database decides.
+      const waiterToken = `Bearer ${await signTestToken({ sub: waiter, role: 'WAITER', permissions: ['ORDER_LATE_CANCEL'] })}`;
+      const created = await request(server)
+        .post('/v1/orders')
+        .set('Authorization', waiterToken)
+        .set('Idempotency-Key', 'users-http-late-cancel-0001')
+        .send({ items: [{ menuItemId: pizza, quantity: 1 }] });
+      expect(created.status).toBe(201);
+      const orderId = (created.body as Order).id;
+      await request(server)
+        .patch(`/v1/orders/${orderId}/status`)
+        .set('Authorization', await bearer(usernameOf(chef)))
+        .send({ status: 'PREPARING' })
+        .expect(200);
+
+      expect((await put(waiter, { permissions: [] })).status).toBe(200);
+
+      const cancel = await request(server)
+        .patch(`/v1/orders/${orderId}/status`)
+        .set('Authorization', waiterToken)
+        .send({ status: 'CANCELLED', reason: 'Customer left' });
+      expect(cancel.status).toBe(403);
+      expect(cancel.body).toMatchObject({ code: 'LATE_CANCEL_NOT_PERMITTED' });
+
+      expect((await put(waiter, { permissions: ['ORDER_LATE_CANCEL'] })).status).toBe(200);
+      const allowed = await request(server)
+        .patch(`/v1/orders/${orderId}/status`)
+        .set('Authorization', waiterToken)
+        .send({ status: 'CANCELLED', reason: 'Customer left' });
+      expect(allowed.status).toBe(200);
     });
   });
 });
