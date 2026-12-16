@@ -329,7 +329,7 @@ export async function prepareTomatoOpeningStock(
   return tomato.id;
 }
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const environment = requireFinalEnvironment(
     process.env.FINAL_FIXTURE_ENV,
   );
