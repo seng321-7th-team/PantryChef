@@ -300,9 +300,10 @@ describe('HTTP pipeline', () => {
 
   describe('authentication', () => {
     const inactive = { ...WAITER, id: '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f', username: 'former01', active: false };
+    const manager = { ...WAITER, id: MANAGER_ID, username: 'manager01', fullName: 'Demo Manager', role: 'MANAGER' as const };
 
     beforeEach(async () => {
-      const accounts = [await accountRows(WAITER), await accountRows(inactive)];
+      const accounts = [await accountRows(WAITER), await accountRows(inactive), await accountRows(manager)];
       app = await startApp(kyselyReturning(usersTable(accounts)));
       server = app.getHttpServer();
     });
@@ -411,15 +412,35 @@ describe('HTTP pipeline', () => {
       await request(server).get('/v1/health').expect(200);
     });
 
-    it('a route without @Roles accepts any authenticated user and exposes @CurrentUser()', async () => {
-      const token = await signTestToken({ sub: WAITER.id, role: 'CHEF', permissions: [] });
+    it('a route without @Roles accepts any authenticated user and exposes @CurrentUser() with the database role and permissions', async () => {
+      // The token claims CHEF and ORDER_LATE_CANCEL; the account is a WAITER without permissions (ADR-013, S4-16).
+      const token = await signTestToken({ sub: WAITER.id, role: 'CHEF', permissions: ['ORDER_LATE_CANCEL'] });
 
       const response = await request(server)
         .get('/v1/test-protected/any-role')
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(response.body).toEqual({ id: WAITER.id, role: 'CHEF', permissions: [] });
+      expect(response.body).toEqual({ id: WAITER.id, role: 'WAITER', permissions: [] });
+    });
+
+    it('a token that claims MANAGER for a WAITER account gets 403 on a @Roles(MANAGER) route', async () => {
+      const token = await signTestToken({ sub: WAITER.id, role: 'MANAGER', permissions: [] });
+
+      const response = await request(server).get('/v1/test-protected/managers').set('Authorization', `Bearer ${token}`).expect(403);
+
+      expect(response.body).toMatchObject({ code: 'FORBIDDEN' });
+    });
+
+    it('a valid token of an inactive or unknown account is 401 on every protected route, not only /auth/me', async () => {
+      for (const sub of [inactive.id, '0e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b']) {
+        const token = await signTestToken({ sub, role: 'MANAGER', permissions: [] });
+
+        const response = await request(server).get('/v1/test-protected/managers').set('Authorization', `Bearer ${token}`).expect(401);
+
+        expect(response.body).toMatchObject({ code: 'UNAUTHENTICATED', detail: 'The access token is missing, invalid or expired.' });
+        expect(response.headers['www-authenticate']).toBe('Bearer error="invalid_token"');
+      }
     });
 
     it('a @Roles(MANAGER) route returns 403 FORBIDDEN to a WAITER and 200 to a MANAGER', async () => {

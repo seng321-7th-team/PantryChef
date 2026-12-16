@@ -385,19 +385,21 @@ describeWithDatabase('GET /v1/orders on PostgreSQL', () => {
       );
     });
 
-    it('reads a page with the same statements whatever its size: one snapshot, five queries', async () => {
+    it('reads a page with the same statements whatever its size: the account check, then one snapshot with five queries', async () => {
       for (const size of [1, 5]) {
         executed.length = 0;
         await get<OrderPage>(`/v1/orders?size=${size}`);
 
-        expect(executed).toHaveLength(7);
-        expect(executed[0]).toBe('start transaction isolation level repeatable read read only');
-        expect(executed[1]).toMatch(/^select count\(\*\) as "total" from "orders"/);
-        expect(executed[2]).toMatch(/^select "orders"\.\* from "orders"/);
-        expect(executed[3]).toMatch(/from "order_items"/);
-        expect(executed[4]).toMatch(/from "order_status_history"/);
-        expect(executed[5]).toMatch(/from "users"/);
-        expect(executed[6]).toBe('commit');
+        expect(executed).toHaveLength(8);
+        // The per-request account check of JwtAuthGuard (ADR-013, S4-16) runs before the handler.
+        expect(executed[0]).toMatch(/^select "users"\."id", "users"\."role", "users"\."active", "user_permissions"\."permission" from "users"/);
+        expect(executed[1]).toBe('start transaction isolation level repeatable read read only');
+        expect(executed[2]).toMatch(/^select count\(\*\) as "total" from "orders"/);
+        expect(executed[3]).toMatch(/^select "orders"\.\* from "orders"/);
+        expect(executed[4]).toMatch(/from "order_items"/);
+        expect(executed[5]).toMatch(/from "order_status_history"/);
+        expect(executed[6]).toMatch(/from "users"/);
+        expect(executed[7]).toBe('commit');
       }
     });
 
