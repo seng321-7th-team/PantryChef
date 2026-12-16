@@ -895,7 +895,7 @@ Purchase orders and goods receipt are included in the initial backlog for future
 **Status:** DRAFT - Pending S4-01 approval and independent S4-02 review.
 **Related issue:** #267
 **Scope decision:** #265
-**API contract candidate:** PR #305
+**Approved API contract:** 0.5.0 - PR #305 merged at 38d582c
 
 The existing Sprint 3 backlog and historical acceptance evidence
 remain unchanged.
@@ -934,7 +934,7 @@ outside the proposed Final scope.
 | US-01 | Given a protected operation, when authentication or authorization fails, then the operation is rejected without unauthorized data changes. | S4-15, S4-16, S4-18 |
 | US-02, US-04 | Given invalid Manager form input, when submitted, then accessible feedback is displayed and no invalid stock or ingredient change occurs. | S4-03 |
 | US-03 | Given multiple inventory pages, when retrieved without intervening data changes, then the reviewed deterministic ordering is applied consistently. | S4-15, S4-31 |
-| US-05 | Given recipe content matching the current version, when an identical replacement is accepted, then no unnecessary version is created, subject to the final API contract decision. | S4-15, S4-31 |
+| US-05 | Given recipe content matching the current version, when an identical replacement is accepted, then the current version is returned without a new version or audit entry. Concurrent identical requests create at most one new version; intervening updates are evaluated against the then-current version. | S4-15, S4-31 |
 | US-06, US-07 | Given a repeated submission of the same logical order, when safely retried, then at most one order and one reservation effect are recorded. | S4-17, S4-36 |
 | US-13 | Given stock movement history, when an authorized Manager retrieves it, then ingredient names and movement units are available according to the reviewed contract. | S4-31, S4-37 |
 | US-14 | Given low-stock ingredients on multiple inventory pages, when the Manager views the low-stock summary, then all applicable active low-stock ingredients are included. | S4-37 |
@@ -998,7 +998,7 @@ or creating new accounts.
 
 10. **Given** a status or permission change, **when** a later
     protected request is made, **then** enforcement follows
-    the independently reviewed API contract.
+    the approved API 0.5.0 contract, with changes effective on the next request.
 
 ### 14.4 EP-10 - Waiter Operational Improvements
 

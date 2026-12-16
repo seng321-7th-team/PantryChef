@@ -722,7 +722,7 @@ The requirements will support Sprint 3 MVP implementation, CI/CD verification, a
 **Status:** DRAFT - Final scope approval and independent review pending.
 **Related issue:** #267
 **Scope dependency:** #265 / PR #304
-**API dependency:** S4-15 / PR #305
+**API contract:** 0.5.0 - S4-15 / PR #305 approved and merged at 38d582c
 
 This section records the proposed Final requirements delta.
 The preceding Sprint 3 requirements and historical verification
@@ -735,11 +735,11 @@ freeze or evidence of completed implementation.
 | --- | --- |
 | FR-01 | Extend server-side authorization with reduced Manager-only Staff administration. Existing roles and Waiter-only order creation remain unchanged. |
 | FR-02, FR-04, FR-05 | Preserve existing Manager validation rules and strengthen accessible field-level and form-level feedback. |
-| FR-03 | Specify deterministic inventory ordering and stable pagination according to the reviewed API contract. |
-| FR-05 | Evaluate identical recipe replacement behavior without creating unnecessary versions. Retry and concurrent update semantics remain subject to S4-15 clarification. |
+| FR-03 | Require inventory ordering by lower(name), name, id and stable pagination under unchanged dataset conditions. |
+| FR-05 | Require identical current recipe content to return the existing version without a new audit entry. Serialize updates for the same menu item; concurrent identical requests create at most one version. Retries after intervening updates compare against the current version. |
 | FR-06, FR-07 | Preserve atomic reservation and duplicate-order prevention; strengthen retry and recovery behavior. |
 | FR-08 through FR-12 | Preserve the approved order lifecycle, authorization, cancellation and stock-consumption rules. |
-| FR-13 | Include ingredient names and movement units in stock movement responses according to the reviewed API contract. |
+| FR-13 | Include the current ingredient name and unit at the time of the stock movement according to API 0.5.0. |
 | FR-14 | Provide system-wide low-stock monitoring independent of the current inventory page. |
 
 All existing FR-01 through FR-14 remain MUST requirements.
@@ -773,9 +773,9 @@ Account creation remains seed-based.
 Role changes, password management and physical account deletion
 remain outside the Final scope.
 
-The API 0.5.0 candidate proposes applying status and permission
-changes on the next request. Final enforcement behavior remains
-subject to independent contract review.
+The approved API 0.5.0 contract requires status and permission
+changes to take effect on the next request.
+Implementation and runtime authorization verification remain pending.
 
 This requirement supersedes the Sprint 3 exclusion of dynamic
 account-status and permission administration only within the
@@ -865,7 +865,7 @@ required to resolve a mandatory correctness or security defect.
 
 BR-01 through BR-13 remain unchanged.
 
-Final scope approval, API contract reconciliation, traceability,
+Final scope approval, implementation compatibility verification, traceability,
 QA coordination and independent S4-02 review remain required.
 
 ### Final Candidate Supporting Documents

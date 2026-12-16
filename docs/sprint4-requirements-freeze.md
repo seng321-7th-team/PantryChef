@@ -5,7 +5,7 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.1
+**Version:** 0.2
 **Date:** 16 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
@@ -26,13 +26,14 @@ confirm implementation completion or approve product acceptance.
 | Historical Sprint 3 release | sprint-3 |
 | Sprint 3 release commit | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
 | Final scope register candidate | PR #304 |
-| Scope register reviewed reference | fb0ba5f |
+| Scope register candidate reference | dadd750 |
 | Scope decision issue | #265 |
-| API contract review candidate | PR #305 |
+| Approved API 0.5.0 contract | PR #305 - merged at 38d582c98950ea114d87b305cc66165fb91ef027 |
 | Requirements freeze issue | #267 |
 
-The scope and API references are candidates until their
-applicable approvals and integration are completed.
+The API 0.5.0 contract is approved and integrated into develop.
+The S4-01 scope register remains a candidate pending QA confirmation
+and independent review.
 
 ## 3. Requirements Baseline Artifacts
 
@@ -180,7 +181,7 @@ the approved scope or feature freeze.
 | Reduced Staff scope reconciliation | Candidate documented |
 | SRS, FR/NFR and backlog alignment | Candidate prepared |
 | Functional and NFR traceability | Candidate prepared |
-| API 0.5.0 reconciliation | Pending |
+| API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
 | QA test mapping reconciliation | Pending |
 | ADR-001 source reconciliation | Original source unresolved |
 | Applicable CI verification | Pending |

@@ -6,7 +6,7 @@
 **Status:** DRAFT - Planned coverage; Final execution pending.
 **Develop baseline:** 6c6b164
 **Scope dependency:** #265 / PR #304
-**API candidate:** PR #305
+**Approved API contract:** PR #305 merged at 38d582c
 
 ## 1. Source References
 
@@ -14,7 +14,7 @@
 - [Functional and Non-Functional Requirements](../non-functional-requirements.md)
 - [Product Backlog](../product-backlog.md)
 - [OpenAPI contract](../../api/openapi.yaml)
-- [API 0.5.0 candidate](https://github.com/seng321-7th-team/PantryChef/pull/305)
+- [Approved API 0.5.0 contract](https://github.com/seng321-7th-team/PantryChef/pull/305)
 - [Figma frame mapping](../ui-ux/figma-links.md)
 - [Existing QA traceability matrix](traceability-matrix.md)
 - [Existing test cases](test-cases.md)
@@ -60,14 +60,14 @@ This statement concerns traceability only, not test execution.
 | --- | --- | --- | --- |
 | S4-RTC-01 | FR-02, FR-04, FR-05 | Invalid Manager form input is rejected with appropriate feedback and no unintended mutation. | Planned |
 | S4-RTC-02 | FR-03 | Inventory pages follow the reviewed ordering under unchanged dataset conditions. | Planned |
-| S4-RTC-03 | FR-05 | Identical current recipe content creates no unnecessary new version; intervening and concurrent updates follow the reviewed contract. | Contract clarification pending |
+| S4-RTC-03 | FR-05 | Identical current content returns the existing recipe without a new audit entry; concurrent identical requests create at most one version; retries after intervening changes compare against the current version. | Planned |
 | S4-RTC-04 | FR-13 | Movement responses include the ingredient name and applicable unit snapshot. Historical unit behavior follows the reviewed contract. | Planned |
 | S4-RTC-05 | FR-14 | Low-stock summary covers active low-stock ingredients across pages and excludes deactivated ingredients. | Planned |
 | S4-RTC-06 | FR-15 | Manager lists and views accounts with applicable filters and pagination; unauthorized roles are denied. | Planned |
 | S4-RTC-07 | FR-15 | Eligible account activation and deactivation succeed; self-deactivation and last-active-Manager deactivation are rejected. | Planned |
 | S4-RTC-08 | FR-15 | Waiter permission grant/revoke succeeds; assignment to another role is rejected. | Planned |
 | S4-RTC-09 | FR-15 | Staff status and permission changes produce audit evidence with old and new values. | Planned |
-| S4-RTC-10 | FR-15 | Existing authentication and authorization behavior reflects status and permission changes according to the reviewed contract. | Contract confirmation pending |
+| S4-RTC-10 | FR-15 | Account status and permission changes take effect on the next protected request according to API 0.5.0. | Planned |
 | S4-RTC-11 | FR-15 | Invalid updates are rejected; excluded create, role-change, password and deletion flows are not introduced. | Planned |
 | S4-RTC-12 | FR-16 | Dedicated Waiter Orders shows own-order tracking, current statuses and appropriate loading, empty and failure states. | Planned |
 | S4-RTC-13 | FR-06, FR-17 | A repeated logical order submission reuses its idempotency key; a new order uses a fresh key. | Planned |
@@ -133,7 +133,7 @@ scope candidate. QA execution and formal acceptance remain pending.
 ## 7. Outstanding Alignment
 
 - Final scope approval under #265.
-- Recipe retry and concurrency clarification under PR #305.
+- Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
 - Final Staff and Waiter design alignment with Tucevik.
 - Proposed test identifier and coverage reconciliation with QA.
 - Independent S4-02 review by Bilgesu Nacak.
