@@ -31,6 +31,12 @@ in `backend/.env` wins.
 | `PORT` | no | `8080` | `8080` |
 | `JWT_SECRET` | yes | – (no default) | a random value of at least 32 bytes, see below |
 | `JWT_EXPIRES_IN_SECONDS` | no | `3600` | `900` (an integer from 1 to 3600, NFR-17) |
+| `DEMO_SEED_PASSWORD` | only for the seed | – | 8-128 characters |
+| `SEED_DEMO_DATA` | no | off; `true` in `docker-compose.yml` | `true` loads the demo data at startup when there are no users yet |
+
+`DATABASE_URL`, `JWT_SECRET` and `DEMO_SEED_PASSWORD` can also come from a file: set
+`DATABASE_URL_FILE`, `JWT_SECRET_FILE` or `DEMO_SEED_PASSWORD_FILE` to its path and leave the variable
+empty. `docker-compose.yml` uses this for the values that its `setup` service writes.
 
 A missing or invalid variable stops the API at startup with a message that names it.
 

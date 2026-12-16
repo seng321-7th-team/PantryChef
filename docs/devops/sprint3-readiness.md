@@ -35,7 +35,7 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
-| Docker Compose check | Every PR | Builds and starts `web`, `api` and `db` from `docker-compose.yml`, checks that every migration was applied, calls `/v1/health` and the web app through nginx, runs the demo seed twice and signs in as `demo_manager` | No (S3-29, PRs #122, #171) |
+| Docker Compose check | Every PR | Builds and starts the system with `docker compose up` and no `.env`, checks that every migration was applied, calls `/v1/health` and the web app through nginx and signs in as `demo_manager`. Then it runs the seed again, restarts the containers, starts once more with values from `.env` and repeats the sign-in | No (S3-29, PRs #122, #171) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
 | SonarQube analysis | Every PR | Code smells, duplication, technical debt and coverage on SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | No (S4-30) |
 
@@ -60,7 +60,7 @@ The frontend gate is active since S3-27. It counts every file under `frontend/sr
 |---|---|
 | `backend/Dockerfile` | Multi-stage build: `npm ci` and `npm run build`, then a small Node.js runtime image with production dependencies only, running as a non-root user |
 | `frontend/Dockerfile` | Builds the React app to static files, then serves them with nginx, which also forwards `/v1` to the backend |
-| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume, the same three containers as ADR-011. Demo data: `docker compose exec api npm run seed` (S3-11) |
+| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume, the same three containers as ADR-011. A one-time `setup` service generates missing passwords, and the API loads the demo data (S3-11) on the first start |
 | `.env.example` | Every variable the containers need, with dummy values |
 
 Two backend jobs run inside the `api` container, so no extra container is needed:

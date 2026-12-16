@@ -275,12 +275,6 @@ jobs:
     runs-on: ubuntu-latest
     # --wait-timeout only limits the health wait; this also stops a hung image build.
     timeout-minutes: 15
-    env:
-      # Every docker compose command needs it (S3-40, #144). It overrides the empty value
-      # copied from .env.example. Throwaway value for this job only, not a real secret.
-      JWT_SECRET: ci-only-signing-key-for-the-compose-check-0001
-      # Same idea: password of the demo accounts the seed creates (S3-11) in this job only.
-      DEMO_SEED_PASSWORD: ci-only-demo-password
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -294,18 +288,18 @@ jobs:
 
       - name: CI and docker compose use the same PostgreSQL image
         run: |
-          compose=$(grep -E '^ +image: postgres:' docker-compose.yml | awk '{print $2}')
+          # db and setup use the same image. If they differ, $compose has two lines and the check fails.
+          compose=$(grep -E '^ +image: postgres:' docker-compose.yml | awk '{print $2}' | sort -u)
           ci=$(grep -E '^ +image: postgres:' .github/workflows/ci.yml | awk '{print $2}')
           echo "docker-compose.yml: $compose; ci.yml: $ci"
-          echo "$compose" | grep -qxE 'postgres:[0-9]+\.[0-9]+' \
-            || { echo "::error file=docker-compose.yml::$compose is not an exact PostgreSQL tag (ADR-011)"; exit 1; }
+          [[ "$compose" =~ ^postgres:[0-9]+\.[0-9]+$ ]] \
+            || { echo "::error file=docker-compose.yml::$compose is not one exact PostgreSQL tag (ADR-011)"; exit 1; }
           [ "$compose" = "$ci" ] \
             || { echo "::error file=.github/workflows/ci.yml::The CI database uses $ci, docker-compose.yml uses $compose"; exit 1; }
 
-      - name: Build and start the containers
-        run: |
-          cp .env.example .env
-          docker compose up -d --build --wait --wait-timeout 180
+      - name: Build and start the containers with one command
+        # No .env, like a clean machine with only Docker (IR-01).
+        run: docker compose up -d --wait --wait-timeout 180
 
       - name: Connect to the database
         run: docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version();"'
@@ -325,18 +319,34 @@ jobs:
       - name: Load the web app
         run: curl -fsS http://localhost/ | grep -q '<div id="root"></div>'
 
-      - name: Load the demo data twice
-        # The README step, in the api image. The second run must keep the data (S3-11).
-        run: |
-          docker compose exec -T api npm run seed
-          docker compose exec -T api npm run seed
-
       - name: Sign in as the demo manager and read the inventory
+        # The first start loaded the demo data (IR-02). The password is the generated one, read as in the README.
         run: |
-          body=$(jq -n --arg password "$DEMO_SEED_PASSWORD" '{username: "demo_manager", password: $password}')
+          cat > check-demo.sh <<'SCRIPT'
+          password=$(docker compose exec -T api cat secrets/demo_seed_password)
+          body=$(jq -n --arg password "$password" '{username: "demo_manager", password: $password}')
           token=$(curl -fsS -X POST http://localhost/v1/auth/login -H 'Content-Type: application/json' -d "$body" | jq -er '.accessToken')
           inventory=$(curl -fsS http://localhost/v1/inventory -H "Authorization: Bearer $token")
           echo "$inventory" | jq -e '[.items[] | select(.ingredientName == "Tomato")] | length == 1'
+          SCRIPT
+          bash -eo pipefail check-demo.sh
+
+      - name: Run the seed again and restart the containers
+        # Both must keep the data, the generated password and the signing key (S3-11, IR-03).
+        run: |
+          docker compose exec -T api npm run seed
+          docker compose down
+          docker compose up -d --wait --wait-timeout 180
+          bash -eo pipefail check-demo.sh
+
+      - name: Start with values from .env
+        # The other README path: own values instead of the generated ones.
+        run: |
+          docker compose down -v
+          sed 's/^DEMO_SEED_PASSWORD=.*/DEMO_SEED_PASSWORD=ci-only-demo-password/' .env.example > .env
+          docker compose up -d --wait --wait-timeout 180
+          [ "$(docker compose exec -T api cat secrets/demo_seed_password)" = ci-only-demo-password ]
+          bash -eo pipefail check-demo.sh
 
       - name: Show the container logs
         if: failure()
