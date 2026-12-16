@@ -5,7 +5,10 @@ import { DatabaseService } from '../../src/database/database.service';
 import { InventoryService } from '../../src/inventory/inventory.service';
 import { RecipesService } from '../../src/catalog/recipes/recipes.service';
 import { seedDemoData } from '../../src/seed/seed';
-import { prepareFinalDemoData } from '../../src/seed/final-demo-seed';
+import {
+  prepareFinalDemoData,
+  prepareTomatoOpeningStock,
+} from '../../src/seed/final-demo-seed';
 import { startApi } from '../support/api-app';
 import {
   createTestDatabase,
@@ -126,6 +129,51 @@ describeWithDatabase('Final demo seed through the real HTTP API', () => {
     ).rejects.toThrow('Fixture inventory conflict');
 
     expect(await snapshot()).toEqual(changed);
+  });
+
+  it('initializes Tomato stock and preserves it on rerun', async () => {
+    const id = await prepareTomatoOpeningStock(base, password, 1000);
+    const before = await snapshot();
+
+    const stock = before.inventory.find(
+      (row) => row.ingredient_id === id,
+    );
+
+    expect(Number(stock?.on_hand)).toBe(1000);
+    expect(Number(stock?.reserved)).toBe(0);
+    expect(Number(stock?.available)).toBe(1000);
+
+    const movements = before.movements.filter(
+      (row) => row.ingredient_id === id,
+    );
+
+    expect(movements).toHaveLength(1);
+    expect(movements[0].reason).toBe('INITIAL_STOCK');
+    expect(Number(movements[0].quantity)).toBe(1000);
+
+    expect(
+      await prepareTomatoOpeningStock(base, password, 1000),
+    ).toBe(id);
+
+    expect(await snapshot()).toEqual(before);
+
+    await expect(
+      prepareTomatoOpeningStock(base, password, 2000),
+    ).rejects.toThrow('Tomato opening stock conflict');
+
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('rejects invalid opening stock without changing data', async () => {
+    const before = await snapshot();
+
+    for (const quantity of [0, -1, 1.5, NaN, Infinity]) {
+      await expect(
+        prepareTomatoOpeningStock(base, password, quantity),
+      ).rejects.toThrow('Opening stock must be a positive safe integer.');
+    }
+
+    expect(await snapshot()).toEqual(before);
   });
 
   it('rejects invalid Manager credentials without changing data', async () => {

@@ -263,10 +263,88 @@ export async function prepareFinalDemoData(
   };
 }
 
+export async function prepareTomatoOpeningStock(
+  base: string,
+  password: string,
+  quantity: number,
+): Promise<string> {
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error('Opening stock must be a positive safe integer.');
+  }
+
+  const api = await createApiClient(base, password);
+  const page = await api.get<IngredientPage>(
+    '/ingredients?search=Tomato&page=1&size=100',
+  );
+
+  const tomato = page.items.find(
+    (item) => item.name === 'Tomato',
+  );
+
+  if (
+    page.page.totalPages > 1 ||
+    !tomato ||
+    tomato.unit !== 'g' ||
+    !tomato.active
+  ) {
+    throw new Error('Tomato fixture definition conflict.');
+  }
+
+  const stockPath = `/ingredients/${tomato.id}/stock`;
+  const movementPath =
+    `/inventory/movements?ingredientId=${tomato.id}&page=1&size=100`;
+
+  let stock = await api.get<InventoryItem>(stockPath);
+  let movements = await api.get<StockMovementPage>(movementPath);
+
+  if (
+    stock.onHand === 0 &&
+    stock.reserved === 0 &&
+    stock.available === 0 &&
+    movements.page.totalItems === 0
+  ) {
+    await api.post('/inventory/adjustments', {
+      ingredientId: tomato.id,
+      quantityDelta: quantity,
+      reason: 'INITIAL_STOCK',
+      note: 'Final Sprint Tomato opening stock',
+    });
+
+    stock = await api.get<InventoryItem>(stockPath);
+    movements = await api.get<StockMovementPage>(movementPath);
+  }
+
+  if (
+    stock.onHand !== quantity ||
+    stock.reserved !== 0 ||
+    stock.available !== quantity ||
+    !stock.ingredientActive ||
+    movements.page.totalItems !== 1 ||
+    movements.items[0]?.reason !== 'INITIAL_STOCK' ||
+    movements.items[0]?.quantity !== quantity
+  ) {
+    throw new Error('Tomato opening stock conflict.');
+  }
+
+  return tomato.id;
+}
+
 async function main(): Promise<void> {
   const environment = requireFinalEnvironment(
     process.env.FINAL_FIXTURE_ENV,
   );
+
+  const configuredStock = process.env.FINAL_TOMATO_OPENING_STOCK;
+  const openingStock = configuredStock !== undefined
+    ? Number(configuredStock)
+    : environment === 'jury' ? 1000 : undefined;
+
+  if (
+    openingStock !== undefined &&
+    (!Number.isSafeInteger(openingStock) || openingStock <= 0)
+  ) {
+    throw new Error('Invalid FINAL_TOMATO_OPENING_STOCK.');
+  }
 
   const databaseUrl = process.env.DATABASE_URL;
   const password = process.env.DEMO_SEED_PASSWORD;
@@ -336,6 +414,17 @@ async function main(): Promise<void> {
       }),
       'FinalDemoSeed',
     );
+
+    if (openingStock !== undefined) {
+      await prepareTomatoOpeningStock(
+        `http://127.0.0.1:${address.port}/v1`,
+        password,
+        openingStock,
+      );
+      console.log(`PASS | Tomato opening stock: ${openingStock} g`);
+    } else {
+      console.log('INFO | Tomato opening stock not configured');
+    }
 
     console.log('PASS | Final fixture preparation completed');
   } finally {
