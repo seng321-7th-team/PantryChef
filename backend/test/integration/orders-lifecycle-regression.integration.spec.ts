@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { TestingModule } from '@nestjs/testing';
-import type { ControlledTransaction, Kysely } from 'kysely';
+import { sql, type ControlledTransaction, type Kysely } from 'kysely';
 import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import type { Database, Permission, Role } from '../../src/database/database.types';
@@ -439,5 +439,67 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
       expect(delta(before, await counts())).toEqual(onlyChanged({ order_status_history: historyRows, audit_logs: 1 }));
       expect(await auditActionsOf(order.id)).toEqual([{ action: 'ORDER_LATE_CANCELLED', actor_id: users.manager, previous_status: previousStatus }]);
     });
+  });
+  it('6. a late cancellation with a key: the same key and body replay it, another reason is 422, no key is 409; nothing is written twice', async () => {
+    const { ingredientId, order } = await preparingOrder(5, 2);
+    const stock = await stockOf(db, ingredientId);
+    const key = nextKey();
+    const before = await counts();
+
+    const first = await change(order.id, { status: 'CANCELLED', reason: 'Customer left' }, lateWaiter(), key);
+    expect(first).toMatchObject({ status: 200, replayed: false, body: { status: 'CANCELLED', cancellation: { late: true, reason: 'Customer left' } } });
+    const afterFirst = await counts();
+    expect(delta(before, afterFirst)).toEqual(onlyChanged({ order_status_history: 1, idempotency_records: 1, audit_logs: 1 }));
+
+    const replay = await change(order.id, { status: 'CANCELLED', reason: 'Customer left' }, lateWaiter(), key);
+    const otherReason = await change(order.id, { status: 'CANCELLED', reason: 'Kitchen closed' }, lateWaiter(), key);
+    const withoutKey = await change(order.id, { status: 'CANCELLED', reason: 'Customer left' }, lateWaiter());
+
+    expect(replay).toEqual({ status: 200, replayed: true, body: first.body });
+    expect(otherReason.problem).toMatchObject({ status: 422, code: 'IDEMPOTENCY_KEY_REUSED' });
+    expect(withoutKey.problem).toMatchObject({ status: 409, code: 'INVALID_STATUS_TRANSITION', detail: `Order ${order.orderNumber} is already CANCELLED.` });
+    expect(delta(afterFirst, await counts())).toEqual(onlyChanged({}));
+    expect(await historyOf(order.id)).toEqual([
+      [null, 'PENDING'],
+      ['PENDING', 'PREPARING'],
+      ['PREPARING', 'CANCELLED'],
+    ]);
+    expect(await auditActionsOf(order.id)).toEqual([{ action: 'ORDER_LATE_CANCELLED', actor_id: users.lateWaiter, previous_status: 'PREPARING' }]);
+    expect(await keyRecords(key)).toEqual([{ operation_scope: `PATCH /orders/${order.id}/status`, state: 'COMPLETED' }]);
+    expect(await stockOf(db, ingredientId)).toEqual(stock);
+  });
+
+  it('7. PREPARING whose first attempt PostgreSQL ends with a deadlock (40P01) is rerun and deducts the stock exactly once', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const { ingredientId, order } = await pendingOrder(5, 2);
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '5', reserved: '2', available: '3' });
+    const before = await counts();
+
+    // The test's transaction locks the stock row first; PREPARING locks the order row (K13) and
+    // queues for the stock row. The test then asks for the order row: a lock cycle. The test's
+    // transaction checks for deadlocks only after a minute, so PostgreSQL ends PREPARING's
+    // attempt (after its deadlock_timeout), never the test's.
+    const holder = await db.startTransaction().execute();
+    open.push(holder);
+    await sql`SET LOCAL deadlock_timeout = '1min'`.execute(holder);
+    await holder.selectFrom('inventory').select('on_hand').where('ingredient_id', '=', ingredientId).forUpdate().execute();
+    const prepare = change(order.id, { status: 'PREPARING' }, as('CHEF'));
+    await waitUntilLockWaiters(db, APP_NAME, 1, { pending: [prepare] });
+    await holder.selectFrom('orders').select('status').where('id', '=', order.id).forUpdate().execute();
+    // PREPARING's first attempt is rolled back; its second one queues for the order row.
+    await waitUntilLockWaiters(db, APP_NAME, 1, { pending: [prepare] });
+    await holder.commit().execute();
+    const outcome = await prepare;
+
+    expect(warn.mock.calls).toEqual([['Transaction failed with SQLSTATE 40P01 on attempt 1 of 3; retrying.']]);
+    expect(outcome).toMatchObject({ status: 200, replayed: false, body: { status: 'PREPARING' } });
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '3', reserved: '0', available: '3' });
+    expect(await movementTypesOf(order.id)).toEqual([{ type: 'RESERVE' }, { type: 'CONSUME' }]);
+    expect(await reservationStatusesOf(order.id)).toEqual(['CONSUMED']);
+    expect(await historyOf(order.id)).toEqual([
+      [null, 'PENDING'],
+      ['PENDING', 'PREPARING'],
+    ]);
+    expect(delta(before, await counts())).toEqual(onlyChanged({ order_status_history: 1, stock_movements: 1 }));
   });
 });
