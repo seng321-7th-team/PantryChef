@@ -498,3 +498,110 @@ or unreceived stand-up response is claimed.
 
 **Record status:** Evening asynchronous coordination
 record; formal team confirmation pending.
+
+## 20. December 16 — Planning and Scope Coordination
+
+### Planning Baseline
+
+- All 42 Final Sprint tasks are registered.
+- Each member has seven tasks, seven planned reviews
+  and 21 estimated points.
+- Team planning confirmation was reported by the
+  Scrum Master on December 15.
+- Original private communication transcripts and
+  individual confirmation timestamps are not retained
+  as independent repository evidence.
+- S4-08 completed its independent review and integration.
+- PR #281 was merged into develop.
+- The approved planning baseline remains unchanged.
+
+### Staff Administration Decision
+
+The Product Owner confirmed the reduced Manager-only
+staff administration scope.
+
+The Technical Lead and Frontend Integration Lead
+confirmed feasibility for the reduced scope.
+
+The scope includes:
+
+- Staff listing and account details.
+- Account activation and deactivation.
+- Granting and removing ORDER_LATE_CANCEL for Waiters.
+- Server-side authorization and validation.
+- Self-deactivation and last-active-Manager protection.
+- Audit consistency and next-request enforcement.
+
+Account creation, role changes, password management
+and physical account deletion remain excluded.
+
+Formal independent S4-01 approval remains pending.
+
+### QA Feasibility Confirmation
+
+On December 16, the QA Engineer confirmed feasibility
+of the reduced staff scope and existing NFR targets.
+
+The confirmation includes:
+
+- 20 concurrent virtual users.
+- One-second think time.
+- One-minute warm-up excluded from measurement.
+- Five-minute measurement window.
+- 40/40/20 read/read/write workload.
+- At least 200 successful samples per endpoint.
+- Read p95 at most two seconds.
+- Order creation p95 at most three seconds.
+- Ten-second request timeout.
+- Unexpected failures and timeouts at most 1%.
+- Zero inventory invariant violations.
+- RPO at most 24 hours and RTO at most 30 minutes.
+- Minimum 50% unit-only line coverage.
+
+Insufficient performance samples must be reported
+as INCONCLUSIVE.
+
+The QA Engineer reported no outstanding feasibility
+blockers for the proposed scope and conditions.
+
+This is feasibility confirmation, not executed
+performance verification or Final product acceptance.
+
+### Dependency and Action Register
+
+| Action | Responsible | Status |
+| --- | --- | --- |
+| Consolidate QA confirmation into S4-01 | Product Owner | Pending |
+| Complete independent scope approval | Technical Lead | Pending |
+| Reconcile requirements and traceability | S4-02 owner | In progress |
+| Align fixture capacity and reset strategy | S4-11 and S4-25 owners | Pending coordination |
+| Finalize QA plan and acceptance matrix | S4-22 owner | Pending completion |
+| Maintain meeting and progress evidence | Scrum Master | In progress |
+
+The outstanding QA feasibility dependency for S4-01
+is resolved.
+
+Formal scope approval remains a downstream gate.
+The specific performance fixture capacity and reset
+strategy remain pending coordination in issue #300.
+
+No changes to task allocation, estimates, dependencies
+or delivery dates are authorized by this record.
+
+### Supporting Evidence
+
+- [S4-08 planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+- [Approved planning integration](https://github.com/seng321-7th-team/PantryChef/commit/1dac8c15e27e3251db15ac56f4a8ab56bd171a5a)
+- [S4-01 scope issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [Scope register PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304)
+- [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7765806911)
+- [Frontend feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770434033)
+- [DevOps feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7735920709)
+- [QA feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780418558)
+- [Scrum Master acknowledgement](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780505892)
+- [API contract PR #305](https://github.com/seng321-7th-team/PantryChef/pull/305)
+- [Performance fixture coordination](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7779743341)
+
+**Record status:** Verified asynchronous coordination
+and decision evidence. No synchronous meeting attendance,
+formal scope approval or unexecuted verification is claimed.
