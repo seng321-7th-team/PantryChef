@@ -3,7 +3,7 @@
 **Course:** BM321 — Software Engineering
 **Team:** Team 7
 **Sprint:** Sprint 4 — Final Project Delivery
-**Version:** 0.3 — API contract reconciliation draft
+**Version:** 0.4 — Scope review candidate
 **Document owner:** Burcu Ucuk
 **Independent reviewer:** Ayse Dural
 **Related issue:** [S4-01 — #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
@@ -11,7 +11,7 @@
 **Planning baseline:** `1dac8c15e27e3251db15ac56f4a8ab56bd171a5a`
 **Historical release:** `sprint-3`
 **Historical release SHA:** `67f488acf0f612342e2ba98a01d5db366b6b9a6d`
-**Status:** Staff scope confirmed by Product Owner; QA confirmation and independent review pending
+**Status:** Staff scope and QA feasibility confirmed; independent Technical Lead review pending
 
 ## 1. Purpose
 
@@ -53,6 +53,8 @@ or successful product acceptance.
 | SRC-16 | [Frontend and integration feasibility](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770434033) |
 | SRC-17 | [Product Owner reduced scope decision](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770492118) |
 | SRC-18 | [Approved and merged API 0.5.0 contract](https://github.com/seng321-7th-team/PantryChef/pull/305) |
+| SRC-19 | [QA feasibility and NFR confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780418558) |
+| SRC-20 | [Scrum Master dependency reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780505892) |
 
 ## 2. Sprint 3 Accepted Product Baseline
 
@@ -196,7 +198,7 @@ The reduced scope limits security risk and avoids
 account lifecycle functionality that cannot be adequately
 verified within the remaining sprint capacity.
 
-Sources: SRC-15, SRC-16, SRC-17.
+Sources: SRC-15, SRC-16, SRC-17, SRC-18, SRC-19.
 
 ### 6.3 Acceptance Conditions
 
@@ -204,7 +206,7 @@ Sources: SRC-15, SRC-16, SRC-17.
 - Existing Waiter, Chef and Manager roles remain unchanged.
 - Invalid requests are rejected without unintended data changes.
 - A Manager cannot deactivate their own account.
-- The last active Manager cannot be deactivated.
+- The last active Manager cannot be deactivated, including under concurrent deactivation attempts.
 - ORDER_LATE_CANCEL may only be assigned to a Waiter.
 - Staff changes produce audit records containing the actor and old and new values.
 - Account deactivation preserves historical audit references.
@@ -223,7 +225,7 @@ S4-15 PR #305 received Product Owner approval and was merged
 into develop at revision `38d582c98950ea114d87b305cc66165fb91ef027`.
 
 This confirms the API contract decision. Staff implementation,
-runtime authorization verification, QA confirmation and independent
+runtime authorization verification and independent
 S4-01 approval remain pending.
 
 ### 6.4 Decision Status
@@ -233,6 +235,7 @@ Product Owner decision: CONFIRMED on 16 December 2026.
 - Technical Lead feasibility: confirmed in SRC-15.
 - Frontend and integration feasibility: confirmed in SRC-16.
 - Product Owner decision: recorded in SRC-17.
+- QA feasibility and verification conditions: confirmed in SRC-19.
 - Independent S4-01 formal approval: pending.
 - Implementation and acceptance verification: pending.
 
@@ -336,7 +339,39 @@ measured performance result or fixed acceptance threshold.
 
 Evidence: SRC-14.
 
-The Technical Lead confirmed the unchanged NFR-01/02 targets and inventory invariant checks on 16 December 2026 (SRC-15). QA feasibility and verification condition confirmation remain pending.
+The Technical Lead confirmed the unchanged NFR-01/02 targets
+and inventory invariant checks on 16 December 2026 (SRC-15).
+
+### QA Confirmation - 16 December 2026
+
+Beyzanur Alpay confirmed the feasibility of the reduced Staff
+scope and the proposed NFR verification protocol (SRC-19).
+
+All numerical performance targets remain unchanged.
+
+Additional agreed verification conditions:
+
+- Use isolated and repeatable performance test data.
+- Exclude login requests from measured endpoint metrics.
+- Calculate latency separately for successful requests per endpoint.
+- Require agreement before extending the fixed measurement window
+  when sample counts are insufficient.
+- Verify concurrent protection of the last active Manager.
+- Verify audit consistency and denied-operation non-mutation.
+- Verify backup recovery through an actual isolated database restore.
+- Record backup age, recovery duration and consistency checks.
+- Verify the minimum 50 percent unit-only line coverage separately
+  from combined backend coverage.
+- Reconcile earlier verification evidence with the Final revision.
+
+The Scrum Master confirmed resolution of the QA feasibility
+dependency in SRC-20.
+
+Performance fixture capacity and workload reset strategy remain
+implementation-planning activities under S4-25 (#300).
+
+No performance run, restore result, coverage measurement or
+Final acceptance result is claimed by this confirmation.
 
 ### 8.3 Remaining Non-Functional Requirements
 
@@ -363,8 +398,9 @@ Existing NFR obligations remain applicable.
 Formal Final verification results must be recorded
 under the relevant QA, DevOps and acceptance tasks.
 
-The SonarQube quality gate policy remains subject
-to the applicable QA and DevOps agreement.
+QA recommends the Sonar way new-code quality gate (SRC-19).
+The final gate and exception policy remain subject to QA and
+DevOps coordination under S4-22 and S4-30.
 
 No unexecuted test or unmeasured quality target
 is represented as passed.
@@ -424,19 +460,40 @@ Delivery checkpoints follow the approved planning baseline:
 
 All times are Turkiye time.
 
+### 10.1 Final Delivery Responsibility Crosswalk
+
+| Delivery requirement | Responsible tasks |
+| --- | --- |
+| Requirements, backlog and traceability | S4-02 (#267), S4-22 (#297) |
+| Architecture and API consistency | S4-15 (#280), S4-18 (#288), S4-19 (#291) |
+| Single-command Docker delivery | S4-29 (#270), S4-35 (#276) |
+| Automated integration and E2E evidence | S4-23 (#298), S4-24 (#299), S4-27 (#302), S4-32 (#273) |
+| Separate unit-only coverage | S4-32 (#273), S4-27 (#302) |
+| Performance verification | S4-25 (#300) |
+| SonarQube and technical debt reporting | S4-30 (#271), S4-33 (#274) |
+| Final release revision and assets | S4-34 (#275) |
+| Presentation, demonstration and defense | S4-06 (#287), S4-12 (#268), S4-21 (#294), S4-28 (#303), S4-35 (#276), S4-42 (#262) |
+| Individual contribution and consistency audit | S4-13 (#277) |
+| QA and Product Owner acceptance | S4-26 (#301), S4-05 (#285) |
+| Submission authorization and Teams delivery | S4-07 (#289), S4-14 (#279) |
+
+The delivery conditions are mapped to the approved Final
+task register (SRC-10). This crosswalk identifies planned
+responsibilities, not completed delivery evidence.
+
 ## 11. Centralized Decision Register
 
 | Decision | Subject | Proposed outcome | Source | Status | Affected tasks |
 | --- | --- | --- | --- | --- | --- |
 | S4-D01 | Existing product baseline | Preserve FR-01–14 and BR-01–13 | SRC-01–07 | Existing baseline | S4-02, S4-04, S4-05 |
-| S4-D02 | Staff administration | Reduced Manager-only listing, active status and Waiter permission management | SRC-15, SRC-16, SRC-17, SRC-18 | PO confirmed; API contract merged; independent review pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
-| S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14, SRC-15 | Technical Lead and DevOps confirmed; QA pending | S4-22, S4-25 |
+| S4-D02 | Staff administration | Reduced Manager-only listing, active status and Waiter permission management | SRC-15, SRC-16, SRC-17, SRC-18, SRC-19 | PO and QA feasibility confirmed; API contract merged; independent review pending | S4-02, S4-03, S4-15, S4-16, S4-38 |
+| S4-D03 | Performance protocol | Retain existing NFR-01/02 targets | SRC-03, SRC-08, SRC-14, SRC-15, SRC-19 | Technical Lead, DevOps and QA confirmed; execution pending | S4-22, S4-25 |
 | S4-D04 | Procurement and reservations | Preserve existing exclusions | SRC-01, SRC-02 | Proposed | S4-02, S4-15 |
 | S4-D05 | Final functional improvements | Prioritize approved operational improvements | SRC-05, SRC-10 | Proposed | S4-03, S4-17, S4-18, S4-31, S4-36, S4-37 |
 | S4-D06 | Refactoring | SHOULD unless necessary for mandatory correctness | SRC-05, SRC-13 | Proposed | S4-18, S4-20, S4-40 |
-| S4-D07 | Backup and recovery | Retain existing RPO and RTO targets | SRC-03, SRC-14 | Partially confirmed | S4-22, S4-29, S4-35 |
-| S4-D08 | Unit-only verification | Preserve separate >= 50 percent line coverage | SRC-03, SRC-07, SRC-14 | Existing requirement; Final verification pending | S4-22, S4-27, S4-32 |
-| S4-D09 | Release conditions | Preserve mandatory Final delivery evidence | SRC-09–12 | Planning baseline | S4-05, S4-07, S4-13, S4-14, S4-26, S4-34 |
+| S4-D07 | Backup and recovery | Retain existing RPO and RTO targets | SRC-03, SRC-14, SRC-19 | DevOps and QA targets confirmed; restore verification pending | S4-22, S4-29, S4-35 |
+| S4-D08 | Unit-only verification | Preserve separate >= 50 percent line coverage | SRC-03, SRC-07, SRC-14, SRC-19 | Requirement reaffirmed by QA; Final verification pending | S4-22, S4-27, S4-32 |
+| S4-D09 | Release conditions | Preserve mandatory Final delivery evidence | SRC-09–12, SRC-19 | Planning baseline; QA verification scope confirmed | S4-05, S4-07, S4-13, S4-14, S4-26, S4-34 |
 
 ### 11.1 Decision Ownership and Rationale
 
@@ -465,8 +522,8 @@ capacity risks and agreed schedule adjustments.
 | Ayse Dural | Staff backend, API, security and NFR feasibility | Confirmed in SRC-15; formal review pending |
 | Tugce Cevik | Staff UI and integration feasibility | Confirmed in SRC-16 |
 | Emre Boz | NFR environment and DevOps feasibility | Confirmed in SRC-14 |
-| Beyzanur Alpay | QA protocol and verification conditions | Pending |
-| Bilgesu Nacak | Planning and decision coordination | Coordination requested |
+| Beyzanur Alpay | QA protocol and verification conditions | Confirmed in SRC-19 |
+| Bilgesu Nacak | Planning and decision coordination | QA dependency reconciled in SRC-20 |
 
 Unreceived feedback must not be represented as approval.
 
@@ -499,24 +556,24 @@ No downstream task is closed by this document.
 | Source review and classification | Initial review recorded |
 | Final scope, priorities and Staff decision | Staff decision recorded; full scope review pending |
 | Existing business-rule preservation | Documented |
-| NFR targets and verification responsibilities | Partial confirmation |
+| NFR targets and verification responsibilities | Feasibility confirmed by Technical Lead, DevOps and QA |
 | Centralized decision register | Draft established |
-| Supporting evidence and independent approval | Pending |
+| Supporting evidence and independent approval | Evidence linked; formal independent approval pending |
 
 ### Outstanding Activities
 
 - Reconcile the confirmed reduced Staff administration scope with downstream tasks.
-- Obtain QA confirmation of NFR and verification conditions.
+- Preserve QA-confirmed conditions during downstream verification.
 - Reconcile proposed technical follow-up classifications.
 - Update decision approval states using attributable evidence.
-- Validate mandatory Final delivery requirements.
+- Verify actual Final deliverables through the assigned tasks in Section 10.1.
 - Reconcile affected downstream tasks.
 - Complete independent Technical Lead review.
 - Verify applicable CI and the exact reviewed revision.
 
 ### Current Decision
 
-DRAFT — Reduced Staff scope confirmed by the Product Owner; remaining verification conditions and independent formal approval pending.
+REVIEW CANDIDATE — Reduced Staff scope and QA feasibility confirmed; independent formal scope approval pending.
 
 No Final implementation, performance result,
 product acceptance or submission authorization
