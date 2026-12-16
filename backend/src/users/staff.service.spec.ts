@@ -213,7 +213,7 @@ describe('StaffService.updateUser', () => {
     return (error as ProblemException).toProblem();
   }
 
-  it('locks the target row first, then reads its permissions, all in one read-write transaction', async () => {
+  it('without active: false, locks only the target row, then reads its permissions, all in one read-write transaction', async () => {
     const { service, queries, driver } = serviceWith(database({ id: WAITER_ID, role: 'WAITER', active: true }));
 
     await service.updateUser(WAITER_ID, { active: true }, MANAGER_ID);
@@ -298,9 +298,10 @@ describe('StaffService.updateUser', () => {
       code: 'LAST_ACTIVE_MANAGER',
       detail: 'The last active manager cannot be deactivated.',
     });
-    const managers = dataQueries(queries)[2];
+    const [managers, target] = dataQueries(queries);
     expect(managers.sql).toBe('select "id" from "users" where "role" = $1 and "active" = $2 order by "id" for update');
     expect(managers.parameters).toEqual(['MANAGER', true]);
+    expect(target.sql).toBe('select "id", "username", "full_name", "role", "active", "created_at" from "users" where "id" = $1 for update');
     expect(writes(queries)).toEqual([]);
     expect(record).not.toHaveBeenCalled();
   });
@@ -332,26 +333,42 @@ describe('StaffService.updateUser', () => {
     });
   });
 
-  it('does not lock the managers when a waiter is deactivated or anyone is reactivated', async () => {
-    for (const [target, active] of [
-      [{ id: WAITER_ID, role: 'WAITER', active: true }, false],
-      [{ id: OTHER_MANAGER_ID, role: 'MANAGER', active: false }, true],
+  it.each<[string, Target, { active?: boolean; permissions?: Permission[] }]>([
+    ['a waiter is deactivated', { id: WAITER_ID, role: 'WAITER', active: true }, { active: false }],
+    ['a manager is deactivated', { id: OTHER_MANAGER_ID, role: 'MANAGER', active: true }, { active: false, permissions: [] }],
+    ['the target does not exist', { id: '', role: 'WAITER', active: true }, { active: false }],
+  ])('with active: false, locks the active managers in id order before the target, when %s', async (_name, target, input) => {
+    const { service, queries } = serviceWith(database(target.id === '' ? undefined : target, [MANAGER_ID, OTHER_MANAGER_ID]));
+
+    await service.updateUser(target.id === '' ? WAITER_ID : target.id, input, MANAGER_ID).catch(() => undefined);
+
+    const [managers, lock] = dataQueries(queries);
+    expect(managers.sql).toBe('select "id" from "users" where "role" = $1 and "active" = $2 order by "id" for update');
+    expect(lock.sql).toBe('select "id", "username", "full_name", "role", "active", "created_at" from "users" where "id" = $1 for update');
+  });
+
+  it('does not lock the managers for a reactivation or a permission change', async () => {
+    for (const [target, input] of [
+      [{ id: OTHER_MANAGER_ID, role: 'MANAGER', active: false }, { active: true }],
+      [{ id: WAITER_ID, role: 'WAITER', active: true }, { permissions: ['ORDER_LATE_CANCEL'] }],
     ] as const) {
       const { service, queries, record } = serviceWith(database(target));
 
-      await service.updateUser(target.id, { active }, MANAGER_ID);
+      await service.updateUser(target.id, input, MANAGER_ID);
 
       expect(queries.some((query) => query.sql.includes('"role" = $1'))).toBe(false);
-      expect(record.mock.calls[0][1]).toMatchObject({ action: 'USER_STATUS_CHANGED', details: { previousActive: !active, active } });
+      expect(dataQueries(queries)[0].sql).toBe('select "id", "username", "full_name", "role", "active", "created_at" from "users" where "id" = $1 for update');
+      expect(record).toHaveBeenCalledTimes(1);
     }
   });
 
-  it('active: false for an account that is already inactive changes nothing: no lock of the managers, no write, no audit', async () => {
+  it('active: false for an account that is already inactive changes nothing: no write, no audit', async () => {
     const { service, queries, record } = serviceWith(database({ id: OTHER_MANAGER_ID, role: 'MANAGER', active: false }, []));
 
     await expect(service.updateUser(OTHER_MANAGER_ID, { active: false }, MANAGER_ID)).resolves.toMatchObject({ active: false });
 
-    expect(dataQueries(queries)).toHaveLength(2);
+    expect(dataQueries(queries)).toHaveLength(3);
+    expect(writes(queries)).toEqual([]);
     expect(record).not.toHaveBeenCalled();
   });
 

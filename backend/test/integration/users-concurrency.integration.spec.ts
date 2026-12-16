@@ -15,15 +15,17 @@ import { waitUntilLockWaiters } from '../support/wait-for-lock';
  * The last-active-manager rule of `PUT /users/{userId}` under concurrent requests (S4-16, #283,
  * decision D4; contract 0.5.0) on a real PostgreSQL server, through the whole HTTP pipeline.
  *
- * The service locks the target user (`FOR UPDATE`), then, when an active manager is deactivated,
- * every active manager in `id` order (`FOR UPDATE`), and counts them. To make two requests overlap,
- * the test first holds `FOR UPDATE` on the target rows itself: both requests stop at their first
- * lock, `waitUntilLockWaiters` sees both waiting (the API pool has an `application_name` of its
- * own), and only then does the test release the rows. No test sleeps for a fixed time.
+ * A request with `active: false` locks every active manager in `id` order (`FOR UPDATE`) first and
+ * the target user second, then counts the managers. To make two requests overlap, the test first
+ * holds `FOR UPDATE` on the manager rows itself: both requests stop at their first lock,
+ * `waitUntilLockWaiters` sees both waiting (the API pool has an `application_name` of its own), and
+ * only then does the test release the rows. No test sleeps for a fixed time.
  *
- * After the release each request holds its own target and wants the other's row: either one waits
- * for the other, or PostgreSQL ends one as a deadlock and `runInTransaction` runs it again. In both
- * cases the request that runs second counts the first one's change.
+ * After the release both requests want the same rows in the same order, so one waits for the other
+ * and then counts its committed change. PostgreSQL's deadlock counter of the test database
+ * (`pg_stat_database.deadlocks`) must not change: the requests wait, they do not deadlock. That
+ * counter covers the whole database, which other suites share; so the test also checks, for this
+ * suite alone, that `runInTransaction` retried nothing (it logs every retry as a warning).
  */
 
 const LABEL = 'users_race';
@@ -37,6 +39,7 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
   let app: NestExpressApplication;
   let server: App;
   const open: ControlledTransaction<Database>[] = [];
+  let warn: jest.SpyInstance;
 
   beforeAll(async () => {
     database = await createTestDatabase(LABEL);
@@ -48,7 +51,7 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
   beforeEach(async () => {
     // Test data only: every scenario starts without an active manager of an earlier scenario.
     await db.updateTable('users').set({ active: false }).where('role', '=', 'MANAGER').execute();
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(async () => {
@@ -80,6 +83,21 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     return { release: () => trx.commit().execute().then(() => undefined) };
   }
 
+  /**
+   * Deadlocks PostgreSQL has detected in this database so far. The statistics are read in a fresh
+   * snapshot, so a value just written by the server is seen.
+   */
+  async function deadlocks(): Promise<number> {
+    await sql`SELECT pg_stat_clear_snapshot()`.execute(db);
+    const result = await sql<{ deadlocks: string }>`SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()`.execute(db);
+    return Number(result.rows[0].deadlocks);
+  }
+
+  /** The retries `runInTransaction` logged in this suite (one warning each, with the SQLSTATE). */
+  function retries(): unknown[] {
+    return warn.mock.calls.filter(([message]) => String(message).includes('SQLSTATE'));
+  }
+
   async function activeManagers(): Promise<string[]> {
     const rows = await db.selectFrom('users').select('id').where('role', '=', 'MANAGER').where('active', '=', true).orderBy('id').execute();
     return rows.map((row) => row.id);
@@ -99,12 +117,15 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     const second = await insertUser(db, 'MANAGER');
     expect(await activeManagers()).toEqual([first, second].sort());
 
+    const deadlocksBefore = await deadlocks();
     const barrier = await holdRows([first, second]);
     const requests = [deactivate(first, second), deactivate(second, first)];
     await waitUntilLockWaiters(db, APP_NAME, 2, { pending: requests });
     await barrier.release();
     const responses = await Promise.all(requests);
 
+    expect(await deadlocks()).toBe(deadlocksBefore);
+    expect(retries()).toEqual([]);
     expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
     const conflict = responses.find((response) => response.status === 409);
     expect(conflict?.headers['content-type']).toMatch(/^application\/problem\+json/);
@@ -130,12 +151,15 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     const first = await insertUser(db, 'MANAGER');
     const second = await insertUser(db, 'MANAGER');
 
+    const deadlocksBefore = await deadlocks();
     const barrier = await holdRows([first, second]);
     const requests = [deactivate(first, second), deactivate(second, first)];
     await waitUntilLockWaiters(db, APP_NAME, 2, { pending: requests });
     await barrier.release();
     const responses = await Promise.all(requests);
 
+    expect(await deadlocks()).toBe(deadlocksBefore);
+    expect(retries()).toEqual([]);
     expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect(await activeManagers()).toEqual([keeper]);
     expect(await statusEntries([first, second])).toHaveLength(2);
@@ -145,8 +169,8 @@ describeWithDatabase('PUT /v1/users/{userId} with concurrent manager deactivatio
     const caller = await insertUser(db, 'MANAGER');
     const target = await insertUser(db, 'MANAGER');
 
-    // The test holds the caller's row. The request passes the account check (a plain read), locks
-    // its target, then waits when it locks the active managers.
+    // The test holds the caller's row. The request passes the account check (a plain read), then
+    // waits when it locks the active managers, before it locks its target.
     const trx = await db.startTransaction().execute();
     open.push(trx);
     await sql`SELECT id FROM users WHERE id = ${caller} FOR UPDATE`.execute(trx);

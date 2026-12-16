@@ -40,15 +40,19 @@ export class StaffService {
   /**
    * `PUT /users/{userId}`: changes `active`, the permission set, or both, in one transaction.
    *
-   * 1. The target row is locked (`FOR UPDATE`); no row is `404 RESOURCE_NOT_FOUND`.
+   * Lock order: a request with `active: false` first locks every active manager in `id` order
+   * (`FOR UPDATE`), then the target row (already held when the target is one of them); any other
+   * request locks only the target row. Every transaction that can deactivate a manager therefore
+   * takes its locks in the same order, so two managers who deactivate each other at the same time
+   * do not deadlock: the second waits for the first, then no longer sees the first one's target as
+   * active (READ COMMITTED re-checks a row after the wait) and counts it out.
+   *
+   * 1. No target row is `404 RESOURCE_NOT_FOUND`.
    * 2. `ORDER_LATE_CANCEL` for a user whose role is not `WAITER` is `422 VALIDATION_FAILED` on
    *    `permissions`.
    * 3. `active: false` for the caller's own account is `409 CANNOT_DEACTIVATE_SELF`.
-   * 4. Deactivating an active manager locks every active manager in `id` order (`FOR UPDATE`) and
-   *    is `409 LAST_ACTIVE_MANAGER` unless another one stays active. Two managers who deactivate
-   *    each other at the same time therefore cannot both succeed: the second waits for the first,
-   *    or PostgreSQL ends one of them as a deadlock and `runInTransaction` runs it again, and it
-   *    then counts the first change.
+   * 4. Deactivating an active manager is `409 LAST_ACTIVE_MANAGER` unless another of the locked
+   *    active managers stays active.
    *
    * `permissions` replaces the whole set: removed permissions are deleted from `user_permissions`
    * (rows that nothing references) and new ones inserted. Each real change writes one audit entry in
@@ -58,6 +62,7 @@ export class StaffService {
    */
   updateUser(userId: string, input: UserUpdateInput, actorId: string): Promise<UserProfile> {
     return runInTransaction(this.database.db, async (tx) => {
+      const activeManagers = input.active === false ? await this.lockActiveManagers(tx) : [];
       const target = await tx
         .selectFrom('users')
         .select(['id', 'username', 'full_name', 'role', 'active', 'created_at'])
@@ -79,8 +84,9 @@ export class StaffService {
 
       const nextActive = input.active ?? target.active;
       const statusChanges = nextActive !== target.active;
-      if (statusChanges && !nextActive && target.role === 'MANAGER') {
-        await this.ensureAnotherActiveManager(tx, target.id);
+      // `statusChanges && !nextActive` implies `active: false`, so the managers are locked.
+      if (statusChanges && !nextActive && target.role === 'MANAGER' && !activeManagers.some((id) => id !== target.id)) {
+        throw lastActiveManager();
       }
       const permissionsChange = !samePermissions(currentPermissions, nextPermissions);
 
@@ -123,11 +129,11 @@ export class StaffService {
   }
 
   /**
-   * Locks the active managers in `id` order and fails unless one other than `targetId` remains.
-   * A row deactivated by a transaction that committed while this one waited no longer matches
-   * `active = true` and is left out (READ COMMITTED re-checks the row after the wait).
+   * Locks the active managers in `id` order and returns their IDs. A row deactivated by a
+   * transaction that committed while this one waited no longer matches `active = true` and is
+   * left out (READ COMMITTED re-checks the row after the wait).
    */
-  private async ensureAnotherActiveManager(tx: Transaction<Database>, targetId: string): Promise<void> {
+  private async lockActiveManagers(tx: Transaction<Database>): Promise<string[]> {
     const managers = await tx
       .selectFrom('users')
       .select('id')
@@ -136,9 +142,7 @@ export class StaffService {
       .orderBy('id')
       .forUpdate()
       .execute();
-    if (!managers.some((manager) => manager.id !== targetId)) {
-      throw lastActiveManager();
-    }
+    return managers.map((manager) => manager.id);
   }
 
   private async replacePermissions(
