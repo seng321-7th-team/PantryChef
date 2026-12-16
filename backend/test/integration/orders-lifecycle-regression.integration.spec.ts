@@ -1,8 +1,10 @@
+import { Logger } from '@nestjs/common';
 import type { TestingModule } from '@nestjs/testing';
 import type { ControlledTransaction, Kysely } from 'kysely';
 import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { ProblemException, type ProblemDetails } from '../../src/common/problem/problem-details';
 import type { Database, Permission, Role } from '../../src/database/database.types';
+import type { CreateOrderDto } from '../../src/orders/dto/create-order.dto';
 import type { OrderStatusUpdateDto } from '../../src/orders/dto/order-status-update.dto';
 import { OrderStatusService } from '../../src/orders/order-status.service';
 import type { Order } from '../../src/orders/order.types';
@@ -126,6 +128,24 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
     return { ingredientId, menuItemId, order: result.body as Order };
   }
 
+  /** One `OrdersService.createOrder` call by the waiter (`POST /orders`). */
+  async function create(key: string, order: CreateOrderDto): Promise<Outcome> {
+    try {
+      const result = await orders.createOrder({ userId: users.waiter, idempotencyKey: key, order });
+      return { status: result.status, replayed: result.replayed, body: result.body as Order };
+    } catch (error) {
+      if (error instanceof ProblemException) {
+        return { status: error.getStatus(), problem: error.toProblem() };
+      }
+      throw error;
+    }
+  }
+
+  /** The stored records of `key` (any user, any scope). */
+  function keyRecords(key: string): Promise<Array<{ operation_scope: string; state: string }>> {
+    return db.selectFrom('idempotency_records').select(['operation_scope', 'state']).where('idempotency_key', '=', key).execute();
+  }
+
   /** A PREPARING order: created, then prepared by the chef. */
   async function preparingOrder(onHand: number | string, portions = 1): Promise<{ ingredientId: string; order: Order }> {
     const { ingredientId, order } = await pendingOrder(onHand, portions);
@@ -138,6 +158,14 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
     const trx = await db.startTransaction().execute();
     open.push(trx);
     await trx.selectFrom('orders').select('status').where('id', '=', orderId).forUpdate().execute();
+    return trx;
+  }
+
+  /** Locks the stock row FOR UPDATE in a transaction of the test, so orders and cancellations queue behind it. */
+  async function holdStock(ingredientId: string): Promise<ControlledTransaction<Database>> {
+    const trx = await db.startTransaction().execute();
+    open.push(trx);
+    await trx.selectFrom('inventory').select('on_hand').where('ingredient_id', '=', ingredientId).forUpdate().execute();
     return trx;
   }
 
@@ -213,6 +241,93 @@ describeWithDatabase('Order lifecycle and idempotency regressions on PostgreSQL 
     await holder.commit().execute();
     return Promise.all([a, b]);
   }
+
+  it('1. the last stock comes back with a PENDING cancellation: the refused key then creates a new order with the same body', async () => {
+    const { ingredientId, menuItemId } = await dish(1);
+    const order: CreateOrderDto = { items: [{ menuItemId, quantity: 1 }] };
+    const before = await counts();
+
+    const first = await create(nextKey('order-key'), order);
+    expect(first).toMatchObject({ status: 201, replayed: false });
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '1', available: '0' });
+
+    const refusedKey = nextKey('order-key');
+    const refused = await create(refusedKey, order);
+    expect(refused.problem).toMatchObject({
+      status: 409,
+      code: 'INSUFFICIENT_STOCK',
+      shortages: [{ ingredientId, required: 1, available: 0 }],
+    });
+    expect(await keyRecords(refusedKey)).toEqual([]);
+
+    const firstId = first.body?.id ?? '';
+    expect(await change(firstId, { status: 'CANCELLED' }, as('WAITER'))).toMatchObject({ status: 200, body: { status: 'CANCELLED' } });
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '0', available: '1' });
+
+    const retried = await create(refusedKey, order);
+
+    expect(retried).toMatchObject({ status: 201, replayed: false, body: { status: 'PENDING' } });
+    expect(retried.body?.id).not.toBe(firstId);
+    expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '1', available: '0' });
+    expect(await keyRecords(refusedKey)).toEqual([{ operation_scope: 'POST /orders', state: 'COMPLETED' }]);
+    expect(await reservationStatusesOf(firstId)).toEqual(['RELEASED']);
+    expect(await reservationStatusesOf(retried.body?.id ?? '')).toEqual(['ACTIVE']);
+    // Two orders (each with its creation entry), one cancellation; RESERVE, RELEASE, RESERVE.
+    expect(delta(before, await counts())).toEqual({
+      orders: 2,
+      order_items: 2,
+      order_status_history: 3,
+      reservations: 2,
+      stock_movements: 3,
+      idempotency_records: 2,
+      audit_logs: 1,
+    });
+  });
+
+  describe('2. a new order queued on the stock row of a PENDING cancellation: the lock order decides, stock stays consistent', () => {
+    it.each([
+      { first: 'the cancellation', created: 201 },
+      { first: 'the new order', created: 409 },
+    ] as const)('$first first in the lock queue', async ({ first, created }) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const { ingredientId, menuItemId, order } = await pendingOrder(1);
+      expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '1', available: '0' });
+      const key = nextKey('order-key');
+      const before = await counts();
+      const cancel = () => change(order.id, { status: 'CANCELLED' }, as('WAITER'));
+      const createOrder = () => create(key, { items: [{ menuItemId, quantity: 1 }] });
+
+      // Both wait for the stock row; the cancellation already holds its order row (K13).
+      const holder = await holdStock(ingredientId);
+      const [cancelled, newOrder] =
+        first === 'the cancellation' ? await race(holder, cancel, createOrder) : (await race(holder, createOrder, cancel)).reverse();
+
+      expect(cancelled).toMatchObject({ status: 200, body: { status: 'CANCELLED', cancellation: { previousStatus: 'PENDING' } } });
+      expect(await reservationStatusesOf(order.id)).toEqual(['RELEASED']);
+      if (created === 201) {
+        // The new order read the stock row after the cancellation committed.
+        expect(newOrder).toMatchObject({ status: 201, replayed: false });
+        expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '1', available: '0' });
+        expect(delta(before, await counts())).toEqual({
+          orders: 1,
+          order_items: 1,
+          order_status_history: 2,
+          reservations: 1,
+          stock_movements: 2,
+          idempotency_records: 1,
+          audit_logs: 1,
+        });
+      } else {
+        // The new order read the stock row before the cancellation, so it saw nothing available.
+        expect(newOrder.problem).toMatchObject({ status: 409, code: 'INSUFFICIENT_STOCK', shortages: [{ ingredientId, required: 1, available: 0 }] });
+        expect(await keyRecords(key)).toEqual([]);
+        expect(await stockOf(db, ingredientId)).toEqual({ on_hand: '1', reserved: '0', available: '1' });
+        expect(delta(before, await counts())).toEqual(onlyChanged({ order_status_history: 1, stock_movements: 1, audit_logs: 1 }));
+      }
+      // No deadlock: neither transaction was rolled back and retried.
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
 
   describe('3. two PENDING cancellations at the same time: exactly one cancels, the reservations are released once', () => {
     it.each<Role>(['WAITER', 'MANAGER'])('%s first in the lock queue', async (firstRole) => {
