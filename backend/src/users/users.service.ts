@@ -78,9 +78,9 @@ function toAccount(rows: UserPermissionRow[]): UserAccount | undefined {
 }
 
 /**
- * Read-only access to staff accounts (ADR-002: the Users module owns `users` and
- * `user_permissions`). Accounts are provisioned by seed data in the MVP; there is
- * no /users API yet (x-mvp-scope: final).
+ * Read access to staff accounts for other modules (ADR-002: the Users module owns `users` and
+ * `user_permissions`). Accounts are provisioned by seed data; the manager operations of the
+ * `/users` API are in StaffService (S4-16, #283).
  */
 @Injectable()
 export class UsersService {

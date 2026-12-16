@@ -1,6 +1,6 @@
 /**
  * Small structural checks of response bodies against schemas of api/openapi.yaml 0.4.0 (`Order`,
- * `Problem` and what they contain), for tests that call the API over HTTP. Each check lists the
+ * `Problem` and what they contain) and 0.5.0 (`User`, `UserPage`), for tests that call the API over HTTP. Each check lists the
  * schema's required and optional properties and their types and formats; a property the schema
  * does not declare is reported too. No JSON Schema library is used (no new dependency).
  */
@@ -100,6 +100,21 @@ const UNITS = ['g', 'ml', 'piece'];
 
 const userSummary = object({ id: uuid, username: string, fullName: string });
 
+/** `User` (contract 0.5.0). `permissions` must also be unique; see userSchemaViolations. */
+const user = object({
+  id: uuid,
+  username: string,
+  fullName: string,
+  role: oneOf(['WAITER', 'CHEF', 'MANAGER']),
+  permissions: arrayOf(oneOf(['ORDER_LATE_CANCEL'])),
+  active: boolean,
+  createdAt: dateTime,
+});
+
+const pageMeta = object({ number: integer(1), size: integer(1), totalItems: integer(0), totalPages: integer(0) });
+
+const userPage = object({ items: arrayOf(user), page: pageMeta });
+
 const orderItem = object(
   {
     id: uuid,
@@ -159,6 +174,21 @@ function violations(check: Check, value: unknown): string[] {
 /** Ways in which `body` breaks the `Order` schema; empty when it conforms. */
 export function orderSchemaViolations(body: unknown): string[] {
   return violations(order, body);
+}
+
+/** Ways in which `body` breaks the `User` schema of contract 0.5.0, `uniqueItems` of `permissions` included; empty when it conforms. */
+export function userSchemaViolations(body: unknown): string[] {
+  const errors = violations(user, body);
+  const permissions = (body as { permissions?: unknown } | null)?.permissions;
+  if (Array.isArray(permissions) && new Set(permissions).size !== permissions.length) {
+    errors.push('$.permissions has duplicate items');
+  }
+  return errors;
+}
+
+/** Ways in which `body` breaks the `UserPage` schema of contract 0.5.0; empty when it conforms. */
+export function userPageSchemaViolations(body: unknown): string[] {
+  return violations(userPage, body);
 }
 
 /** Ways in which `body` breaks the `Problem` schema (with `StockShortage` and `FieldError`); empty when it conforms. */
