@@ -182,6 +182,59 @@ jobs:
         if: ${{ !cancelled() && hashFiles('backend/api.log') != '' }}
         run: cat api.log
 
+  sonarqube:
+    # Not a required check. Sends the code and the coverage of both test jobs to SonarQube Cloud (S4-30).
+    # Settings are in sonar-project.properties, the explanation in docs/devops/sonarqube.md.
+    name: SonarQube analysis
+    needs: [frontend, backend]
+    # Pull requests from forks cannot get the identity token below, so they are skipped.
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Lets the job sign in to SonarQube Cloud without a stored token.
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          # The full history is needed to find new code and who wrote a line.
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        # Only for their types, which make the TypeScript rules more accurate.
+        run: |
+          npm ci --ignore-scripts --prefix backend
+          npm ci --ignore-scripts --prefix frontend
+
+      - name: Download the backend coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-coverage
+          path: backend/coverage
+
+      - name: Download the frontend coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+
+      - name: Sign in to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
+      - name: Analyze
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+
   docs-links:
     # Not a required check yet. It only reports broken links between repo files.
     name: Docs link check
