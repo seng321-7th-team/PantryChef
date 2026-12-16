@@ -72,6 +72,7 @@ reachable and `503` with `"status": "DOWN"` when it is not.
 | `npm run typecheck` | Type-checks `src/` and `test/` without writing files (the build leaves out `test/` and Jest doesn't check types) |
 | `npm test` | Jest unit tests (no database needed) |
 | `npm run test:cov` | Jest with a coverage report in `coverage/`; fails if line coverage is under 50% (`coverageThreshold`, the CI gate of S3-27) |
+| `npm run test:unit:cov` | Only the unit tests in `src/`, without the database and HTTP tests in `test/`; report in `coverage-unit/`, same 50% limit (S4-32) |
 
 Jest runs with `--experimental-vm-modules` because NestJS 12 and Kysely are published as ES
 modules, while this project compiles to CommonJS and loads them through Node's `require(esm)`.
