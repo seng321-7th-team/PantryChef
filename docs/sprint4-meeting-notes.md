@@ -605,3 +605,119 @@ or delivery dates are authorized by this record.
 **Record status:** Verified asynchronous coordination
 and decision evidence. No synchronous meeting attendance,
 formal scope approval or unexecuted verification is claimed.
+
+## 21. December 17 — Daily Coordination and Decision Evidence
+
+**Date:** 17 December 2026
+**Record type:** Asynchronous daily coordination
+**Status:** Partial daily evidence; individual updates pending
+
+### 21.1 Scope Approval
+
+S4-01 (#265) has completed independent approval
+and is closed.
+
+The approved scope register was integrated through
+PR #304. The reduced staff administration scope
+is now the approved basis for downstream work.
+
+The pending formal scope approval recorded on
+December 16 is therefore resolved.
+
+### 21.2 Docker Scope Compatibility
+
+Emre confirmed that the Docker implementation
+was checked against the approved Final Sprint scope.
+
+The confirmation covers:
+
+- Single-command Docker Compose startup.
+- Database migrations and initial demo data.
+- Empty-volume startup for performance preparation.
+- Successful Docker Compose CI on develop efa0555.
+- Database upgrade without reported data loss.
+
+S4-29 (#270) was closed as completed and moved
+to Done on the Project Board.
+
+S4-11 fixture integration and S4-37 clean-machine
+verification remain separate activities.
+
+Docker task closure does not establish verification
+of every new Final Sprint fixture.
+
+### 21.3 Scrum Master Implementation Update
+
+Bilgesu prepared and pushed the S4-11 performance
+fixture candidate in Draft PR #296.
+
+Candidate revision: 5a7cb8d
+
+Verified implementation evidence:
+
+- Combined regression: 78/78 tests passed.
+- Candidate CI: 6/6 jobs passed.
+- Performance dataset: 55 ingredients.
+- Performance dataset: 20 menu items.
+- Performance dataset: 500 READY reference orders.
+- Sequential repeatability: PASS.
+- Concurrent repeatability of the completed dataset: PASS.
+- Observed environment isolation: PASS.
+
+The proposed Tomato opening stock of 540000 g
+and reference order distribution require final
+QA coordination.
+
+Formal fixture acceptance remains pending.
+
+### 21.4 Individual Coordination Evidence
+
+| Member | Verified evidence | Remaining confirmation |
+| --- | --- | --- |
+| Burcu | Approved scope task closed | Individual daily update not recorded |
+| Bilgesu | S4-11 candidate and coordination request | Remaining fixture verification |
+| Ayse | Formal scope approval completed | Individual daily update not recorded |
+| Beyzanur | Previous QA fixture recommendation retained | Current fixture confirmation pending |
+| Emre | Docker scope compatibility and task closure | S4-11 integration confirmation pending |
+| Tugce | Assigned independent S4-11 reviewer | Formal fixture review pending |
+
+This table records attributable GitHub activity,
+not six submitted individual stand-up responses.
+
+The complete 20:00 TRT written stand-up collection
+has not yet been verified.
+
+### 21.5 Action Register
+
+| Action | Responsible | Status |
+| --- | --- | --- |
+| Confirm Tomato stock and reference order distribution | Beyzanur and Bilgesu | Pending |
+| Confirm Docker and automated test fixture integration | Emre and Bilgesu | Pending |
+| Reconcile staff fixtures with approved scope | Bilgesu | Pending verification |
+| Record outstanding individual daily updates | Scrum Master and team members | Pending |
+| Complete independent fixture review | Tugce | Pending |
+| Continue daily progress and SLA monitoring | Scrum Master | In progress |
+
+No changes to task ownership, estimates,
+dependencies or delivery dates are authorized.
+
+### 21.6 Supporting Evidence
+
+- [Approved scope issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [Scope register PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304)
+- [Docker issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Emre's scope compatibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/270#issuecomment-7818852647)
+- [Docker verification CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142360314)
+- [S4-11 fixture PR #296](https://github.com/seng321-7th-team/PantryChef/pull/296)
+- [S4-11 candidate CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142660863)
+- [QA and DevOps coordination request](https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7818843938)
+- [Performance verification issue #300](https://github.com/seng321-7th-team/PantryChef/issues/300)
+
+**Record status:** Verified asynchronous coordination
+and partial daily progress evidence.
+
+No synchronous meeting attendance, unreceived
+individual response, formal performance result
+or Final product acceptance is claimed.
+
+S4-09 remains In Progress.
