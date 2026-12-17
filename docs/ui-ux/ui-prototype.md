@@ -189,7 +189,7 @@ The Figma frames remain the Sprint 2 design reference and are not redrawn ([prod
 
 On the manager screens a `403` says the user doesn't have access, without Retry. A `401` on a protected request ends the session on every screen.
 
-Other messages: "This screen isn't available for your role.", "This screen isn't part of this version." (Staff permissions), "Page not found". The waiter's Orders screen says it isn't connected to the API yet.
+Other messages: "This screen isn't available for your role.", "This screen isn't part of this version." (Staff permissions), "Page not found". The waiter's Orders screen lists the waiter's own orders since #256 (see the note after 9.2).
 
 ### 9.2 Rejected and unclear writes
 
@@ -207,7 +207,7 @@ A rejected write was refused by the server. An unclear one got no answer, a `5xx
 | New menu item | Messages under the fields, including an inactive ingredient | "The menu item may have been created." Warns that creating it again may add a second item |
 | Edit details, Archive, Restore | Field messages; an item in a Pending or Preparing order can't be archived | Says the change may have been saved, archived or restored; the list is read again |
 
-Nothing in these tables is pending: [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237), [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238), [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244) and [PR #248](https://github.com/seng321-7th-team/PantryChef/pull/248) are merged. Still open: `422 IDEMPOTENCY_KEY_REUSED` on a Retry isn't yet shown as "an order exists".
+Nothing in these tables is pending: [PR #237](https://github.com/seng321-7th-team/PantryChef/pull/237), [PR #238](https://github.com/seng321-7th-team/PantryChef/pull/238), [PR #244](https://github.com/seng321-7th-team/PantryChef/pull/244) and [PR #248](https://github.com/seng321-7th-team/PantryChef/pull/248) are merged. Changed since (#256): on the waiter's Orders screen, "Loading orders…", "You have no active orders, and none ready or cancelled today.", and errors and cancel answers as on Active & today's orders. `422 IDEMPOTENCY_KEY_REUSED` on a send or Retry, which the Send to kitchen row lists as locked, now says "An order already exists for this send", links to Orders, empties the draft and reads the menu again. A cancellation on New order also reads the menu again.
 
 ### 9.3 Evidence
 

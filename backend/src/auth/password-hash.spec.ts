@@ -94,3 +94,39 @@ describe('hashPassword and verifyPassword', () => {
     });
   });
 });
+
+describe('stored hashes pinned before the base64 padding trim changed (#292)', () => {
+  const PINNED_PASSWORD = 'Pinned-Hash-Vector-292';
+
+  /**
+   * Made once by hashPassword with the default parameters (16-byte salt and 64-byte key, so two
+   * `=` were trimmed from each):
+   * node -e "require('./dist/auth/password-hash.js').hashPassword('Pinned-Hash-Vector-292').then((s) => console.log(s))"
+   */
+  const PINNED_DEFAULT =
+    '$scrypt$ln=15,r=8,p=3$QnC47XfVMCcGG2yjhO+71g$dNQNnW6goQn5FqLZ3DNMfkPa7OtcaEBwcLm4kHlA328rz1sl8SHTaFb2wd2/xef9thV037TB/22g+s+EyqWkKg';
+
+  /**
+   * Made once with node:crypto scrypt (N=1024, r=1, p=1): an 18-byte salt (no padding) and a 32-byte
+   * key (one `=` trimmed), both within the lengths verifyPassword accepts.
+   */
+  const PINNED_SHORT_KEY = '$scrypt$ln=10,r=1,p=1$HMt6wO1gsoqYy67Okp01atN0$1yeCAS4cOCS0R5EJhw8OwqDrsHITwL5CQts5UKladvE';
+
+  it.each([
+    ['default parameters', PINNED_DEFAULT],
+    ['an 18-byte salt and a 32-byte key', PINNED_SHORT_KEY],
+  ])('verifies the pinned hash with %s', async (_name, stored) => {
+    await expect(verifyPassword(PINNED_PASSWORD, stored)).resolves.toBe(true);
+    await expect(verifyPassword('pinned-hash-vector-292', stored)).resolves.toBe(false);
+  });
+
+  it('writes the salt and the hash as base64 without "=" padding', async () => {
+    const [, , , salt, key] = (await hashPassword(PASSWORD, FAST_SCRYPT)).split('$');
+
+    // 16 and 64 bytes are 24 and 88 base64 characters with two "=" each.
+    expect(salt).toHaveLength(22);
+    expect(key).toHaveLength(86);
+    expect(salt).not.toContain('=');
+    expect(key).not.toContain('=');
+  });
+});

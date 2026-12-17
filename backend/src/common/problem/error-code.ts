@@ -1,6 +1,6 @@
 /**
  * Machine-readable error codes. Mirrors `components.schemas.ErrorCode` in
- * api/openapi.yaml (contract 0.3.0) in the same order; add a code there first, then here.
+ * api/openapi.yaml (contract 0.5.0) in the same order; add a code there first, then here.
  */
 export const ErrorCode = {
   BAD_REQUEST: 'BAD_REQUEST',
@@ -25,6 +25,8 @@ export const ErrorCode = {
   CLIENT_ERROR: 'CLIENT_ERROR',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  CANNOT_DEACTIVATE_SELF: 'CANNOT_DEACTIVATE_SELF',
+  LAST_ACTIVE_MANAGER: 'LAST_ACTIVE_MANAGER',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
