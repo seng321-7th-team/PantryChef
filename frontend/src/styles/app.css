@@ -2206,3 +2206,78 @@ button {
     justify-content: flex-end;
   }
 }
+
+/* Cancel order: the reason label, the typed text and its hint sit in the middle. */
+.field--centered,
+.field--centered .field__input {
+  text-align: center;
+}
+
+/* Phones: Refresh sits beside the title and the last-read time; each open order is its own card. */
+@media (max-width: 640px) {
+  .page--waiter .panel__title-row:has(.title-row__refresh) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+
+  .page--waiter .panel__title-row .title-row__refresh {
+    display: contents;
+  }
+
+  .page--waiter .title-row__refresh .btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .page--waiter .row-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .page--waiter .row-list__row,
+  .page--waiter .row-list__row:first-child {
+    grid-template-areas:
+      'number table status'
+      'rule rule rule'
+      'items items action';
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--color-divider);
+    border-radius: 12px;
+  }
+
+  /* A line between who the order is for and what is on it. */
+  .page--waiter .row-list__row::before {
+    content: '';
+    grid-area: rule;
+    border-top: 1px solid var(--color-divider);
+  }
+
+  /* Cancel and Late cancel remove an order, so they look unlike Refresh and the status. */
+  .page--waiter .row-list__row .row-list__action .btn {
+    border-color: var(--color-alert-border);
+    background: var(--color-alert-bg);
+    color: var(--color-danger-text);
+    font-weight: 600;
+  }
+
+  .page--waiter .row-list__row .row-list__action .btn:disabled {
+    opacity: 0.6;
+  }
+
+  /* Without a button the items take the whole line, and a note such as "Ask a manager to cancel"
+     sits under them. */
+  .page--waiter .row-list__row:not(:has(.row-list__action .btn)) > .row-list__grow {
+    grid-column: 1 / -1;
+  }
+
+  .page--waiter .row-list__row > .row-list__action:not(:has(.btn)) {
+    grid-area: auto;
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
+}
