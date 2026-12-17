@@ -168,6 +168,78 @@ const problem = object(
   },
 );
 
+const nonZeroNumber: Check = (value, path, errors) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value === 0) {
+    errors.push(`${path} is not a non-zero number`);
+  }
+};
+
+const positiveNumber: Check = (value, path, errors) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    errors.push(`${path} is not a number > 0`);
+  }
+};
+
+function nonEmptyArrayOf(items: Check): Check {
+  return (value, path, errors) => {
+    if (Array.isArray(value) && value.length === 0) {
+      errors.push(`${path} is empty`);
+    }
+    arrayOf(items)(value, path, errors);
+  };
+}
+
+const unit = oneOf(UNITS);
+
+/** `StockMovement` (contract 0.5.0, with `ingredientName` and `unit` from S4-15/S4-31). */
+const stockMovement = object(
+  {
+    id: uuid,
+    ingredientId: uuid,
+    ingredientName: string,
+    unit,
+    type: oneOf(['RESERVE', 'RELEASE', 'CONSUME', 'ADJUSTMENT']),
+    quantity: nonZeroNumber,
+    onHandAfter: number(0),
+    reservedAfter: number(0),
+    performedBy: userSummary,
+    createdAt: dateTime,
+  },
+  {
+    orderId: uuid,
+    reservationId: uuid,
+    reason: oneOf(['INITIAL_STOCK', 'PURCHASE_RECEIVED', 'PHYSICAL_COUNT_CORRECTION', 'WASTE', 'LATE_CANCELLATION_CORRECTION', 'OTHER']),
+    note: string,
+  },
+);
+
+const inventoryItem = object({
+  ingredientId: uuid,
+  ingredientName: string,
+  ingredientActive: boolean,
+  unit,
+  onHand: number(0),
+  reserved: number(0),
+  available: number(0),
+  lowStockThreshold: number(0),
+  lowStock: boolean,
+  updatedAt: dateTime,
+});
+
+const recipe = object(
+  {
+    menuItemId: uuid,
+    menuItemName: string,
+    version: integer(1),
+    current: boolean,
+    lines: nonEmptyArrayOf(object({ ingredientId: uuid, ingredientName: string, unit, quantity: positiveNumber })),
+    updatedAt: dateTime,
+  },
+  { updatedBy: userSummary },
+);
+
+const pageOf = (items: Check): Check => object({ items: arrayOf(items), page: pageMeta });
+
 function violations(check: Check, value: unknown): string[] {
   const errors: string[] = [];
   check(value, '$', errors);
@@ -197,4 +269,29 @@ export function userPageSchemaViolations(body: unknown): string[] {
 /** Ways in which `body` breaks the `Problem` schema (with `StockShortage` and `FieldError`); empty when it conforms. */
 export function problemSchemaViolations(body: unknown): string[] {
   return violations(problem, body);
+}
+
+/** Ways in which `body` breaks the `StockMovement` schema of contract 0.5.0; empty when it conforms. */
+export function stockMovementSchemaViolations(body: unknown): string[] {
+  return violations(stockMovement, body);
+}
+
+/** Ways in which `body` breaks the `StockMovementPage` schema of contract 0.5.0; empty when it conforms. */
+export function stockMovementPageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(stockMovement), body);
+}
+
+/** Ways in which `body` breaks the `InventoryItemPage` schema; empty when it conforms. */
+export function inventoryItemPageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(inventoryItem), body);
+}
+
+/** Ways in which `body` breaks the `Recipe` schema; empty when it conforms. */
+export function recipeSchemaViolations(body: unknown): string[] {
+  return violations(recipe, body);
+}
+
+/** Ways in which `body` breaks the `RecipePage` schema; empty when it conforms. */
+export function recipePageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(recipe), body);
 }
