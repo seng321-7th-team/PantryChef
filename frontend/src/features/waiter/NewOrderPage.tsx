@@ -399,7 +399,12 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
           </section>
 
           {mode === 'http' && myOrders ? (
-            <MyOpenOrdersPanel service={myOrders.service} userId={myOrders.userId} cancel={myOrders.cancel ?? null} />
+            <MyOpenOrdersPanel
+              service={myOrders.service}
+              userId={myOrders.userId}
+              // A cancellation releases reserved stock, so the portions offered can change.
+              cancel={myOrders.cancel ? { ...myOrders.cancel, onOrdersChanged: menuLoad.retry } : null}
+            />
           ) : (
             <section className="panel" aria-labelledby="my-open-orders">
               <h2 id="my-open-orders" className="panel__title">

@@ -856,6 +856,42 @@ describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => 
     return { base, service, setPortions: (name: string, count: number) => void portions.set(id(name), count) };
   }
 
+  it.each([
+    ['succeeds', null],
+    ['is rejected because the status changed', new ApiProblemError(409, { type: 'about:blank', title: 'Conflict', status: 409, code: 'INVALID_STATUS_TRANSITION' })],
+    ['gets no clear answer', new NetworkError()],
+  ])('reads the menu again when a cancel from My open orders %s', async (_name, failure) => {
+    const waiter = { id: '00000000-0000-4000-8000-000000000201', username: 'waiter01', fullName: 'Demo Waiter' };
+    const [first] = figmaSampleOrders();
+    const orders = createMockOrdersService({ orders: [{ ...first!, status: 'PENDING', createdBy: waiter }] });
+    const cancel = {
+      canLateCancel: false,
+      service: {
+        updateOrderStatus: async () => {
+          if (failure) throw failure;
+          return { ...first!, status: 'CANCELLED' as const };
+        },
+      },
+    };
+    const { base, service } = changingMenu();
+    const user = userEvent.setup();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={controlledService().store}
+        menuService={service}
+        myOrders={{ service: orders, userId: waiter.id, cancel }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await user.click(await screen.findByRole('button', { name: `Cancel order #${first!.orderNumber}` }));
+    const reads = base.calls.length;
+
+    await user.click(screen.getByRole('button', { name: 'Cancel order' }));
+
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+  });
+
   const problem = (status: number, code: string, extra: Record<string, unknown> = {}) =>
     new ApiProblemError(status, { type: 'about:blank', title: code, status, code, ...extra });
 
