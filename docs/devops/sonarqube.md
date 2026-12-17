@@ -58,26 +58,28 @@ A failed gate is reported and not hidden. It does not block a merge by itself.
 
 ## 5. Baseline
 
-First analysis, 14 December 2026, `develop` at `404e4b4d16b43664269910290f92cac042038845`. It was the automatic analysis of the whole repository, without coverage.
+First analysis of `develop` with the settings above, 16 December 2026, commit `40b2a50ab831ac73bc40e987079de531555af217` ([CI run 49780557533](https://github.com/seng321-7th-team/PantryChef/actions/runs/49780557533)). The final report (S4-33) is compared with these numbers.
 
 | Measure | Value |
 |---|---|
-| Issues | 53: 11 bugs, 12 vulnerabilities, 30 code smells |
-| Severity | 3 blocker, 10 critical, 39 major, 1 minor |
+| Issues | 51: 10 bugs, 11 vulnerabilities, 30 code smells |
+| Severity | 3 blocker, 9 critical, 38 major, 1 minor |
 | Security hotspots | 0 |
 | Ratings | Reliability D, security E, maintainability A |
 | Technical debt (code smells) | 3 h 15 min, ratio 0.0% |
-| Effort for all issues | 10 h 45 min |
-| Duplicated lines | 1.3% |
-| Coverage | Not measured |
+| Effort for all issues | 10 h 5 min |
+| Duplicated lines | 0.6% |
+| Coverage, all | 94.6% (lines 97.5%) |
+| Coverage, backend | 94.4% (lines 97.6%), unit and integration tests together |
+| Coverage, frontend | 94.7% (lines 97.4%) |
 
 | Area | Issues | Owner |
 |---|---|---|
 | Frontend code | 30 | S4-40 (Tuğçe) |
-| Backend code and tests | 12 | S4-20 (Ayşe) |
+| Backend code and tests | 10 | S4-20 (Ayşe) |
 | CI workflow, Dockerfiles | 10 | Emre |
 | `api/openapi.yaml` | 1 | S4-20 (Ayşe) |
 
 The three blockers are two throwaway passwords of the CI test database and the word "Token" in the API contract. They look like false positives. They are still open, and the decision on each one follows in the triage (S4-20 and S4-33).
 
-The final report (S4-33) has to compare the same scope. For this, the first analysis of `develop` with the settings above is added here as the baseline with coverage, after this change is merged.
+The automatic analysis of 14 December (`404e4b4`, 53 issues) looked at the whole repository without coverage, so it is not used for the comparison.

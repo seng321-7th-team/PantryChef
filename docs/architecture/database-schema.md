@@ -6,7 +6,7 @@
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
 | Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
-| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180) and `202612040640_order_items_line_no` (S3-16, PR #209) |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180), `202612040640_order_items_line_no` (S3-16, PR #209) and `202612161300_audit_logs_user_status_changed` (S4-16, #283) |
 | Database | PostgreSQL 18 (ADR-012) |
 | Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
 
@@ -443,6 +443,20 @@ Existing rows are numbered 1..n within each order, in `id` order, before the col
 `NOT NULL`. Its down migration drops `ck_order_items_line_no`, then `uq_order_items_order_id_line_no`,
 then the column, and keeps every row.
 
+```sql
+-- 202612161300_audit_logs_user_status_changed (S4-16, #283)
+
+-- PUT /users/{userId} audits a change of a staff account's active status (contract 0.5.0).
+ALTER TABLE audit_logs DROP CONSTRAINT ck_audit_logs_action;
+ALTER TABLE audit_logs ADD CONSTRAINT ck_audit_logs_action CHECK (action IN (
+        'ORDER_CANCELLED', 'ORDER_LATE_CANCELLED', 'STOCK_ADJUSTED', 'RECIPE_UPDATED',
+        'USER_PERMISSIONS_CHANGED', 'USER_STATUS_CHANGED', 'INGREDIENT_DEACTIVATED', 'INGREDIENT_REACTIVATED'));
+```
+
+The new list keeps every earlier action, so existing rows pass the check. Its down migration adds the
+list of the initial schema back; because audit entries are never deleted, it fails, and changes
+nothing, while a `USER_STATUS_CHANGED` entry exists.
+
 ## 6. Database rules and service rules
 
 | Rule | Enforced by | How |
@@ -458,7 +472,8 @@ then the column, and keeps every row.
 | At most one `INITIAL_STOCK` adjustment per ingredient | Database | `uq_stock_movements_one_initial_stock`; the adjustment service checks first, under the stock row lock (CR3-25b) |
 | Cancellation data complete; late cancellation has a reason | Database | `ck_orders_cancellation`, `ck_orders_late_flag`, `ck_orders_late_reason` |
 | `reserved = SUM(quantity) of ACTIVE reservations` | Service | Updated in the same transaction as the reservation change (cross-table rule) |
-| Legal status transitions and who may perform them | Service | Status checked under `SELECT ... FOR UPDATE`; roles and permissions from the JWT |
+| Legal status transitions and who may perform them | Service | Status checked under `SELECT ... FOR UPDATE`; role and permissions read from `users` and `user_permissions` on every request (S4-16, #283) |
+| At least one active manager; a manager cannot deactivate their own account | Service | `PUT /users/{userId}` locks the target user, then the active managers in `id` order (`FOR UPDATE`), in one transaction (S4-16, #283) |
 | A recipe has at least one line; an order has at least one item | Service | Checked inside the creating transaction |
 | New recipe versions use only active ingredients | Service | `422 INGREDIENT_INACTIVE` |
 | Inactive menu items and recipes with inactive ingredients are not orderable | Service | `422 MENU_ITEM_UNAVAILABLE` |
@@ -669,3 +684,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.8 | 2026-12-07 | Ayşe Dural | S3-17 (#146) and S3-18 (#147): section 7 describes `PATCH /orders/{orderId}/status` (idempotency claim, order lock, the contract's error precedence, stock effect, cancellation columns, history row, audit entry), `ReservationsService.consumeForOrder` and `releaseForOrder`, and the lock order of status changes (decision K13: `orders` FOR UPDATE → `inventory` FOR UPDATE in ascending `ingredient_id`); no schema change |
 | 0.9 | 2026-12-07 | Ayşe Dural | S3-19 (#148): header (both migrations, API contract v0.3.0, ER diagram drawn for v0.2.1), introduction and note describe the migrations instead of a proposed schema; section 8 names the kitchen query with `PENDING` and `PREPARING` (CR3-06); section 10 records the Sprint 3 test status |
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |
+| 0.11 | 2026-12-16 | Ayşe Dural | S4-16 (#283): migration `202612161300_audit_logs_user_status_changed` adds `USER_STATUS_CHANGED` to `ck_audit_logs_action` (contract 0.5.0, `AuditAction`); section 6 reads roles and permissions from the database on every request and records the last-active-manager rule of `PUT /users/{userId}`; header lists the migration |
