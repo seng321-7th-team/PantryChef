@@ -113,7 +113,7 @@ These steps replace the prototype steps of the diagrams where they differ.
 
 ### Changes since this check (#256)
 
-These replace the statements above about the waiter's Orders screen (U2) and `IDEMPOTENCY_KEY_REUSED` (U1). They are covered by the frontend tests; they haven't been run against a real API.
+These replace the statements above about the waiter's Orders screen (U2) and `IDEMPOTENCY_KEY_REUSED` (U1). They are covered by the frontend tests. A live Docker Compose run at `f7470c5` (13/13 steps) included creating and cancelling orders, the Orders list and the reused key; late cancellation, the `403`, `404` and `409` cancel answers and orders from an earlier day were not run live.
 
 - **Waiter's Orders screen (U2).** In http mode it lists the signed-in waiter's own orders (`createdBy`): Pending and Preparing from every date, and Ready and Cancelled created during the current Europe/Istanbul day, refreshed every 20 s, with Load more. Cancel and late cancel work as on My open orders. An order from an earlier day leaves the list when it is cancelled, with "Order #N cancelled."
 - **`422 IDEMPOTENCY_KEY_REUSED` on New order (U1).** The screen says an order already exists for this send, links to Orders, forgets the stored attempt and empties the draft, so the same dishes aren't sent again by one more click.
