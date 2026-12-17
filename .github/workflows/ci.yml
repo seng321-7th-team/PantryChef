@@ -339,6 +339,20 @@ jobs:
           docker compose up -d --wait --wait-timeout 180
           bash -eo pipefail check-demo.sh
 
+      - name: Back up the database, delete the data and restore it
+        # docs/devops/backup-restore.md (IR-08). The users are counted before the API restart,
+        # because an API that finds no users would load the demo data again.
+        run: |
+          docker compose run --rm -T backup
+          docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "truncate users, ingredients cascade"'
+          docker compose run --rm -T backup restore "$(ls backups)"
+          users=$(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from users"')
+          echo "Users after the restore: $users"
+          [ "$users" = 4 ]
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 60
+          bash -eo pipefail check-demo.sh
+
       - name: Start with values from .env
         # The other README path: own values instead of the generated ones.
         run: |

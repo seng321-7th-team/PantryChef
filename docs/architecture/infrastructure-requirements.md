@@ -64,7 +64,7 @@ flowchart LR
 | IR-05 | Secrets (database password, JWT signing key) are never committed. In CI they come from GitHub Secrets. Secret scanning and push protection are enabled on the repo. | Security |
 | IR-06 | Only the `web` port is published on the demo machine. The backend and database ports are published only in local development. | Security |
 | IR-07 | Each container has a Docker health check, so CI and `docker compose` can wait until the system is ready. The backend check uses the existing `GET /v1/health` endpoint from `api/openapi.yaml`, which also reports the database connection. | Availability |
-| IR-08 | A backup script dumps the database with `pg_dump`. The restore steps are written down and tried at least once before the final demo. A backup is taken before every demo. | Backup |
+| IR-08 | A backup script dumps the database with `pg_dump`. The restore steps are written down and tried at least once before the final demo. A backup is taken before every demo. Steps and trials: [`backup-restore.md`](../devops/backup-restore.md). | Backup |
 | IR-09 | Containers write logs to standard output. Business audit records (late cancellations, stock adjustments) stay in the database, as defined in the API. | Traceability |
 | IR-10 | Local and demo runs may use HTTP. If the system is put on a public host, HTTPS is required, because JWT tokens are sent in request headers. | Security |
 | IR-11 | All containers use UTC. Timestamps in the database are stored with time zone, so audit records show the correct time. | Traceability |
