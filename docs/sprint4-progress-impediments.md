@@ -803,3 +803,155 @@ implementation, review and acceptance activities
 are not represented as completed.
 
 S4-10 remains In Progress.
+
+## 20. December 17 — Daily Progress, Dependencies and Review SLA
+
+**Date:** 17 December 2026
+**Record type:** GitHub-based progress and impediment checkpoint
+**Status:** Partial verified snapshot; continuous monitoring
+
+### 20.1 Completed Dependency Updates
+
+| Task | Verified status | Evidence |
+| --- | --- | --- |
+| S4-01 (#265) | Closed; scope approval completed | Issue #265; PR #304 |
+| S4-15 (#280) | Completed; API contract merged | PR #305 |
+| S4-29 (#270) | Closed; Docker scope reconciliation completed | Issue #270 |
+| S4-11 (#266) | In Progress; fixture candidate available | PR #296 |
+
+Emre confirmed the Docker solution was reconciled
+with the approved scope register.
+
+Docker Compose CI passed on develop efa0555.
+
+S4-29 closure reduces the dependency risk for
+downstream fixture and delivery coordination.
+
+It does not prove the integration of every new
+S4-11 fixture.
+
+### 20.2 S4-11 Implementation and CI
+
+Candidate revision: 5a7cb8d
+
+| Verification | Result |
+| --- | --- |
+| Combined regression | 78/78 PASS |
+| Candidate CI jobs | 6/6 PASS |
+| Performance reference orders | 500 READY |
+| Menu items | 20 |
+| Ingredients | 55 |
+| Completed dataset sequential repeatability | PASS |
+| Completed dataset concurrent repeatability | PASS |
+| Observed environment isolation | PASS |
+
+The performance reference dataset is implemented
+and locally verified.
+
+The proposed 540000 g Tomato opening stock,
+QA workload suitability and automated environment
+integration still require coordination.
+
+This is candidate verification, not formal
+performance acceptance.
+
+### 20.3 Impediments and Pending Decisions
+
+| Item | Owner or coordination | Status |
+| --- | --- | --- |
+| Performance stock and order suitability | Beyzanur / Bilgesu | Pending confirmation |
+| Fixture Docker and automated test integration | Emre / Bilgesu | Pending confirmation |
+| Approved staff scope reconciliation | Bilgesu | Pending final verification |
+| S4-11 independent review | Tugce | Not yet approved |
+| Fresh-database concurrent initialization and interrupted-run recovery | Bilgesu | Not formally verified |
+| Clean performance reset between independent workload runs | QA / DevOps / S4-11 | Pending coordination |
+
+These are recorded as pending coordination,
+verification gaps or risks.
+
+No confirmed delivery-blocking incident or missed
+deadline is inferred solely from these items.
+
+### 20.4 Review SLA Monitoring
+
+The agreed targets remain:
+
+- First review response within 12 hours.
+- Review completion or justified blocker within 24 hours.
+- Blocker notification within 2 hours of identification.
+
+The December 17 S4-11 QA and DevOps coordination
+request was recorded in issue #266.
+
+No corresponding new response was observed at this
+checkpoint.
+
+A coordination request is not automatically a
+formal pull request review request.
+
+No new review SLA PASS or FAIL duration is claimed
+without verified request and response timestamps.
+
+Overall sprint SLA compliance remains under review.
+
+### 20.5 Deadline and Dependency Risks
+
+| Task | Checkpoint | Current assessment |
+| --- | --- | --- |
+| S4-11 candidate | December 18 | Candidate exists; acceptance pending |
+| S4-11 review | December 19 | Independent approval pending |
+| S4-25 performance verification | December 22 candidate | Requires reproducible isolated workload |
+| S4-09 / S4-10 tracking | December 25 candidate | Daily records continue |
+
+S4-01 and S4-29 completion removes their
+previously pending approval and closure gates.
+
+S4-11 coordination with QA and DevOps remains
+an active handoff.
+
+No changes to task ownership, estimate or due
+date are approved by this monitoring entry.
+
+### 20.6 Risk Register Follow-up
+
+- S4-RISK-03: Mitigated further by verified
+  S4-29 completion; downstream handoffs remain.
+- S4-RISK-04: Formal scope approval resolved.
+  Remaining implementation compatibility must
+  still be verified by task owners.
+- S4-RISK-05: Final exact-revision evidence
+  and acceptance handoff remain pending.
+- S4-RISK-06: Actual review SLA monitoring
+  continues; no overall compliance claim.
+
+The previous December 16 snapshot remains
+unchanged as historical evidence.
+
+### 20.7 Next Actions
+
+1. Obtain QA confirmation of the reference dataset.
+2. Obtain DevOps confirmation of fixture integration.
+3. Reconcile S4-11 staff fixtures with approved scope.
+4. Track independent review and outstanding risks.
+5. Continue dated stand-up and SLA records.
+
+### 20.8 Supporting Evidence
+
+- [S4-01 scope issue](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [Scope integration PR](https://github.com/seng321-7th-team/PantryChef/pull/304)
+- [S4-29 Docker issue](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Emre's scope compatibility evidence](https://github.com/seng321-7th-team/PantryChef/issues/270#issuecomment-7818852647)
+- [Docker CI evidence](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142360314)
+- [S4-11 candidate PR](https://github.com/seng321-7th-team/PantryChef/pull/296)
+- [S4-11 candidate CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142660863)
+- [S4-11 QA and DevOps coordination](https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7818843938)
+- [S4-25 performance verification](https://github.com/seng321-7th-team/PantryChef/issues/300)
+- [S4-35 clean-machine verification](https://github.com/seng321-7th-team/PantryChef/issues/276)
+
+**Record status:** Partial verified daily monitoring.
+
+No unsupported review SLA measurement,
+unreceived feedback, formal performance result
+or Final product acceptance is claimed.
+
+S4-10 remains In Progress.
