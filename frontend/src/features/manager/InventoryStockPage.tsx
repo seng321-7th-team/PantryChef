@@ -32,7 +32,9 @@ interface InventoryStockPageProps {
 
 /**
  * scr-04a in http mode: the stock levels of `GET /inventory`, with the `active` and `lowStock`
- * filters and paging, and History from `GET /inventory/movements`. New ingredient opens the same
+ * filters and paging, and History from `GET /inventory/movements`. The low-stock banner is read
+ * separately from `GET /inventory/low-stock-alerts`, so it covers every page whatever the filters,
+ * and is read again after anything that may have changed stock. New ingredient opens the same
  * form as in mock mode and, after a create, loads the stock levels again so the new ingredient
  * shows with 0 stock. Adjust opens Adjust stock for the row when the service has `adjustStock`
  * (`POST /inventory/adjustments`); after a recorded or possibly recorded adjustment the stock levels
@@ -102,7 +104,17 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const items = stock.data?.items ?? [];
   const meta = stock.data?.page;
   const error = stock.error === null ? null : describeLoadError(stock.error, 'stock levels');
-  const alerts = items.filter((item) => item.ingredientActive && item.lowStock);
+
+  const loadAlerts = useCallback((signal: AbortSignal) => service.listLowStockAlerts({ signal }), [service]);
+  const lowStock = useLoadedPage(loadAlerts);
+  const alerts = lowStock.data?.items ?? [];
+  const alertsError = lowStock.error === null ? null : describeLoadError(lowStock.error, 'low-stock alerts');
+
+  /** Reads the rows and the alerts again, after something that may have changed them. */
+  function reloadLevels() {
+    stock.retry();
+    lowStock.retry();
+  }
 
   const adjustStock = service.adjustStock;
   const adjust = adjustStock ? (input: StockAdjustmentInput) => adjustStock.call(service, input) : null;
@@ -124,11 +136,11 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
     const text = { saved: 'saved', deactivated: 'deactivated', reactivated: 'reactivated' }[change];
     setFeedback(change === 'saved' ? `Changes to ${ingredient.name} saved.` : `${ingredient.name} ${text}.`);
     setEditing(null);
-    stock.retry();
+    reloadLevels();
   }
 
   function reloadStock() {
-    stock.retry();
+    reloadLevels();
     setHistoryKey((key) => key + 1);
   }
 
@@ -147,8 +159,9 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   function handleCreated(ingredient: Ingredient) {
     setFeedback(`${ingredient.name} created. It starts with 0 stock.`);
     setDialogOpen(false);
-    // The new ingredient has a stock row now; read the current page again to show it.
-    stock.retry();
+    // The new ingredient has a stock row now; read the current page again to show it. With 0 stock it
+    // may be an alert at once.
+    reloadLevels();
   }
 
   let body;
@@ -277,7 +290,7 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
           deactivateIngredient={editActions.deactivate}
           onClose={() => setEditing(null)}
           onChanged={handleIngredientChanged}
-          onReload={stock.retry}
+          onReload={reloadLevels}
         />
       ) : null}
 
@@ -306,10 +319,28 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         </div>
       ) : null}
 
+      {lowStock.data === null && alertsError === null ? <p className="muted small">Loading low-stock alerts…</p> : null}
+
+      {alertsError !== null ? (
+        <div className="alert-banner" role="alert">
+          <strong>{alertsError.title}</strong>
+          <span>
+            {alertsError.detail}
+            {lowStock.data !== null ? ' The banner shows the last alerts that were loaded.' : ''}
+            {alertsError.code ? ` Code: ${alertsError.code}.` : ''}
+          </span>
+          {alertsError.retry ? (
+            <button type="button" className="btn btn--outline-muted" onClick={lowStock.retry}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {alerts.length > 0 ? (
         <div className="alert-banner" role="status">
           <strong>
-            {alerts.length} ingredient{alerts.length === 1 ? '' : 's'} on this page at or below their low-stock threshold
+            {alerts.length} ingredient{alerts.length === 1 ? '' : 's'} at or below their low-stock threshold
           </strong>
           <span>{alerts.map((item) => item.ingredientName).join(', ')}</span>
         </div>
