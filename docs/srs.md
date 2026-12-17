@@ -719,12 +719,12 @@ The requirements will support Sprint 3 MVP implementation, CI/CD verification, a
 
 ## Sprint 4 - Final Requirements Candidate (S4-02)
 
-**Status:** DRAFT - Final scope approval and independent review pending.
+**Status:** DRAFT - S4-01 approved; requirements freeze and independent S4-02 review pending.
 **Related issue:** #267
-**Scope dependency:** #265 / PR #304
+**Approved scope:** #265 / PR #304 merged at c9472a1
 **API contract:** 0.5.0 - S4-15 / PR #305 approved and merged at 38d582c
 
-This section records the proposed Final requirements delta.
+This section records the Final requirements delta aligned with the approved S4-01 scope.
 The preceding Sprint 3 requirements and historical verification
 records are preserved. This candidate is not a formal requirements
 freeze or evidence of completed implementation.
@@ -762,7 +762,7 @@ The system shall:
 - Enforce authorization server-side.
 - Support role and active-status filters and pagination.
 - Prevent Manager self-deactivation.
-- Prevent deactivation of the last active Manager.
+- Prevent deactivation of the last active Manager, including concurrent deactivation attempts.
 - Restrict ORDER_LATE_CANCEL to Waiters.
 - Record the actor and old and new values for Staff changes.
 - Preserve historical audit references.
@@ -775,11 +775,11 @@ remain outside the Final scope.
 
 The approved API 0.5.0 contract requires status and permission
 changes to take effect on the next request.
-Implementation and runtime authorization verification remain pending.
+The Staff backend was integrated through PR #306. Final runtime authorization and frontend verification remain pending.
 
 This requirement supersedes the Sprint 3 exclusion of dynamic
 account-status and permission administration only within the
-approved reduced scope, once the Final baseline is approved.
+approved reduced scope. Formal requirements freeze remains pending.
 
 #### FR-16 - Dedicated Waiter Orders
 
@@ -845,8 +845,9 @@ Existing NFR-01 through NFR-17 remain applicable.
 | Recovery point objective | <= 24 hours |
 | Recovery time objective | <= 30 minutes |
 
-The performance protocol is confirmed by the Technical Lead and
-DevOps Engineer. QA confirmation remains pending.
+The performance protocol is confirmed by the Technical Lead,
+DevOps Engineer and QA Engineer (S4-01, SRC-14, SRC-15 and SRC-19).
+Formal performance execution remains pending.
 
 Performance evidence shall record the tested commit SHA,
 environment, CPU, RAM, operating system and sufficient seed stock.
@@ -858,15 +859,16 @@ is represented as passed by this candidate.
 
 Purchasing, goods receipt, table reservations, payments,
 customer self-ordering, delivery tracking and other previously
-excluded functionality remain outside the proposed Final scope.
+excluded functionality remain outside the approved Final scope.
 
 Low-risk maintainability refactoring remains SHOULD unless
 required to resolve a mandatory correctness or security defect.
 
 BR-01 through BR-13 remain unchanged.
 
-Final scope approval, implementation compatibility verification, traceability,
-QA coordination and independent S4-02 review remain required.
+S4-01 formal scope approval is complete. Requirements freeze,
+implementation compatibility verification, QA test mapping, Final Figma
+alignment and independent S4-02 review remain pending.
 
 ### Final Candidate Supporting Documents
 

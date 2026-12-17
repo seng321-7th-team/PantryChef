@@ -4,8 +4,9 @@
 **Reviewer:** Bilgesu Nacak
 **Related issue:** #267
 **Status:** DRAFT - Planned coverage; Final execution pending.
-**Develop baseline:** 6c6b164
-**Scope dependency:** #265 / PR #304
+**Initial develop baseline:** 6c6b164
+**Scope integration baseline:** c9472a1
+**Approved scope:** #265 / PR #304 merged at c9472a1
 **Approved API contract:** PR #305 merged at 38d582c
 
 ## 1. Source References
@@ -64,7 +65,7 @@ This statement concerns traceability only, not test execution.
 | S4-RTC-04 | FR-13 | Movement responses include the ingredient name and applicable unit snapshot. Historical unit behavior follows the reviewed contract. | Planned |
 | S4-RTC-05 | FR-14 | Low-stock summary covers active low-stock ingredients across pages and excludes deactivated ingredients. | Planned |
 | S4-RTC-06 | FR-15 | Manager lists and views accounts with applicable filters and pagination; unauthorized roles are denied. | Planned |
-| S4-RTC-07 | FR-15 | Eligible account activation and deactivation succeed; self-deactivation and last-active-Manager deactivation are rejected. | Planned |
+| S4-RTC-07 | FR-15 | Eligible account activation and deactivation succeed; self-deactivation and last-active-Manager deactivation, including concurrent attempts, are rejected. | Planned |
 | S4-RTC-08 | FR-15 | Waiter permission grant/revoke succeeds; assignment to another role is rejected. | Planned |
 | S4-RTC-09 | FR-15 | Staff status and permission changes produce audit evidence with old and new values. | Planned |
 | S4-RTC-10 | FR-15 | Account status and permission changes take effect on the next protected request according to API 0.5.0. | Planned |
@@ -117,7 +118,7 @@ candidate.
 | NFR-17 | Authentication, token and secret protection | #283, #288, #270, #301 |
 
 NFR acceptance thresholds are defined by the SRS and the Final
-scope candidate. QA execution and formal acceptance remain pending.
+approved scope register. QA execution and formal acceptance remain pending.
 
 ## 6. Verification and Review Responsibilities
 
@@ -130,15 +131,46 @@ scope candidate. QA execution and formal acceptance remain pending.
 - S4-26 (#301): release candidate quality gate.
 - S4-27 (#302): final test reports and traceability.
 
+### 6.1 Preliminary QA Case Crosswalk
+
+Source: [S4-22 PR #318](https://github.com/seng321-7th-team/PantryChef/pull/318),
+reviewed candidate revision `9b108c558b09ac64642ebc7d1cb1ed44cd04b937`.
+
+| Requirements test ID | QA case ID |
+| --- | --- |
+| S4-RTC-01 | A03 |
+| S4-RTC-02 | A05 |
+| S4-RTC-03 | A09 |
+| S4-RTC-04 | A10 |
+| S4-RTC-05 | A06, A07 |
+| S4-RTC-06 | S01 |
+| S4-RTC-07 | S02 |
+| S4-RTC-08 | S03 |
+| S4-RTC-09 | S04 |
+| S4-RTC-10 | S03 |
+| S4-RTC-11 | S05 |
+| S4-RTC-12 | O13 |
+| S4-RTC-13 | O09 |
+| S4-RTC-14 | O10 |
+| S4-RTC-15 | O06, O07 |
+| S4-RTC-16 | O10 |
+
+All 16 proposed requirements test identifiers are represented
+in the reviewed QA candidate.
+
+This crosswalk is provisional pending S4-22 dependency
+reconciliation and formal approval. No test has been recorded
+as executed or passed by this mapping.
+
 ## 7. Outstanding Alignment
 
-- Final scope approval under #265.
+- S4-01 formal scope approval completed; PR #304 merged and #265 closed.
 - Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
 - Final Staff and Waiter design alignment with Tucevik.
-- Proposed test identifier and coverage reconciliation with QA.
+- Preliminary QA mapping reviewed in PR #318; final reconciliation and formal approval pending.
 - Independent S4-02 review by Bilgesu Nacak.
 
-US-15 and US-16 remain outside the proposed Final scope and
+US-15 and US-16 remain outside the approved Final scope and
 are not treated as Final delivery commitments.
 
 No Final test case is recorded as executed or passed by this

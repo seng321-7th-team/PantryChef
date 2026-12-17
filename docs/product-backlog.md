@@ -892,15 +892,15 @@ Purchase orders and goods receipt are included in the initial backlog for future
 
 ## 14. Sprint 4 - Final Product Backlog Candidate
 
-**Status:** DRAFT - Pending S4-01 approval and independent S4-02 review.
+**Status:** DRAFT - S4-01 approved; backlog freeze and independent S4-02 review pending.
 **Related issue:** #267
-**Scope decision:** #265
+**Approved scope:** #265 / PR #304 merged at c9472a1
 **Approved API contract:** 0.5.0 - PR #305 merged at 38d582c
 
 The existing Sprint 3 backlog and historical acceptance evidence
 remain unchanged.
 
-P0 represents MUST requirements in the proposed Final scope.
+P0 represents MUST requirements in the approved Final scope.
 New story estimates are Product Owner proposals, subject to team
 review. They do not change the existing Sprint 4 task estimates.
 
@@ -925,7 +925,7 @@ review. They do not change the existing Sprint 4 task estimates.
 
 Existing acceptance criteria remain applicable.
 US-15 and US-16 retain their historical identifiers and remain
-outside the proposed Final scope.
+outside the approved Final scope.
 
 ### 14.2 Final Refinement of Existing Stories
 
@@ -974,7 +974,7 @@ or creating new accounts.
 
 4. **Given** a Manager's own account or the last active Manager,
    **when** deactivation is attempted, **then** the operation
-   is rejected without changing account status.
+   is rejected without changing account status, including concurrent attempts to deactivate the last active Manager.
 
 5. **Given** a Waiter account, **when** an authorized Manager
    grants or removes ORDER_LATE_CANCEL, **then** the permission
@@ -1093,8 +1093,8 @@ duplicate orders or reservations.
 - Procurement and goods receipt remain excluded.
 - Planned functionality must not be marked implemented or accepted
   without supporting evidence.
-- Final backlog approval requires S4-01 reconciliation and
-  independent S4-02 review.
+- Final backlog freeze requires QA and Figma reconciliation,
+  story estimate reconciliation and independent S4-02 review.
 
 ### Final Candidate Supporting Documents
 

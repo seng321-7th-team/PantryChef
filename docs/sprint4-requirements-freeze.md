@@ -5,8 +5,8 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.2
-**Date:** 16 December 2026
+**Version:** 0.3
+**Date:** 17 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
 ## 1. Purpose
@@ -22,18 +22,20 @@ confirm implementation completion or approve product acceptance.
 
 | Source | Revision or reference |
 | --- | --- |
-| Develop baseline | 6c6b164 |
+| Initial develop baseline | 6c6b164 |
+| Scope integration baseline | c9472a12b39a9e72cc174922f7f864d6345e3983 |
 | Historical Sprint 3 release | sprint-3 |
 | Sprint 3 release commit | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
-| Final scope register candidate | PR #304 |
-| Scope register candidate reference | dadd750 |
+| Approved Final scope register | PR #304 - merged; independent Technical Lead approval obtained |
+| Approved scope register revision | 7079380 |
 | Scope decision issue | #265 |
 | Approved API 0.5.0 contract | PR #305 - merged at 38d582c98950ea114d87b305cc66165fb91ef027 |
 | Requirements freeze issue | #267 |
 
 The API 0.5.0 contract is approved and integrated into develop.
-The S4-01 scope register remains a candidate pending QA confirmation
-and independent review.
+The S4-01 scope register received independent Technical Lead approval
+on 17 December 2026 and was merged into develop through PR #304.
+Issue #265 is closed. QA feasibility is confirmed in SRC-19.
 
 ## 3. Requirements Baseline Artifacts
 
@@ -43,7 +45,7 @@ and independent review.
 | Functional and Non-Functional Requirements | [FR/NFR](non-functional-requirements.md) |
 | Product Backlog | [Backlog](product-backlog.md) |
 | Final Requirements Traceability | [Traceability matrix](testing/sprint4-requirements-traceability.md) |
-| Scope decision | [Issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265) |
+| Approved scope decision | [Issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265) |
 | API contract | [PR #305](https://github.com/seng321-7th-team/PantryChef/pull/305) |
 
 ## 4. Proposed Baseline Reconciliation
@@ -177,12 +179,13 @@ the approved scope or feature freeze.
 
 | Gate | Status |
 | --- | --- |
-| S4-01 formal scope approval | Pending |
-| Reduced Staff scope reconciliation | Candidate documented |
+| S4-01 formal scope approval | Complete - PR #304 merged; #265 closed |
+| Reduced Staff scope reconciliation | Aligned with approved S4-01 scope and API 0.5.0 |
 | SRS, FR/NFR and backlog alignment | Candidate prepared |
 | Functional and NFR traceability | Candidate prepared |
 | API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
-| QA test mapping reconciliation | Pending |
+| QA test mapping reconciliation | Preliminary mapping reviewed in PR #318; formal QA plan approval pending |
+| Final Figma alignment | Pending |
 | ADR-001 source reconciliation | Original source unresolved |
 | Applicable CI verification | Pending |
 | Independent S4-02 review | Pending |
@@ -190,7 +193,7 @@ the approved scope or feature freeze.
 
 ## 9. Final Requirements Decision
 
-**Current decision:** DRAFT CANDIDATE.
+**Current decision:** SCOPE-ALIGNED REQUIREMENTS CANDIDATE.
 
 A formal requirements freeze may be recorded only after
 the applicable approval and reconciliation conditions have
