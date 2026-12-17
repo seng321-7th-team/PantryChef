@@ -183,7 +183,7 @@ export function describeRecipeSaveFailure(error: unknown): SaveFailure {
       inactive: false,
       notice: {
         title: 'The recipe may have been saved.',
-        detail: 'No clear answer came back. The recipe and its versions were loaded again: check the current version before you publish again.',
+        detail: 'No clear answer came back. A recipe refresh has been requested. Check the current version before you publish again.',
         code: error instanceof ApiProblemError ? error.code : undefined,
       },
     };
