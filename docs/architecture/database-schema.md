@@ -6,7 +6,7 @@
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
 | Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
-| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180), `202612040640_order_items_line_no` (S3-16, PR #209) and `202612161300_audit_logs_user_status_changed` (S4-16, #283) |
+| Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180), `202612040640_order_items_line_no` (S3-16, PR #209), `202612161300_audit_logs_user_status_changed` (S4-16, #283) and `202612161400_stock_movements_unit_snapshot` (S4-31, #272) |
 | Database | PostgreSQL 18 (ADR-012) |
 | Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
 
@@ -112,7 +112,9 @@ while the reservation is `ACTIVE`.
 order and the reservation; the composite foreign key guarantees that reservation, order and ingredient
 belong together. `ADJUSTMENT` rows carry a reason and no reservation. An ingredient has at most one
 `INITIAL_STOCK` adjustment (`uq_stock_movements_one_initial_stock`; a second one is
-`409 DUPLICATE_RESOURCE`, CR3-25b).
+`409 DUPLICATE_RESOURCE`, CR3-25b). `unit_snapshot` is the unit of the row's quantities at the time of
+the movement (`ck_stock_movements_unit`; S4-31, #272), because an ingredient's unit can change while
+it has no stock and no reservations.
 
 **`audit_logs`** – Append-only. `entity_id` is a logical reference qualified by `entity_type`, not a
 foreign key, because it can point to different tables.
@@ -457,6 +459,24 @@ The new list keeps every earlier action, so existing rows pass the check. Its do
 list of the initial schema back; because audit entries are never deleted, it fails, and changes
 nothing, while a `USER_STATUS_CHANGED` entry exists.
 
+```sql
+-- 202612161400_stock_movements_unit_snapshot (S4-31, #272)
+
+-- Unit of the movement's quantities at the time of the movement (contract 0.5.0, StockMovement.unit).
+ALTER TABLE stock_movements ADD COLUMN unit_snapshot text;
+UPDATE stock_movements
+    SET unit_snapshot = ingredients.unit
+    FROM ingredients
+    WHERE ingredients.id = stock_movements.ingredient_id;
+ALTER TABLE stock_movements ALTER COLUMN unit_snapshot SET NOT NULL;
+ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_unit CHECK (unit_snapshot IN ('g', 'ml', 'piece'));
+```
+
+Compatibility: existing movements have no recorded unit, so they get the unit the ingredient has when
+the migration runs. No row is removed and no quantity changes. New movements of an order copy
+`reservations.unit_snapshot`; an adjustment reads `ingredients.unit` after it has locked the stock row,
+which a unit change locks too. The down migration drops `ck_stock_movements_unit` and then the column.
+
 ## 6. Database rules and service rules
 
 | Rule | Enforced by | How |
@@ -633,6 +653,8 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | `Order.statusHistory[]` | rows of `order_status_history` |
 | `User.permissions[]` | rows of `user_permissions` |
 | `InventoryItem.ingredientName`, `.unit`, `.lowStockThreshold`, `.ingredientActive` | joined from `ingredients` |
+| `StockMovement.ingredientName` | joined from `ingredients` (current name) |
+| `StockMovement.unit` | `stock_movements.unit_snapshot` |
 | `InventoryItem.lowStock` | computed: `ingredients.active AND available <= low_stock_threshold` |
 | `MenuItem.availablePortions` | computed from the current recipe and `inventory.available`; `0` if a line uses an inactive ingredient |
 | `*.createdBy`, `*.performedBy`, `*.changedBy`, `actor` (`UserSummary`) | joined from `users` |
@@ -685,3 +707,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.9 | 2026-12-07 | Ayşe Dural | S3-19 (#148): header (both migrations, API contract v0.3.0, ER diagram drawn for v0.2.1), introduction and note describe the migrations instead of a proposed schema; section 8 names the kitchen query with `PENDING` and `PREPARING` (CR3-06); section 10 records the Sprint 3 test status |
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |
 | 0.11 | 2026-12-16 | Ayşe Dural | S4-16 (#283): migration `202612161300_audit_logs_user_status_changed` adds `USER_STATUS_CHANGED` to `ck_audit_logs_action` (contract 0.5.0, `AuditAction`); section 6 reads roles and permissions from the database on every request and records the last-active-manager rule of `PUT /users/{userId}`; header lists the migration |
+| 0.12 | 2026-12-16 | Emre Boz | S4-31 (#272): migration `202612161400_stock_movements_unit_snapshot` adds `stock_movements.unit_snapshot` with `ck_stock_movements_unit` (contract 0.5.0, `StockMovement.unit`); sections 4, 5 and 9 updated |

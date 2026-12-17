@@ -217,3 +217,15 @@ describe('describeChangeFailure', () => {
     });
   });
 });
+
+describe('S4-03 menu item refresh feedback', () => {
+  it.each(['save', 'archive', 'restore'] as const)(
+    'does not claim successful refresh after an uncertain %s',
+    (kind) => {
+      const result = describeChangeFailure(new NetworkError(), kind);
+      expect(result.notice?.detail).toContain('A menu list refresh has been requested.');
+      expect(result.notice?.detail).not.toContain('was loaded again');
+      expect(result.reload).toBe(true);
+    },
+  );
+});

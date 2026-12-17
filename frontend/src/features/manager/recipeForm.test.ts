@@ -287,3 +287,12 @@ describe('Backend UUID compatibility', () => {
       .toEqual({ ingredient: INVALID_INGREDIENT_ID });
   });
 });
+
+describe('S4-03 recipe refresh feedback', () => {
+  it('does not claim that recipe refresh has completed', () => {
+    const result = describeRecipeSaveFailure(new NetworkError());
+    expect(result.notice?.detail).toContain('A recipe refresh has been requested.');
+    expect(result.notice?.detail).not.toContain('were loaded again');
+    expect(result.uncertain).toBe(true);
+  });
+});

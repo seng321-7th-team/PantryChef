@@ -75,19 +75,11 @@ describeWithDatabase('ingredient name and INITIAL_STOCK indexes on PostgreSQL', 
     return db.insertInto('ingredients').values({ name, unit: 'g', low_stock_threshold: 0, active }).execute();
   }
 
+  /** Raw SQL: the Kysely types already include `unit_snapshot`, which the table does not have yet. */
   function insertAdjustment(ingredientId: string, reason: StockAdjustmentReason, quantity = 1000) {
-    return db
-      .insertInto('stock_movements')
-      .values({
-        ingredient_id: ingredientId,
-        type: 'ADJUSTMENT',
-        quantity,
-        on_hand_after: 1000,
-        reserved_after: 0,
-        reason,
-        performed_by: userId,
-      })
-      .execute();
+    return sql`
+      INSERT INTO stock_movements (ingredient_id, type, quantity, on_hand_after, reserved_after, reason, performed_by)
+      VALUES (${ingredientId}, 'ADJUSTMENT', ${quantity}, 1000, 0, ${reason}, ${userId})`.execute(db);
   }
 
   beforeAll(async () => {
