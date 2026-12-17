@@ -1,4 +1,5 @@
-import { sql, type Kysely } from 'kysely';
+import type { Kysely } from 'kysely';
+import { runStatements } from '../run-statements';
 
 /**
  * S4-31 (#272): `stock_movements.unit_snapshot`, the unit of the movement's quantities at the time
@@ -31,17 +32,10 @@ const DOWN: readonly string[] = [
   `ALTER TABLE stock_movements DROP COLUMN unit_snapshot`,
 ];
 
-// sql.raw() is safe here: every statement is a constant in this file, never request data.
-async function run(db: Kysely<unknown>, statements: readonly string[]): Promise<void> {
-  for (const statement of statements) {
-    await sql.raw(statement).execute(db);
-  }
-}
-
 export async function up(db: Kysely<unknown>): Promise<void> {
-  await run(db, UP);
+  await runStatements(db, UP);
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  await run(db, DOWN);
+  await runStatements(db, DOWN);
 }
