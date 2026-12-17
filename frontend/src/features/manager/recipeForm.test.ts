@@ -139,6 +139,7 @@ describe('loadIngredientChoices', () => {
         return { items, page: { number: query.page, size: query.size, totalItems: all.length, totalPages: 2 } };
       },
       listMovements: () => Promise.reject(new Error('not used')),
+      listLowStockAlerts: () => Promise.reject(new Error('not used')),
     };
     const choices = await loadIngredientChoices(inventory);
     expect(queries).toEqual([

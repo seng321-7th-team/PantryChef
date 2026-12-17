@@ -13,6 +13,7 @@ import type {
   StockAdjustmentInput,
   StockMovement,
   StockMovementPage,
+  LowStockAlertList,
 } from '../../api/types';
 import { InventoryStockPage } from './InventoryStockPage';
 
@@ -28,11 +29,13 @@ interface Pending<Q, T> {
 function scripted() {
   const inventory: Array<Pending<ListInventoryQuery, InventoryItemPage>> = [];
   const movements: Array<Pending<ListMovementsQuery, StockMovementPage>> = [];
+  const alerts: Array<Pending<undefined, LowStockAlertList>> = [];
   const service: InventoryService = {
+    listLowStockAlerts: () => new Promise((resolve, reject) => alerts.push({ query: undefined, resolve, reject })),
     listInventory: (query) => new Promise((resolve, reject) => inventory.push({ query, resolve, reject })),
     listMovements: (query) => new Promise((resolve, reject) => movements.push({ query, resolve, reject })),
   };
-  return { service, inventory, movements };
+  return { service, inventory, movements, alerts };
 }
 
 function pageOf<T>(items: T[], number = 1, size = 50, totalItems = items.length) {
