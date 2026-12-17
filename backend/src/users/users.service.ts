@@ -23,6 +23,18 @@ export interface UserProfile {
   createdAt: string;
 }
 
+/**
+ * What the per-request account check needs (ADR-013, S4-16): role, permissions and active status
+ * as the database holds them now. No name and no password hash.
+ */
+export interface AccountAccess {
+  id: string;
+  role: Role;
+  /** Sorted, without duplicates. */
+  permissions: Permission[];
+  active: boolean;
+}
+
 /** A profile together with its stored password hash. Only AuthService uses this. */
 export interface UserAccount {
   profile: UserProfile;
@@ -66,9 +78,9 @@ function toAccount(rows: UserPermissionRow[]): UserAccount | undefined {
 }
 
 /**
- * Read-only access to staff accounts (ADR-002: the Users module owns `users` and
- * `user_permissions`). Accounts are provisioned by seed data in the MVP; there is
- * no /users API yet (x-mvp-scope: final).
+ * Read access to staff accounts for other modules (ADR-002: the Users module owns `users` and
+ * `user_permissions`). Accounts are provisioned by seed data; the manager operations of the
+ * `/users` API are in StaffService (S4-16, #283).
  */
 @Injectable()
 export class UsersService {
@@ -98,6 +110,30 @@ export class UsersService {
   async findByUsername(username: string): Promise<UserAccount | undefined> {
     const rows = await this.selectAccountRows().where('users.username', '=', username).execute();
     return toAccount(rows);
+  }
+
+  /**
+   * Role, permissions and active status of one account, read with one query by primary key
+   * (`users` ⟕ `user_permissions`). Undefined when no account has this ID. The global
+   * JwtAuthGuard calls it on every protected request.
+   */
+  async findAccessById(id: string): Promise<AccountAccess | undefined> {
+    const rows = await this.database.db
+      .selectFrom('users')
+      .leftJoin('user_permissions', 'user_permissions.user_id', 'users.id')
+      .select(['users.id', 'users.role', 'users.active', 'user_permissions.permission'])
+      .where('users.id', '=', id)
+      .execute();
+    const [first] = rows;
+    if (first === undefined) {
+      return undefined;
+    }
+    return {
+      id: first.id,
+      role: first.role,
+      permissions: normalizePermissions(rows.map((row) => row.permission)),
+      active: first.active,
+    };
   }
 
   /** The `User` profile, or undefined when no account has this ID. */

@@ -2,7 +2,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { signTestToken } from '../../test/support/auth-fixtures';
+import { signTestToken, TOKEN_CLAIMS_ACCOUNTS } from '../../test/support/auth-fixtures';
+import { AccountAccessService } from '../auth/account-access.service';
 import { reachableKysely } from '../../test/support/fake-kysely';
 import { AppModule } from '../app.module';
 import { configureApp } from '../app.setup';
@@ -39,6 +40,8 @@ describe('OrderStatusController (HTTP)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(KYSELY)
       .useValue(reachableKysely())
+      .overrideProvider(AccountAccessService)
+      .useValue(TOKEN_CLAIMS_ACCOUNTS)
       .overrideProvider(OrderStatusService)
       .useValue({ updateStatus })
       .compile();

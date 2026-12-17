@@ -3,7 +3,8 @@ import { Test } from '@nestjs/testing';
 import type { CompiledQuery, Kysely } from 'kysely';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { signTestToken } from '../../test/support/auth-fixtures';
+import { signTestToken, TOKEN_CLAIMS_ACCOUNTS } from '../../test/support/auth-fixtures';
+import { AccountAccessService } from '../auth/account-access.service';
 import { kyselyReturning, unreachableKysely } from '../../test/support/fake-kysely';
 import { AppModule } from '../app.module';
 import { configureApp } from '../app.setup';
@@ -114,7 +115,13 @@ function oneOrderDatabase(queries: CompiledQuery[] = []): Kysely<Database> {
 }
 
 async function startApp(db: Kysely<Database>): Promise<NestExpressApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(KYSELY).useValue(db).compile();
+  // The fake database has no users table for the per-request account check; the token's claims stand in for it.
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(KYSELY)
+    .useValue(db)
+    .overrideProvider(AccountAccessService)
+    .useValue(TOKEN_CLAIMS_ACCOUNTS)
+    .compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>({ logger: false }));
   await app.init();
   return app;

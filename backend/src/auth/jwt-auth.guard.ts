@@ -1,6 +1,7 @@
 import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { AccountAccessService } from './account-access.service';
 import { unauthenticated } from './auth-problems';
 import {
   isPermission,
@@ -43,13 +44,17 @@ export function toAuthenticatedUser(payload: unknown): AuthenticatedUser | undef
 
 /**
  * Global guard (APP_GUARD, runs first): every route that is not `@Public()` needs a
- * valid HS256 access token. Any failure is the same `401 UNAUTHENTICATED`.
+ * valid HS256 access token of an account that exists and is active. After the token is verified,
+ * the account is read from the database (AccountAccessService, ADR-013) and `request.user` gets the
+ * role and permissions stored there, not those in the token. Any failure is the same
+ * `401 UNAUTHENTICATED`.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    private readonly accounts: AccountAccessService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -76,7 +81,12 @@ export class JwtAuthGuard implements CanActivate {
       throw unauthenticated();
     }
 
-    const user = toAuthenticatedUser(payload);
+    const verified = toAuthenticatedUser(payload);
+    if (verified === undefined) {
+      throw unauthenticated();
+    }
+    // A deactivated or deleted account is rejected like an invalid token (no new error code).
+    const user = await this.accounts.currentUser(verified);
     if (user === undefined) {
       throw unauthenticated();
     }
