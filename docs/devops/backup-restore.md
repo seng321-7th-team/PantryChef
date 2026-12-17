@@ -52,7 +52,7 @@ The last command deletes the data of the undone restore. With other values for `
 |---|---|
 | A container crashes | Nothing, Docker starts it again (`restart: unless-stopped`). Check with `docker compose ps` |
 | A container was stopped or removed | `docker compose up -d` |
-| Wrong or deleted data | Restore the last backup (section 2) |
+| Wrong or deleted data | Restore the last good backup (section 2) |
 | The volumes are lost, or a new computer | Copy the file into `backups/`, run `docker compose up -d`, then restore (section 2). Sign in with the demo password from the time of the backup |
 
 ## 4. Trials
