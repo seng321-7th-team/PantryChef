@@ -145,6 +145,26 @@ jobs:
         # This is the number for the 50% unit test requirement; the step below adds the integration tests.
         run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
 
+      - name: PostgreSQL integration tests with report
+        # Only test/integration, as a separate JUnit report (S4-32). It runs before the next step,
+        # so a failed integration test is in the report too.
+        run: npm run test:integration
+
+      - name: Integration test summary
+        if: ${{ !cancelled() && hashFiles('backend/test-report/integration-junit.xml') != '' }}
+        run: |
+          node ../.github/scripts/junit-summary.mjs test-report/integration-junit.xml > test-report/integration-report.md || result=$?
+          cat test-report/integration-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${result:-0}"
+
+      - name: Upload integration test report
+        if: ${{ !cancelled() && hashFiles('backend/test-report/integration-junit.xml') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-report
+          path: backend/test-report/
+          retention-days: 30
+
       - name: Tests with coverage
         # Unit and PostgreSQL integration tests. Fails when line coverage is below 50%
         # (coverageThreshold in backend/package.json, S3-27).

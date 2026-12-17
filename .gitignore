@@ -16,6 +16,7 @@ target/
 out/
 coverage/
 coverage-unit/
+test-report/
 
 # Logs and local environment files
 *.log
