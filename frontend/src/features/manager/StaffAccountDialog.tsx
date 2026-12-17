@@ -138,7 +138,7 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
                   {STAFF_TEXT.lateCancelHint}
                 </p>
                 {unsaved ? (
-                  <div className="dialog__status" role="status">
+                  <div className="dialog__status dialog__status--unsaved" role="status">
                     <span>{STAFF_TEXT.unsaved}</span>
                     <span>
                       <button type="button" className="btn btn--outline-muted" disabled={pending} onClick={() => setDraft(null)}>

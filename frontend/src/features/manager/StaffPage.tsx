@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Role, User } from '../../api/types';
 import type { ListUsersQuery, UsersService } from '../../api/usersService';
 import { CellLabel } from '../../components/CellLabel';
@@ -53,6 +53,14 @@ export function StaffPage({ service, currentUserId }: StaffPageProps) {
   const users = staff.data?.items ?? [];
   const meta = staff.data?.page;
   const error = staff.error === null ? null : describeLoadError(staff.error, 'staff accounts');
+
+  // A saved change can take the row out of the filtered list, and the focused Manage button with it.
+  const saved = useRef(false);
+  useEffect(() => {
+    if (!saved.current || staff.loading) return;
+    saved.current = false;
+    if (document.activeElement === document.body) headingRef.current?.focus();
+  }, [staff.loading, staff.data]);
 
   function close() {
     setSelected(null);
@@ -193,6 +201,7 @@ export function StaffPage({ service, currentUserId }: StaffPageProps) {
           onClose={close}
           onSaved={(message) => {
             setFeedback(message);
+            saved.current = true;
             staff.retry();
             close();
           }}

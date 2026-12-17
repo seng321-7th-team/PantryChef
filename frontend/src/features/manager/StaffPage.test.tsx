@@ -177,6 +177,15 @@ describe('StaffPage account', () => {
     expect(screen.getByText('Ali Chef activated.')).toBeInTheDocument();
   });
 
+  it('moves focus to the heading when the saved row leaves the list', async () => {
+    const { user, dialog, updates, lists } = await manage(chef);
+    await user.click(within(dialog).getByRole('button', { name: 'Activate account' }));
+    await answer(updates[0]!, { ...chef, active: true });
+    await act(async () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+    await answer(lists[1]!, pageOf([boss, waiter]));
+    expect(screen.getByRole('heading', { level: 1, name: 'Staff permissions' })).toHaveFocus();
+  });
+
   it("does not let managers deactivate their own account", async () => {
     const { dialog } = await manage(boss);
     expect(within(dialog).getByRole('button', { name: 'Deactivate account' })).toBeDisabled();
