@@ -414,6 +414,17 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     expect(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' })).toHaveFocus();
   });
 
+  it('keeps the last alerts and says so when reading them again fails', async () => {
+    const { user, dialog, adjustments, alerts } = await openAdjust();
+    await answer(alerts[0]!, { items: [{ ...tomatoes, lowStock: true }], generatedAt: '2026-12-09T09:00:00Z' });
+    await fillAndSave(user, dialog, '-100', 'WASTE');
+    await answer(adjustments[0]!, movementFor(adjustments[0]!.query, 9400));
+    await fail(alerts[1]!, new NetworkError());
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The banner shows the last alerts that were loaded.');
+    expect(screen.getByText('1 ingredient at or below their low-stock threshold')).toBeInTheDocument();
+  });
+
   it('ignores a second submit while the request runs', async () => {
     const { user, dialog, adjustments } = await openAdjust();
     await fillAndSave(user, dialog, '-100', 'WASTE');
