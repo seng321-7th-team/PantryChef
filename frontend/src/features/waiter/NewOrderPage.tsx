@@ -553,6 +553,7 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
                       since it was first sent. It may still have reached the kitchen: check your open orders before you
                       take it again.
                     </p>
+                    <OrdersLink />
                     <div className="send-result__actions">
                       <button ref={retryRef} type="button" className="btn btn--outline-muted" onClick={askNewAttempt}>
                         Start a new order…

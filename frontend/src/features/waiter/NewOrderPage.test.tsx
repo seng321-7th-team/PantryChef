@@ -513,6 +513,7 @@ describe('NewOrderPage, retry window and recovery (#156)', () => {
     expect(within(order()).queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(alert).toHaveTextContent("It's too late to send this order again.");
     expect(alert).toHaveTextContent('It may still have reached the kitchen: check your open orders before you take it again.');
+    expect(within(alert).getByRole('link', { name: 'Open Orders' })).toHaveAttribute('href', '#/waiter/orders');
     expect(alert).not.toHaveTextContent(/was not created|wasn't created|not in the kitchen/i);
     expect(sendButton()).toBeNull();
     const startNew = within(order()).getByRole('button', { name: 'Start a new order…' });
