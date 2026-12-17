@@ -99,7 +99,12 @@ export function PageContent({
         />
       );
     case 'waiter-orders':
-      return <WaiterOrdersPage mode={mode} />;
+      return (
+        <WaiterOrdersPage
+          mode={mode}
+          own={newOrder?.myOrders ? { service, userId: newOrder.myOrders.userId, canLateCancel } : null}
+        />
+      );
     case 'chef-kitchen':
       return <KitchenBoardPage service={service} />;
     case 'manager-inventory':

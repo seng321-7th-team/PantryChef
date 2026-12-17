@@ -16,6 +16,8 @@ interface ActiveTodayOrdersPanelProps {
   canLateCancel: boolean;
   createIdempotencyKey?: () => string;
   options?: UseActiveTodayOrdersOptions;
+  /** `waiter`: the signed-in waiter's own orders (`options.createdBy`) on the Orders screen (#256). */
+  viewer?: 'manager' | 'waiter';
 }
 
 /**
@@ -25,7 +27,11 @@ interface ActiveTodayOrdersPanelProps {
  * late cancellation (reason required); Cancelled rows are read-only. The cancel flow is the one of
  * My open orders (#237).
  */
-export function ActiveTodayOrdersPanel({ service, canLateCancel, createIdempotencyKey, options }: ActiveTodayOrdersPanelProps) {
+export function ActiveTodayOrdersPanel({ service, canLateCancel, createIdempotencyKey, options, viewer = 'manager' }: ActiveTodayOrdersPanelProps) {
+  const own = viewer === 'waiter';
+  const description = own
+    ? "Your pending and preparing orders from any day, and your orders ready or cancelled today."
+    : "Pending and preparing orders from any day, and today's ready and cancelled orders.";
   const { state, refreshNow, retry, loadMore } = useActiveTodayOrders(service, options);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { data, loadState, loadError, refreshWarning, lastUpdatedAt, refreshing, loadingMore } = state;
@@ -52,7 +58,8 @@ export function ActiveTodayOrdersPanel({ service, canLateCancel, createIdempoten
           <h2 id="active-today-orders" ref={headingRef} tabIndex={-1} className="panel__title">
             Active &amp; today&apos;s orders
           </h2>
-          <p className="small muted">Pending and preparing orders from any day, and today&apos;s ready and cancelled orders.</p>
+          <p className="small muted">{description}</p>
+          {own ? <p className="small muted">Late cancel: only a manager or authorized waiter</p> : null}
         </div>
         <span className="small muted">
           {lastUpdated ? `Updated ${lastUpdated}` : null}
@@ -94,14 +101,21 @@ export function ActiveTodayOrdersPanel({ service, canLateCancel, createIdempoten
       {empty ? (
         <StateMessage
           tone="neutral"
-          title="No active orders, and no orders ready or cancelled today."
-          detail="Pending and preparing orders from any day, and today's ready and cancelled orders, appear here."
+          title={own ? 'You have no active orders, and none ready or cancelled today.' : 'No active orders, and no orders ready or cancelled today.'}
+          detail={own ? 'The orders you send from New order appear here.' : "Pending and preparing orders from any day, and today's ready and cancelled orders, appear here."}
         />
       ) : null}
 
       {merged && !empty ? (
         <>
-          <OrdersTable orders={orders} viewer="manager" showRecipeVersions showDetails actionFor={flow.rowAction} />
+          <OrdersTable
+            orders={orders}
+            viewer={viewer}
+            showRecipeVersions={!own}
+            showDetails={!own}
+            showCreated
+            actionFor={flow.rowAction}
+          />
           {merged.hasMore ? (
             <p className="small muted panel__footnote">
               Showing {orders.length} of {merged.totalItems}{' '}
