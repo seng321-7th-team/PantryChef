@@ -1829,36 +1829,26 @@ button {
   }
 }
 
-/* Order cards: number and status on the first line, then table, items and actions. */
+/*
+ * Order cards: number and status on the first line, then every other cell on its own line in column
+ * order. A list with the created time or creator has more lines than the sample table.
+ */
 @media (max-width: 640px) {
   .table--orders tbody tr {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'title status'
-      'table table'
-      'items items'
-      'actions actions';
     gap: 8px 16px;
   }
 
+  .table--orders tbody td {
+    grid-column: 1 / -1;
+  }
+
   .table--orders tbody th.table__title {
-    grid-area: title;
+    grid-area: 1 / 1;
   }
 
-  .table--orders .table__status {
-    grid-area: status;
-  }
-
-  .table--orders .table__inline {
-    grid-area: table;
-  }
-
-  .table--orders .table__wide {
-    grid-area: items;
-  }
-
-  .table--orders .table__action {
-    grid-area: actions;
+  .table--orders tbody td.table__status {
+    grid-area: 1 / 2;
   }
 
   /* The status badge names itself; its field label is not repeated next to the order number. */
