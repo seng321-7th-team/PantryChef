@@ -48,9 +48,9 @@ subject to QA reconciliation under S4-22 (#297).
 | FR-12 | US-12 | updateOrderStatus | scr-05b, scr-05c, scr-05f, scr-05g, scr-05h | #283, #286, #256 | TC-17, TC-18, TC-19, TC-22, TC-23, TC-25, TC-32 |
 | FR-13 | US-13 | listAuditLogs, listStockMovements, listReservations | scr-04j, scr-04k, scr-05a, scr-05e | #272, #257 | TC-05, TC-17, TC-19; S4-RTC-04 |
 | FR-14 | US-14 | listLowStockAlerts, listInventory | scr-04a | #257 | TC-02, TC-20, TC-31; S4-RTC-05 |
-| FR-15 | US-17 | listUsers, getUser, updateUser | scr-08a; reduced-scope Final alignment pending | #269, #280, #283, #258 | S4-RTC-06 through S4-RTC-11 |
-| FR-16 | US-18 | listOrders, getOrder, updateOrderStatus | scr-02a, scr-02d, scr-05f, scr-05g, scr-05h, scr-07a; Final dedicated view alignment pending | #256, #259 | S4-RTC-12, S4-RTC-15 |
-| FR-17 | US-19 | createOrder, getOrder, listOrders | scr-02a, scr-02b, scr-02c, scr-07a; recovery-state design confirmation pending | #286, #256, #259 | S4-RTC-13, S4-RTC-14, S4-RTC-16 |
+| FR-15 | US-17 | listUsers, getUser, updateUser | scr-08a; reference design; gaps recorded in Section 6.2 | #269, #280, #283, #258 | S4-RTC-06 through S4-RTC-11 |
+| FR-16 | US-18 | listOrders, getOrder, updateOrderStatus | scr-02a, scr-02d, scr-05c, scr-05f, scr-05g, scr-05h, scr-07a; differences recorded in Section 6.2 | #256, #259 | S4-RTC-12, S4-RTC-15 |
+| FR-17 | US-19 | createOrder, getOrder, listOrders | scr-02a, scr-02b, scr-02c, scr-07a; recovery-state gaps recorded in Section 6.2 | #286, #256, #259 | S4-RTC-13, S4-RTC-14, S4-RTC-16 |
 
 All functional requirements have planned coverage.
 This statement concerns traceability only, not test execution.
@@ -162,11 +162,48 @@ This crosswalk is provisional pending S4-22 dependency
 reconciliation and formal approval. No test has been recorded
 as executed or passed by this mapping.
 
+### 6.2 Final Figma Reference Reconciliation
+
+**Review date:** 17 December 2026.
+
+**Reviewed baselines:** develop `c9472a1` and S4-02 candidate `1c2acf8`.
+
+**Evidence:**
+
+- [Frontend design assessment](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815578964).
+- [Product Owner decision](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815722608).
+
+The assessment examined the repository Figma mappings and user
+flows. The live Figma file was not independently re-opened.
+
+| Requirement | Existing design coverage | Identified gaps or differences | Verification responsibility |
+| --- | --- | --- | --- |
+| FR-15 / US-17 | scr-08a: active waiters and late-cancellation permission | Role/status filters, pagination, account details, activation/deactivation confirmation, self-deactivation and last-active-Manager rejection, loading, empty and error states | S4-03 (#269), S4-38 (#258), S4-04 (#282); S4-RTC-06 through S4-RTC-11 |
+| FR-16 / US-18 | scr-02d, scr-05c, scr-05f, scr-05g, scr-05h; generic states in scr-07a | Screen-specific loading, empty and failure states; uncertain cancellation outcome; Active and today's orders title, created date/time, permission guidance instead of disabled action, inline 403 message instead of banner | S4-36 (#256), S4-39 (#259), S4-04 (#282); S4-RTC-12 and S4-RTC-15 |
+| FR-17 / US-19 | scr-02b and scr-07a: confirmed rejection and connection-error retry reference | Unknown outcome with locked draft and Retry, expired 10-minute recovery window, duplicate warning, existing-order recovery and sign-out with unconfirmed order | S4-17 (#286), S4-36 (#256), S4-39 (#259), S4-04 (#282); S4-RTC-13, S4-RTC-14 and S4-RTC-16 |
+
+**Product Owner disposition:** Retain the existing Figma frames
+as reference designs and explicitly document Final differences.
+
+This decision concerns design documentation only. It does not
+waive approved functional requirements, authorization rules,
+recovery behavior, accessibility or acceptance criteria.
+
+Missing mandatory runtime behavior remains subject to correction
+and verification. Release-blocking findings must be resolved
+before acceptance. S4-04 must independently assess the actual
+Final UI, record evidence and reconcile outstanding design gaps.
+
+Any mandatory new or updated Figma deliverable identified by
+the frontend owner or reviewer must be reconciled before closure.
+
+No Final runtime or Figma interaction verification is claimed.
+
 ## 7. Outstanding Alignment
 
 - S4-01 formal scope approval completed; PR #304 merged and #265 closed.
 - Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
-- Final Staff and Waiter design alignment with Tucevik.
+- Final Figma document assessment and Product Owner disposition recorded in Section 6.2; independent reconciliation and S4-04 runtime verification pending.
 - Preliminary QA mapping reviewed in PR #318; final reconciliation and formal approval pending.
 - Independent S4-02 review by Bilgesu Nacak.
 

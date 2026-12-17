@@ -5,7 +5,7 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.3
+**Version:** 0.4
 **Date:** 17 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
@@ -185,11 +185,35 @@ the approved scope or feature freeze.
 | Functional and NFR traceability | Candidate prepared |
 | API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
 | QA test mapping reconciliation | Preliminary mapping reviewed in PR #318; formal QA plan approval pending |
-| Final Figma alignment | Pending |
+| Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
 | ADR-001 source reconciliation | Original source unresolved |
 | Applicable CI verification | Pending |
 | Independent S4-02 review | Pending |
 | Product Owner freeze authorization | Not authorized |
+
+### 8.1 Final Design Reference Decision
+
+On 17 December 2026, the frontend owner reported the design
+coverage and gaps for FR-15 through FR-17 and US-17 through US-19.
+
+The Product Owner agreed to retain existing Figma frames as
+reference designs and explicitly document the differences.
+
+- [Frontend assessment](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815578964).
+- [Product Owner decision](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815722608).
+- [Requirements traceability and design gap register](testing/sprint4-requirements-traceability.md#62-final-figma-reference-reconciliation).
+
+The assessment was based on repository documentation, not a
+new inspection of the live Figma file.
+
+No approved requirement, business rule or acceptance criterion
+is removed by this decision. Actual UI behavior and remaining
+design differences must be independently assessed under
+S4-04 (#282).
+
+Any mandatory design deliverable identified during reconciliation
+must be addressed. Formal requirements freeze authorization
+and independent S4-02 approval remain pending.
 
 ## 9. Final Requirements Decision
 
