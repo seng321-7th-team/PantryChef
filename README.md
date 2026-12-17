@@ -147,6 +147,8 @@ The first start builds the images, which takes a few minutes. It also generates 
 
 After a code change, start with `docker compose up -d --build`.
 
+**Backup.** `docker compose run --rm backup` saves the database to `backups/`. How to restore it: [`docs/devops/backup-restore.md`](docs/devops/backup-restore.md).
+
 **Platforms.** The command is the same everywhere:
 
 - Windows: Docker Desktop with the WSL 2 backend. If WSL is missing, run `wsl --install` in an administrator terminal and restart first. PowerShell, cmd and Git Bash all work. To run it inside a WSL distribution, turn on WSL integration for it in the Docker Desktop settings.

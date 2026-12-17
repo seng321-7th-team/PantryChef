@@ -1,5 +1,7 @@
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import type { CompiledQuery } from 'kysely';
+import type { AccountAccessService } from '../../src/auth/account-access.service';
+import type { AuthenticatedUser } from '../../src/auth/authenticated-user';
 import { hashPassword } from '../../src/auth/password-hash';
 import type { Permission, Role } from '../../src/database/database.types';
 
@@ -69,6 +71,15 @@ export function usersTable(accounts: Record<string, unknown>[][]) {
     return [];
   };
 }
+
+/**
+ * Stands in for AccountAccessService in HTTP tests that run on a fake database: the token's
+ * account exists, is active and has the role and permissions written in the token. Tests on
+ * PostgreSQL and the tests of the account check itself use the real service.
+ */
+export const TOKEN_CLAIMS_ACCOUNTS: Pick<AccountAccessService, 'currentUser'> = {
+  currentUser: (verified: AuthenticatedUser) => Promise.resolve(verified),
+};
 
 /** Signs a token the way AuthService does, unless the options say otherwise. */
 export function signTestToken(
