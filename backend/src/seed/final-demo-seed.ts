@@ -19,6 +19,7 @@ import type {
 } from '../inventory/inventory.types';
 import { RecipesService } from '../catalog/recipes/recipes.service';
 import { seedDemoData } from './seed';
+import { prepareFinalStaffFixtures } from './final-staff-fixtures';
 
 export const FINAL_ENVIRONMENTS = {
   jury: 'pantrychef_s4_jury_demo',
@@ -394,6 +395,10 @@ export async function main(): Promise<void> {
       app.get(RecipesService),
       password,
     );
+
+    const staffIds = await prepareFinalStaffFixtures(db, password);
+
+    console.log(`PASS | Final staff fixtures: ${staffIds.length}`);
 
     await app.listen(0, '127.0.0.1');
 
