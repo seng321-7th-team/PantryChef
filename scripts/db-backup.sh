@@ -8,6 +8,8 @@ set -euo pipefail
 export PGHOST=db PGUSER="$POSTGRES_USER" PGDATABASE=postgres
 PGPASSWORD=$(cat /secrets/postgres_password)
 export PGPASSWORD
+# Hides "does not exist, skipping" from dropdb --if-exists, but not its errors.
+export PGOPTIONS='--client-min-messages=warning'
 
 current=$POSTGRES_DB
 restored=${POSTGRES_DB}_restore
@@ -31,15 +33,16 @@ create() {
 # Runs after every restore, also after a failed one: no half-restored database stays behind,
 # and the current one accepts connections again.
 clean_up_restore() {
-  dropdb --if-exists --force "$restored" 2> /dev/null || true
+  dropdb --if-exists --force "$restored" || true
   echo 'ALTER DATABASE :"current" ALLOW_CONNECTIONS true;' | run_sql || true
 }
 
 restore() {
   local file
-  file=/backups/$(basename "$1")
+  # Tab completion on Windows gives .\backups\<file>.
+  file=/backups/$(basename "${1//\\//}")
   if [ ! -f "$file" ]; then
-    echo "backups/$(basename "$1") does not exist" >&2
+    echo "backups/$(basename "$file") does not exist" >&2
     exit 1
   fi
 
@@ -47,12 +50,12 @@ restore() {
 
   # The backup goes into a separate database first. If it is damaged, the script stops here
   # and the current data stays as it is.
-  dropdb --if-exists --force "$restored" 2> /dev/null
+  dropdb --if-exists --force "$restored"
   createdb "$restored"
   pg_restore --exit-on-error --single-transaction --no-owner --dbname="$restored" "$file"
 
   # Then the two databases change names. The old one is kept until the next restore.
-  dropdb --if-exists --force "$previous" 2> /dev/null
+  dropdb --if-exists --force "$previous"
   run_sql <<'SQL'
 ALTER DATABASE :"current" ALLOW_CONNECTIONS false;
 SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE datname = :'current';
