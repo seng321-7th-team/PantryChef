@@ -22,3 +22,6 @@ coverage-unit/
 .env
 .env.*
 !.env.example
+
+# Database backups (docker compose run --rm backup)
+backups/

@@ -115,6 +115,25 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Not started by "up". Backs up and restores the database (IR-08, docs/devops/backup-restore.md):
+  #   docker compose run --rm backup
+  #   docker compose run --rm backup restore <file>
+  backup:
+    image: postgres:18.7
+    profiles: ["backup"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
+      POSTGRES_DB: ${POSTGRES_DB:-pantrychef}
+    entrypoint: ["bash", "/scripts/db-backup.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      # A normal folder, so the backups survive `docker compose down -v`.
+      - ./backups:/backups
+      - secrets:/secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
   secrets:

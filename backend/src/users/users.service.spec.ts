@@ -81,6 +81,46 @@ describe('UsersService', () => {
       await expect(service.findProfileById(ROW.id)).resolves.toBeUndefined();
     });
   });
+
+  describe('findAccessById (per-request account check)', () => {
+    it('reads id, role, active and the permissions with one query by primary key, without name or password hash', async () => {
+      const { service, queries } = serviceReturning([]);
+
+      await service.findAccessById(ROW.id);
+
+      expect(queries).toHaveLength(1);
+      expect(queries[0].sql).toBe(
+        'select "users"."id", "users"."role", "users"."active", "user_permissions"."permission" from "users" ' +
+          'left join "user_permissions" on "user_permissions"."user_id" = "users"."id" where "users"."id" = $1',
+      );
+      expect(queries[0].parameters).toEqual([ROW.id]);
+    });
+
+    it('returns role, active and the permissions of every joined row, sorted and without duplicates', async () => {
+      const { service } = serviceReturning([
+        { id: ROW.id, role: 'WAITER', active: true, permission: 'ORDER_LATE_CANCEL' },
+        { id: ROW.id, role: 'WAITER', active: true, permission: 'ORDER_LATE_CANCEL' },
+      ]);
+
+      await expect(service.findAccessById(ROW.id)).resolves.toEqual({
+        id: ROW.id,
+        role: 'WAITER',
+        permissions: ['ORDER_LATE_CANCEL'],
+        active: true,
+      });
+    });
+
+    it('returns an inactive account as it is, with no permissions when none are joined', async () => {
+      const { service } = serviceReturning([{ id: ROW.id, role: 'CHEF', active: false, permission: null }]);
+
+      await expect(service.findAccessById(ROW.id)).resolves.toEqual({ id: ROW.id, role: 'CHEF', permissions: [], active: false });
+    });
+
+    it('returns undefined for an unknown ID', async () => {
+      const { service } = serviceReturning([]);
+      await expect(service.findAccessById(ROW.id)).resolves.toBeUndefined();
+    });
+  });
 });
 
 describe('UsersService.findSummaries', () => {
