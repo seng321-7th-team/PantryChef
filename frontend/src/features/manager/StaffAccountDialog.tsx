@@ -3,6 +3,7 @@ import type { User, UserUpdate } from '../../api/types';
 import type { UsersService } from '../../api/usersService';
 import { Banner } from '../../components/Banner';
 import { describeLoadError } from './loadErrors';
+import { buildStaffUpdate, staffFormValues, type StaffFormValues } from './staffForm';
 import { describeStaffFailure, ROLE_LABELS, STAFF_TEXT, type StaffNotice } from './staffMessages';
 import { useLoadedPage } from './useLoadedPage';
 
@@ -31,6 +32,7 @@ interface StaffAccountDialogProps {
 export function StaffAccountDialog({ row, service, currentUserId, onClose, onSaved, onReload }: StaffAccountDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pendingRef = useRef(false);
+  const toggleRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
   const load = useCallback((signal: AbortSignal) => service.getUser(row.id, { signal }), [service, row.id]);
@@ -42,11 +44,17 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<StaffNotice | null>(null);
+  const [permissionError, setPermissionError] = useState<string>();
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
+
+  // The toggle is enabled again only after the request has ended.
+  useEffect(() => {
+    if (permissionError) toggleRef.current?.focus();
+  }, [permissionError]);
 
   const lateCancel = user?.permissions.includes('ORDER_LATE_CANCEL') ?? false;
   const unsaved = draft !== null && draft !== lateCancel;
@@ -55,11 +63,26 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
   // Not while the account is being read again: a change is made against what is shown.
   const locked = pending || account.loading;
 
-  async function save(target: User, update: UserUpdate, message: string) {
+  function clearFeedback() {
+    setNotice(null);
+    setPermissionError(undefined);
+  }
+
+  /** Applies the S4-03 rules to the wanted values and sends only what differs from the account. */
+  async function save(target: User, changes: Partial<StaffFormValues>, message: string) {
     if (pendingRef.current) return;
+    // The screen is offered to managers only; the server checks the role again.
+    const built = buildStaffUpdate({ id: currentUserId, role: 'MANAGER' }, target, { ...staffFormValues(target), ...changes });
+    if (!built.ok) {
+      setConfirming(false);
+      const detail = Object.values(built.errors).join(' ');
+      if (detail) setNotice({ title: 'Nothing was changed.', detail });
+      return;
+    }
+    const update: UserUpdate = built.body;
     pendingRef.current = true;
     setPending(true);
-    setNotice(null);
+    clearFeedback();
     try {
       await service.updateUser(target.id, update);
       pendingRef.current = false;
@@ -70,6 +93,7 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
       setConfirming(false);
       const failure = describeStaffFailure(error, target, update);
       setNotice(failure.notice);
+      setPermissionError(failure.permissionError);
       if (failure.reread) {
         setDraft(null);
         account.retry();
@@ -121,13 +145,15 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
               <div className="field">
                 <label className="toggle">
                   <input
+                    ref={toggleRef}
                     type="checkbox"
                     role="switch"
                     checked={draft ?? lateCancel}
                     disabled={locked}
-                    aria-describedby={`${id}-late-hint`}
+                    aria-describedby={permissionError ? `${id}-late-error ${id}-late-hint` : `${id}-late-hint`}
+                    aria-invalid={permissionError ? true : undefined}
                     onChange={(event) => {
-                      setNotice(null);
+                      clearFeedback();
                       setDraft(event.target.checked);
                     }}
                   />
@@ -137,11 +163,19 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
                 <p id={`${id}-late-hint`} className="field__hint">
                   {STAFF_TEXT.lateCancelHint}
                 </p>
+                {permissionError ? (
+                  <p id={`${id}-late-error`} className="field__error">
+                    {permissionError}
+                  </p>
+                ) : null}
                 {unsaved ? (
                   <div className="dialog__status dialog__status--unsaved" role="status">
                     <span>{STAFF_TEXT.unsaved}</span>
                     <span>
-                      <button type="button" className="btn btn--outline-muted" disabled={pending} onClick={() => setDraft(null)}>
+                      <button type="button" className="btn btn--outline-muted" disabled={pending} onClick={() => {
+                        clearFeedback();
+                        setDraft(null);
+                      }}>
                         Undo
                       </button>{' '}
                       <button
@@ -149,7 +183,7 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
                         className="btn btn--primary"
                         aria-disabled={locked || undefined}
                         onClick={() => {
-                          if (!locked) void save(user, { permissions: draft ? ['ORDER_LATE_CANCEL'] : [] }, STAFF_TEXT.saved(user.fullName));
+                          if (!locked) void save(user, { allowLateCancel: draft ?? lateCancel }, STAFF_TEXT.saved(user.fullName));
                         }}
                       >
                         {pending ? 'Saving…' : 'Save'}
@@ -172,7 +206,7 @@ export function StaffAccountDialog({ row, service, currentUserId, onClose, onSav
                     disabled={locked || own}
                     aria-describedby={own ? `${id}-own` : undefined}
                     onClick={() => {
-                      setNotice(null);
+                      clearFeedback();
                       setDraft(null);
                       setConfirming(true);
                     }}

@@ -189,15 +189,15 @@ describe('StaffPage account', () => {
   it("does not let managers deactivate their own account", async () => {
     const { dialog } = await manage(boss);
     expect(within(dialog).getByRole('button', { name: 'Deactivate account' })).toBeDisabled();
-    expect(within(dialog).getByText("You can't deactivate your own account.")).toBeInTheDocument();
+    expect(within(dialog).getByText("You cannot deactivate your own account.")).toBeInTheDocument();
   });
 
   it.each([
-    [problem(409, 'CANNOT_DEACTIVATE_SELF'), "You can't deactivate your own account.", 1],
-    [problem(409, 'LAST_ACTIVE_MANAGER'), 'At least one manager account has to stay active.', 2],
+    [problem(409, 'CANNOT_DEACTIVATE_SELF'), "You cannot deactivate your own account.", 1],
+    [problem(409, 'LAST_ACTIVE_MANAGER'), 'At least one Manager must remain active.', 2],
     [problem(403, 'FORBIDDEN'), 'Only a manager can change staff accounts.', 1],
     [problem(404, 'RESOURCE_NOT_FOUND'), 'This account no longer exists.', 2],
-    [problem(422, 'VALIDATION_FAILED', [{ field: 'active', message: 'active must be a boolean' }]), 'active must be a boolean', 2],
+    [problem(422, 'VALIDATION_FAILED', [{ field: 'active', message: 'active must be a boolean' }]), 'active must be a boolean', 1],
     [new NetworkError(), 'The change may have been saved.', 2],
     [problem(503, 'SERVICE_UNAVAILABLE'), 'The change may have been saved.', 2],
   ])('keeps the dialog open and explains %s', async (error, text, reads_) => {
@@ -209,6 +209,32 @@ describe('StaffPage account', () => {
     // The account and the list are read again when the shown values may be out of date.
     expect(reads).toHaveLength(reads_);
     expect(lists).toHaveLength(reads_);
+  });
+
+  it('keeps the chosen value and marks the toggle when the server rejects the permission', async () => {
+    const { user, dialog, updates, reads } = await manage(waiter);
+    const toggle = within(dialog).getByRole('switch');
+    await user.click(toggle);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const message = 'ORDER_LATE_CANCEL can only be given to a WAITER.';
+    await fail(updates[0]!, problem(422, 'VALIDATION_FAILED', [{ field: 'permissions', message }]));
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-invalid', 'true');
+    expect(toggle).toHaveAccessibleDescription(new RegExp(message));
+    expect(reads).toHaveLength(1);
+    await user.click(toggle);
+    expect(toggle).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('sends nothing for a stored permission the role cannot have, and says why', async () => {
+    const { user, dialog, updates } = await manage({ ...chef, active: true, permissions: ['ORDER_LATE_CANCEL'] });
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate account' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Deactivate' }));
+    expect(updates).toHaveLength(0);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Late cancellation permission is available only to Waiters.',
+    );
   });
 
   it('shows a failed account read with Retry', async () => {
