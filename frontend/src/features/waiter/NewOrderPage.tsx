@@ -220,6 +220,9 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
   const tableId = useId();
   const tableHintId = useId();
 
+  // Grows when an answer means there is an order "My open orders" may not show yet.
+  const [ordersSignal, setOrdersSignal] = useState(0);
+
   // Reacts once to each new answer, while rendering (React's pattern for state that follows a
   // changed input). An answer that arrived while the screen was closed is already part of
   // `opening`, so it is not handled again.
@@ -233,6 +236,7 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
       // The cart and the notices stay as they are; only the portions are read again. A failed read
       // keeps the shown menu and says so (see the menu warning).
       if (changesPortions(result)) menuLoad.retry();
+      if (result.kind !== 'rejected') setOrdersSignal((signal) => signal + 1);
     }
     setSummaryOpen(true);
     setFocusRequest({ target: state.phase === 'uncertain' ? 'retry' : 'result' });
@@ -402,6 +406,7 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
             <MyOpenOrdersPanel
               service={myOrders.service}
               userId={myOrders.userId}
+              refreshSignal={ordersSignal}
               // A cancellation releases reserved stock, so the portions offered can change.
               cancel={myOrders.cancel ? { ...myOrders.cancel, onOrdersChanged: menuLoad.retry } : null}
             />

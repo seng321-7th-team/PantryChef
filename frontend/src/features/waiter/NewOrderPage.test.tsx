@@ -892,6 +892,39 @@ describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => 
     await waitFor(() => expect(base.calls.length).toBe(reads + 1));
   });
 
+  it.each([
+    ['a send', false],
+    ['a successful Retry', true],
+  ])('reads My open orders again at once after %s', async (_name, retry) => {
+    const userId = '00000000-0000-4000-8000-000000000201';
+    const orders = createMockOrdersService({ orders: [] });
+    const { base, store, answer } = controlledService();
+    const user = userEvent.setup();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={store}
+        menuService={createMockMenuService({ items: menu })}
+        myOrders={{ service: orders, userId }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await screen.findByText('You have no open orders.');
+    await user.click(screen.getByRole('button', { name: 'Add Menemen' }));
+    if (retry) base.failNextCreate('network');
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    await answer();
+    if (retry) {
+      // An unclear result doesn't say there is an order.
+      expect(orders.calls.list).toHaveLength(2);
+      await user.click(screen.getByRole('button', { name: 'Retry' }));
+      await answer();
+    }
+
+    // Both lists are asked again, long before the next poll.
+    await waitFor(() => expect(orders.calls.list).toHaveLength(4));
+  });
+
   const problem = (status: number, code: string, extra: Record<string, unknown> = {}) =>
     new ApiProblemError(status, { type: 'about:blank', title: code, status, code, ...extra });
 

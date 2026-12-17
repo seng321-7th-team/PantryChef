@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Order, OrderStatus } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { StateMessage } from '../../components/StateMessage';
@@ -61,15 +61,23 @@ interface MyOpenOrdersPanelProps {
   options?: UseMyOpenOrdersOptions;
   /** Cancel and late cancel on the rows; left out, the rows have no action. */
   cancel?: CancelSupport | null;
+  /** A change reads the lists again at once, for example after an order was sent. */
+  refreshSignal?: number;
 }
 
 /**
  * "My open orders" from the API (#156): the signed-in waiter's Pending and Preparing orders from
  * every date, and their orders created today (Europe/Istanbul) that are Ready, in one list.
  */
-export function MyOpenOrdersPanel({ service, userId, options, cancel = null }: MyOpenOrdersPanelProps) {
+export function MyOpenOrdersPanel({ service, userId, options, cancel = null, refreshSignal = 0 }: MyOpenOrdersPanelProps) {
   const { state, refreshNow, retry, loadMore } = useMyOpenOrders(service, userId, options);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const seenSignal = useRef(refreshSignal);
+  useEffect(() => {
+    if (seenSignal.current === refreshSignal) return;
+    seenSignal.current = refreshSignal;
+    refreshNow();
+  }, [refreshSignal, refreshNow]);
   const { data, loadState, loadError, refreshWarning, lastUpdatedAt, refreshing, loadingMore } = state;
   const lastUpdated = lastUpdatedAt ? clockFormat.format(lastUpdatedAt) : null;
   const orders = data ? mergeMyOrders(data) : [];

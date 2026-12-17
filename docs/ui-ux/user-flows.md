@@ -118,6 +118,7 @@ These replace the statements above about the waiter's Orders screen (U2) and `ID
 - **Waiter's Orders screen (U2).** In http mode it lists the signed-in waiter's own orders (`createdBy`): Pending and Preparing from every date, and Ready and Cancelled created during the current Europe/Istanbul day, refreshed every 20 s, with Load more. Cancel and late cancel work as on My open orders. An order from an earlier day leaves the list when it is cancelled, with "Order #N cancelled."
 - **`422 IDEMPOTENCY_KEY_REUSED` on New order (U1).** The screen says an order already exists for this send, links to Orders, forgets the stored attempt and empties the draft, so the same dishes aren't sent again by one more click.
 - **Retry window over (U1).** The message links to Orders.
+- **My open orders after a send (U1).** The list is read again as soon as a send or Retry shows that there is an order, without waiting for the next refresh.
 - **Menu after a cancellation (U1, U2).** A cancel answer on New order that reads the order list again also reads the menu again.
 
 ## Sprint 3 (S3-36)
