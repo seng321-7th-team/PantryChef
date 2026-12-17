@@ -636,28 +636,36 @@ describe('a different user after sign-out', () => {
   });
 });
 
-describe('MVP scope in http mode (#124 option A)', () => {
-  it('leaves Staff permissions out of the manager menu and does not open its address', async () => {
-    storeToken('stored-token');
-    renderApp('#/manager/staff', (method, path) => (path === '/auth/me' ? json(manager) : unexpected(method, path)));
+describe('Staff permissions in http mode (#258)', () => {
+  const staffPage = { items: [waiter], page: { number: 1, size: 20, totalItems: 1, totalPages: 1 } };
 
-    expect(await screen.findByText("This screen isn't part of this version.")).toBeInTheDocument();
+  it('lists Staff permissions in the manager menu and reads GET /users with the session token', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/staff', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/users') return json(staffPage);
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByRole('rowheader', { name: waiter.fullName })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Manager menu' })).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Inventory',
       'Recipes',
       'Orders & audit',
+      'Staff permissions',
     ]);
-    expect(screen.queryByRole('switch', { name: /Allow late cancellation/ })).toBeNull();
-    expect(screen.queryByRole('heading', { level: 1, name: 'Staff permissions' })).toBeNull();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/users', 'Bearer stored-token'],
+    ]);
   });
 
-  it('opens the start page instead when the Staff permissions address was the target of sign-in', async () => {
-    renderApp('#/manager/staff', (method, path) => (path === '/auth/login' ? json(tokenFor(manager)) : unexpected(method, path)));
+  it('does not read the accounts for a waiter who opens the address', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/staff', (method, path) => (path === '/auth/me' ? json(waiter) : unexpected(method, path)));
 
-    await signIn('manager01');
-
-    await waitFor(() => expect(window.location.hash).toBe('#/manager/inventory'));
-    expect(screen.queryByText("This screen isn't part of this version.")).toBeNull();
+    expect(await screen.findByText('You are signed in as Waiter.', { exact: false })).toBeInTheDocument();
+    expect(calls.map((call) => call.path)).toEqual(['/auth/me']);
   });
 });
 
