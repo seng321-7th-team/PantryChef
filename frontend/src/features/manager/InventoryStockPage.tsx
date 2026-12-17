@@ -21,6 +21,9 @@ const signedNumber = new Intl.NumberFormat('en-US', { useGrouping: false, signDi
 
 const ACTIVE_PARAM: Record<ActiveFilter, boolean | undefined> = { all: undefined, active: true, inactive: false };
 
+/** Names listed in the low-stock banner before "and N more"; the count always covers all alerts. */
+const ALERT_NAMES_SHOWN = 10;
+
 interface InventoryStockPageProps {
   service: InventoryService;
   /**
@@ -342,7 +345,13 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
           <strong>
             {alerts.length} ingredient{alerts.length === 1 ? '' : 's'} at or below their low-stock threshold
           </strong>
-          <span>{alerts.map((item) => item.ingredientName).join(', ')}</span>
+          <span>
+            {alerts
+              .slice(0, ALERT_NAMES_SHOWN)
+              .map((item) => item.ingredientName)
+              .join(', ')}
+            {alerts.length > ALERT_NAMES_SHOWN ? ` and ${alerts.length - ALERT_NAMES_SHOWN} more` : ''}
+          </span>
         </div>
       ) : null}
 

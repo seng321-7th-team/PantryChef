@@ -188,13 +188,22 @@ describe('InventoryStockPage low-stock banner (GET /inventory/low-stock-alerts)'
     return { ...setup, user };
   }
 
-  it('counts and names every alert, more than one page of them', async () => {
+  it('counts every alert, more than one page of them, and names the first ten', async () => {
     const { alerts } = await open();
     await answer(alerts[0]!, alertList(51));
     const banner = screen.getByRole('status');
     expect(banner).toHaveTextContent('51 ingredients at or below their low-stock threshold');
     expect(banner).toHaveTextContent('Low 1, Low 2');
-    expect(banner).toHaveTextContent('Low 51');
+    expect(banner).toHaveTextContent('Low 10 and 41 more');
+    expect(banner).not.toHaveTextContent('Low 11');
+  });
+
+  it('names all of exactly ten alerts without "and more"', async () => {
+    const { alerts } = await open();
+    await answer(alerts[0]!, alertList(10));
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent('Low 9, Low 10');
+    expect(banner).not.toHaveTextContent('more');
   });
 
   it('uses the singular for one alert', async () => {
