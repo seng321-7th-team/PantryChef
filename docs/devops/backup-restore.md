@@ -22,14 +22,29 @@ The generated passwords are not in the backup. The demo accounts keep the passwo
 
 ## 2. Restore
 
+Take a new backup first (section 1), then restore the file you need from `backups/`:
+
 ```bash
 docker compose run --rm backup restore pantrychef-20261215-125921.dump
 docker compose restart api
 ```
 
-The script [`db-backup.sh`](../../scripts/db-backup.sh) loads the file into a separate database first and then swaps the two. If the file is damaged, it stops with an error and the current data does not change. The data from before the restore stays in the database `pantrychef_before_restore` until the next restore.
+The script [`db-backup.sh`](../../scripts/db-backup.sh) loads the file into a separate database first and then swaps the two. If the file is damaged, it stops with an error and the current data does not change.
 
 The API restart applies newer migrations when the backup is from an older version.
+
+### Undo a restore
+
+The data from before the restore stays in the database `pantrychef_before_restore`. The next restore replaces it, so only the last restore can be undone this way:
+
+```bash
+docker compose stop api
+docker compose exec db psql -U pantrychef -d postgres -1 -c "ALTER DATABASE pantrychef RENAME TO pantrychef_undone" -c "ALTER DATABASE pantrychef_before_restore RENAME TO pantrychef"
+docker compose start api
+docker compose exec db dropdb -U pantrychef pantrychef_undone
+```
+
+The last command deletes the data of the undone restore. With other values for `POSTGRES_USER` or `POSTGRES_DB` in `.env`, change the names in the commands.
 
 ## 3. Recovery cases
 
@@ -53,4 +68,4 @@ The API restart applies newer migrations when the backup is from an older versio
 | `api`, `db` and `web` killed one after the other | Each one was started again by Docker. `GET /v1/health` answered 200 after at most about 6 s. Same data |
 | `docker compose restart`, then `down` and `up` | Same data |
 
-The `Docker Compose check` in CI repeats the backup and restore on every pull request. The trial with the final version on a clean machine is added here later (S4-35).
+The `Docker Compose check` in CI repeats the backup and restore on every pull request. The trial with the final version on a clean machine, with its commit SHA, is added here later (S4-35).
