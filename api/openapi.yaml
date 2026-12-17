@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
   title: PantryChef API
-  version: 0.4.0
+  version: 0.5.0
   summary: Restaurant order management with recipe-based ingredient reservation and exactly-once stock consumption.
   description: |
     PantryChef connects restaurant orders to ingredient inventory. This contract describes
-    the PantryChef REST API for the Sprint 3 MVP. It follows the SRS (`docs/srs.md`), the
+    the PantryChef REST API for the Final release. It follows the SRS (`docs/srs.md`), the
     functional and non-functional requirements (`docs/non-functional-requirements.md`), the
-    architecture decisions (`docs/architecture/architecture-decisions.md`) and the
-    Sprint 3 scope decision S3-01 (#124).
+    architecture decisions (`docs/architecture/architecture-decisions.md`), the
+    Sprint 3 scope decision S3-01 (#124) and the Final scope decision S4-01 (#265).
 
-    ## MVP scope
+    ## Staff scope
 
     Staff sign in with `POST /auth/login` and read their profile with `GET /auth/me`. Staff
-    accounts, roles and the `ORDER_LATE_CANCEL` permission are provisioned through seed
-    data; there is no staff management API in the Sprint 3 MVP (S3-01, #124 option A).
-    The `/users` operations stay in this contract for the Final stage but are **not
-    implemented** in the MVP; they are marked with `x-mvp-scope: final`.
+    accounts and roles are provisioned through seed data. In the Final release a manager
+    lists staff accounts (`GET /users`, `GET /users/{userId}`), deactivates or reactivates
+    them and grants or removes `ORDER_LATE_CANCEL` (`PUT /users/{userId}`) (S4-01, #265).
+    Account creation (`POST /users`), role changes and password changes are not part of the
+    Final release; operations that are not implemented are marked
+    `x-pantrychef-status: planned`.
+
+    The `/users` operations were not implemented in the Sprint 3 MVP, where accounts and
+    `ORDER_LATE_CANCEL` came only from seed data (S3-01, #124 option A); they keep the marker
+    `x-mvp-scope: final`.
 
     ## Order lifecycle
 
@@ -34,7 +40,9 @@ info:
 
     ## Recipe versions
 
-    Every recipe change creates a new recipe `version`. Each order item stores the
+    Every recipe change creates a new recipe `version`. A `PUT /recipes/{menuItemId}` with the
+    same ingredients and quantities as the current version is not a change and creates no
+    version. Each order item stores the
     `recipeVersion` used to calculate its reservations, so later recipe changes never
     alter existing orders.
 
@@ -144,10 +152,11 @@ tags:
     description: Staff authentication and the current user profile.
   - name: Users
     description: |
-      Staff account management (Restaurant Manager only). **Not implemented in the Sprint 3
-      MVP (S3-01, #124 option A); planned for the Final stage.** In the MVP, staff accounts
-      and the `ORDER_LATE_CANCEL` permission come from seed data, and users read their own
-      profile with `GET /auth/me`.
+      Staff account management (Restaurant Manager only). In the Final release: list and read
+      staff accounts, change their active status and grant or remove `ORDER_LATE_CANCEL`
+      (S4-01, #265). Account creation, role changes and passwords are not part of the Final
+      release; accounts come from seed data. Users read their own profile with `GET /auth/me`.
+      None of these operations was implemented in the Sprint 3 MVP (S3-01, #124 option A).
     x-mvp-scope: final
   - name: Ingredients
     description: Ingredient catalogue (name, unit of measure, low-stock threshold, active flag). Ingredients are deactivated, never hard-deleted.
@@ -210,6 +219,9 @@ paths:
       responses:
         '200':
           description: Authentication succeeded.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
           content:
             application/json:
               schema:
@@ -232,7 +244,10 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Invalid username or password, or the account is inactive.
+          description: '`INVALID_CREDENTIALS`: invalid username or password, or the account is inactive.'
+          headers:
+            WWW-Authenticate:
+              $ref: '#/components/headers/WWWAuthenticate'
           content:
             application/problem+json:
               schema:
@@ -257,6 +272,9 @@ paths:
       responses:
         '200':
           description: The current user.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
           content:
             application/json:
               schema:
@@ -274,10 +292,10 @@ paths:
       operationId: listUsers
       summary: List staff users
       description: |
-        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
-        stage.**
+        Roles: MANAGER. Lists staff accounts, inactive ones included unless `active` is set.
 
-        Roles: MANAGER.
+        **Order (guaranteed):** `username` ascending. Usernames are unique, so pagination is
+        stable in this order.
       x-mvp-scope: final
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -307,17 +325,22 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
     post:
       tags: [Users]
       operationId: createUser
       summary: Create a staff user
       description: |
-        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
-        stage.** In the MVP, staff accounts come from seed data.
+        Not implemented in the Final release (S4-01 scope decision, #265). Staff accounts come
+        from seed data.
 
         Roles: MANAGER. Grants a role and, optionally, the `ORDER_LATE_CANCEL` permission
         (meaningful for waiters; managers can always late-cancel).
       x-mvp-scope: final
+      x-pantrychef-status: planned
       requestBody:
         required: true
         content:
@@ -353,46 +376,11 @@ paths:
       operationId: getUser
       summary: Get a staff user
       description: |
-        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
-        stage.** Users read their own profile with `GET /auth/me`.
-
-        Roles: MANAGER.
+        Roles: MANAGER. Users read their own profile with `GET /auth/me`.
       x-mvp-scope: final
       responses:
         '200':
           description: The user.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    put:
-      tags: [Users]
-      operationId: updateUser
-      summary: Replace a staff user's profile, role and permissions
-      description: |
-        **Not implemented in the Sprint 3 MVP (S3-01, #124 option A); planned for the Final
-        stage.** In the MVP, roles and the `ORDER_LATE_CANCEL` permission come from seed
-        data and no API changes them.
-
-        Roles: MANAGER. Setting `active` to `false` deactivates the account (users are never
-        hard-deleted so that audit history stays intact). Permission changes are audited
-        (`USER_PERMISSIONS_CHANGED`).
-      x-mvp-scope: final
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserUpdate'
-      responses:
-        '200':
-          description: The updated user.
           content:
             application/json:
               schema:
@@ -405,8 +393,140 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      tags: [Users]
+      operationId: updateUser
+      summary: Change a staff user's active status and permissions
+      description: |
+        Roles: MANAGER. Changes only the active status (`active`) and the permissions
+        (`permissions`) of a staff account; see `UserUpdate`. Name, role and password cannot be
+        changed in this release, and any other field returns `422 VALIDATION_FAILED`.
+
+        Rules:
+
+        - A manager cannot deactivate their own account: `409 CANNOT_DEACTIVATE_SELF`.
+        - The last active manager cannot be deactivated: `409 LAST_ACTIVE_MANAGER`. The check runs
+          in the same transaction as the update, so concurrent requests cannot leave the
+          restaurant without an active manager.
+        - `ORDER_LATE_CANCEL` can only be given to a `WAITER`: `422 VALIDATION_FAILED` with
+          `errors[].field` `permissions`.
+        - `active: false` deactivates the account; it is never deleted (ADR-008). `active: true`
+          reactivates it.
+        - Every change writes an audit entry (`entityType: USER`) with the actor and, in
+          `details`, the old and new values: a change of `active` writes `USER_STATUS_CHANGED`,
+          a change of `permissions` writes `USER_PERMISSIONS_CHANGED`. When one request changes
+          both, two separate entries are written. A request that changes nothing returns `200`
+          with the current state and writes no audit entry.
+
+        **When a change takes effect:** on the user's next request. The server checks the
+        account's active status and permissions on every request, so an access token issued
+        before the account was deactivated gets `401 UNAUTHENTICATED` at once, and a granted or
+        removed permission applies from the next request without signing in again.
+      x-mvp-scope: final
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+            examples:
+              deactivate:
+                summary: Deactivate an account
+                value:
+                  active: false
+              grantLateCancel:
+                summary: Give a waiter the late-cancel permission
+                value:
+                  permissions: [ORDER_LATE_CANCEL]
+      responses:
+        '200':
+          description: The user after the change, or unchanged when the request changed nothing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: |
+            `CANNOT_DEACTIVATE_SELF`: `active: false` was sent for the caller's own account; or
+            `LAST_ACTIVE_MANAGER`: `active: false` was sent for the only active manager. Nothing
+            was changed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                cannotDeactivateSelf:
+                  summary: A manager tries to deactivate their own account
+                  value:
+                    type: /problems/cannot-deactivate-self
+                    title: Cannot deactivate own account
+                    status: 409
+                    code: CANNOT_DEACTIVATE_SELF
+                    detail: A manager cannot deactivate their own account.
+                    instance: /v1/users/3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a07
+                lastActiveManager:
+                  summary: Deactivating the only active manager
+                  value:
+                    type: /problems/last-active-manager
+                    title: Last active manager
+                    status: 409
+                    code: LAST_ACTIVE_MANAGER
+                    detail: The last active manager cannot be deactivated.
+                    instance: /v1/users/3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a07
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '422':
-          $ref: '#/components/responses/UnprocessableContent'
+          description: |
+            `VALIDATION_FAILED` with `errors[]`: the body is empty or has a field other than
+            `active` and `permissions`, a value has the wrong type, or `ORDER_LATE_CANCEL` was
+            sent for a user whose role is not `WAITER`. Nothing was changed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                permissionNotApplicable:
+                  summary: ORDER_LATE_CANCEL for a chef
+                  value:
+                    type: /problems/validation-failed
+                    title: Validation failed
+                    status: 422
+                    code: VALIDATION_FAILED
+                    detail: One or more fields are invalid.
+                    instance: /v1/users/3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a02
+                    errors:
+                      - field: permissions
+                        message: ORDER_LATE_CANCEL can only be given to a WAITER.
+                roleChangeNotAllowed:
+                  summary: A field other than active and permissions
+                  value:
+                    type: /problems/validation-failed
+                    title: Validation failed
+                    status: 422
+                    code: VALIDATION_FAILED
+                    detail: One or more fields are invalid.
+                    instance: /v1/users/3f1c6a52-8d0e-4b8a-9c41-6f2b7e5d1a01
+                    errors:
+                      - field: role
+                        message: property role should not exist
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /ingredients:
     get:
@@ -650,6 +770,11 @@ paths:
         Roles: MANAGER, CHEF, WAITER. Returns `onHand`, `reserved` and `available`
         (`onHand - reserved`) for every ingredient, including inactive ingredients
         (`ingredientActive: false`) unless `active` is set.
+
+        **Order (guaranteed):** items are sorted by the ingredient name ignoring letter case
+        (`lower(name)`) in ascending order, then by `name`, then by ingredient `id`. This order is
+        total, so pagination is stable: while the data does not change, each matching item
+        appears on exactly one page.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
@@ -1145,6 +1270,25 @@ paths:
         ingredient stay unchanged. An empty `lines` or a repeated `ingredientId` returns
         `422 VALIDATION_FAILED` with `errors[]` (see `RecipeInput`). The change is audited
         (`RECIPE_UPDATED`).
+
+        **Same content, no new version:** if the request has the same set of ingredients and
+        quantities as the menu item's current recipe version (line order does not matter), no
+        new version is created and no audit entry is written; the current version is returned
+        with `200`. This holds even if an ingredient in the lines has been deactivated since:
+        the request returns `200` and nothing changes. An inactive ingredient is rejected with
+        `422 INGREDIENT_INACTIVE` only when a new version would be created. If anything differs,
+        a new version is created as described above (ADR-007).
+        The comparison uses the version that is current when the request is processed. Requests
+        for the same menu item are applied one at a time, so:
+        - a repeated request or a retry creates no new version as long as the current version
+          still has the same content;
+        - of two concurrent requests with the same content, at most one creates a new version;
+          the other finds that content in the current version and returns `200` without a new
+          version;
+        - if a different update has changed the current version in between, a retry is compared
+          with that version and creates a new version when its content differs.
+        This operation has no `Idempotency-Key`; clients need no change, and the operation keeps
+        the meaning of `PUT`.
       requestBody:
         required: true
         content:
@@ -1153,7 +1297,7 @@ paths:
               $ref: '#/components/schemas/RecipeInput'
       responses:
         '200':
-          description: The updated recipe.
+          description: The current recipe version, either the new version or, when the content was the same, the unchanged current version.
           content:
             application/json:
               schema:
@@ -1659,7 +1803,12 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: JWT access token from `POST /auth/login`. The token carries the user's role and permissions.
+      description: |
+        JWT access token from `POST /auth/login`. The token carries the user's role and
+        permissions, but the server checks the account's active status and current permissions
+        on every request. A change by `PUT /users/{userId}` takes effect on the user's next
+        request: a token issued before the account was deactivated gets `401 UNAUTHENTICATED`
+        at once, and a granted or removed permission applies without signing in again.
 
   parameters:
     UserId:
@@ -1790,6 +1939,23 @@ components:
       schema:
         type: integer
         minimum: 1
+    WWWAuthenticate:
+      description: |
+        Authentication challenge, sent with every `401` (RFC 9110, RFC 6750). Bearer is the only
+        accepted scheme.
+
+        - `Bearer error="invalid_token"`: the request sent a Bearer token and it was rejected
+          (malformed, wrongly signed or expired, or its account no longer exists or is inactive).
+        - `Bearer`: every other `401`, for example no `Authorization` header, another scheme, or
+          `INVALID_CREDENTIALS` from `POST /auth/login`.
+      schema:
+        type: string
+        enum: ['Bearer', 'Bearer error="invalid_token"']
+    CacheControlNoStore:
+      description: '`no-store`: the response holds an access token or account data and must not be stored by any cache.'
+      schema:
+        type: string
+        const: no-store
 
   responses:
     BadRequest:
@@ -1807,7 +1973,10 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Unauthorized:
-      description: The access token is missing, invalid or expired.
+      description: '`UNAUTHENTICATED`: the access token is missing, invalid or expired, or its account no longer exists or is inactive.'
+      headers:
+        WWW-Authenticate:
+          $ref: '#/components/headers/WWWAuthenticate'
       content:
         application/problem+json:
           schema:
@@ -1974,6 +2143,8 @@ components:
         - CLIENT_ERROR
         - INTERNAL_ERROR
         - SERVICE_UNAVAILABLE
+        - CANNOT_DEACTIVATE_SELF
+        - LAST_ACTIVE_MANAGER
     FieldError:
       type: object
       required: [field, message]
@@ -2042,8 +2213,9 @@ components:
       type: string
       description: |
         Additional permission. `ORDER_LATE_CANCEL` lets a waiter cancel orders in
-        `PREPARING` or `READY`. It does not create a new role. In the Sprint 3 MVP it is
-        assigned through seed data; no API grants or revokes it (S3-01, #124).
+        `PREPARING` or `READY`. It does not create a new role and only a `WAITER` can hold it.
+        Seed data assigns it; in the Final release a manager also grants or removes it with
+        `PUT /users/{userId}` (S4-01, #265). In the Sprint 3 MVP no API changed it (S3-01, #124).
       enum: [ORDER_LATE_CANCEL]
     LoginRequest:
       type: object
@@ -2141,21 +2313,28 @@ components:
             $ref: '#/components/schemas/Permission'
     UserUpdate:
       type: object
-      required: [fullName, role, permissions, active]
+      additionalProperties: false
+      minProperties: 1
+      description: |
+        Changes the active status, the permissions, or both. Both fields are optional, but at
+        least one must be sent. An empty body, or any other field (for example `fullName`,
+        `role` or `password`), returns `422 VALIDATION_FAILED` with `errors[]`.
       properties:
-        fullName:
-          type: string
-          minLength: 1
-          maxLength: 100
-        role:
-          $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+          description: |
+            `false` deactivates the account and `true` reactivates it. A manager cannot
+            deactivate their own account (`409 CANNOT_DEACTIVATE_SELF`) or the last active
+            manager (`409 LAST_ACTIVE_MANAGER`).
         permissions:
           type: array
           uniqueItems: true
+          description: |
+            The complete new list of permissions; it replaces the current list, so `[]` removes
+            `ORDER_LATE_CANCEL`. `ORDER_LATE_CANCEL` can only be given to a `WAITER`
+            (`422 VALIDATION_FAILED`, `errors[].field`: `permissions`).
           items:
             $ref: '#/components/schemas/Permission'
-        active:
-          type: boolean
     UserPage:
       type: object
       required: [items, page]
@@ -2354,7 +2533,7 @@ components:
       enum: [RESERVE, RELEASE, CONSUME, ADJUSTMENT]
     StockMovement:
       type: object
-      required: [id, ingredientId, type, quantity, onHandAfter, reservedAfter, performedBy, createdAt]
+      required: [id, ingredientId, ingredientName, unit, type, quantity, onHandAfter, reservedAfter, performedBy, createdAt]
       properties:
         id:
           type: string
@@ -2362,6 +2541,17 @@ components:
         ingredientId:
           type: string
           format: uuid
+        ingredientName:
+          type: string
+          description: Current name of the ingredient. After a rename, every movement of the ingredient, older ones included, shows the new name.
+        unit:
+          $ref: '#/components/schemas/Unit'
+          description: |
+            Unit of `quantity`, `onHandAfter` and `reservedAfter` at the time of the movement
+            (snapshot). If the ingredient's unit is changed later, the movement keeps its own unit.
+
+            Compatibility note: movements recorded before API 0.5.0 have no stored unit. The
+            database migration fills them with the unit the ingredient has when the migration runs.
         type:
           $ref: '#/components/schemas/StockMovementType'
         quantity:
@@ -2817,15 +3007,17 @@ components:
     AuditAction:
       type: string
       description: |
-        Audited action. `USER_PERMISSIONS_CHANGED` is written by `PUT /users/{userId}`, which
-        is not implemented in the Sprint 3 MVP, so this value has no writer in the MVP. It
-        stays in the enum (and in the database `CHECK` constraint) for the Final stage.
+        Audited action. `PUT /users/{userId}` writes `USER_STATUS_CHANGED` for a change of a
+        staff account's active status and `USER_PERMISSIONS_CHANGED` for a change of its
+        permissions, each with the old and new values in `details`; a request that changes both
+        writes two entries. `USER_PERMISSIONS_CHANGED` had no writer in the Sprint 3 MVP.
       enum:
         - ORDER_CANCELLED
         - ORDER_LATE_CANCELLED
         - STOCK_ADJUSTED
         - RECIPE_UPDATED
         - USER_PERMISSIONS_CHANGED
+        - USER_STATUS_CHANGED
         - INGREDIENT_DEACTIVATED
         - INGREDIENT_REACTIVATED
     AuditLogEntry:
@@ -2841,7 +3033,7 @@ components:
           $ref: '#/components/schemas/UserSummary'
         entityType:
           type: string
-          description: Type of the affected entity. `USER` has no writer in the Sprint 3 MVP (see `AuditAction`).
+          description: Type of the affected entity. `USER` is written by `PUT /users/{userId}` (see `AuditAction`).
           enum: [ORDER, INGREDIENT, MENU_ITEM, USER]
         entityId:
           type: string
