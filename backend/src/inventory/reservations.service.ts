@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import type { Database, Unit } from '../database/database.types';
 import type { StockRow } from './inventory.types';
 
@@ -239,7 +240,7 @@ function assertResolvable(orderId: string, reservations: ReadonlyArray<{ ingredi
   }
   const notLocked = [...new Set(reservations.map((reservation) => reservation.ingredient_id))].filter((id) => !locked.has(id));
   if (notLocked.length > 0) {
-    throw new Error(`The stock rows of ingredients ${notLocked.sort().join(', ')} were not locked before their reservations changed.`);
+    throw new Error(`The stock rows of ingredients ${notLocked.sort(compareCodeUnits).join(', ')} were not locked before their reservations changed.`);
   }
 }
 
@@ -267,7 +268,7 @@ function assertValidInput({ lines, lockedStock }: ReserveForOrderInput): void {
     }
   }
   if (notLocked.size > 0) {
-    throw new Error(`The stock rows of ingredients ${[...notLocked].sort().join(', ')} are not locked by the caller.`);
+    throw new Error(`The stock rows of ingredients ${[...notLocked].sort(compareCodeUnits).join(', ')} are not locked by the caller.`);
   }
 }
 

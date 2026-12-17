@@ -4,7 +4,8 @@ import { JwtService } from '@nestjs/jwt';
 import { signTestToken, testJwtSecret, unsignedToken } from '../../test/support/auth-fixtures';
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
-import type { AuthenticatedRequest } from './authenticated-user';
+import type { AccountAccessService } from './account-access.service';
+import type { AuthenticatedRequest, AuthenticatedUser } from './authenticated-user';
 import { Public } from './decorators';
 import { JwtAuthGuard, bearerTokenOf, toAuthenticatedUser } from './jwt-auth.guard';
 
@@ -39,17 +40,29 @@ function contextFor(
   return { context, request };
 }
 
+type Accounts = Pick<AccountAccessService, 'currentUser'>;
+type CurrentUserFn = AccountAccessService['currentUser'];
+
+function accountsMock() {
+  return jest.fn<ReturnType<CurrentUserFn>, Parameters<CurrentUserFn>>();
+}
+
+/** An account check that finds the token's account active, with the role and permissions of the token. */
+function accountsEchoingToken() {
+  return { currentUser: accountsMock().mockImplementation((verified) => Promise.resolve(verified)) };
+}
+
 /**
  * The guard gets a JwtService without module verify options, so these tests
  * show that the guard itself restricts the algorithm to HS256.
  */
-function guard(): JwtAuthGuard {
-  return new JwtAuthGuard(new JwtService({ secret: testJwtSecret() }), new Reflector());
+function guard(accounts: Accounts = accountsEchoingToken()): JwtAuthGuard {
+  return new JwtAuthGuard(new JwtService({ secret: testJwtSecret() }), new Reflector(), accounts as AccountAccessService);
 }
 
-async function expectUnauthenticated(authorization: string | undefined): Promise<void> {
+async function expectUnauthenticated(authorization: string | undefined, accounts: Accounts = accountsEchoingToken()): Promise<void> {
   const { context, request } = contextFor(authorization);
-  const error: unknown = await guard()
+  const error: unknown = await guard(accounts)
     .canActivate(context)
     .catch((e: unknown) => e);
 
@@ -159,6 +172,49 @@ describe('JwtAuthGuard', () => {
       const token = await new JwtService({ secret: testJwtSecret() }).signAsync(CLAIMS, { algorithm: 'HS256' });
       await expectUnauthenticated(`Bearer ${token}`);
     });
+  });
+});
+
+describe('JwtAuthGuard account check (ADR-013, S4-16)', () => {
+  const DATABASE_STATE: AuthenticatedUser = { id: USER_ID, role: 'CHEF', permissions: [] };
+
+  it('passes the verified token to the account check and puts the database role and permissions on the request', async () => {
+    const accounts = { currentUser: accountsMock().mockResolvedValue(DATABASE_STATE) };
+    const { context, request } = contextFor(`Bearer ${await signTestToken(CLAIMS)}`);
+
+    await expect(guard(accounts).canActivate(context)).resolves.toBe(true);
+
+    expect(accounts.currentUser).toHaveBeenCalledTimes(1);
+    expect(accounts.currentUser).toHaveBeenCalledWith({ id: USER_ID, role: 'WAITER', permissions: ['ORDER_LATE_CANCEL'] });
+    expect(request.user).toEqual(DATABASE_STATE);
+  });
+
+  it('returns the same 401 UNAUTHENTICATED when the account is missing or inactive', async () => {
+    const accounts = { currentUser: accountsMock().mockResolvedValue(undefined) };
+
+    await expectUnauthenticated(`Bearer ${await signTestToken(CLAIMS)}`, accounts);
+
+    expect(accounts.currentUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not read the account for a @Public() route or a rejected token', async () => {
+    const accounts = accountsEchoingToken();
+    const route = { handler: ProtectedRoutes.prototype.open, controller: ProtectedRoutes };
+
+    await expect(guard(accounts).canActivate(contextFor(undefined, route).context)).resolves.toBe(true);
+    await expectUnauthenticated('Bearer not-a-jwt', accounts);
+    await expectUnauthenticated(`Bearer ${await signTestToken({ ...CLAIMS, role: 'ADMIN' })}`, accounts);
+
+    expect(accounts.currentUser).not.toHaveBeenCalled();
+  });
+
+  it('lets a database error reach the exception filter instead of turning it into 401', async () => {
+    const failure = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
+    const accounts = { currentUser: accountsMock().mockRejectedValue(failure) };
+    const { context, request } = contextFor(`Bearer ${await signTestToken(CLAIMS)}`);
+
+    await expect(guard(accounts).canActivate(context)).rejects.toBe(failure);
+    expect(request.user).toBeUndefined();
   });
 });
 

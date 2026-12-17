@@ -11,6 +11,7 @@ import {
   type MigrationProvider,
   type MigrationResultSet,
 } from 'kysely/migration';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import { KYSELY } from './database.constants';
 import type { Database } from './database.types';
 
@@ -72,7 +73,7 @@ export class FolderMigrationProvider implements MigrationProvider {
     }
     const files = (await this.fs.readdir(this.folder))
       .filter((fileName) => MIGRATION_FILE.test(fileName))
-      .sort();
+      .sort(compareCodeUnits);
 
     const migrations: Record<string, Migration> = {};
     for (const fileName of files) {
