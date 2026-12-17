@@ -640,7 +640,7 @@ The confirmation covers:
 S4-29 (#270) was closed as completed and moved
 to Done on the Project Board.
 
-S4-11 fixture integration and S4-37 clean-machine
+S4-11 fixture integration and S4-35 clean-machine
 verification remain separate activities.
 
 Docker task closure does not establish verification
