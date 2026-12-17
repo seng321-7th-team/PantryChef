@@ -2,8 +2,11 @@
  * Small structural checks of response bodies against schemas of api/openapi.yaml 0.4.0 (`Order`,
  * `Problem` and what they contain) and 0.5.0 (`User`, `UserPage`), for tests that call the API over HTTP. Each check lists the
  * schema's required and optional properties and their types and formats; a property the schema
- * does not declare is reported too. No JSON Schema library is used (no new dependency).
+ * does not declare is reported too. No JSON Schema library is used (no new dependency). The
+ * `code` of a `Problem` must be one of `ErrorCode` as api/openapi.yaml lists them.
  */
+
+import { contractErrorCodes } from './contract-operations';
 
 type Check = (value: unknown, path: string, errors: string[]) => void;
 
@@ -155,7 +158,7 @@ const order = object(
 const stockShortage = object({ ingredientId: uuid, ingredientName: string, unit: oneOf(UNITS), required: number(), available: number() });
 
 const problem = object(
-  { type: string, title: string, status: integer(400, 599), code: string },
+  { type: string, title: string, status: integer(400, 599), code: oneOf(contractErrorCodes()) },
   {
     detail: string,
     instance: string,
