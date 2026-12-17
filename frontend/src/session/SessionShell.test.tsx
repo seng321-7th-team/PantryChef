@@ -234,16 +234,17 @@ describe('restoring a stored token', () => {
   it('shows a checking state, then the page, using the stored token for GET /auth/me', async () => {
     storeToken('stored-token');
     let answer!: (response: Response) => void;
-    // The waiter's Orders screen isn't connected to the API, so the only request is the session check.
-    const { calls } = renderApp('#/waiter/orders', (method, path) =>
-      path === '/auth/me' ? new Promise<Response>((resolve) => (answer = resolve)) : unexpected(method, path),
-    );
+    const { calls } = renderApp('#/waiter/orders', (method, path) => {
+      if (path === '/auth/me') return new Promise<Response>((resolve) => (answer = resolve));
+      return path === '/orders' ? json(EMPTY_ORDER_PAGE) : unexpected(method, path);
+    });
 
     expect(screen.getByText('Checking your session…')).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveLength(1));
     answer(json(waiter));
 
-    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+    // The waiter's Orders screen reads the list only after the session check.
+    expect(await screen.findByText('You have no active orders, and none ready or cancelled today.')).toBeInTheDocument();
     expect(calls[0]).toMatchObject({ method: 'GET', path: '/auth/me', authorization: 'Bearer stored-token' });
   });
 
@@ -339,6 +340,7 @@ describe('while signed in', () => {
     renderApp('#/waiter/orders', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (path === '/auth/login') return json(tokenFor(manager));
+      if (path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
