@@ -987,6 +987,28 @@ describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => 
     await answer();
   });
 
+  it('says an order exists after 422 IDEMPOTENCY_KEY_REUSED and offers no second send', async () => {
+    const { base: orders, store, sent, answer, rejectNext } = controlledService();
+    const { base, service } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    orders.failNextCreate('network');
+    await user.click(sendButton()!);
+    await answer();
+    const reads = base.calls.length;
+
+    rejectNext(problem(422, 'IDEMPOTENCY_KEY_REUSED'));
+    await user.click(within(order()).getByRole('button', { name: 'Retry' }));
+    await answer();
+
+    const alert = within(order()).getByRole('alert');
+    expect(alert).toHaveTextContent('An order already exists for this send');
+    expect(within(alert).getByRole('link', { name: 'Open Orders' })).toHaveAttribute('href', '#/waiter/orders');
+    expect(within(order()).getByText('Add dishes from the menu.')).toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+    expect(sent).toHaveLength(2);
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+  });
+
   it('keeps the draft locked and does not read the menu again when a Retry gets no clear answer', async () => {
     const { base: orders, store, sent, answer, rejectNext } = controlledService();
     const { base, service } = changingMenu();
