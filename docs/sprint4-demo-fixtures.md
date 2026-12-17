@@ -417,3 +417,106 @@ The following remain open:
 The local technical evidence does not constitute formal
 Final product acceptance, performance NFR acceptance or
 release authorization.
+
+## 15. Performance Fixture Coverage Remediation — December 17, 2026
+
+### 15.1. Quality Gate Finding
+
+The SonarQube analysis for PR #296 at revision
+`5a7cb8d2a5a5dbad7799dcbe7bee0affc4cdd1c2`
+reported a failed Quality Gate due to 51.1% coverage on new code,
+below the required 80% threshold.
+
+The targeted local coverage investigation identified insufficient
+automated coverage of the performance fixture implementation.
+
+### 15.2. Corrective Actions
+
+Added 32 focused unit tests across three new test suites:
+
+| Test suite | Tests | Result |
+| --- | ---: | --- |
+| final-performance-catalog.spec.ts | 13 | PASS |
+| final-performance-orders.spec.ts | 16 | PASS |
+| final-performance-lock.spec.ts | 3 | PASS |
+| Total | 32 | PASS |
+
+The new tests verify:
+
+- Performance catalog creation and repeatability.
+- Rejection of ambiguous or inconsistent catalog data.
+- Creation and lifecycle completion of 500 reference orders.
+- Reuse of completed orders without additional writes.
+- Database identity and waiter account validation.
+- Rejection of duplicate, cancelled or inconsistent orders.
+- Reference dataset, reservation, inventory and movement validation.
+- Advisory lock acquisition and release.
+- Lock release following fixture preparation failure.
+- Rejection of unrelated databases before lock acquisition.
+
+No production implementation, CI configuration, SonarQube
+exclusions or committed coverage thresholds were changed.
+
+### 15.3. Targeted Combined Coverage Results
+
+The existing seven test suites and three new unit test suites
+were executed together using the isolated fixture test database.
+
+| Source file | Previous line coverage | Updated line coverage |
+| --- | ---: | ---: |
+| final-demo-seed.ts | 79.05% | 79.05% |
+| final-performance-fixtures.ts | 15.38% | 97.69% |
+| final-staff-fixtures.ts | 93.75% | 93.75% |
+| Combined targeted coverage | 51.70% | 88.09% |
+
+Additional targeted coverage metrics:
+
+| Metric | Result |
+| --- | ---: |
+| Statements | 88.13% |
+| Branches | 92.05% |
+| Functions | 95.45% |
+| Lines | 88.09% |
+
+The combined targeted line coverage improved by 36.39
+percentage points.
+
+### 15.4. Local Verification Evidence
+
+| Verification | Result |
+| --- | --- |
+| Combined targeted test suites | 10/10 PASS |
+| Combined targeted tests | 110/110 PASS |
+| New unit tests | 32/32 PASS |
+| TypeScript typecheck | PASS |
+| ESLint for new test files | PASS |
+| Backend build | PASS |
+| Git diff check | PASS |
+| Isolated test database identity | PASS |
+
+The final combined test execution completed in 7.696 seconds.
+No tests were reported as failed or skipped.
+
+Coverage reports were generated outside the repository.
+The targeted diagnostic command used a temporary coverage
+threshold override without modifying repository configuration.
+
+### 15.5. Verification Boundaries and Remaining Actions
+
+The new unit tests use controlled mocks to verify fixture
+logic and failure handling. They do not replace actual
+PostgreSQL concurrency or interruption-recovery verification.
+
+The targeted local coverage result is not equivalent to
+SonarQube coverage on new code.
+
+The following remain pending:
+
+- CI verification of the updated candidate revision.
+- SonarQube Quality Gate confirmation.
+- Outstanding QA and DevOps coordination.
+- Final independent reviewer approval.
+- Remaining S4-11 acceptance criteria.
+
+S4-11 remains in progress. This remediation does not
+constitute final product acceptance or submission approval.
