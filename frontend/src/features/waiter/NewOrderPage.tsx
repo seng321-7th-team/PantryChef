@@ -366,7 +366,7 @@ function NewOrderScreen({ mode, submissions, menuService, myOrders = null }: New
   }
 
   return (
-    <main className="page">
+    <main className="page page--waiter">
       <div className="page__title-row">
         <div>
           <h1 className="page__title">New order</h1>

@@ -22,7 +22,7 @@ export function WaiterOrdersPage({ mode, own = null }: WaiterOrdersPageProps) {
   const orders = useMemo(() => todaysSampleOrders(), []);
   if (mode === 'http' && own) {
     return (
-      <main className="page">
+      <main className="page page--waiter">
         <div className="page__title-row">
           <h1 className="page__title">Orders</h1>
         </div>

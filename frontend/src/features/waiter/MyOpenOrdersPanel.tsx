@@ -103,7 +103,7 @@ export function MyOpenOrdersPanel({ service, userId, options, cancel = null, ref
         <h2 id="my-open-orders" ref={headingRef} tabIndex={-1} className="panel__title">
           My open orders
         </h2>
-        <span className="small muted">
+        <span className="small muted title-row__refresh">
           {lastUpdated ? `Updated ${lastUpdated}` : null}
           {data ? (
             <button type="button" className="btn btn--outline-quiet" onClick={refreshNow} disabled={refreshing}>

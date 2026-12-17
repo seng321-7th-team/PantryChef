@@ -80,6 +80,12 @@ describe("Waiter's Orders screen (#256)", () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
+  it('says so when an order has no table', async () => {
+    setup([{ ...order(1, 'PENDING'), tableLabel: '' }]);
+    await rows();
+    expect(screen.getByRole('cell', { name: /No table/ })).toBeInTheDocument();
+  });
+
   it('shows the empty state', async () => {
     setup([]);
     expect(await screen.findByText('You have no active orders, and none ready or cancelled today.')).toBeInTheDocument();

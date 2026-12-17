@@ -88,7 +88,8 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDe
             ) : null}
             <td role="cell" className="muted table__inline">
               <CellLabel>Table</CellLabel>
-              {order.tableLabel}
+              {/* The waiter's list says so, like My open orders; the manager's lists stay as they were. */}
+              {order.tableLabel || (viewer === 'waiter' ? 'No table' : null)}
             </td>
             <td role="cell" className="table__wide">
               <CellLabel>Items</CellLabel>

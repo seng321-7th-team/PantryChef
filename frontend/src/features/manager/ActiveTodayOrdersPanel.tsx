@@ -61,7 +61,7 @@ export function ActiveTodayOrdersPanel({ service, canLateCancel, createIdempoten
           <p className="small muted">{description}</p>
           {own ? <p className="small muted">Late cancel: only a manager or authorized waiter</p> : null}
         </div>
-        <span className="small muted">
+        <span className="small muted title-row__refresh">
           {lastUpdated ? `Updated ${lastUpdated}` : null}
           {data ? (
             <button type="button" className="btn btn--outline-quiet" onClick={refreshNow} disabled={refreshing}>
