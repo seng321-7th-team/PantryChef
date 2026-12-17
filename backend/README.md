@@ -31,6 +31,12 @@ in `backend/.env` wins.
 | `PORT` | no | `8080` | `8080` |
 | `JWT_SECRET` | yes | – (no default) | a random value of at least 32 bytes, see below |
 | `JWT_EXPIRES_IN_SECONDS` | no | `3600` | `900` (an integer from 1 to 3600, NFR-17) |
+| `DEMO_SEED_PASSWORD` | only for the seed | – | 8-128 characters |
+| `SEED_DEMO_DATA` | no | off; `true` in `docker-compose.yml` | `true` loads the demo data at startup when there are no users yet |
+
+`DATABASE_URL`, `JWT_SECRET` and `DEMO_SEED_PASSWORD` can also come from a file: set
+`DATABASE_URL_FILE`, `JWT_SECRET_FILE` or `DEMO_SEED_PASSWORD_FILE` to its path and leave the variable
+empty. `docker-compose.yml` uses this for the values that its `setup` service writes.
 
 A missing or invalid variable stops the API at startup with a message that names it.
 
@@ -66,6 +72,7 @@ reachable and `503` with `"status": "DOWN"` when it is not.
 | `npm run typecheck` | Type-checks `src/` and `test/` without writing files (the build leaves out `test/` and Jest doesn't check types) |
 | `npm test` | Jest unit tests (no database needed) |
 | `npm run test:cov` | Jest with a coverage report in `coverage/`; fails if line coverage is under 50% (`coverageThreshold`, the CI gate of S3-27) |
+| `npm run test:unit:cov` | Only the unit tests in `src/`, without the database and HTTP tests in `test/`; report in `coverage-unit/`, same 50% limit (S4-32) |
 
 Jest runs with `--experimental-vm-modules` because NestJS 12 and Kysely are published as ES
 modules, while this project compiles to CommonJS and loads them through Node's `require(esm)`.

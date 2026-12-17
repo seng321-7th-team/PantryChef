@@ -31,12 +31,13 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Docs link check | Every PR | Already exists | No |
 | Backend build and test | Every PR | `npm ci`, ESLint, type check (`npm run typecheck`, tests included), `npm run build` and Jest tests in `backend/` (the PostgreSQL integration tests run too, through `TEST_DATABASE_URL`), then starts the API against a PostgreSQL 18 service container (migrations run on start) and waits for `GET /v1/health` to return 200 | Yes (S3-26 PR #159, required in S3-28) |
 | Backend coverage gate | Every PR | Step in `Backend build and test`: `npm run test:cov` (unit and PostgreSQL integration tests); fails if line coverage of `backend/src` is under 50% | Yes, as part of `Backend build and test` (S3-27, PR #137) |
+| Backend unit-only coverage gate | Every PR | Step in `Backend build and test`: `npm run test:unit:cov` (only the specs in `backend/src`, no database); fails if line coverage of `backend/src` is under 50%. Report: `backend-unit-coverage` artifact | Yes, as part of `Backend build and test` (S4-32) |
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema | Yes, with the backend job (S3-26) |
-| Docker Compose check | Every PR | Builds and starts `web`, `api` and `db` from `docker-compose.yml`, checks that every migration was applied, calls `/v1/health` and the web app through nginx, runs the demo seed twice and signs in as `demo_manager` | No (S3-29, PRs #122, #171) |
+| Docker Compose check | Every PR | Builds and starts the system with `docker compose up` and no `.env`, checks that every migration was applied, calls `/v1/health` and the web app through nginx and signs in as `demo_manager`. Then it runs the seed again, restarts the containers, restores a database backup ([`backup-restore.md`](backup-restore.md)), starts once more with values from `.env` and repeats the sign-in | No (S3-29, PRs #122, #171) |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
-| SonarQube analysis | Every PR | Code smells, duplication, technical debt | Final |
+| SonarQube analysis | Every PR | Code smells, duplication, technical debt and coverage on SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | No (S4-30) |
 
 New jobs become required only after they pass once on `develop`. Otherwise every open PR would be blocked by a job that cannot pass yet. The OpenAPI lint job worked the same way in Sprint 1: it skipped until `api/openapi.yaml` existed.
 
@@ -59,7 +60,7 @@ The frontend gate is active since S3-27. It counts every file under `frontend/sr
 |---|---|
 | `backend/Dockerfile` | Multi-stage build: `npm ci` and `npm run build`, then a small Node.js runtime image with production dependencies only, running as a non-root user |
 | `frontend/Dockerfile` | Builds the React app to static files, then serves them with nginx, which also forwards `/v1` to the backend |
-| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume, the same three containers as ADR-011. Demo data: `docker compose exec api npm run seed` (S3-11) |
+| `docker-compose.yml` | `web`, `api` and `db` (PostgreSQL) with a named volume, the same three containers as ADR-011. A one-time `setup` service generates missing passwords, and the API loads the demo data (S3-11) on the first start |
 | `.env.example` | Every variable the containers need, with dummy values |
 
 Two backend jobs run inside the `api` container, so no extra container is needed:
@@ -113,4 +114,4 @@ Keeping the Node.js version in one file means CI and Docker cannot drift apart.
 |---|---|
 | ORM and migration tool | Ayşe, in the Sprint 3 skeleton |
 | Coverage scope for the 50% gate: folders, metric, whether mock and sample files count. For now `frontend/src` and `backend/src` with line coverage (S3-27) | Beyzanur (S3-23), Emre |
-| SonarQube: SonarCloud (free for public repos) or a local SonarQube container | Emre |
+| SonarQube: SonarCloud (free for public repos) or a local SonarQube container. Decided in S4-30: SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | Emre |
