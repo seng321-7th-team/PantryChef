@@ -20,6 +20,12 @@ import type {
 import { RecipesService } from '../catalog/recipes/recipes.service';
 import { seedDemoData } from './seed';
 import { prepareFinalStaffFixtures } from './final-staff-fixtures';
+import {
+  preparePerformanceCatalog,
+  preparePerformanceOrders,
+  verifyPerformanceDataset,
+  withPerformanceFixtureLock,
+} from './final-performance-fixtures';
 
 export const FINAL_ENVIRONMENTS = {
   jury: 'pantrychef_s4_jury_demo',
@@ -80,7 +86,12 @@ export function assertFinalDatabase(
 
 interface ApiClient {
   get<T>(path: string): Promise<T>;
-  post<T>(path: string, body: object): Promise<T>;
+  post<T>(
+    path: string,
+    body: object,
+    idempotencyKey?: string,
+  ): Promise<T>;
+  patch<T>(path: string, body: object): Promise<T>;
   deactivate(id: string): Promise<Ingredient>;
 }
 
@@ -90,11 +101,15 @@ async function jsonRequest<T>(
   method: string,
   token?: string,
   body?: object,
+  idempotencyKey?: string,
 ): Promise<T> {
   const response = await fetch(`${base}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
+      ...(idempotencyKey ? {
+        'Idempotency-Key': idempotencyKey,
+      } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -111,41 +126,74 @@ async function jsonRequest<T>(
   return (await response.json()) as T;
 }
 
-async function createApiClient(
+export async function createApiClient(
   base: string,
   password: string,
+  role: 'MANAGER' | 'WAITER' | 'CHEF' = 'MANAGER',
 ): Promise<ApiClient> {
-  const login = await jsonRequest<TokenResponse>(
+  const username = {
+    MANAGER: 'demo_manager',
+    WAITER: 'demo_waiter',
+    CHEF: 'demo_chef',
+  }[role];
+
+  const authenticate = () => jsonRequest<TokenResponse>(
     base,
     '/auth/login',
     'POST',
     undefined,
-    { username: 'demo_manager', password },
+    { username, password },
   );
 
-  if (
-    login.user.role !== 'MANAGER' ||
-    login.user.username !== 'demo_manager' ||
-    !login.accessToken
-  ) {
-    throw new Error('Demo manager authentication failed.');
+  let token = '';
+  let refreshAt = 0;
+
+  async function getToken(): Promise<string> {
+    if (!token || Date.now() >= refreshAt) {
+      const login = await authenticate();
+
+      if (
+        login.user.role !== role ||
+        login.user.username !== username ||
+        !login.accessToken ||
+        !Number.isFinite(login.expiresIn) ||
+        login.expiresIn <= 0
+      ) {
+        throw new Error(`Demo ${role} authentication failed.`);
+      }
+
+      token = login.accessToken;
+      refreshAt = Date.now() +
+        Math.max(0, login.expiresIn * 1000 - 30000);
+    }
+
+    return token;
   }
 
-  const token = login.accessToken;
+  await getToken();
 
   return {
-    get: <T>(path: string) =>
-      jsonRequest<T>(base, path, 'GET', token),
+    get: async <T>(path: string) =>
+      jsonRequest<T>(base, path, 'GET', await getToken()),
 
-    post: <T>(path: string, body: object) =>
-      jsonRequest<T>(base, path, 'POST', token, body),
+    post: async <T>(
+      path: string,
+      body: object,
+      idempotencyKey?: string,
+    ) =>
+      jsonRequest<T>(
+        base, path, 'POST', await getToken(), body, idempotencyKey,
+      ),
 
-    deactivate: (id: string) =>
+    patch: async <T>(path: string, body: object) =>
+      jsonRequest<T>(base, path, 'PATCH', await getToken(), body),
+
+    deactivate: async (id: string) =>
       jsonRequest<Ingredient>(
         base,
         `/ingredients/${id}`,
         'DELETE',
-        token,
+        await getToken(),
       ),
   };
 }
@@ -156,7 +204,7 @@ export interface FinalDemoSeedResult {
   inactiveLowStockId: string;
 }
 
-async function prepareIngredient(
+export async function prepareIngredient(
   api: ApiClient,
   definition: DemoIngredientDefinition,
 ): Promise<string> {
@@ -387,51 +435,83 @@ export async function main(): Promise<void> {
       identity.rows[0]?.database_name ?? '',
     );
 
-    await app.get(MigrationRunner).migrateToLatest();
+    const prepareFixtures = async (): Promise<void> => {
+      await app.get(MigrationRunner).migrateToLatest();
 
-    await seedDemoData(
-      db,
-      app.get(InventoryService),
-      app.get(RecipesService),
-      password,
-    );
+      await seedDemoData(
+        db,
+        app.get(InventoryService),
+        app.get(RecipesService),
+        password,
+      );
 
-    const staffIds = await prepareFinalStaffFixtures(db, password);
+      const staffIds = await prepareFinalStaffFixtures(db, password);
 
-    console.log(`PASS | Final staff fixtures: ${staffIds.length}`);
+      console.log(`PASS | Final staff fixtures: ${staffIds.length}`);
 
-    await app.listen(0, '127.0.0.1');
+      await app.listen(0, '127.0.0.1');
 
-    const address = app.getHttpServer().address() as AddressInfo;
+      const address = app.getHttpServer().address() as AddressInfo;
 
-    const result = await prepareFinalDemoData(
-      `http://127.0.0.1:${address.port}/v1`,
-      password,
-    );
-
-    Logger.log(
-      JSON.stringify({
-        environment,
-        database: FINAL_ENVIRONMENTS[environment],
-        activeLowStockCount: result.lowStockIds.length,
-        sufficientStockCount: 1,
-        inactiveControlCount: 1,
-      }),
-      'FinalDemoSeed',
-    );
-
-    if (openingStock !== undefined) {
-      await prepareTomatoOpeningStock(
+      const result = await prepareFinalDemoData(
         `http://127.0.0.1:${address.port}/v1`,
         password,
-        openingStock,
       );
-      console.log(`PASS | Tomato opening stock: ${openingStock} g`);
-    } else {
-      console.log('INFO | Tomato opening stock not configured');
-    }
 
-    console.log('PASS | Final fixture preparation completed');
+      Logger.log(
+        JSON.stringify({
+          environment,
+          database: FINAL_ENVIRONMENTS[environment],
+          activeLowStockCount: result.lowStockIds.length,
+          sufficientStockCount: 1,
+          inactiveControlCount: 1,
+        }),
+        'FinalDemoSeed',
+      );
+
+      if (openingStock !== undefined) {
+        await prepareTomatoOpeningStock(
+          `http://127.0.0.1:${address.port}/v1`,
+          password,
+          openingStock,
+        );
+        console.log(`PASS | Tomato opening stock: ${openingStock} g`);
+      } else {
+        console.log('INFO | Tomato opening stock not configured');
+      }
+
+
+      if (environment === 'performance') {
+        const base = `http://127.0.0.1:${address.port}/v1`;
+
+        const manager = await createApiClient(base, password);
+        const waiter = await createApiClient(base, password, 'WAITER');
+        const chef = await createApiClient(base, password, 'CHEF');
+
+        const catalog = await preparePerformanceCatalog(manager);
+
+        const orderIds = await preparePerformanceOrders(
+          db,
+          waiter,
+          chef,
+          catalog.menuItemIds,
+        );
+
+        await verifyPerformanceDataset(
+          db,
+          catalog.ingredientId,
+          orderIds,
+        );
+      }
+
+      console.log('PASS | Final fixture preparation completed');
+    };
+
+    if (environment === 'performance') {
+      await withPerformanceFixtureLock(db, prepareFixtures);
+    } else {
+      await prepareFixtures();
+    }
   } finally {
     await app.close();
   }

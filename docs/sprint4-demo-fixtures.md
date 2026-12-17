@@ -142,8 +142,10 @@ or fixture definitions cause execution to fail.
 After consuming opening stock, the loader must not be
 treated as a reset mechanism.
 
-Concurrent execution and interrupted-load recovery have
-not yet been formally verified.
+Sequential and concurrent reruns of the completed performance
+dataset were verified locally on December 17, 2026.
+Concurrent first-time initialization and actual interrupted-load
+recovery remain unverified.
 
 ## 10. Automated Verification
 
@@ -188,11 +190,13 @@ They do not constitute formal E2E or performance acceptance.
 ## 12. Outstanding Coordination and Acceptance Gates
 
 - S4-01 formal scope approval.
-- Staff administration fixture alignment.
+- Formal Staff administration scope and contract alignment;
+  local Staff fixture implementation and integration tests passed.
 - QA confirmation of E2E and performance stock capacity.
 - Automated E2E and performance environment integration.
 - Docker fixture integration coordination.
-- Concurrent and interrupted-load verification.
+- Concurrent first-time initialization and interrupted-load
+  verification; concurrent reruns of a completed dataset passed.
 - Final revision CI evidence.
 - Independent reviewer approval.
 
@@ -202,3 +206,214 @@ values remain pending QA coordination.
 
 No formal Final product acceptance or release
 authorization is implied by this document.
+
+
+## 13. Performance Reference Dataset
+
+### 13.1 Environment and fixture configuration
+
+The performance loader targets only the dedicated local
+`pantrychef_s4_performance` database.
+
+The reference dataset supplements the existing demo baseline
+without changing the jury or E2E fixture definitions.
+
+| Fixture | Value |
+| --- | ---: |
+| Total ingredients | 55 |
+| Total menu items | 20 |
+| Additional performance menu items | 19 |
+| Reference orders | 500 |
+| Reference order status | READY |
+| Portions per reference order | 1 |
+| Reference ingredient opening stock | 100000 g |
+| Ingredient quantity per portion | 100 g |
+| Reference ingredient consumed stock | 50000 g |
+| Reference ingredient remaining stock | 50000 g |
+| Reference ingredient reserved stock | 0 g |
+| Reference ingredient available stock | 50000 g |
+
+The 19 performance menu items use deterministic names and
+a dedicated reference ingredient. Each reference order is
+created through the Waiter API and advanced through
+PREPARING and READY through the Chef API.
+
+The 500 READY orders are a locally verified candidate dataset,
+not a formally approved QA status distribution.
+
+### 13.2 Local execution
+
+Create the dedicated local PostgreSQL database before execution.
+Use valid local database credentials and the existing demo seed
+password. Existing fixture accounts must use compatible credentials.
+
+```bash
+cd backend
+
+export DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/pantrychef_s4_performance"
+export FINAL_FIXTURE_ENV="performance"
+export JWT_SECRET="$(openssl rand -hex 32)"
+export JWT_EXPIRES_IN_SECONDS=3600
+
+# Supply DEMO_SEED_PASSWORD securely in the local environment.
+# Do not commit credentials or secret values.
+
+unset FINAL_TOMATO_OPENING_STOCK
+
+npm run build
+node dist/seed/final-demo-seed.js
+```
+
+The technical reference dataset can be prepared without Tomato
+opening stock. The proposed performance Tomato capacity of
+540000 g remains pending QA confirmation and was not applied
+during the December 17 verification.
+
+### 13.3 Repeatability and recovery design
+
+The performance loader uses persistent order markers and
+deterministic idempotency keys.
+
+Existing matching orders are reused. Missing orders are created
+through the API. Existing PENDING and PREPARING orders can be
+advanced to READY by the loader.
+
+Conflicting order definitions, duplicate markers and CANCELLED
+reference orders cause execution to fail.
+
+A PostgreSQL advisory lock serializes cooperating performance
+loader executions. The loader verifies the database identity
+before acquiring the lock.
+
+The API client refreshes authentication tokens proactively.
+Mutation requests are not automatically retried.
+
+Actual interrupted-load recovery, concurrent first-time
+initialization and token refresh under expiration conditions
+have not yet been demonstrated by dedicated runtime tests.
+
+Final dataset verification checks reference order identities,
+consumed reservations, remaining stock and movement counts.
+This final verification is not a comprehensive pre-mutation
+validation of every possible inconsistent existing stock state.
+
+The loader is not a database reset or cleanup mechanism.
+
+## 14. Verification Evidence — December 17, 2026
+
+### 14.1 Combined automated regression
+
+Verification target: local S4-11 performance candidate working tree.
+
+| Check | Result |
+| --- | --- |
+| TypeScript typecheck | PASS |
+| ESLint for changed seed files | PASS |
+| Combined fixture test suites | 7/7 PASS |
+| Combined fixture tests | 78/78 PASS |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Combined test duration | 6.701 seconds |
+| Backend build | PASS |
+| Git diff whitespace check | PASS |
+
+The combined regression includes startup guards, seed definitions,
+performance definitions, demo seed integration, low-stock
+integration, order lifecycle integration and Staff integration.
+
+The separate four-suite PostgreSQL integration run also passed
+20/20 tests in 6.685 seconds. Those tests are included in the
+78-test combined regression and must not be counted again.
+
+The December 16 evidence is retained as historical evidence
+for its original revision and test selection.
+
+### 14.2 Real PostgreSQL performance verification
+
+| Check | Result |
+| --- | --- |
+| First successful performance loader execution | PASS |
+| First successful execution duration | 4.109 seconds |
+| Sequential rerun | PASS |
+| Sequential rerun duration | 1.801 seconds |
+| Concurrent rerun processes | 2/2 PASS |
+| Reference orders | 500 READY |
+| Consumed reservations | 500 |
+| Performance ingredient movements | 1001 |
+| Other ingredient movements | 52 |
+| Total stock movements | 1053 |
+| Remaining reference ingredient stock | 50000 g |
+
+The 1001 performance ingredient movements consist of one
+INITIAL_STOCK adjustment, 500 RESERVE movements and
+500 CONSUME movements.
+
+Seven table fingerprints remained identical before and after
+both the sequential rerun and the concurrent rerun test:
+
+- ingredients: 55 records.
+- menu_items: 20 records.
+- orders: 500 records.
+- order_items: 500 records.
+- reservations: 500 records.
+- stock_movements: 1053 records.
+- inventory: 55 records.
+
+Both concurrent processes exited successfully with exit code 0.
+
+These durations measure fixture preparation, not API latency
+benchmarks or formal performance NFR compliance.
+
+### 14.3 Observed environment isolation
+
+| Check | Jury | E2E | Performance |
+| --- | ---: | ---: | ---: |
+| Ingredients | 54 | 54 | 55 |
+| Menu items | 1 | 1 | 20 |
+| Orders | 0 | 0 | 500 |
+| Performance ingredients | 0 | 0 | 1 |
+| Performance menu items | 0 | 0 | 19 |
+| Performance reference orders | 0 | 0 | 500 |
+| Performance movements | 0 | 0 | 1001 |
+| Tomato on hand (g) | 1000 | 0 | 0 |
+
+Performance-specific records were observed only in the dedicated
+performance database.
+
+The separate integration test run used
+`pantrychef_s4_fixture_test`. Test schema cleanup completed
+successfully, and the performance database retained 500 READY
+orders, 20 menu items and 1053 stock movements.
+
+### 14.4 Local environment troubleshooting
+
+An initial performance execution failed authentication because
+the existing demo account credentials differed from the newly
+prepared Staff fixture credentials.
+
+The mismatch was verified using the application's password
+verification function. Four existing demo account password
+hashes were reconciled transactionally in the dedicated local
+performance database only.
+
+No source-code authentication bypass, database reset or
+credential disclosure was used. The subsequent loader
+execution passed.
+
+### 14.5 Remaining acceptance limitations
+
+The following remain open:
+
+- Formal scope and Staff contract alignment.
+- QA confirmation of Tomato stock capacity and order distribution.
+- Automated E2E and performance environment integration.
+- Docker fixture integration coordination.
+- Actual interrupted-load recovery verification.
+- Concurrent first-time initialization verification.
+- Dedicated token-expiration and refresh verification.
+- Final committed revision CI evidence.
+- Independent reviewer approval.
+
+The local technical evidence does not constitute formal
+Final product acceptance, performance NFR acceptance or
+release authorization.
