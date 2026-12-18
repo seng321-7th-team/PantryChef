@@ -1073,3 +1073,28 @@ unreported blockers, or all-team SLA compliance.
 S4-10 remains In Progress. No unsupported team-wide
 SLA success, unresolved blocker conclusion or Final
 product acceptance is asserted.
+
+### 21.8 Technical Lead Progress Addendum
+
+| Task | Evidence | Status |
+| --- | --- | --- |
+| S4-18 #288 | PR #323 | Open |
+| S4-20 #292 | PR #320 merged | Issue open |
+| S4-38 #258 | PR #321 approved by Ayse | Merged |
+
+S4-18 reports 107 test suites, 1820 tests and
+98.00 percent full-test line coverage.
+
+Outstanding technical decisions reported in PR #323:
+
+- Reservation endpoint implementation or planned status.
+- Login character-length validation semantics.
+- Requests with a body but no Content-Type header.
+
+These are recorded follow-ups, not confirmed
+release-blocking defects or approved scope changes.
+
+Evidence:
+- https://github.com/seng321-7th-team/PantryChef/pull/323
+- https://github.com/seng321-7th-team/PantryChef/pull/320
+- https://github.com/seng321-7th-team/PantryChef/pull/321
