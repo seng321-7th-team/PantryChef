@@ -6,7 +6,7 @@ import {
   movementSearchParams,
   type InventoryService,
 } from './inventoryService';
-import type { InventoryItemPage, StockAdjustmentInput, StockMovement, StockMovementPage } from './types';
+import type { InventoryItemPage, LowStockAlertList, StockAdjustmentInput, StockMovement, StockMovementPage } from './types';
 
 /** The fields of the `ADJUSTMENT` movement (contract 0.3.0) that the screen relies on. */
 function isAdjustmentMovement(value: unknown): value is StockMovement {
@@ -22,8 +22,25 @@ function isAdjustmentMovement(value: unknown): value is StockMovement {
   );
 }
 
+/** The list envelope the banner relies on; each item needs the id and name it shows. */
+function isLowStockAlertList(value: unknown): value is LowStockAlertList {
+  if (typeof value !== 'object' || value === null) return false;
+  const items = (value as Record<string, unknown>).items;
+  return (
+    Array.isArray(items) &&
+    items.every(
+      (item: unknown) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as Record<string, unknown>).ingredientId === 'string' &&
+        typeof (item as Record<string, unknown>).ingredientName === 'string',
+    )
+  );
+}
+
 /**
- * `GET /inventory`, `GET /inventory/movements` and `POST /inventory/adjustments` through the shared
+ * `GET /inventory`, `GET /inventory/movements`, `GET /inventory/low-stock-alerts` and
+ * `POST /inventory/adjustments` through the shared
  * client, so a session passes the same token, request identity and 401 handling as for the other
  * services.
  */
@@ -42,6 +59,11 @@ export function createHttpInventoryService(options: HttpClientOptions): Inventor
     },
     listMovements(query, requestOptions) {
       return page<StockMovementPage>(`/inventory/movements?${movementSearchParams(query).toString()}`, requestOptions?.signal);
+    },
+    async listLowStockAlerts(requestOptions) {
+      const body = await request<unknown>('/inventory/low-stock-alerts', { method: 'GET' }, requestOptions?.signal);
+      if (!isLowStockAlertList(body)) throw new UnexpectedResponseError(200, 'Expected the list of low-stock alerts');
+      return body;
     },
     /**
      * The body has only the fields of `StockAdjustmentInput` (the API rejects any other field with

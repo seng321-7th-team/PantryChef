@@ -5,6 +5,7 @@ import type { IngredientForOrder } from '../catalog/ingredients/ingredient.types
 import type { OrderRecipe } from '../catalog/recipes/recipe.types';
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import { DatabaseService } from '../database/database.service';
 import type { Database, JsonValue, Unit } from '../database/database.types';
 import { runInTransaction } from '../database/transaction';
@@ -211,7 +212,7 @@ export class OrdersService {
     const stock = await this.stock.lockStockRows(trx, ingredientIds);
     const missing = ingredientIds.filter((id) => !stock.has(id));
     if (missing.length > 0) {
-      this.logger.error(`Ingredients without a stock row: ${missing.sort().join(', ')}. Every ingredient must have one.`);
+      this.logger.error(`Ingredients without a stock row: ${missing.sort(compareCodeUnits).join(', ')}. Every ingredient must have one.`);
       throw new Error('An ingredient of the order has no stock row.');
     }
     return stock;
@@ -231,7 +232,7 @@ export class OrdersService {
     const ingredients = await this.ingredients.getIngredientsForOrder(trx, ingredientIds);
     const broken = ingredientIds.filter((id) => !UNITS.has(ingredients.get(id)?.unit ?? ''));
     if (broken.length > 0) {
-      this.logger.error(`Ingredients that are missing or have an unknown unit: ${broken.sort().join(', ')}.`);
+      this.logger.error(`Ingredients that are missing or have an unknown unit: ${broken.sort(compareCodeUnits).join(', ')}.`);
       throw new Error('An ingredient of the order is missing or has an unknown unit.');
     }
 

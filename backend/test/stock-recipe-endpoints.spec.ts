@@ -13,7 +13,7 @@ describe('recipe, inventory and audit log endpoints', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    app = await startApi(reachableKysely());
+    app = await startApi(reachableKysely(), { trustTokenClaims: true });
   });
 
   afterAll(() => app.close());

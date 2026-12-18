@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Transaction } from 'kysely';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import type { Database } from '../database/database.types';
 import type { LockedMenuItem } from './menu-items/menu-item.types';
 
@@ -21,7 +22,7 @@ export class CatalogService {
     tx: Transaction<Database>,
     menuItemIds: readonly string[],
   ): Promise<Map<string, LockedMenuItem>> {
-    const ids = [...new Set(menuItemIds.map((id) => id.toLowerCase()))].sort();
+    const ids = [...new Set(menuItemIds.map((id) => id.toLowerCase()))].sort(compareCodeUnits);
     if (ids.length === 0) {
       return new Map();
     }

@@ -107,8 +107,8 @@ describe('ReservationsService.reserveForOrder', () => {
       const movements = driver.queries[1];
 
       expect(compact(movements.sql)).toBe(
-        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by) ' +
-          "SELECT r.ingredient_id, r.order_id, r.id, 'RESERVE', r.quantity, inv.on_hand, " +
+        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, unit_snapshot, quantity, on_hand_after, reserved_after, performed_by) ' +
+          "SELECT r.ingredient_id, r.order_id, r.id, 'RESERVE', r.unit_snapshot, r.quantity, inv.on_hand, " +
           'inv.reserved + sum(r.quantity) OVER ( PARTITION BY r.ingredient_id ORDER BY oi.line_no ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), ' +
           'cast($1 as uuid) ' +
           'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
@@ -284,8 +284,8 @@ describe('ReservationsService.consumeForOrder (S3-17)', () => {
       const movements = driver.queries[2];
 
       expect(compact(movements.sql)).toBe(
-        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
-          "SELECT r.ingredient_id, r.order_id, r.id, 'CONSUME', -r.quantity, " +
+        'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, unit_snapshot, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
+          "SELECT r.ingredient_id, r.order_id, r.id, 'CONSUME', r.unit_snapshot, -r.quantity, " +
           'inv.on_hand - sum(r.quantity) OVER running, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid), cast($2 as timestamptz) ' +
           'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
           'WHERE r.id = ANY(cast($3 as uuid[])) ' +
@@ -357,8 +357,8 @@ describe('ReservationsService.releaseForOrder (S3-18)', () => {
     const movements = driver.queries[2];
 
     expect(compact(movements.sql)).toBe(
-      'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
-        "SELECT r.ingredient_id, r.order_id, r.id, 'RELEASE', -r.quantity, " +
+      'INSERT INTO stock_movements (ingredient_id, order_id, reservation_id, type, unit_snapshot, quantity, on_hand_after, reserved_after, performed_by, created_at) ' +
+        "SELECT r.ingredient_id, r.order_id, r.id, 'RELEASE', r.unit_snapshot, -r.quantity, " +
         'inv.on_hand, inv.reserved - sum(r.quantity) OVER running, cast($1 as uuid), cast($2 as timestamptz) ' +
         'FROM reservations AS r JOIN order_items AS oi ON oi.id = r.order_item_id JOIN inventory AS inv ON inv.ingredient_id = r.ingredient_id ' +
         'WHERE r.id = ANY(cast($3 as uuid[])) ' +

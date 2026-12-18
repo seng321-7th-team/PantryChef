@@ -120,3 +120,18 @@ describe('describeDeactivateFailure', () => {
     });
   });
 });
+
+describe('S4-03 ingredient refresh feedback', () => {
+  it('does not report a requested refresh as completed', () => {
+    const result = describeEditFailure(new NetworkError());
+    expect(result.notice?.detail).toContain('A stock refresh has been requested.');
+    expect(result.notice?.detail).not.toContain('were loaded again');
+    expect(result.reload).toBe(true);
+  });
+
+  it('keeps deactivation outcome uncertain until verified', () => {
+    const result = describeDeactivateFailure(new NetworkError());
+    expect(result.notice?.detail).toContain('A stock refresh has been requested.');
+    expect(result.reload).toBe(true);
+  });
+});
