@@ -189,7 +189,7 @@ The Figma frames remain the Sprint 2 design reference and are not redrawn ([prod
 
 On the manager screens a `403` says the user doesn't have access, without Retry. A `401` on a protected request ends the session on every screen.
 
-Other messages: "This screen isn't available for your role.", "This screen isn't part of this version." (Staff permissions), "Page not found". The waiter's Orders screen lists the waiter's own orders since #256 (see the note after 9.2).
+Other messages: "This screen isn't available for your role.", "Page not found". Staff permissions is connected in http mode since #258. The waiter's Orders screen lists the waiter's own orders since #256 (see the note after 9.2).
 
 ### 9.2 Rejected and unclear writes
 

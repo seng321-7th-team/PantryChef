@@ -183,6 +183,8 @@ describeWithDatabase('ReservationsService on PostgreSQL', () => {
           'sm.performed_by',
           'sm.reason',
           'r.quantity as reservation_quantity',
+          'sm.unit_snapshot',
+          'r.unit_snapshot as reservation_unit',
         ])
         .where('sm.order_id', '=', orderId)
         .orderBy('sm.ingredient_id')
@@ -194,7 +196,9 @@ describeWithDatabase('ReservationsService on PostgreSQL', () => {
       for (const row of rows) {
         expect(row).toMatchObject({ type: 'RESERVE', performed_by: waiterId, reason: null });
         expect(row.quantity).toBe(row.reservation_quantity);
+        expect(row.unit_snapshot).toBe(row.reservation_unit);
       }
+      expect(byIngredient(milk).map((row) => row.unit_snapshot)).toEqual(['ml']);
       expect(byIngredient(flour).map((row) => [row.order_item_id, row.on_hand_after, row.reserved_after])).toEqual([
         [pizzaItem, '5000', '351.0'],
         [pancakeItem, '5000', '951.75'],

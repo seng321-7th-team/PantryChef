@@ -1,6 +1,7 @@
 import type { CompiledQuery } from 'kysely';
 import { kyselyReturning } from '../../test/support/fake-kysely';
 import { DatabaseService } from '../database/database.service';
+import type { Permission } from '../database/database.types';
 import { normalizePermissions, UsersService } from './users.service';
 
 const ROW = {
@@ -81,6 +82,46 @@ describe('UsersService', () => {
       await expect(service.findProfileById(ROW.id)).resolves.toBeUndefined();
     });
   });
+
+  describe('findAccessById (per-request account check)', () => {
+    it('reads id, role, active and the permissions with one query by primary key, without name or password hash', async () => {
+      const { service, queries } = serviceReturning([]);
+
+      await service.findAccessById(ROW.id);
+
+      expect(queries).toHaveLength(1);
+      expect(queries[0].sql).toBe(
+        'select "users"."id", "users"."role", "users"."active", "user_permissions"."permission" from "users" ' +
+          'left join "user_permissions" on "user_permissions"."user_id" = "users"."id" where "users"."id" = $1',
+      );
+      expect(queries[0].parameters).toEqual([ROW.id]);
+    });
+
+    it('returns role, active and the permissions of every joined row, sorted and without duplicates', async () => {
+      const { service } = serviceReturning([
+        { id: ROW.id, role: 'WAITER', active: true, permission: 'ORDER_LATE_CANCEL' },
+        { id: ROW.id, role: 'WAITER', active: true, permission: 'ORDER_LATE_CANCEL' },
+      ]);
+
+      await expect(service.findAccessById(ROW.id)).resolves.toEqual({
+        id: ROW.id,
+        role: 'WAITER',
+        permissions: ['ORDER_LATE_CANCEL'],
+        active: true,
+      });
+    });
+
+    it('returns an inactive account as it is, with no permissions when none are joined', async () => {
+      const { service } = serviceReturning([{ id: ROW.id, role: 'CHEF', active: false, permission: null }]);
+
+      await expect(service.findAccessById(ROW.id)).resolves.toEqual({ id: ROW.id, role: 'CHEF', permissions: [], active: false });
+    });
+
+    it('returns undefined for an unknown ID', async () => {
+      const { service } = serviceReturning([]);
+      await expect(service.findAccessById(ROW.id)).resolves.toBeUndefined();
+    });
+  });
 });
 
 describe('UsersService.findSummaries', () => {
@@ -156,5 +197,15 @@ describe('normalizePermissions', () => {
   it('drops nulls and duplicates and sorts the rest', () => {
     expect(normalizePermissions([null, 'ORDER_LATE_CANCEL', 'ORDER_LATE_CANCEL'])).toEqual(['ORDER_LATE_CANCEL']);
     expect(normalizePermissions([null])).toEqual([]);
+  });
+
+  it('sorts two permissions by UTF-16 code unit, not by locale, so the stored and returned order never depends on the runtime locale (Sonar S2871, #292)', () => {
+    // Only ORDER_LATE_CANCEL exists today, so a second value is forced through the type. In code
+    // units 'S' (U+0053) comes before '_' (U+005F); locale-aware collation puts '_' first.
+    const second = 'ORDERS_TEST_ONLY' as Permission;
+
+    expect(normalizePermissions(['ORDER_LATE_CANCEL', null, second, 'ORDER_LATE_CANCEL'])).toEqual([second, 'ORDER_LATE_CANCEL']);
+    // The pair tells the two orders apart: localeCompare would sort it the other way round.
+    expect([second, 'ORDER_LATE_CANCEL'].sort((a, b) => a.localeCompare(b, 'en'))).toEqual(['ORDER_LATE_CANCEL', second]);
   });
 });

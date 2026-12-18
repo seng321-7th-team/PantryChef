@@ -3,7 +3,7 @@ import { ErrorCode, problemTypeFor } from './error-code';
 import { ProblemException, serviceUnavailable } from './problem-details';
 
 describe('ErrorCode', () => {
-  it('lists the codes of contract 0.3.0 in the same order', () => {
+  it('lists the codes of contract 0.5.0 in the same order', () => {
     expect(Object.values(ErrorCode)).toEqual([
       'BAD_REQUEST',
       'VALIDATION_FAILED',
@@ -27,7 +27,16 @@ describe('ErrorCode', () => {
       'CLIENT_ERROR',
       'INTERNAL_ERROR',
       'SERVICE_UNAVAILABLE',
+      'CANNOT_DEACTIVATE_SELF',
+      'LAST_ACTIVE_MANAGER',
     ]);
+  });
+});
+
+describe('problemTypeFor', () => {
+  it('gives the problem types of the contract 0.5.0 examples for the staff conflicts', () => {
+    expect(problemTypeFor(ErrorCode.CANNOT_DEACTIVATE_SELF)).toBe('/problems/cannot-deactivate-self');
+    expect(problemTypeFor(ErrorCode.LAST_ACTIVE_MANAGER)).toBe('/problems/last-active-manager');
   });
 });
 
