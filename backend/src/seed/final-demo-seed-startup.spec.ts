@@ -41,6 +41,34 @@ describe('Final fixture loader startup safeguards', () => {
     },
   );
 
+  it('rejects missing E2E opening stock before startup', async () => {
+    process.env.FINAL_FIXTURE_ENV = 'e2e';
+    process.env.DATABASE_URL =
+      'postgresql://localhost:5432/pantrychef_s4_e2e';
+
+    await expect(main()).rejects.toThrow(
+      'FINAL_TOMATO_OPENING_STOCK must be explicitly configured for E2E.',
+    );
+
+    expect(NestFactory.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '0', '-1', '1.5', 'NaN', 'Infinity', '9007199254740992'])(
+    'rejects invalid E2E opening stock before startup: %s',
+    async (value) => {
+      process.env.FINAL_FIXTURE_ENV = 'e2e';
+      process.env.DATABASE_URL =
+        'postgresql://localhost:5432/pantrychef_s4_e2e';
+      process.env.FINAL_TOMATO_OPENING_STOCK = value;
+
+      await expect(main()).rejects.toThrow(
+        'Invalid FINAL_TOMATO_OPENING_STOCK',
+      );
+
+      expect(NestFactory.create).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(['DATABASE_URL', 'DEMO_SEED_PASSWORD'])(
     'rejects missing required variable: %s',
     async (variable) => {
@@ -99,7 +127,8 @@ describe('Final fixture loader startup safeguards', () => {
 
   it.each([
     ['jury', 'pantrychef_s4_jury_demo', undefined],
-    ['e2e', 'pantrychef_s4_e2e', undefined],
+    ['e2e', 'pantrychef_s4_e2e', '5000'],
+    ['performance', 'pantrychef_s4_performance', undefined],
     ['performance', 'pantrychef_s4_performance', '5000'],
   ])(
     'allows valid %s configuration to reach application startup',

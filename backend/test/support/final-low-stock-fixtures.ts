@@ -2,38 +2,19 @@ import { sql, type Kysely } from 'kysely';
 import type { Database } from '../../src/database/database.types';
 import { insertIngredient } from './fixtures';
 
-export const FINAL_LOW_STOCK_COUNT = 51;
+import {
+  FINAL_INGREDIENT_UNIT,
+  FINAL_LOW_STOCK_COUNT,
+  FINAL_LOW_STOCK_THRESHOLD,
+  finalIngredientDefinitions,
+} from '../../src/seed/final-ingredient-definitions';
+
+export { FINAL_LOW_STOCK_COUNT } from '../../src/seed/final-ingredient-definitions';
 
 export interface FinalLowStockFixture {
   lowStockIds: string[];
   sufficientStockId: string;
   inactiveLowStockId: string;
-}
-
-interface FixtureDefinition {
-  name: string;
-  active: boolean;
-  onHand: number;
-}
-
-function fixtureDefinitions(): FixtureDefinition[] {
-  return [
-    ...Array.from({ length: FINAL_LOW_STOCK_COUNT }, (_, index) => ({
-      name: `S4 Fixture Low Stock ${String(index + 1).padStart(3, '0')}`,
-      active: true,
-      onHand: 100,
-    })),
-    {
-      name: 'S4 Fixture Sufficient Stock',
-      active: true,
-      onHand: 500,
-    },
-    {
-      name: 'S4 Fixture Inactive Low Stock',
-      active: false,
-      onHand: 0,
-    },
-  ];
 }
 
 /**
@@ -59,7 +40,7 @@ export async function createFinalLowStockFixture(
 
     const ids: string[] = [];
 
-    for (const definition of fixtureDefinitions()) {
+    for (const definition of finalIngredientDefinitions('S4 Fixture')) {
       const existing = await trx
         .selectFrom('ingredients as i')
         .leftJoin('inventory as s', 's.ingredient_id', 'i.id')
@@ -79,8 +60,8 @@ export async function createFinalLowStockFixture(
         if (
           existing.name !== definition.name ||
           existing.active !== definition.active ||
-          existing.unit !== 'g' ||
-          Number(existing.low_stock_threshold) !== 200 ||
+          existing.unit !== FINAL_INGREDIENT_UNIT ||
+          Number(existing.low_stock_threshold) !== FINAL_LOW_STOCK_THRESHOLD ||
           existing.on_hand === null ||
           existing.reserved === null ||
           Number(existing.on_hand) !== definition.onHand ||
@@ -95,9 +76,9 @@ export async function createFinalLowStockFixture(
 
       const id = await insertIngredient(trx, {
         name: definition.name,
-        unit: 'g',
+        unit: FINAL_INGREDIENT_UNIT,
         active: definition.active,
-        lowStockThreshold: 200,
+        lowStockThreshold: FINAL_LOW_STOCK_THRESHOLD,
         onHand: definition.onHand,
         reserved: 0,
       });

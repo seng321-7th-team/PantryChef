@@ -19,6 +19,15 @@ import type {
 } from '../inventory/inventory.types';
 import { RecipesService } from '../catalog/recipes/recipes.service';
 import { seedDemoData } from './seed';
+import {
+  FINAL_INGREDIENT_UNIT,
+  FINAL_LOW_STOCK_COUNT,
+  FINAL_LOW_STOCK_THRESHOLD,
+  finalIngredientDefinitions,
+  type DemoIngredientDefinition,
+} from './final-ingredient-definitions';
+
+export type { DemoIngredientDefinition } from './final-ingredient-definitions';
 import { prepareFinalStaffFixtures } from './final-staff-fixtures';
 import {
   preparePerformanceCatalog,
@@ -35,30 +44,8 @@ export const FINAL_ENVIRONMENTS = {
 
 export type FinalEnvironment = keyof typeof FINAL_ENVIRONMENTS;
 
-export interface DemoIngredientDefinition {
-  name: string;
-  onHand: number;
-  active: boolean;
-}
-
 export function demoIngredientDefinitions(): DemoIngredientDefinition[] {
-  return [
-    ...Array.from({ length: 51 }, (_, index) => ({
-      name: `S4 Demo Low Stock ${String(index + 1).padStart(3, '0')}`,
-      onHand: 100,
-      active: true,
-    })),
-    {
-      name: 'S4 Demo Sufficient Stock',
-      onHand: 500,
-      active: true,
-    },
-    {
-      name: 'S4 Demo Inactive Low Stock',
-      onHand: 0,
-      active: false,
-    },
-  ];
+  return finalIngredientDefinitions('S4 Demo');
 }
 
 export function requireFinalEnvironment(
@@ -231,15 +218,15 @@ export async function prepareIngredient(
   if (!ingredient) {
     ingredient = await api.post<Ingredient>('/ingredients', {
       name: definition.name,
-      unit: 'g',
-      lowStockThreshold: 200,
+      unit: FINAL_INGREDIENT_UNIT,
+      lowStockThreshold: FINAL_LOW_STOCK_THRESHOLD,
     });
   }
 
   if (
     ingredient.name !== definition.name ||
-    ingredient.unit !== 'g' ||
-    ingredient.lowStockThreshold !== 200 ||
+    ingredient.unit !== FINAL_INGREDIENT_UNIT ||
+    ingredient.lowStockThreshold !== FINAL_LOW_STOCK_THRESHOLD ||
     (!created && ingredient.active !== definition.active)
   ) {
     throw new Error(`Fixture definition conflict: ${definition.name}`);
@@ -306,9 +293,9 @@ export async function prepareFinalDemoData(
   }
 
   return {
-    lowStockIds: ids.slice(0, 51),
-    sufficientStockId: ids[51],
-    inactiveLowStockId: ids[52],
+    lowStockIds: ids.slice(0, FINAL_LOW_STOCK_COUNT),
+    sufficientStockId: ids[FINAL_LOW_STOCK_COUNT],
+    inactiveLowStockId: ids[FINAL_LOW_STOCK_COUNT + 1],
   };
 }
 
@@ -384,6 +371,13 @@ export async function main(): Promise<void> {
   );
 
   const configuredStock = process.env.FINAL_TOMATO_OPENING_STOCK;
+
+  if (environment === 'e2e' && configuredStock === undefined) {
+    throw new Error(
+      'FINAL_TOMATO_OPENING_STOCK must be explicitly configured for E2E.',
+    );
+  }
+
   const openingStock = configuredStock !== undefined
     ? Number(configuredStock)
     : environment === 'jury' ? 1000 : undefined;
@@ -445,7 +439,11 @@ export async function main(): Promise<void> {
         password,
       );
 
-      const staffIds = await prepareFinalStaffFixtures(db, password);
+      const staffIds = await prepareFinalStaffFixtures(
+        db,
+        password,
+        environment,
+      );
 
       console.log(`PASS | Final staff fixtures: ${staffIds.length}`);
 

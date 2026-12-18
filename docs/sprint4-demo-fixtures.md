@@ -46,6 +46,21 @@ historical Sprint 3 verification databases.
 Credentials must be supplied locally and must not be
 committed to the repository.
 
+### Environment-specific Tomato configuration
+
+| Environment | FINAL_TOMATO_OPENING_STOCK |
+| --- | --- |
+| Jury | Optional; defaults to 1000 g |
+| E2E | Required; explicit positive safe integer |
+| Performance | Optional for technical reference preparation |
+
+Missing E2E stock configuration and invalid stock values
+are rejected before application startup or database mutation.
+
+The final E2E and performance stock capacities require QA
+coordination. Values used in automated startup tests are
+not approved workload capacities.
+
 ## 5. Local Jury Setup
 
 From the repository root:
@@ -84,8 +99,9 @@ PASS | Tomato opening stock: 1000 g
 PASS | Final fixture preparation completed
 ~~~
 
-Repeat execution before consuming fixture stock to verify
-that the same opening state is preserved.
+Repeat execution only while the expected fixture state
+remains unchanged. After rehearsal or order execution,
+use the recovery guidance in Section 9.
 
 ## 6. Demo Accounts
 
@@ -99,6 +115,36 @@ that the same opening state is preserved.
 The existing Sprint 3 seed creates missing accounts.
 Existing passwords are not overwritten.
 
+### Final Staff administration fixtures
+
+All three environments receive two dedicated Waiter accounts:
+
+| Username | Role | Active | Additional permissions |
+| --- | --- | --- | --- |
+| s4_staff_active_waiter | WAITER | Yes | None |
+| s4_staff_inactive_waiter | WAITER | No | None |
+
+E2E additionally receives 25 deterministic filler accounts
+named s4_staff_filler_01 through s4_staff_filler_25.
+
+| Filler role | Total | Active | Inactive |
+| --- | ---: | ---: | ---: |
+| WAITER | 10 | 5 | 5 |
+| CHEF | 10 | 5 | 5 |
+| MANAGER | 5 | 0 | 5 |
+| Total | 25 | 10 | 15 |
+
+No filler receives additional permissions. No active
+Manager filler is introduced.
+
+The expected clean E2E dataset contains 31 users,
+supporting two Staff pages of 20 and 11 users.
+Jury and performance retain six users each.
+
+Existing matching Staff identities and password hashes
+are preserved. Conflicting accounts cause the Staff
+fixture transaction to roll back.
+
 ## 7. Low-stock Fixtures
 
 | Fixture | Count | Stock | Threshold | Active |
@@ -109,6 +155,21 @@ Existing passwords are not overwritten.
 
 These fixtures support cross-page low-stock verification
 and positive and negative filtering controls.
+
+The loader and isolated integration-test helper share
+ingredient definitions through:
+
+backend/src/seed/final-ingredient-definitions.ts
+
+The shared module defines the fixture count, stock values,
+measurement unit and low-stock threshold.
+
+The loader retains the S4 Demo name prefix. The test helper
+retains the S4 Fixture prefix to preserve existing fixture
+identities and test isolation.
+
+The test helper uses isolated database schemas, while the
+loader creates inventory through the application API.
 
 ## 8. Order Lifecycle Scenario
 
@@ -133,19 +194,69 @@ integration fixtures.
 
 ## 9. Repeatability and Data Protection
 
-The loader does not reset inventory or delete existing
-business records to recreate an opening state.
+### 9.1 Supported repeatability boundary
 
-Matching fixture records are reused. Conflicting stock
-or fixture definitions cause execution to fail.
+The loader is not a database reset or cleanup mechanism.
+It does not delete business records or overwrite conflicting
+inventory to restore an opening state.
 
-After consuming opening stock, the loader must not be
-treated as a reset mechanism.
+Sequential reruns are supported when existing fixture
+definitions, credentials, inventory and movement history
+match the expected state.
+
+For opening-stock fixtures, the expected stock quantities
+and movement history must remain unchanged. A reservation,
+consumption, cancellation or manual stock adjustment can
+invalidate this opening-state requirement.
+
+Staff fixture changes, including activation and permission
+updates, can also cause subsequent fixture validation to fail.
+
+After rehearsal or E2E execution, recreate the dedicated
+disposable environment when a clean opening state is needed.
+Do not use the loader to reset a used database.
+
+### 9.2 Interrupted-load recovery
+
+The complete loader is not one atomic database transaction.
+Ingredient creation, opening-stock adjustment and deactivation
+can occur in separate operations.
+
+An interrupted execution can therefore leave partial fixture
+state. A subsequent execution may reject that state rather
+than automatically repair it.
+
+If loading fails or is interrupted:
+
+1. Stop fixture execution and retain the failure evidence.
+2. Confirm the environment and actual database identity.
+3. Determine whether the failure occurred before mutation
+   or after partial fixture preparation.
+4. Correct configuration-only failures before retrying.
+5. If fixture state is partial or conflicting, obtain the
+   environment owner's authorization before recreating the
+   dedicated disposable database or restoring a verified
+   clean snapshot.
+6. Preserve required evidence and any data that must be retained.
+7. Reapply the correct environment configuration and run the
+   loader against the clean environment.
+8. Verify the expected accounts, stock, controls and dataset
+   before starting another demonstration or automated run.
+
+Never delete shared, production or historical Sprint 3 data.
+Never remove an unidentified Docker volume.
+
+The loader does not automatically drop databases, remove
+volumes or perform destructive recovery.
+
+### 9.3 Verification limitations
 
 Sequential and concurrent reruns of the completed performance
 dataset were verified locally on December 17, 2026.
+
 Concurrent first-time initialization and actual interrupted-load
-recovery remain unverified.
+recovery remain unverified. The recovery procedure above is
+operational guidance, not evidence of a completed recovery test.
 
 ## 10. Automated Verification
 
@@ -189,24 +300,28 @@ They do not constitute formal E2E or performance acceptance.
 
 ## 12. Outstanding Coordination and Acceptance Gates
 
-- S4-01 formal scope approval.
-- Formal Staff administration scope and contract alignment;
-  local Staff fixture implementation and integration tests passed.
-- QA confirmation of E2E and performance stock capacity.
-- Automated E2E and performance environment integration.
-- Docker fixture integration coordination.
+The S4-01 scope decision is approved and integrated through
+PR #304. Staff fixture compatibility is covered by local
+automated verification, not full Staff feature acceptance.
+
+Remaining coordination and acceptance gates:
+
+- QA confirmation of E2E and performance stock capacity
+  and reference order distribution.
+- Updated automated E2E and performance integration.
+- DevOps coordination for mandatory E2E stock configuration.
+- Current candidate runtime verification and environment isolation.
 - Concurrent first-time initialization and interrupted-load
-  verification; concurrent reruns of a completed dataset passed.
-- Final revision CI evidence.
+  verification limitations.
+- Final revision CI and SonarQube evidence.
 - Independent reviewer approval.
 
-The E2E and performance environments support explicit
-FINAL_TOMATO_OPENING_STOCK configuration. Their final
-values remain pending QA coordination.
+E2E now requires explicit FINAL_TOMATO_OPENING_STOCK
+configuration. Performance retains optional configuration
+for technical reference dataset preparation.
 
 No formal Final product acceptance or release
 authorization is implied by this document.
-
 
 ## 13. Performance Reference Dataset
 
@@ -298,6 +413,11 @@ This final verification is not a comprehensive pre-mutation
 validation of every possible inconsistent existing stock state.
 
 The loader is not a database reset or cleanup mechanism.
+
+The ability to reuse or advance matching reference orders
+does not guarantee recovery from every partial initialization.
+Conflicting catalog, opening-stock or Staff fixture state
+must follow the recovery procedure in Section 9.
 
 ## 14. Verification Evidence — December 17, 2026
 
@@ -589,6 +709,12 @@ The S4-12 runbook must specify:
 - Host-side fixture loader command and credentials handling.
 - Expected demo accounts, low-stock fixtures and inventory.
 - Explicit safety precautions for existing database volumes.
+- Mandatory E2E Tomato opening-stock configuration.
+- E2E-only Staff pagination fixtures and expected user counts.
+- Repeatability boundaries for used fixture environments.
+- Authorized clean-environment recreation or snapshot recovery
+  following interrupted or conflicting fixture preparation.
+- Verification after recovery and before another rehearsal.
 
 Emre was asked to align the README run instructions with
 this approach. README alignment is not yet independently
@@ -697,3 +823,190 @@ S4-11 remains in progress.
 - Approved scope: https://github.com/seng321-7th-team/PantryChef/issues/265
 - Scope integration: https://github.com/seng321-7th-team/PantryChef/pull/304
 - Fixture candidate: https://github.com/seng321-7th-team/PantryChef/pull/296
+
+## 18. December 18 — Preliminary Review Remediation
+
+### 18.1 Review findings and corrective actions
+
+| Finding | Corrective action |
+| --- | --- |
+| Reruns after fixture use | Explicit repeatability boundaries in Section 9 |
+| Interrupted fixture loading | Safe recovery guidance in Sections 9 and 16 |
+| Missing E2E Tomato stock | Required configuration before application startup |
+| Duplicate ingredient definitions | Shared definition module with preserved prefixes |
+| Insufficient Staff pagination data | 25 deterministic E2E-only filler accounts |
+
+### 18.2 Local targeted verification
+
+| Verification | Result |
+| --- | --- |
+| Staff integration suites | 1/1 PASS |
+| Staff integration tests | 12/12 PASS |
+| Staff integration duration | 25.907 seconds |
+| Seed, startup and low-stock suites | 4/4 PASS |
+| Seed, startup and low-stock tests | 69/69 PASS |
+| Seed and low-stock execution duration | 2.501 seconds |
+| TypeScript typecheck | PASS |
+| Full backend ESLint | PASS |
+| Git diff whitespace check | PASS |
+
+The two latest targeted runs cover 81 distinct tests.
+Earlier overlapping test runs are not added to this total.
+
+The Staff tests verify pagination, role and status filtering,
+empty filler permissions, preserved identities and hashes,
+and transaction rollback on conflicting fixture state.
+
+The startup tests verify rejection of missing or invalid
+E2E stock configuration before application creation.
+
+The shared-definition tests preserve existing fixture names
+and validate equivalent ingredient definitions.
+
+### 18.3 Verification boundaries
+
+This evidence belongs to the local review-remediation working
+tree. It is not yet evidence for a committed final revision.
+
+At this preliminary checkpoint, actual loader execution, combined regression, and updated CI/SonarQube verification were pending. Subsequent local verification is recorded in Section 19. New-revision CI and SonarQube verification remain pending.
+
+The recovery guidance has been documented, but actual
+interrupted-load recovery has not been demonstrated.
+
+QA stock capacity confirmation and formal independent
+review remain outstanding.
+
+### 18.4 Review evidence
+
+- Preliminary review:
+  https://github.com/seng321-7th-team/PantryChef/pull/296#issuecomment-7840561463
+- Staff pagination coordination:
+  https://github.com/seng321-7th-team/PantryChef/pull/296#issuecomment-7840231318
+
+S4-11 remains in progress.
+
+
+## 19. December 18 — Final Local Runtime Verification
+
+### 19.1 Local regression and runtime evidence
+
+Evidence applies to the uncommitted S4-11 remediation working tree
+based on local merge commit `346a7bb`. This is not CI evidence
+for a newly pushed commit.
+
+| Verification | Result |
+| --- | --- |
+| Combined backend regression | 16 suites, 218/218 tests PASS |
+| Typecheck, ESLint, build, diff check | PASS |
+| Jury loader and prepared-state rerun | PASS |
+| E2E loader and prepared-state rerun | PASS |
+| Performance loader and prepared-state rerun | PASS |
+| Final same-schema, cross-database fingerprints | 30/30 unchanged |
+
+### 19.2 Environment-specific fixture results
+
+| Dataset | Jury | E2E | Performance |
+| --- | ---: | ---: | ---: |
+| Users | 6 | 31 | 6 |
+| E2E-only Staff fillers | 0 | 25 | 0 |
+| Ingredients | 54 | 54 | 55 |
+| Menu items | 1 | 1 | 20 |
+| Orders | 0 | 0 | 500 |
+| Order items | 0 | 0 | 500 |
+| Reservations | 0 | 0 | 500 |
+| Stock movements | 53 | 53 | 1053 |
+| Tomato opening stock (g) | 1000 | 12000 | 0 |
+
+E2E loader: 27 Staff fixture definitions, comprising two existing
+Staff accounts and 25 deterministic fillers. The final 31 accounts
+had 15 active and 16 inactive users, with role totals of
+14 WAITER, 11 CHEF and 6 MANAGER. Only the original demo Manager
+was active. All 25 filler accounts had no assigned permissions.
+
+The E2E value of 12000 g was selected only for local technical
+verification (40 portions at 300 g per Tomato Soup). It is not
+a QA-approved final capacity. Performance Tomato stock was not
+configured; the separate performance reference ingredient had
+50000 g remaining after 500 READY orders and 500 consumed
+reservations, with 1001 reference ingredient stock movements.
+
+### 19.3 E2E missing-configuration rejection
+
+With `FINAL_FIXTURE_ENV=e2e` and no
+`FINAL_TOMATO_OPENING_STOCK`, the compiled loader exited with
+code 1 and the expected error:
+
+`FINAL_TOMATO_OPENING_STOCK must be explicitly configured for E2E.`
+
+The observed E2E database remained at four demo users,
+zero Staff fillers, zero Tomato stock, and 52 stock movements.
+Invalid configuration cases are also covered by startup tests.
+
+### 19.4 Existing local account password reconciliation
+
+Pre-existing jury and E2E demo-account password hashes did not
+match the supplied local loader password, because the original
+seed preserves existing usernames through an insert conflict
+do-nothing operation. Guarded local-only transactions updated
+the four old demo-account hashes in each affected disposable
+database. The application's password verification then passed
+6/6 for jury and 4/4 for E2E before adding E2E fillers.
+
+This was a local fixture preparation step, not a committed
+authentication change, production password reset or verification
+of a fresh first-time installation. No passwords or individual
+hash values are included in this document.
+
+### 19.5 Stock movement migration reconciliation
+
+An initial performance comparison yielded 7/8 unchanged
+table fingerprints. `stock_movements` still contained 1053 rows,
+but the full-row fingerprint changed. The actual loader had
+applied migration `202612161400_stock_movements_unit_snapshot`,
+adding and backfilling `unit_snapshot`.
+
+Excluding only the new column recovered the precise earlier
+fingerprint `f9435d52ebc2eb8a89582673e3e45b7c` for all
+1053 existing movements. All snapshot units were `g`, and
+there were zero mismatches with current ingredient units.
+
+This was an expected migration-related backfill rather than
+an unchanged-schema rerun. The original discrepancy remains
+recorded here transparently.
+
+### 19.6 Final same-schema repeatability and isolation
+
+After migration, read-only fingerprint snapshots covered
+10 tables per database: `users`, `user_permissions`,
+`ingredients`, `inventory`, `menu_items`, `recipes`, `orders`,
+`order_items`, `reservations` and `stock_movements`.
+
+Following the jury rerun, all 30 table fingerprints remained
+unchanged: jury repeatability 10/10, other-environment
+isolation 20/20.
+
+Following the performance rerun, all 30 table fingerprints
+again remained unchanged: performance repeatability 10/10,
+other-environment isolation 20/20.
+
+An earlier E2E second loader run separately preserved all
+8/8 inspected table fingerprints. This verifies prepared,
+unused fixture states; it does not prove that reruns after
+business use always succeed.
+
+### 19.7 Remaining gates and limitations
+
+- Interrupted-load recovery and simultaneous first initialization
+  have not been demonstrated.
+- Modified or used fixture databases may cause safe conflicts.
+  Recovery requires an authorized disposable clean environment
+  or verified clean snapshot; the loader must not automatically
+  erase data.
+- QA confirmation of final E2E capacity and performance
+  configuration is outstanding.
+- DevOps automated integration and S4-12 runbook handoff
+  require final coordination.
+- New committed-revision CI and SonarQube checks are pending.
+- Independent reviewer approval and Final acceptance are pending.
+
+S4-11 remains in progress.

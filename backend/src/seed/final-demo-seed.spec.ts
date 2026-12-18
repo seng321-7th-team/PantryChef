@@ -1,3 +1,4 @@
+import { finalIngredientDefinitions } from './final-ingredient-definitions';
 import {
   assertFinalDatabase,
   demoIngredientDefinitions,
@@ -118,6 +119,23 @@ describe('Final Sprint demo seed safety and definitions', () => {
         active: false,
       },
     ]);
+  });
+
+  it('shares ingredient definitions while preserving fixture names', () => {
+    const demo = demoIngredientDefinitions();
+    const test = finalIngredientDefinitions('S4 Fixture');
+
+    expect(test).toHaveLength(53);
+
+    expect(test).toEqual(
+      demo.map((item) => ({
+        ...item,
+        name: item.name.replace('S4 Demo', 'S4 Fixture'),
+      })),
+    );
+
+    expect(new Set([...demo, ...test].map((item) => item.name)).size)
+      .toBe(106);
   });
 
   it('produces deterministic independent fixture definitions', () => {
