@@ -6,7 +6,7 @@ import { sampleInventory } from './sampleScreens';
 const user = { id: '00000000-0000-4000-8000-000000000401', username: 'manager01', fullName: 'Demo Manager' };
 
 function movement(id: string, ingredientId: string, type: StockMovement['type'], createdAt: string): StockMovement {
-  return { id, ingredientId, type, quantity: 10, onHandAfter: 10, reservedAfter: 0, performedBy: user, createdAt };
+  return { id, ingredientId, ingredientName: 'Rice', unit: 'g', type, quantity: 10, onHandAfter: 10, reservedAfter: 0, performedBy: user, createdAt };
 }
 
 function inventory(): InventoryItem[] {

@@ -112,6 +112,52 @@ describe('createHttpInventoryService', () => {
   });
 });
 
+describe('createHttpInventoryService listMovements (GET /inventory/movements)', () => {
+  const movement = {
+    id: '00000000-0000-4000-8000-000000000901',
+    ingredientId: '00000000-0000-4000-8000-000000000001',
+    ingredientName: 'Flour',
+    unit: 'g',
+    type: 'RESERVE',
+    quantity: 300,
+    onHandAfter: 1000,
+    reservedAfter: 300,
+    orderId: '00000000-0000-4000-8000-000000000a01',
+    performedBy: { id: '00000000-0000-4000-8000-000000000401', username: 'manager01', fullName: 'Demo Manager' },
+    createdAt: '2026-12-09T09:00:00Z',
+  };
+  const page = { items: [movement], page: { number: 1, size: 20, totalItems: 1, totalPages: 1 } };
+
+  it('returns the movements with the ingredient name and the unit of each', async () => {
+    const { service, sent } = setup(() => json(page));
+    await expect(service.listMovements({ page: 1, size: 20 })).resolves.toEqual(page);
+    expect(sent().url).toBe('/v1/inventory/movements?page=1&size=20');
+  });
+
+  it.each(['g', 'ml', 'piece'])('accepts the unit %s', async (unit) => {
+    const { service } = setup(() => json({ ...page, items: [{ ...movement, unit }] }));
+    await expect(service.listMovements({ page: 1, size: 20 })).resolves.toMatchObject({ items: [{ unit }] });
+  });
+
+  it.each([
+    ['without ingredientName', { ...movement, ingredientName: undefined }],
+    ['with an ingredientName that is not a string', { ...movement, ingredientName: 7 }],
+    ['without unit', { ...movement, unit: undefined }],
+    ['with a unit outside the contract', { ...movement, unit: 'kg' }],
+    ['that is not an object', 'RESERVE'],
+  ])('rejects a movement %s as an unreadable answer', async (_label, item) => {
+    const { service } = setup(() => json({ ...page, items: [movement, item] }));
+    const error = await service.listMovements({ page: 1, size: 20 }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnexpectedResponseError);
+    expect(error).toMatchObject({ status: 200 });
+  });
+
+  it('still accepts an empty page', async () => {
+    const { service } = setup(() => json(movementPage));
+    await expect(service.listMovements({ page: 2, size: 20 })).resolves.toEqual(movementPage);
+  });
+});
+
 describe('createHttpInventoryService adjustStock (POST /inventory/adjustments)', () => {
   const ingredientId = '00000000-0000-4000-8000-000000000001';
   const movement = {
@@ -152,6 +198,11 @@ describe('createHttpInventoryService adjustStock (POST /inventory/adjustments)',
       idempotencyKey: null,
       body: { ingredientId, quantityDelta: 5000, reason: 'PURCHASE_RECEIVED', note: 'Weekly order' },
     });
+  });
+
+  it('accepts a recorded adjustment without ingredientName and unit: the form only needs to know it was saved', async () => {
+    const { service } = setup(() => json(movement, 201));
+    await expect(service.adjustStock!({ ingredientId, quantityDelta: 5000, reason: 'PURCHASE_RECEIVED' })).resolves.toEqual(movement);
   });
 
   it('leaves note out when it is not set', async () => {

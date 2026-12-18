@@ -358,6 +358,10 @@ export interface StockAdjustmentInput {
 export interface StockMovement {
   id: string;
   ingredientId: string;
+  /** Current name of the ingredient: after a rename, older movements show the new name (contract 0.5.0). */
+  ingredientName: string;
+  /** Unit of `quantity`, `onHandAfter` and `reservedAfter` when the movement was recorded (contract 0.5.0). */
+  unit: Unit;
   type: StockMovementType;
   /** Signed; never 0. */
   quantity: number;
