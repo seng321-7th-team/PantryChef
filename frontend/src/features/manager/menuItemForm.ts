@@ -246,7 +246,7 @@ export function describeChangeFailure(error: unknown, kind: MenuItemChangeKind):
       reload: true,
       notice: {
         title: MAYBE_DONE[kind],
-        detail: 'No clear answer came back. The list was loaded again: check the menu item before you try again.',
+        detail: 'No clear answer came back. A menu list refresh has been requested. Check the current menu item before you try again.',
         code: error instanceof ApiProblemError ? error.code : undefined,
       },
     };

@@ -185,6 +185,8 @@ export interface StockMovementsTable {
   order_id: string | null;
   reservation_id: string | null;
   type: StockMovementType;
+  /** Unit of the quantities below at the time of the movement; later unit changes do not touch it. */
+  unit_snapshot: Unit;
   quantity: Numeric;
   on_hand_after: Numeric;
   reserved_after: Numeric;

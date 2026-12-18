@@ -21,7 +21,7 @@ npm run build      # output in frontend/dist
 
 ## Screens
 
-In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the app asks for sign-in first (see "Sign-in and session"). The table below describes mock mode. In http mode New order (menu, Send to kitchen and My open orders), the kitchen board, Inventory, Recipes and Orders & audit (the order list with Cancel and Late cancel, and the audit log) call the API; the waiter's Orders screen shows "This screen is not connected to the API yet.", and Staff permissions isn't offered. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
+In mock mode, open `http://127.0.0.1:5173/` and choose a role; in http mode the app asks for sign-in first (see "Sign-in and session"). The table below describes mock mode. In http mode New order (menu, Send to kitchen and My open orders), the kitchen board, Inventory, Recipes, Orders & audit (the order list with Cancel and Late cancel, and the audit log), the waiter's Orders screen and Staff permissions (account list, activate or deactivate, late-cancel permission) call the API. The address keeps the screen (for example `#/manager/inventory`), so a screen can be opened directly.
 
 | Role | Menu entry | Address | Figma frame | What works in this build |
 |---|---|---|---|---|

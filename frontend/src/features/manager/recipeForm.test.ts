@@ -139,6 +139,7 @@ describe('loadIngredientChoices', () => {
         return { items, page: { number: query.page, size: query.size, totalItems: all.length, totalPages: 2 } };
       },
       listMovements: () => Promise.reject(new Error('not used')),
+      listLowStockAlerts: () => Promise.reject(new Error('not used')),
     };
     const choices = await loadIngredientChoices(inventory);
     expect(queries).toEqual([
@@ -285,5 +286,14 @@ describe('Backend UUID compatibility', () => {
   ])('rejects invalid UUID version or variant %s', (id) => {
     expect(validateRecipeRows([row(id, '1')]).rows[0])
       .toEqual({ ingredient: INVALID_INGREDIENT_ID });
+  });
+});
+
+describe('S4-03 recipe refresh feedback', () => {
+  it('does not claim that recipe refresh has completed', () => {
+    const result = describeRecipeSaveFailure(new NetworkError());
+    expect(result.notice?.detail).toContain('A recipe refresh has been requested.');
+    expect(result.notice?.detail).not.toContain('were loaded again');
+    expect(result.uncertain).toBe(true);
   });
 });
