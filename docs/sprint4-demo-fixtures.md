@@ -559,8 +559,13 @@ Reported verification:
 
 Configuration boundary:
 
-- POSTGRES_DB affects database initialization on empty volumes;
-  changing it after setup does not reconfigure an existing database.
+- POSTGRES_DB must remain consistently configured across
+  Docker Compose startups. DevOps verified that setup rewrites
+  the database URL on every startup.
+- Configure POSTGRES_DB in the local .env file before the first
+  startup, using the appropriate isolated database name.
+- Changing POSTGRES_DB does not rename or migrate an existing
+  PostgreSQL database. Preserve existing business data and volumes.
 - The Final fixture loader currently does not run inside the API
   container because its environment-variable and localhost
   requirements differ from the container configuration.
@@ -574,7 +579,12 @@ using the isolated `pantrychef_s4_jury_demo` database.
 
 The S4-12 runbook must specify:
 
-- Empty-volume initialization and the correct database name.
+- Empty-volume initialization and persistent POSTGRES_DB
+  configuration in .env before the first startup.
+- Environment-specific database names:
+  pantrychef_s4_jury_demo, pantrychef_s4_e2e and
+  pantrychef_s4_performance.
+- Consistent database configuration across restarts.
 - Required Node.js version and backend build.
 - Host-side fixture loader command and credentials handling.
 - Expected demo accounts, low-stock fixtures and inventory.
@@ -604,3 +614,4 @@ not constitute formal S4-11 acceptance or reviewer approval.
 - SonarQube: https://github.com/seng321-7th-team/PantryChef/pull/296#issuecomment-7819889527
 - DevOps: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838887289
 - Host-side decision: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838955239
+- DevOps restart correction: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7839258374
