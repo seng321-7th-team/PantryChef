@@ -510,7 +510,7 @@ PostgreSQL concurrency or interruption-recovery verification.
 The targeted local coverage result is not equivalent to
 SonarQube coverage on new code.
 
-The following remain pending:
+At the December 17 verification checkpoint, the following remained pending:
 
 - CI verification of the updated candidate revision.
 - SonarQube Quality Gate confirmation.
@@ -518,5 +518,89 @@ The following remain pending:
 - Final independent reviewer approval.
 - Remaining S4-11 acceptance criteria.
 
+The CI and SonarQube items were subsequently resolved for
+revision de836ac; see Section 16 for current evidence.
+
 S4-11 remains in progress. This remediation does not
 constitute final product acceptance or submission approval.
+
+## 16. December 18 — CI, SonarQube and Docker Coordination
+
+### 16.1. Verified Candidate
+
+- Candidate revision: `de836ac90292cf312305cf19229964d3505d2069`.
+- PR: #296.
+- GitHub Actions run: #50149209964.
+- CI jobs: 6/6 successful.
+- SonarQube Quality Gate: PASS.
+- SonarQube coverage on new code: 90.2% (required >=80%).
+- SonarQube new issues: 0.
+- SonarQube duplication on new code: 0.0%.
+
+The earlier 51.1% failed Quality Gate belongs to an older
+candidate and was superseded by the successful analysis.
+
+### 16.2. DevOps Verification — December 18
+
+Emre Boz tested candidate `de836ac` locally integrated with
+develop revision `3597f25`, using Docker and empty volumes
+configured for the `pantrychef_s4_e2e` database.
+
+Reported verification:
+
+- Host-side Final fixture loader: two runs PASS.
+- Four demo accounts: authentication through nginx PASS.
+- Low-stock filter: 51 expected fixtures.
+- Tomato stock: 1000 g.
+- No additional S4-11 implementation changes requested for
+  the planned CI/E2E host-side loader integration.
+- Performance environment follows the same host-side approach
+  with its own database, Node.js and backend build.
+
+Configuration boundary:
+
+- POSTGRES_DB affects database initialization on empty volumes;
+  changing it after setup does not reconfigure an existing database.
+- The Final fixture loader currently does not run inside the API
+  container because its environment-variable and localhost
+  requirements differ from the container configuration.
+- A plain `docker compose up -d` uses the default database and
+  does not automatically load the Final Sprint demo fixtures.
+
+### 16.3. Jury Demonstration Decision
+
+The selected approach is to run the fixture loader on the host,
+using the isolated `pantrychef_s4_jury_demo` database.
+
+The S4-12 runbook must specify:
+
+- Empty-volume initialization and the correct database name.
+- Required Node.js version and backend build.
+- Host-side fixture loader command and credentials handling.
+- Expected demo accounts, low-stock fixtures and inventory.
+- Explicit safety precautions for existing database volumes.
+
+Emre was asked to align the README run instructions with
+this approach. README alignment is not yet independently
+verified.
+
+### 16.4. Remaining Coordination
+
+- QA confirmation of the proposed 540000 g Tomato stock and
+  500 READY order reference dataset remains pending.
+- Approved Staff scope compatibility and remaining acceptance
+  criteria require final reconciliation.
+- Actual first-time concurrent initialization and interrupted
+  recovery are not established by mock-based unit tests.
+- Independent review by Tuğçe Çevik remains pending.
+
+The Docker verification is external DevOps evidence; it does
+not constitute formal S4-11 acceptance or reviewer approval.
+
+### 16.5. Evidence Links
+
+- PR: https://github.com/seng321-7th-team/PantryChef/pull/296
+- CI: https://github.com/seng321-7th-team/PantryChef/actions/runs/50149209964
+- SonarQube: https://github.com/seng321-7th-team/PantryChef/pull/296#issuecomment-7819889527
+- DevOps: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838887289
+- Host-side decision: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838955239
