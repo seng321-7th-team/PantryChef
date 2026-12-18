@@ -1007,6 +1007,11 @@ button {
   gap: 8px 12px;
 }
 
+/* The unsaved late-cancel change on a staff account stands apart from the hint above it. */
+.dialog__status--unsaved {
+  margin-top: 12px;
+}
+
 .field__hint {
   color: var(--color-text-muted);
 }
