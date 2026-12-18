@@ -333,7 +333,7 @@ On 11 Dec the page "03 Screens v2" still had 39 frames, with the names listed in
 | Manager Cancel (Pending) and Late cancel (Preparing, Ready) ([`dbab6ae`](https://github.com/seng321-7th-team/PantryChef/commit/dbab6ae4fac8803fab2e7d9c3be5768a8df39653)) | Built | Linked | [`scr-05d`][scr-05d-pending-cancel-dialog], [`scr-05b`][scr-05b-late-cancel-dialog] | Cancelled rows have no action. Late cancel is offered by `canLateCancel`: a manager, or a waiter with `ORDER_LATE_CANCEL`. Same dialog and notices as My open orders |
 | Unclear result, locked order and failed-refresh warning on the manager's list ([`dbab6ae`](https://github.com/seng321-7th-team/PantryChef/commit/dbab6ae4fac8803fab2e7d9c3be5768a8df39653)) | Built | No frame | – | As on My open orders |
 | Waiter: Orders screen (changed by #256, see 10.6) | Mock-only | Linked | [`scr-05c`][scr-05c-not-permitted-403], [`scr-05g`][scr-05g-authorized-waiter-orders], [`scr-05h`][scr-05h-authorized-waiter-late-cancelled] | Sample list with disabled actions; the 403 banner and the "Preview as" switch aren't built |
-| Staff permissions | Out of scope (sample screen in mock mode) | Linked | [`scr-08a`][scr-08a-staff-permissions] | Outside the MVP (#124). Not in the menu in http mode |
+| Staff permissions (changed by #258, see 10.7) | Built | Linked | [`scr-08a`][scr-08a-staff-permissions] | In http mode all staff accounts with filters, paging, account status and late-cancel access; mock mode keeps the sample screen |
 | Loading, empty and error states | Built | Linked (generic cards only) | [`scr-07a`][scr-07a-states] | No screen-specific frames |
 | Unclear result of a new order: Retry, 10-minute limit, duplicate warning | Built | No frame | – | – |
 | Sign out while an order is unconfirmed | Built | No frame | – | – |
@@ -357,7 +357,7 @@ The approved differences of 9.2 still apply. Approved Sprint 3 requirements and 
 
 - **Table:** New order has the optional free-text field, at most 20 characters, as approved.
 - **Roles:** in http mode the role comes from the signed-in account, and the menu shows that role only. Mock mode keeps the demo role choice.
-- **Staff management:** not offered in http mode; opening its address says the screen isn't part of this version.
+- **Staff management:** not offered in http mode; opening its address says the screen isn't part of this version (changed by #258, see 10.7).
 - **Kitchen board:** Pending and Preparing show every date; Ready shows only orders created during the current Europe/Istanbul day.
 - **Unclear order result:** built as in [`user-flows.md`](user-flows.md#order-creation-table-and-unclear-results). A Retry answered with `409 INSUFFICIENT_STOCK` or `422 MENU_ITEM_UNAVAILABLE` shows the rejection and unlocks the draft ([PR #248](https://github.com/seng321-7th-team/PantryChef/pull/248)), which closes the difference recorded before. **Remaining difference** (closed by #256, see 10.6): `422 IDEMPOTENCY_KEY_REUSED` on a Retry keeps the draft locked and isn't yet shown as "an order exists". No frame shows these states.
 - **Portions on New order (built, [`deeede2`](https://github.com/seng321-7th-team/PantryChef/commit/deeede2c2982daa9e32e1f13f6b2f89091054e7e)):** the frames show fixed portions; the application reads the menu again after a created order (also the replay), after `409 INSUFFICIENT_STOCK` and after `422 MENU_ITEM_UNAVAILABLE`, and shows a warning with Refresh if that read fails. It doesn't read it after an unclear result, and doesn't poll.
@@ -392,3 +392,12 @@ These replace the statements in 10.1 and 10.3 about the waiter's Orders screen a
 - **Waiter's Orders screen:** built and connected in http mode; mock mode keeps the sample list. The panel is titled **"Active & today's orders"** where `scr-05c`, `scr-05g` and `scr-05h` say **"Today's orders"**: it also shows Pending and Preparing orders from earlier days, so an open order isn't hidden. Ready and Cancelled orders are those created during the current Europe/Istanbul day.
 - **Columns and actions:** the created date and time is shown in addition to the frame's columns. A waiter without `ORDER_LATE_CANCEL` sees "Ask a manager to cancel" instead of a disabled button; a `403` answer shows as a message inside the panel, not as the banner of `scr-05c`. The "Preview as" switch isn't built.
 - **`422 IDEMPOTENCY_KEY_REUSED` on New order:** shown as "An order already exists for this send", with a link to Orders. No frame shows it.
+
+### 10.7 Changes since `deeede2` (#258)
+
+These replace the statements in 10.1 and 10.3 about Staff permissions. The scope is the Final decision of #265 and API 0.5.0.
+
+- **Screen:** connected in http mode and listed in the manager menu; mock mode keeps the sample screen of `scr-08a`.
+- **Beyond the frame:** `scr-08a` draws active waiters and the late-cancel toggle only. The screen lists every account with role and status filters and paging, and activates or deactivates accounts after a confirmation. No frame shows these.
+- **One account:** Manage opens a dialog instead of the panel under the table. As in the frame, a changed toggle shows an unsaved-change message before it is saved; the button that drops the change is "Undo".
+- **Not offered:** creating or deleting accounts, changing names, roles or passwords, and deactivating your own account.
