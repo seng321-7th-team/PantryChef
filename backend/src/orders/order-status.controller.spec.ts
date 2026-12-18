@@ -123,6 +123,21 @@ describe('OrderStatusController (HTTP)', () => {
     expect(response.body).toEqual(ORDER);
   });
 
+  /** What Express and Node add to every JSON answer; none of them comes from the controller. */
+  const TRANSPORT_HEADERS = ['connection', 'content-length', 'content-type', 'date', 'etag'];
+
+  it.each<[string, boolean, string[]]>([
+    ['the first request', false, []],
+    ['a replay', true, ['idempotent-replayed']],
+  ])('sends no header besides Idempotent-Replayed on %s', async (_case, replayed, own) => {
+    updateStatus.mockResolvedValue(ok(replayed));
+
+    const response = await patch({ headers: { 'Idempotency-Key': KEY } });
+
+    expect(response.status).toBe(200);
+    expect(new Set(Object.keys(response.headers))).toEqual(new Set([...TRANSPORT_HEADERS, ...own]));
+  });
+
   it.each<Role>(['WAITER', 'CHEF', 'MANAGER'])('lets %s reach the service: the target decides the role check', async (role) => {
     const response = await patch({ role });
 

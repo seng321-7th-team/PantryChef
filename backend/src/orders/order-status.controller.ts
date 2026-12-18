@@ -33,9 +33,6 @@ export class OrderStatusController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<Order | JsonValue> {
     const result = await this.status.updateStatus({ user, ...params, update });
-    for (const [name, value] of Object.entries(result.headers)) {
-      response.setHeader(name, value);
-    }
     if (result.replayed) {
       response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
     }

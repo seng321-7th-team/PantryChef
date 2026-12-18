@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import { DatabaseService } from '../database/database.service';
 import type { Database, Permission, Role } from '../database/database.types';
 
@@ -55,7 +56,7 @@ interface UserPermissionRow {
 
 /** Sorted and without duplicates, as the contract's `uniqueItems` asks. */
 export function normalizePermissions(permissions: readonly (Permission | null)[]): Permission[] {
-  return [...new Set(permissions.filter((p): p is Permission => p !== null))].sort();
+  return [...new Set(permissions.filter((p): p is Permission => p !== null))].sort(compareCodeUnits);
 }
 
 function toAccount(rows: UserPermissionRow[]): UserAccount | undefined {

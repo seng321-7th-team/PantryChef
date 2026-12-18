@@ -1,6 +1,7 @@
 import type { CompiledQuery } from 'kysely';
 import { kyselyReturning } from '../../test/support/fake-kysely';
 import { DatabaseService } from '../database/database.service';
+import type { Permission } from '../database/database.types';
 import { normalizePermissions, UsersService } from './users.service';
 
 const ROW = {
@@ -196,5 +197,15 @@ describe('normalizePermissions', () => {
   it('drops nulls and duplicates and sorts the rest', () => {
     expect(normalizePermissions([null, 'ORDER_LATE_CANCEL', 'ORDER_LATE_CANCEL'])).toEqual(['ORDER_LATE_CANCEL']);
     expect(normalizePermissions([null])).toEqual([]);
+  });
+
+  it('sorts two permissions by UTF-16 code unit, not by locale, so the stored and returned order never depends on the runtime locale (Sonar S2871, #292)', () => {
+    // Only ORDER_LATE_CANCEL exists today, so a second value is forced through the type. In code
+    // units 'S' (U+0053) comes before '_' (U+005F); locale-aware collation puts '_' first.
+    const second = 'ORDERS_TEST_ONLY' as Permission;
+
+    expect(normalizePermissions(['ORDER_LATE_CANCEL', null, second, 'ORDER_LATE_CANCEL'])).toEqual([second, 'ORDER_LATE_CANCEL']);
+    // The pair tells the two orders apart: localeCompare would sort it the other way round.
+    expect([second, 'ORDER_LATE_CANCEL'].sort((a, b) => a.localeCompare(b, 'en'))).toEqual(['ORDER_LATE_CANCEL', second]);
   });
 });
