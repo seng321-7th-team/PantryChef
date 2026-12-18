@@ -1093,8 +1093,11 @@ duplicate orders or reservations.
 - Procurement and goods receipt remain excluded.
 - Planned functionality must not be marked implemented or accepted
   without supporting evidence.
-- Final backlog freeze requires QA and Figma reconciliation,
-  story estimate reconciliation and independent S4-02 review.
+- The Final QA plan and acceptance matrix are approved and
+  integrated through PR #318.
+- Final backlog freeze requires final QA mapping and Figma
+  reconciliation, story estimate reconciliation and independent
+  S4-02 review.
 
 ### Final Candidate Supporting Documents
 

@@ -131,10 +131,20 @@ approved scope register. QA execution and formal acceptance remain pending.
 - S4-26 (#301): release candidate quality gate.
 - S4-27 (#302): final test reports and traceability.
 
-### 6.1 Preliminary QA Case Crosswalk
+### 6.1 Approved QA Plan Case Crosswalk
 
 Source: [S4-22 PR #318](https://github.com/seng321-7th-team/PantryChef/pull/318),
-reviewed candidate revision `9b108c558b09ac64642ebc7d1cb1ed44cd04b937`.
+approved revision `c4a93fb02a86024029fd0e89faaec71d41f6794c`.
+
+S4-22 received formal Product Owner approval on 18 December 2026.
+PR #318 was merged into develop at
+`b4605fb42dfe9b845308fe4dfc94dc24da12418a`.
+
+- [Approved Final QA plan](final-test-plan.md)
+- [Approved Final acceptance matrix](final-acceptance-matrix.md)
+- [S4-22 issue #297](https://github.com/seng321-7th-team/PantryChef/issues/297)
+
+CI #866 and post-merge CI #868 completed successfully.
 
 | Requirements test ID | QA case ID |
 | --- | --- |
@@ -156,11 +166,13 @@ reviewed candidate revision `9b108c558b09ac64642ebc7d1cb1ed44cd04b937`.
 | S4-RTC-16 | O10 |
 
 All 16 proposed requirements test identifiers are represented
-in the reviewed QA candidate.
+in the approved Final QA acceptance matrix.
 
-This crosswalk is provisional pending S4-22 dependency
-reconciliation and formal approval. No test has been recorded
-as executed or passed by this mapping.
+S4-22 QA plan approval and integration are complete. This
+crosswalk establishes planned test coverage. Final requirements
+freeze reconciliation and actual test execution remain pending.
+
+No test has been recorded as executed or passed by this mapping.
 
 ### 6.2 Final Figma Reference Reconciliation
 
@@ -204,7 +216,7 @@ No Final runtime or Figma interaction verification is claimed.
 - S4-01 formal scope approval completed; PR #304 merged and #265 closed.
 - Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
 - Final Figma document assessment and Product Owner disposition recorded in Section 6.2; independent reconciliation and S4-04 runtime verification pending.
-- Preliminary QA mapping reviewed in PR #318; final reconciliation and formal approval pending.
+- QA plan approved and merged through PR #318; all 16 planned mappings preserved; freeze reconciliation and test execution pending.
 - Independent S4-02 review by Bilgesu Nacak.
 
 US-15 and US-16 remain outside the approved Final scope and

@@ -684,9 +684,15 @@ required to resolve a mandatory correctness or security defect.
 
 BR-01 through BR-13 remain unchanged.
 
-S4-01 formal scope approval is complete. Requirements freeze,
-implementation compatibility verification, QA test mapping, Final Figma
-alignment and independent S4-02 review remain pending.
+S4-01 formal scope approval is complete.
+
+The Final QA plan and acceptance matrix received Product Owner
+approval and were merged through PR #318. All 16 proposed
+S4-RTC identifiers are mapped to planned QA cases.
+
+Requirements freeze, implementation compatibility verification,
+final mapping reconciliation, Figma and independent S4-02
+review remain pending. No Final test execution is claimed.
 
 ### Final Candidate Supporting Documents
 

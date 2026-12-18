@@ -5,8 +5,8 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.4
-**Date:** 17 December 2026
+**Version:** 0.5
+**Date:** 18 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
 ## 1. Purpose
@@ -184,7 +184,7 @@ the approved scope or feature freeze.
 | SRS, FR/NFR and backlog alignment | Candidate prepared |
 | Functional and NFR traceability | Candidate prepared |
 | API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
-| QA test mapping reconciliation | Preliminary mapping reviewed in PR #318; formal QA plan approval pending |
+| QA test mapping reconciliation | S4-22 approved and merged through PR #318 at b4605fb; 16/16 planned mappings preserved; final freeze reconciliation and execution pending |
 | Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
 | ADR-001 source reconciliation | Original source unresolved |
 | Applicable CI verification | Pending |
