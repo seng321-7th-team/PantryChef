@@ -79,6 +79,8 @@ async function signIn(username: string, password = 'S3cure-Passw0rd') {
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
+const noAlerts = { items: [], generatedAt: '2026-12-17T10:00:00Z' };
+
 function unexpected(method: string, path: string): never {
   throw new Error(`unexpected request ${method} ${path}`);
 }
@@ -677,6 +679,7 @@ describe('Inventory in http mode (#135)', () => {
     const { calls } = renderApp('#/manager/inventory', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/inventory') return json(emptyPage);
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
 
@@ -684,6 +687,7 @@ describe('Inventory in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
   });
 
@@ -867,6 +871,7 @@ describe('New ingredient in http mode (#135)', () => {
         created = true;
         return json(createdBasil, 201);
       }
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
     const user = userEvent.setup();
@@ -879,8 +884,10 @@ describe('New ingredient in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
       ['POST', '/ingredients', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
     const post = fetchImpl.mock.calls.find(([, init]) => init?.method === 'POST')!;
     expect(JSON.parse(String(post[1]?.body))).toEqual({ name: ' Basil ', unit: 'g', lowStockThreshold: 50 });
@@ -1253,6 +1260,7 @@ describe('Edit ingredient and Deactivate in http mode (#135)', () => {
         saved = true;
         return json(ingredient({ lowStockThreshold: 800 }));
       }
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
     const user = userEvent.setup();
@@ -1265,8 +1273,10 @@ describe('Edit ingredient and Deactivate in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
       ['PUT', `/ingredients/${rice.ingredientId}`, 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
     const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
     expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rice', unit: 'g', lowStockThreshold: 800, active: true });

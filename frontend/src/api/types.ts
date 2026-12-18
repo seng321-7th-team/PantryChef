@@ -325,6 +325,13 @@ export interface InventoryItemPage {
   page: PageMeta;
 }
 
+/** `LowStockAlertList`: response of `GET /inventory/low-stock-alerts`, not paged. */
+export interface LowStockAlertList {
+  /** Every active ingredient at or below its threshold, lowest available first. */
+  items: InventoryItem[];
+  generatedAt: string;
+}
+
 /** `StockMovementType` in api/openapi.yaml. */
 export type StockMovementType = 'RESERVE' | 'RELEASE' | 'CONSUME' | 'ADJUSTMENT';
 
