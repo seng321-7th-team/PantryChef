@@ -615,3 +615,85 @@ not constitute formal S4-11 acceptance or reviewer approval.
 - DevOps: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838887289
 - Host-side decision: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7838955239
 - DevOps restart correction: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7839258374
+
+## 17. December 18 — Integrated Candidate Verification
+
+### 17.1. Tested Revision
+
+- Tested revision: `546445e513d27ecfd8f71921bed7db8acf465c0f`.
+- Integrated develop revision: `3597f25`.
+- Integration merge: `fa48b46`.
+- Merge conflicts: none.
+
+### 17.2. Regression Results
+
+| Verification | Result |
+| --- | --- |
+| TypeScript typecheck | PASS |
+| Full backend ESLint | PASS |
+| Backend build | PASS |
+| Selected regression suites | 16/16 PASS |
+| Selected regression tests | 202/202 PASS |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Test database identity | PASS |
+| Test database table cleanup | PASS |
+| Git diff check | PASS |
+
+Execution time: 8.205 seconds.
+
+The regression includes Final seed, Staff, low-stock, order,
+performance, recipe, reservation, user-service and new
+stock-movement migration tests.
+
+### 17.3. Staff Scope Reconciliation
+
+The reduced Staff scope is documented in the S4-01 scope
+decision register and integrated through PR #304.
+
+The fixture implementation provides:
+
+- Seed-provisioned active and inactive Waiter accounts.
+- Preservation of existing account identities and hashes.
+- Conflict detection instead of overwriting existing accounts.
+- Initial empty permissions for dedicated Staff fixtures.
+- Integration coverage for Manager activation and permission
+  management, active login and inactive login rejection.
+
+These fixture behaviors align with the reduced Staff scope.
+They do not introduce user-facing account creation, role
+changes or password management.
+
+This reconciliation is limited to fixture compatibility,
+not full Staff feature acceptance.
+
+### 17.4. Environment Isolation Reconciliation
+
+Post-regression database counts:
+
+| Environment | Ingredients | Menu items | Orders | Stock movements |
+| --- | ---: | ---: | ---: | ---: |
+| Jury | 54 | 1 | 0 | 53 |
+| E2E | 54 | 1 | 0 | 52 |
+| Performance | 55 | 20 | 500 | 1053 |
+
+All counts match the previous verified baseline.
+No application tables remained in the isolated test database.
+
+The count comparison supports environment isolation but is
+not a complete row-level integrity comparison.
+
+### 17.5. Remaining Actions
+
+- Confirm final performance stock and order distribution with QA.
+- Verify the integrated candidate through GitHub CI and SonarQube.
+- Reconcile acceptance criteria using attributable evidence.
+- Obtain independent reviewer approval.
+
+S4-11 remains in progress.
+
+### 17.6. Evidence Links
+
+- Approved scope: https://github.com/seng321-7th-team/PantryChef/issues/265
+- Scope integration: https://github.com/seng321-7th-team/PantryChef/pull/304
+- Fixture candidate: https://github.com/seng321-7th-team/PantryChef/pull/296
