@@ -51,15 +51,18 @@ committed to the repository.
 | Environment | FINAL_TOMATO_OPENING_STOCK |
 | --- | --- |
 | Jury | Optional; defaults to 1000 g |
-| E2E | Required; explicit positive safe integer |
-| Performance | Optional for technical reference preparation |
+| E2E | Required; QA planning capacity: 30000 g |
+| Performance | Required; QA planning capacity: 540000 g |
 
-Missing E2E stock configuration and invalid stock values
-are rejected before application startup or database mutation.
+Missing E2E or performance stock configuration and invalid
+stock values are rejected before application startup or
+database mutation.
 
-The final E2E and performance stock capacities require QA
-coordination. Values used in automated startup tests are
-not approved workload capacities.
+The capacities above were confirmed by QA for the current
+planned scenarios on December 18, 2026. Both must be
+explicit positive safe integers when configured. Recalculate
+if scenarios, concurrency, retries or workload change.
+Startup-test values are not independently approved capacities.
 
 ## 5. Local Jury Setup
 
@@ -298,30 +301,36 @@ and the observed isolation of Tomato opening stock.
 
 They do not constitute formal E2E or performance acceptance.
 
-## 12. Outstanding Coordination and Acceptance Gates
+## 12. Coordination and Outstanding Acceptance Gates
 
-The S4-01 scope decision is approved and integrated through
-PR #304. Staff fixture compatibility is covered by local
-automated verification, not full Staff feature acceptance.
+The S4-01 scope decision was approved and integrated through
+PR #304. Staff fixture compatibility has local verification;
+this is not full Staff feature acceptance.
 
-Remaining coordination and acceptance gates:
+Coordination completed on December 18, 2026:
 
-- QA confirmation of E2E and performance stock capacity
-  and reference order distribution.
-- Updated automated E2E and performance integration.
-- DevOps coordination for mandatory E2E stock configuration.
-- Current candidate runtime verification and environment isolation.
+- Emre confirmed host-side Docker compatibility, persistent
+  database configuration, environment isolation, E2E pagination
+  and jury behavior against revision `9de89d6`.
+- Beyza confirmed initial QA planning capacities of 30000 g
+  for E2E and 540000 g for performance, plus 500 READY
+  reference orders. This is coordination, not test acceptance.
+- Tuğçe approved revision `9de89d6`. Subsequent revisions
+  require current-head review reconciliation.
+
+Still outstanding:
+
+- Automated E2E and performance execution and formal results
+  in their separately owned workstreams.
+- S4-32 automation and S4-12 runbook/README handoff.
 - Concurrent first-time initialization and interrupted-load
-  verification limitations.
-- Final revision CI and SonarQube evidence.
-- Independent reviewer approval.
+  recovery remain unproven by dedicated runtime tests.
+- New pushed-revision CI and SonarQube verification.
+- Independent reviewer confirmation of the final revision.
+- Formal Final product acceptance or release authorization.
 
-E2E now requires explicit FINAL_TOMATO_OPENING_STOCK
-configuration. Performance retains optional configuration
-for technical reference dataset preparation.
-
-No formal Final product acceptance or release
-authorization is implied by this document.
+Performance and E2E now both require explicit
+`FINAL_TOMATO_OPENING_STOCK` configuration.
 
 ## 13. Performance Reference Dataset
 
@@ -353,8 +362,10 @@ a dedicated reference ingredient. Each reference order is
 created through the Waiter API and advanced through
 PREPARING and READY through the Chef API.
 
-The 500 READY orders are a locally verified candidate dataset,
-not a formally approved QA status distribution.
+The 500 READY reference orders were confirmed by QA on
+December 18 as suitable for the planned initial performance
+dataset. This is fixture-capacity coordination, not formal
+performance acceptance.
 
 ### 13.2 Local execution
 
@@ -373,16 +384,21 @@ export JWT_EXPIRES_IN_SECONDS=3600
 # Supply DEMO_SEED_PASSWORD securely in the local environment.
 # Do not commit credentials or secret values.
 
-unset FINAL_TOMATO_OPENING_STOCK
+export FINAL_TOMATO_OPENING_STOCK=540000
 
 npm run build
 node dist/seed/final-demo-seed.js
 ```
 
-The technical reference dataset can be prepared without Tomato
-opening stock. The proposed performance Tomato capacity of
-540000 g remains pending QA confirmation and was not applied
-during the December 17 verification.
+For the current QA-planned performance workload, explicit
+Tomato opening stock of 540000 g is mandatory. Verify
+on_hand=540000, reserved=0 and available=540000 after
+preparation, before workload execution.
+
+Historical December 17 reference-data verification ran without
+Tomato stock. That remains historical evidence, not current
+execution guidance. The December 18 QA coordination and actual
+540000 g runtime preparation are recorded in Section 20.
 
 ### 13.3 Repeatability and recovery design
 
@@ -418,6 +434,11 @@ The ability to reuse or advance matching reference orders
 does not guarantee recovery from every partial initialization.
 Conflicting catalog, opening-stock or Staff fixture state
 must follow the recovery procedure in Section 9.
+
+Historical evidence in Sections 14–19 reflects the status
+at each recorded checkpoint. For current coordination,
+configuration and verification status, refer to Sections
+4, 12, 13 and 20.
 
 ## 14. Verification Evidence — December 17, 2026
 
@@ -1010,3 +1031,121 @@ business use always succeed.
 - Independent reviewer approval and Final acceptance are pending.
 
 S4-11 remains in progress.
+
+## 20. December 18 — Final QA Reconciliation and Integrated Tests
+
+### 20.1 Coordination and revision boundaries
+
+- Reviewer Tuğçe approved `9de89d6` on December 18.
+  Her approval does not independently cover later commits.
+- Emre verified Docker-host loader compatibility for the
+  `9de89d6` candidate, including the dedicated jury/E2E
+  environments, E2E 31-user pagination, 51 low-stock records,
+  isolation, restart persistence, and an expected conflict
+  after a Tomato Soup order.
+- Beyza confirmed the initial E2E capacity of 30000 g
+  (80 planned portions at 300 g plus 25 percent headroom).
+- Beyza confirmed 540000 g for the specified performance
+  planning workload (20 VUs, 1-second think time, 40/40/20
+  distribution, 60-second warm-up and 300-second measurement)
+  and 500 READY reference orders.
+- These capacities are planning values, not measured throughput,
+  latency or completed E2E/k6 acceptance results.
+
+References:
+
+- QA: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7845673200
+- DevOps: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7842966191
+- Review: https://github.com/seng321-7th-team/PantryChef/pull/296#pullrequestreview-6411431132
+
+### 20.2 Explicit performance stock configuration
+
+Commit `2944c59` updated the loader to require an explicit
+positive safe-integer `FINAL_TOMATO_OPENING_STOCK` in both
+E2E and performance environments. Jury still defaults to
+1000 g. The unused performance configuration constant was
+removed and the startup tests were extended.
+
+On the dedicated local performance database, the compiled
+loader rejected a missing stock variable with exit code 1
+before mutation. A subsequent full 30-table fingerprint
+comparison confirmed no database changes.
+
+With `FINAL_TOMATO_OPENING_STOCK=540000`, the actual
+performance loader completed successfully and reported:
+
+- Final Staff fixtures: 2.
+- Tomato opening stock: 540000 g.
+- Reference orders: 500.
+- Consumed reservations: 500.
+- Dedicated reference ingredient remaining: 50000 g.
+- Dedicated reference ingredient stock movements: 1001.
+- Final fixture preparation completed; exit code 0.
+
+Read-only SQL verified Tomato on_hand=540000,
+reserved=0, available=540000 and the dedicated
+reference ingredient on_hand=50000, reserved=0,
+available=50000. Compared with the prior prepared
+state, only performance inventory and stock_movements
+changed as expected; the other 28/30 fingerprints
+remained unchanged, including all 20 jury/E2E tables.
+
+The next successful same-configuration loader rerun
+exited with code 0. Its final snapshot matched the
+post-preparation baseline across all 30/30 table
+fingerprints. An intervening wrong-password attempt
+failed with the expected Staff fixture conflict;
+the final 30/30 comparison establishes no net changes
+across the interval, but does not independently isolate
+that failed attempt from the successful retry.
+
+No local E2E rerun at the QA planning value of
+30000 g is claimed here. Earlier local E2E runtime
+verification used 12000 g strictly for technical
+verification; DevOps separately verified 30000 g.
+
+### 20.3 Integrated backend regression
+
+Current locally verified merge revision:
+
+`e3e579c48ad8e0b4bd485ff1904c97205124c7ef`
+
+This includes the performance guard commit `2944c59`
+and develop revision `38203d4`.
+
+Execution used the dedicated PostgreSQL test database
+`pantrychef_s4_fixture_test` with `TEST_DATABASE_URL`
+set explicitly. Before and after tests, the database
+had zero non-system tables.
+
+- 18/18 Jest suites PASS.
+- 254/254 tests PASS; zero failed and zero skipped.
+- Backend TypeScript typecheck PASS.
+- Backend ESLint PASS.
+- Backend Nest build PASS.
+- Git diff whitespace check PASS.
+- Jest elapsed time: 31.327 seconds.
+
+The tested scope covered eleven final fixture suites
+and seven related integration/regression suites.
+It does not establish that the frontend suite,
+Playwright E2E workflow or k6 performance tests passed.
+
+### 20.4 Remaining evidence and gates
+
+- Push the final documentation-inclusive revision and
+  verify its own CI and SonarQube results.
+- Request Tuğçe's current-head review confirmation;
+  her earlier approval was for `9de89d6`.
+- Complete S4-12 runbook and S4-32 automated E2E handoff
+  with the respective owners.
+- Actual E2E/k6 acceptance execution remains separate.
+  Fewer than 200 successful measured samples on a required
+  performance endpoint must be reported as INCONCLUSIVE.
+- Interrupted-load recovery and concurrent first-time
+  initialization have not been proven.
+- Do not auto-reset or delete persistent databases.
+- PR merge, Issue #266 closure and Final product acceptance
+  require the applicable approval and integration gates.
+
+S4-11 remains in progress pending those gates.
