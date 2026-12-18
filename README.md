@@ -159,6 +159,22 @@ After a code change, start with `docker compose up -d --build`.
 
 **Demo data.** The seed adds the Tomato ingredient with no stock and the Tomato Soup menu item with its recipe. It runs by itself only when the database has no users yet, and `SEED_DEMO_DATA=false` in `.env` turns that off. `docker compose exec api npm run seed` runs it by hand and keeps existing data. The opening stock is entered by the manager in the demo, see [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md).
 
+**Final demo and test data.** The jury demo, the E2E tests and the performance tests each use their own database with extra data: low-stock ingredients, Tomato opening stock and more staff accounts. The loader runs on your machine, so Node.js 26 is also needed. On Windows, use Git Bash.
+
+1. Before the first start, copy `.env.example` to `.env` and set `POSTGRES_DB=pantrychef_s4_jury_demo` (or `pantrychef_s4_e2e`, `pantrychef_s4_performance`). Leave it in `.env`: every start reads it, and without it the API looks for `pantrychef` and does not start. If the volumes already exist, run `docker compose down -v` first (this deletes the data).
+2. Start with `docker compose up -d --wait`.
+3. Load the data, with `FINAL_FIXTURE_ENV` set to `jury`, `e2e` or `performance` to match the database. If you set `POSTGRES_PORT`, use it instead of 5432.
+
+   ```bash
+   URL=$(docker compose exec -T api cat secrets/database_url | sed 's#@db:5432/#@localhost:5432/#')
+   PW=$(docker compose exec -T api cat secrets/demo_seed_password)
+   cd backend && npm ci && npm run build
+   FINAL_FIXTURE_ENV=jury DATABASE_URL="$URL" DEMO_SEED_PASSWORD="$PW" \
+     JWT_SECRET="$(openssl rand -hex 32)" node dist/seed/final-demo-seed.js
+   ```
+
+   It ends with `PASS | Final fixture preparation completed`. Running it again keeps the data. Opening stock, accounts and the performance data: [`docs/sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md).
+
 **Screens.** The web container calls the API (`VITE_ORDERS_MODE=http` in `.env`). For the sample-data demo without sign-in, set `VITE_ORDERS_MODE=mock` and run `docker compose up -d --build` again. An `.env` copied from an older `.env.example` may still say `VITE_ORDERS_MODE=mock`: change it to `http` (or delete the line) and run `docker compose up -d --build`.
 
 ### Run the API with npm
