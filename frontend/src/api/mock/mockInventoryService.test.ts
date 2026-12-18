@@ -59,3 +59,18 @@ describe('createMockInventoryService', () => {
     expect(adjustments.items.map((m) => m.id)).toEqual(['m-1']);
   });
 });
+
+describe('createMockInventoryService low-stock alerts', () => {
+  it('lists the active low-stock rows of every page, lowest available first', async () => {
+    const [first, second, third] = inventory();
+    const service = createMockInventoryService({
+      items: [
+        { ...first!, available: 5, lowStock: true, ingredientActive: true },
+        { ...second!, available: 1, lowStock: true, ingredientActive: true },
+        { ...third!, available: 0, lowStock: true, ingredientActive: false },
+      ],
+    });
+    const { items } = await service.listLowStockAlerts();
+    expect(items.map((item) => item.ingredientId)).toEqual([second!.ingredientId, first!.ingredientId]);
+  });
+});

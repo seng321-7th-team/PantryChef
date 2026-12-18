@@ -195,3 +195,18 @@ describe('createHttpInventoryService adjustStock (POST /inventory/adjustments)',
     await expect(service.adjustStock!({ ingredientId, quantityDelta: 1, reason: 'OTHER' })).rejects.toBeInstanceOf(NetworkError);
   });
 });
+
+describe('createHttpInventoryService listLowStockAlerts (GET /inventory/low-stock-alerts)', () => {
+  const list = { items: [{ ingredientId: 'i-1', ingredientName: 'Rice' }], generatedAt: '2026-12-17T10:00:00Z' };
+
+  it('reads the list without any query, with the session token', async () => {
+    const { service, sent } = setup(() => json(list));
+    await expect(service.listLowStockAlerts()).resolves.toEqual(list);
+    expect(sent()).toEqual({ url: '/v1/inventory/low-stock-alerts', method: 'GET', authorization: 'Bearer jwt' });
+  });
+
+  it.each([[{}], [{ items: null }], [{ items: [{ ingredientId: 'i-1' }] }]])('rejects an answer that is not the list: %j', async (body) => {
+    const { service } = setup(() => json(body));
+    await expect(service.listLowStockAlerts()).rejects.toBeInstanceOf(UnexpectedResponseError);
+  });
+});
