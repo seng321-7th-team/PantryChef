@@ -372,9 +372,12 @@ export async function main(): Promise<void> {
 
   const configuredStock = process.env.FINAL_TOMATO_OPENING_STOCK;
 
-  if (environment === 'e2e' && configuredStock === undefined) {
+  if (
+    (environment === 'e2e' || environment === 'performance') &&
+    configuredStock === undefined
+  ) {
     throw new Error(
-      'FINAL_TOMATO_OPENING_STOCK must be explicitly configured for E2E.',
+      'FINAL_TOMATO_OPENING_STOCK must be explicitly configured for E2E or performance.',
     );
   }
 

@@ -30,7 +30,6 @@ export const PERFORMANCE_FIXTURE_CONFIG = {
   database: 'pantrychef_s4_performance',
   referenceOrderCount: 500,
   additionalMenuItemCount: 19,
-  tomatoOpeningStock: 540000,
   ingredientName: 'S4 Performance Reference Ingredient',
   ingredientOpeningStock: 100000,
   ingredientUnit: 'g',
