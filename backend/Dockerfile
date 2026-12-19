@@ -7,7 +7,8 @@ ARG NODE_VERSION=26.14.0
 FROM node:${NODE_VERSION}-alpine3.24 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# No dependency needs an install script, so none can run during the build.
+RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
