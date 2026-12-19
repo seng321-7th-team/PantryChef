@@ -163,7 +163,7 @@ After a code change, start with `docker compose up -d --build`.
 
 1. Before the first start, copy `.env.example` to `.env` and set `POSTGRES_DB=pantrychef_s4_jury_demo` (or `pantrychef_s4_e2e`, `pantrychef_s4_performance`). Leave it in `.env`: every start reads it, and without it the API looks for `pantrychef` and does not start. If the volumes already exist, run `docker compose down -v` first (this deletes the data).
 2. Start with `docker compose up -d --wait`.
-3. Load the data, with `FINAL_FIXTURE_ENV` set to `jury`, `e2e` or `performance` to match the database. If you set `POSTGRES_PORT`, use it instead of 5432. For `e2e`, also set `FINAL_TOMATO_OPENING_STOCK` (grams), or the loader stops before it changes anything; `jury` uses 1000 g when it is not set.
+3. Load the data, with `FINAL_FIXTURE_ENV` set to `jury`, `e2e` or `performance` to match the database. If you changed `POSTGRES_PORT`, write it after `localhost:` instead of 5432. For `e2e` and `performance`, also set `FINAL_TOMATO_OPENING_STOCK` in grams (the QA values are 30000 and 540000), or the loader stops before it changes anything; `jury` uses 1000 g when it is not set.
 
    ```bash
    URL=$(docker compose exec -T api cat secrets/database_url | sed 's#@db:5432/#@localhost:5432/#')
