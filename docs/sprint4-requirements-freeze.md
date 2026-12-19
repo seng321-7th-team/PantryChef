@@ -1,0 +1,230 @@
+# PantryChef - Final Requirements Freeze and Change Control
+
+**Course:** BM321 - Software Engineering
+**Team:** Team 7
+**Owner:** Burcu Ucuk
+**Reviewer:** Bilgesu Nacak
+**Task:** S4-02 - #267
+**Version:** 0.5
+**Date:** 18 December 2026
+**Status:** DRAFT - Requirements freeze not yet authorized.
+
+## 1. Purpose
+
+Establish the candidate Final requirements baseline, source
+traceability, approval conditions and Product Owner change
+control procedure.
+
+This document does not authorize the Final requirements freeze,
+confirm implementation completion or approve product acceptance.
+
+## 2. Source Baselines
+
+| Source | Revision or reference |
+| --- | --- |
+| Initial develop baseline | 6c6b164 |
+| Scope integration baseline | c9472a12b39a9e72cc174922f7f864d6345e3983 |
+| Historical Sprint 3 release | sprint-3 |
+| Sprint 3 release commit | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
+| Approved Final scope register | PR #304 - merged; independent Technical Lead approval obtained |
+| Approved scope register revision | 7079380 |
+| Scope decision issue | #265 |
+| Approved API 0.5.0 contract | PR #305 - merged at 38d582c98950ea114d87b305cc66165fb91ef027 |
+| Requirements freeze issue | #267 |
+
+The API 0.5.0 contract is approved and integrated into develop.
+The S4-01 scope register received independent Technical Lead approval
+on 17 December 2026 and was merged into develop through PR #304.
+Issue #265 is closed. QA feasibility is confirmed in SRC-19.
+
+## 3. Requirements Baseline Artifacts
+
+| Artifact | Reference |
+| --- | --- |
+| Software Requirements Specification | [SRS](srs.md) |
+| Functional and Non-Functional Requirements | [FR/NFR](non-functional-requirements.md) |
+| Product Backlog | [Backlog](product-backlog.md) |
+| Final Requirements Traceability | [Traceability matrix](testing/sprint4-requirements-traceability.md) |
+| Approved scope decision | [Issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265) |
+| API contract | [PR #305](https://github.com/seng321-7th-team/PantryChef/pull/305) |
+
+## 4. Proposed Baseline Reconciliation
+
+| Category | Candidate baseline |
+| --- | --- |
+| Existing functional requirements | FR-01 through FR-14 preserved |
+| Additional functional requirements | FR-15 through FR-17 |
+| Existing in-scope user stories | US-01 through US-14 |
+| Additional user stories | US-17 through US-19 |
+| Excluded historical user stories | US-15 and US-16 |
+| Non-functional requirements | NFR-01 through NFR-17 preserved |
+| Business rules | BR-01 through BR-13 preserved |
+| New planned verification cases | S4-RTC-01 through S4-RTC-16 |
+
+There are 17 candidate functional requirements and 17 in-scope
+user stories. Existing story identifiers and estimates remain
+unchanged.
+
+New story estimates require team reconciliation and do not
+alter the existing Sprint 4 task estimates.
+
+## 5. ADR-001 Source Verification
+
+### 5.1 Recorded Technology Decision
+
+[ADR-001](architecture/architecture-decisions.md#adr-001-technology-stack)
+records an Accepted team technology choice reported by the
+Technical Lead:
+
+- React and TypeScript frontend.
+- NestJS and TypeScript backend.
+- PostgreSQL relational database.
+- REST API communication under /v1.
+
+### 5.2 Repository Evidence
+
+The following files were examined at develop revision 6c6b164.
+
+| Source | Finding |
+| --- | --- |
+| architecture/architecture-decisions.md | ADR-001 records the Accepted technology selection. ADR-012 records version decisions. |
+| frontend/package.json | React 19.3.1 dependency confirms the frontend technology. |
+| backend/package.json | NestJS core 12.6.3 confirms the backend technology. |
+| docker-compose.yml | PostgreSQL image postgres:18.7 confirms the database technology. |
+| architecture/infrastructure-requirements.md | Architecture and deployment descriptions match the selected stack. |
+| [PR #228](https://github.com/seng321-7th-team/PantryChef/pull/228) | C4 architecture update and DevOps review corroborate the implemented technology stack and pinned versions. |
+
+Result: Repository technology alignment VERIFIED.
+
+This is a documentary consistency check. It does not replace
+runtime verification.
+
+### 5.3 Original Decision Source
+
+ADR-001 states that the team technology decision was reported
+by the Technical Lead, but the originating meeting record
+was not yet documented under S2-08.
+
+The following sources were examined:
+
+- [Sprint 1 meeting notes](sprint1-meeting-notes.md).
+- [Sprint 2 meeting notes](sprint2-meeting-notes.md).
+- [S2-08 issue #42](https://github.com/seng321-7th-team/PantryChef/issues/42).
+- [Sprint 3 meeting notes](sprint3-meeting-notes.md).
+- [Architecture PR #228](https://github.com/seng321-7th-team/PantryChef/pull/228).
+
+No originating technology-selection meeting decision was
+identified in the examined evidence.
+
+Sprint 3 meeting notes explicitly record the ADR-001 source
+confirmation follow-up.
+
+| Verification item | Result |
+| --- | --- |
+| ADR-001 recorded decision | Verified |
+| Repository stack alignment | Verified |
+| Original decision date and communication record | Unresolved |
+| Original participants and agreement evidence | Unresolved |
+
+The missing historical source is a decision-traceability gap,
+not evidence that the selected technology is incorrect.
+
+### 5.4 Remaining Action
+
+Bilgesu Nacak and Ayse Dural should identify the original
+decision evidence or formally document that the historical
+source is unavailable.
+
+No meeting date, attendance, participant statement or
+unanimous agreement is reconstructed without evidence.
+
+ADR-001 is preserved without rewriting its historical status.
+The implemented technology stack is not proposed for change.
+
+Independent review must explicitly address this unresolved
+source discrepancy.
+
+## 6. Requirements Change Control
+
+After the authorized Final requirements freeze:
+
+1. Record each proposed change in a GitHub issue or decision record.
+2. Identify the affected FR, NFR, US and business rules.
+3. Evaluate scope, dependencies, effort, security and release impact.
+4. Obtain Technical Lead and QA input where applicable.
+5. Record the Product Owner decision as approved, rejected or deferred.
+6. Update all affected requirements, backlog and traceability artifacts.
+7. Obtain independent review and applicable CI evidence.
+8. Preserve the prior decision and revision history.
+
+Critical correctness and security defects must be evaluated
+before the release. Optional enhancements must not bypass
+the approved scope or feature freeze.
+
+## 7. Change Record Template
+
+| Field | Required information |
+| --- | --- |
+| Change ID | Unique identifier |
+| Requested change | Description and source |
+| Affected requirements | FR / NFR / US / BR identifiers |
+| Rationale | Business or technical justification |
+| Impact | Effort, security, dependencies and schedule |
+| Decision | Approved / Rejected / Deferred |
+| Approval evidence | Product Owner and relevant review references |
+| Implementation | Responsible issue and PR |
+| Verification | Planned or executed evidence, clearly distinguished |
+
+## 8. Freeze Authorization Gates
+
+| Gate | Status |
+| --- | --- |
+| S4-01 formal scope approval | Complete - PR #304 merged; #265 closed |
+| Reduced Staff scope reconciliation | Aligned with approved S4-01 scope and API 0.5.0 |
+| SRS, FR/NFR and backlog alignment | Candidate prepared |
+| Functional and NFR traceability | Candidate prepared |
+| API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
+| QA test mapping reconciliation | S4-22 approved and merged through PR #318 at b4605fb; 16/16 planned mappings preserved; final freeze reconciliation and execution pending |
+| Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
+| ADR-001 source reconciliation | Original source unresolved |
+| Applicable CI verification | Pending |
+| Independent S4-02 review | Pending |
+| Product Owner freeze authorization | Not authorized |
+
+### 8.1 Final Design Reference Decision
+
+On 17 December 2026, the frontend owner reported the design
+coverage and gaps for FR-15 through FR-17 and US-17 through US-19.
+
+The Product Owner agreed to retain existing Figma frames as
+reference designs and explicitly document the differences.
+
+- [Frontend assessment](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815578964).
+- [Product Owner decision](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7815722608).
+- [Requirements traceability and design gap register](testing/sprint4-requirements-traceability.md#62-final-figma-reference-reconciliation).
+
+The assessment was based on repository documentation, not a
+new inspection of the live Figma file.
+
+No approved requirement, business rule or acceptance criterion
+is removed by this decision. Actual UI behavior and remaining
+design differences must be independently assessed under
+S4-04 (#282).
+
+Any mandatory design deliverable identified during reconciliation
+must be addressed. Formal requirements freeze authorization
+and independent S4-02 approval remain pending.
+
+## 9. Final Requirements Decision
+
+**Current decision:** SCOPE-ALIGNED REQUIREMENTS CANDIDATE.
+
+A formal requirements freeze may be recorded only after
+the applicable approval and reconciliation conditions have
+been satisfied.
+
+The approved revision, date, reviewer and Product Owner
+decision must be recorded at authorization time.
+
+Historical Sprint 3 decisions, release references and
+verification results remain unchanged.
