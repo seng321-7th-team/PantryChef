@@ -1,0 +1,891 @@
+# PantryChef — Final Sprint Meeting & Decision Evidence
+
+**Course:** BM321 — Software Engineering
+**Team:** Team 7 (6 members)
+**Sprint:** Sprint 4 — Final Project Delivery
+**Version:** 1.0 — Draft
+**Document owner:** Bilgesu Nacak
+**Independent reviewer:** Tugce Cevik
+**Related issue:** [S4-09 — #263](https://github.com/seng321-7th-team/PantryChef/issues/263)
+**Official deadline:** 27 December 2026, 23:59 Türkiye time
+**Internal submission target:** 26 December 2026, 20:00 Türkiye time
+
+## 1. Purpose
+
+This document maintains traceable Final Sprint planning,
+communication, meeting, decision and retrospective evidence.
+
+It distinguishes completed activities, proposed decisions,
+confirmed decisions and pending individual responses.
+
+Historical Sprint 1-3 records remain unchanged.
+
+## 2. References
+
+- [Sprint 3 meeting records](sprint3-meeting-notes.md)
+- [Sprint 3 release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3)
+- [Final project board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [Final milestone](https://github.com/seng321-7th-team/PantryChef/milestone/4)
+- [S4-08 — Planning baseline](https://github.com/seng321-7th-team/PantryChef/issues/255)
+- [S4-10 — Progress and blockers](https://github.com/seng321-7th-team/PantryChef/issues/264)
+- [Draft planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+
+## 3. Team Responsibilities
+
+| Member | Role |
+| --- | --- |
+| Burcu | Product Owner & Requirements Engineer |
+| Bilgesu | Scrum Master & Agile Process Coach |
+| Ayse | Lead Software Architect & Technical Lead |
+| Beyzanur | QA & Test Automation Engineer |
+| Emre | DevOps & CI/CD Infrastructure Engineer |
+| Tugce | Implementation & Integration Engineer |
+
+## 4. Pre-Sprint Planning Preparation
+
+**Date:** 14 December 2026
+**Record type:** Asynchronous planning preparation
+**Status:** Initial preparation documented
+
+This record describes verified preparation activities.
+It does not represent a completed formal Sprint Planning
+meeting or confirmed attendance by all six members.
+
+### 4.1 Completed Activities
+
+- Final milestone and dedicated project board configured.
+- Final milestone filter established.
+- Six planning and tracking fields configured.
+- Standard issue registration approach communicated.
+- All seven Scrum Master task issues created.
+- Initial RACI, task register, dependency matrix and
+  working agreement prepared.
+- Cross-document validation completed with 35/35 PASS.
+- Initial planning baseline published through Draft PR #281.
+- S4-08 acceptance criteria updated to 6/15.
+
+### 4.2 Initial Planning Baseline
+
+| Metric | Value |
+| --- | ---: |
+| Planned primary tasks | 42 |
+| Planned independent reviews | 42 |
+| Planned workload points | 126 |
+| Tasks per member | 7 |
+| Reviews per member | 7 |
+| Points per member | 21 |
+| Prerequisite edges | 131 |
+| Coordination references | 18 |
+| Detected dependency cycles | 0 |
+| Cross-document validation | 35/35 PASS |
+
+Individual workload capacity and team agreement
+confirmation remain pending.
+
+### 4.3 Issue Registration Snapshot
+
+The following snapshot was recorded on 14 December 2026.
+
+| Member | Registered tasks | Planned tasks |
+| --- | ---: | ---: |
+| Burcu | 5 | 7 |
+| Bilgesu | 7 | 7 |
+| Ayse | 3 | 7 |
+| Beyzanur | 0 | 7 |
+| Emre | 7 | 7 |
+| Tugce | 7 | 7 |
+| Total | 29 | 42 |
+
+This is a historical preparation snapshot, not a
+continuously updated project board count.
+
+### 4.4 Supporting Evidence
+
+- [Initial board configuration](https://github.com/seng321-7th-team/PantryChef/issues/255#issuecomment-7711555552)
+- [Initial planning progress](https://github.com/seng321-7th-team/PantryChef/issues/255#issuecomment-7713200894)
+- [Planning commit](https://github.com/seng321-7th-team/PantryChef/commit/1c8e2301434015c178a25a1c72e0cbd254a09f29)
+- [Draft PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+
+### 4.5 Outstanding Planning Activities
+
+- Complete registration of all 42 primary task issues.
+- Verify project metadata against the planned allocation.
+- Confirm individual availability and workload capacity.
+- Confirm dependency handoffs and schedule risk treatments.
+- Obtain documented team working agreement confirmation.
+- Complete independent Product Owner review of S4-08.
+
+## 5. Meeting and Checkpoint Calendar
+
+All times are Türkiye time.
+
+| Date | Activity | Status |
+| --- | --- | --- |
+| 15 December, 20:00 | Sprint Planning and kickoff | Planned |
+| Daily, 20:00 | Written daily stand-up | Planned |
+| 16 December | Scope freeze | Planned |
+| 20 December, 20:00 | Intermediate actual-stack review | Planned |
+| 23 December, 20:00 | Feature freeze checkpoint | Planned |
+| 25 December | Sprint Review | Planned |
+| 25 December | Sprint Retrospective | Planned |
+| 25 December | Internal jury rehearsal | Planned |
+| 26 December, 12:00 | Final technical evidence handoff | Planned |
+| 26 December, 15:00 | Final consistency audit | Planned |
+| 26 December, 18:00 | Product Owner authorization | Planned |
+| 26 December, 20:00 | Internal Teams submission | Planned |
+| 27 December, 23:59 | Official submission deadline | Scheduled |
+
+The actual jury date remains subject to the instructor's
+announcement.
+
+## 6. Sprint Planning
+
+**Planned date:** 15 December 2026
+**Planned time:** 20:00 Türkiye time
+**Status:** Pending
+
+### Planned Agenda
+
+- Confirm Final Sprint goals and mandatory deliverables.
+- Reconcile task registration and ownership.
+- Confirm individual capacity.
+- Review RACI and dependency matrix.
+- Resolve or explicitly manage schedule pressure.
+- Confirm review SLA and escalation procedures.
+- Confirm shared file ownership and integration rules.
+- Record decisions, action owners and deadlines.
+
+Attendance and decisions will be recorded only after
+actual participation or attributable written confirmation.
+
+## 7. Capacity and Agreement Confirmation
+
+| Member | Capacity | Working agreement | Evidence |
+| --- | --- | --- | --- |
+| Burcu | Pending | Pending | Pending |
+| Bilgesu | Pending | Pending | Pending |
+| Ayse | Pending | Pending | Pending |
+| Beyzanur | Pending | Pending | Pending |
+| Emre | Pending | Pending | Pending |
+| Tugce | Pending | Pending | Pending |
+
+Issue creation alone does not establish capacity or
+working agreement confirmation.
+
+## 8. Decision Register
+
+| ID | Topic | Responsible coordination | Status |
+| --- | --- | --- | --- |
+| S4-DEC-01 | Final scope and staff administration | Burcu / Ayse | Pending decision |
+| S4-DEC-02 | Task allocation and capacity | Bilgesu / Team | Proposed |
+| S4-DEC-03 | Review SLA and escalation rules | Bilgesu / Team | Proposed |
+| S4-DEC-04 | Dependency handoffs and schedule risks | Bilgesu / Task owners | Proposed |
+| S4-DEC-05 | NFR performance targets | Burcu / QA / Technical owners | Pending decision |
+| S4-DEC-06 | SonarQube configuration and quality gate | Emre / QA / Ayse | Pending decision |
+| S4-DEC-07 | Final release identity and tag | Emre / Team | Proposed |
+| S4-DEC-08 | Jury demonstration schedule | Team / Instructor | Pending |
+
+Final decisions require attributable evidence, decision
+date, responsible decision-makers and rationale.
+
+## 9. Daily Written Stand-up Records
+
+Daily records will use the following structure:
+
+- Date and reporting time.
+- Team member and task identifiers.
+- Completed work and evidence.
+- Planned next work.
+- Blockers or explicit absence of blockers.
+- Dependencies requiring coordination.
+- Follow-up actions and responsible owners.
+
+Missing responses will be recorded as pending or
+unavailable rather than inferred.
+
+No daily stand-up attendance is claimed in this
+initial preparation record.
+
+## 10. Intermediate Actual-stack Review
+
+**Planned date:** 20 December 2026
+**Status:** Pending
+
+Planned verification areas:
+
+- One-command Docker startup.
+- Real API and PostgreSQL connectivity.
+- Role-based login and authorization.
+- Order lifecycle and inventory consistency.
+- Global low-stock scenarios.
+- Integration and CI readiness.
+- Dependency and schedule risks.
+
+Actual results, findings and corrective actions
+will be recorded after execution.
+
+## 11. Feature Freeze
+
+**Planned date:** 23 December 2026
+**Status:** Pending
+
+The freeze record will identify the applicable revision,
+completed functionality, outstanding release blockers
+and explicitly authorized corrective changes.
+
+## 12. Final Sprint Review
+
+**Planned date:** 25 December 2026
+**Status:** Pending
+
+The review will record demonstrated functionality,
+Product Owner feedback, acceptance evidence, limitations
+and corrective actions.
+
+No product acceptance is claimed before verification.
+
+## 13. Final Sprint Retrospective
+
+**Planned date:** 25 December 2026
+**Individual feedback target:** 25 December, 16:00
+**Status:** Pending
+
+Each team member will be invited to provide:
+
+- What went well.
+- What did not go well.
+- Improvement suggestions.
+- Dependency and review experience.
+- Individual contribution reflections.
+
+Feedback will be attributed to its actual source.
+
+Sprint 3 RET-01 through RET-15 and AY-01 through AY-05
+will be evaluated against observed Final Sprint outcomes.
+
+## 14. Jury Rehearsal Coordination
+
+**Planned date:** 25 December 2026
+**Related task:** S4-12
+**Status:** Pending
+
+The rehearsal will record presentation responsibilities,
+individual contributions, demonstrated scenarios,
+findings and fallback readiness.
+
+Internal rehearsal is not equivalent to completion
+of the official jury presentation.
+
+## 15. Evidence and Change Control
+
+Each completed record must identify its actual date,
+participants or contributors, decisions, action owners
+and relevant GitHub evidence.
+
+Later feedback is recorded as a dated addition.
+
+Historical records must not be rewritten to imply
+that pending activities were already completed.
+
+## 16. Verification and Approval Status
+
+- Initial planning preparation record: prepared.
+- Initial evidence links: documented.
+- Formal Sprint Planning: pending.
+- Daily stand-up records: pending.
+- Team capacity confirmation: pending.
+- Decision confirmation: pending.
+- Sprint Review and Retrospective: pending.
+- Independent reviewer approval: pending.
+
+S4-09 remains In Progress throughout the Final Sprint.
+
+## 17. Pre-Planning Coordination — 15 December 2026
+
+**Record type:** Asynchronous team coordination
+**Formal Sprint Planning status:** Pending
+**Planned meeting time:** 20:00 Türkiye time
+
+### 17.1 Completed Preparation Activities
+
+The Scrum Master completed the following preparation
+and coordination activities:
+
+- Reviewed all 35 currently registered primary tasks.
+- Compared issue ownership, planned reviewers,
+  workload estimates and candidate/review dates
+  against the planning baseline.
+- Inspected visible Project Board metadata.
+- Reconciled 11 additional task-to-issue mappings.
+- Corrected the missing S4-04 estimate to 3.
+- Populated missing priority fields for S4-15
+  through S4-21.
+- Communicated outstanding registrations and
+  metadata findings to the team.
+- Requested individual workload, availability
+  and working agreement confirmations.
+- Requested clarification of the S4-29
+  dependency classification.
+
+Project field corrections and team communications
+are recorded from the Scrum Master's own activity.
+Independent visual re-verification and teammate
+confirmations remain pending.
+
+### 17.2 Current Planning Snapshot
+
+| Metric | Value |
+| --- | ---: |
+| Planned primary tasks | 42 |
+| Registered primary tasks | 35 |
+| Outstanding registrations | 7 |
+| Planned independent reviews | 42 |
+| Planned workload points | 126 |
+| Planned workload per member | 21 |
+| Open pull requests | 6 |
+
+The outstanding registrations are S4-22 through S4-28.
+
+The historical 14 December preparation snapshot
+of 29 registered tasks remains unchanged.
+
+### 17.3 Refined Sprint Planning Agenda
+
+| Topic | Expected outcome |
+| --- | --- |
+| Final scope | Product Owner scope clarification |
+| Task registration | Reconciliation of all 42 issues |
+| Project metadata | Complete and consistent tracking fields |
+| Individual capacity | Six attributable confirmations |
+| RACI | Ownership and reviewer agreement |
+| Dependencies | Confirmed handoffs and risk treatments |
+| Review SLA | Agreement on response and escalation targets |
+| Delivery schedule | Confirmed checkpoints and evidence handoffs |
+
+The proposed working agreement includes:
+
+- Initial review response within 12 hours.
+- Review decision or justified escalation within 24 hours.
+- Blocker notification within 2 hours.
+- Maximum two levels of dependent pull requests.
+- Daily written progress reporting.
+
+These rules remain proposed until team confirmation
+is documented.
+
+### 17.4 Open Coordination Items
+
+| Item | Responsible coordination | Status |
+| --- | --- | --- |
+| Remaining seven task registrations | Beyzanur | Pending |
+| S4-15 through S4-21 priority confirmation | Ayse | Pending |
+| S4-29 dependency classification | Emre / Bilgesu | Pending |
+| Preliminary planning feedback | Burcu | Pending |
+| Individual capacity confirmations | All members | Pending |
+| Working agreement confirmation | All members | Pending |
+| Schedule handoff decisions | Relevant task owners | Pending |
+
+Priority values proposed for S4-15 through S4-21:
+High for S4-15, S4-16, S4-17, S4-18, S4-19
+and S4-21; Medium for S4-20.
+
+These are provisional metadata values pending
+confirmation by the responsible task owner.
+
+The S4-29 prerequisite classification remains
+unchanged in the planning baseline pending agreement.
+
+### 17.5 Supporting Evidence
+
+- [Final Project Board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [Planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+- [Task register reconciliation](https://github.com/seng321-7th-team/PantryChef/commit/4ab12f82e85aad35de4253879d532366009ad35d)
+- [Progress tracking PR #293](https://github.com/seng321-7th-team/PantryChef/pull/293)
+- [Daily progress and SLA evidence](https://github.com/seng321-7th-team/PantryChef/commit/2591e9b96369a993a27850c692bdbf0c4bc60601)
+- [S4-29 dependency clarification item](https://github.com/seng321-7th-team/PantryChef/issues/270)
+
+Team coordination messages were reported by the
+Scrum Master. No teammate response is inferred.
+
+### 17.6 Record Boundary
+
+This entry records completed asynchronous
+preparation and coordination only.
+
+It does not establish formal meeting attendance,
+confirmed team capacity, approved decisions
+or completed Sprint Planning.
+
+Actual outcomes will be recorded separately
+with attributable evidence.
+
+**Record status:** Interim preparation record.
+
+## 18. S4-29 Dependency Decision — 15 December 2026
+
+**Related decision:** S4-DEC-04
+**Decision scope:** Docker delivery dependency clarification
+**Source:** Emre's written coordination response,
+reported by the Scrum Master.
+
+### Confirmed Interpretation
+
+- S4-01 remains a prerequisite for final task acceptance.
+- S4-11 remains a coordination dependency.
+- PR #278 review and merge may proceed without waiting
+  for S4-01 approval, subject to normal integration gates.
+- Issue #270 remains open until S4-01 approval and final
+  verification against the approved scope.
+- Emre is responsible for issue and board reconciliation
+  and final scope compatibility verification.
+- Bilgesu is responsible for planning documentation.
+
+### Verification and Evidence
+
+The updated issue description was verified on GitHub.
+
+- [S4-29 issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Docker PR #278](https://github.com/seng321-7th-team/PantryChef/pull/278)
+- [Planning clarification commit](https://github.com/seng321-7th-team/PantryChef/commit/d067a642ad8e6d6b421933a93b853e45af0e99db)
+
+### Decision Status
+
+The specific S4-29 classification is clarified
+with the task owner.
+
+No dependency graph edge, task allocation,
+estimate or delivery date has changed.
+
+Project Board re-verification, broader S4-DEC-04
+schedule handoff decisions and formal Sprint Planning
+remain pending.
+
+The earlier preparation record is preserved as
+a historical snapshot.
+
+## 19. December 15 Evening Coordination Checkpoint
+
+### Verified Planning Progress
+
+- All 42 primary Final Sprint issues are registered.
+- All six members have seven registered tasks.
+- Project Board ownership, planned reviewers,
+  estimates and delivery dates were visually reconciled.
+- Planned workload is 21 points per member.
+- Planned self-reviews: zero.
+- S4-08 acceptance status: 12/15.
+- Preliminary independent Product Owner review
+  was requested in PR #281.
+
+### Team Confirmation Status
+
+No additional team responses were reported by
+the Scrum Master after Emre's S4-29 clarification.
+
+Individual capacity confirmations, working
+agreement approval and remaining schedule
+handoff decisions are still pending.
+
+No formal Sprint Planning completion, attendance
+or unreceived stand-up response is claimed.
+
+### Supporting Evidence
+
+- [Final Project Board](https://github.com/orgs/seng321-7th-team/projects/4/views/4)
+- [S4-08 issue #255](https://github.com/seng321-7th-team/PantryChef/issues/255)
+- [Planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+- [Planning revision](https://github.com/seng321-7th-team/PantryChef/commit/dfbdbec7c88d587824ccbdc6f6afbb063d7891eb)
+
+**Record status:** Evening asynchronous coordination
+record; formal team confirmation pending.
+
+## 20. December 16 — Planning and Scope Coordination
+
+### Planning Baseline
+
+- All 42 Final Sprint tasks are registered.
+- Each member has seven tasks, seven planned reviews
+  and 21 estimated points.
+- Team planning confirmation was reported by the
+  Scrum Master on December 15.
+- Original private communication transcripts and
+  individual confirmation timestamps are not retained
+  as independent repository evidence.
+- S4-08 completed its independent review and integration.
+- PR #281 was merged into develop.
+- The approved planning baseline remains unchanged.
+
+### Staff Administration Decision
+
+The Product Owner confirmed the reduced Manager-only
+staff administration scope.
+
+The Technical Lead and Frontend Integration Lead
+confirmed feasibility for the reduced scope.
+
+The scope includes:
+
+- Staff listing and account details.
+- Account activation and deactivation.
+- Granting and removing ORDER_LATE_CANCEL for Waiters.
+- Server-side authorization and validation.
+- Self-deactivation and last-active-Manager protection.
+- Audit consistency and next-request enforcement.
+
+Account creation, role changes, password management
+and physical account deletion remain excluded.
+
+Formal independent S4-01 approval remains pending.
+
+### QA Feasibility Confirmation
+
+On December 16, the QA Engineer confirmed feasibility
+of the reduced staff scope and existing NFR targets.
+
+The confirmation includes:
+
+- 20 concurrent virtual users.
+- One-second think time.
+- One-minute warm-up excluded from measurement.
+- Five-minute measurement window.
+- 40/40/20 read/read/write workload.
+- At least 200 successful samples per endpoint.
+- Read p95 at most two seconds.
+- Order creation p95 at most three seconds.
+- Ten-second request timeout.
+- Unexpected failures and timeouts at most 1%.
+- Zero inventory invariant violations.
+- RPO at most 24 hours and RTO at most 30 minutes.
+- Minimum 50% unit-only line coverage.
+
+Insufficient performance samples must be reported
+as INCONCLUSIVE.
+
+The QA Engineer reported no outstanding feasibility
+blockers for the proposed scope and conditions.
+
+This is feasibility confirmation, not executed
+performance verification or Final product acceptance.
+
+### Dependency and Action Register
+
+| Action | Responsible | Status |
+| --- | --- | --- |
+| Consolidate QA confirmation into S4-01 | Product Owner | Pending |
+| Complete independent scope approval | Technical Lead | Pending |
+| Reconcile requirements and traceability | S4-02 owner | In progress |
+| Align fixture capacity and reset strategy | S4-11 and S4-25 owners | Pending coordination |
+| Finalize QA plan and acceptance matrix | S4-22 owner | Pending completion |
+| Maintain meeting and progress evidence | Scrum Master | In progress |
+
+The outstanding QA feasibility dependency for S4-01
+is resolved.
+
+Formal scope approval remains a downstream gate.
+The specific performance fixture capacity and reset
+strategy remain pending coordination in issue #300.
+
+No changes to task allocation, estimates, dependencies
+or delivery dates are authorized by this record.
+
+### Supporting Evidence
+
+- [S4-08 planning PR #281](https://github.com/seng321-7th-team/PantryChef/pull/281)
+- [Approved planning integration](https://github.com/seng321-7th-team/PantryChef/commit/1dac8c15e27e3251db15ac56f4a8ab56bd171a5a)
+- [S4-01 scope issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [Scope register PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304)
+- [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7765806911)
+- [Frontend feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770434033)
+- [DevOps feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7735920709)
+- [QA feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780418558)
+- [Scrum Master acknowledgement](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780505892)
+- [API contract PR #305](https://github.com/seng321-7th-team/PantryChef/pull/305)
+- [Performance fixture coordination](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7779743341)
+
+**Record status:** Verified asynchronous coordination
+and decision evidence. No synchronous meeting attendance,
+formal scope approval or unexecuted verification is claimed.
+
+## 21. December 17 — Daily Coordination and Decision Evidence
+
+**Date:** 17 December 2026
+**Record type:** Asynchronous daily coordination
+**Status:** Partial daily evidence; individual updates pending
+
+### 21.1 Scope Approval
+
+S4-01 (#265) has completed independent approval
+and is closed.
+
+The approved scope register was integrated through
+PR #304. The reduced staff administration scope
+is now the approved basis for downstream work.
+
+The pending formal scope approval recorded on
+December 16 is therefore resolved.
+
+### 21.2 Docker Scope Compatibility
+
+Emre confirmed that the Docker implementation
+was checked against the approved Final Sprint scope.
+
+The confirmation covers:
+
+- Single-command Docker Compose startup.
+- Database migrations and initial demo data.
+- Empty-volume startup for performance preparation.
+- Successful Docker Compose CI on develop efa0555.
+- Database upgrade without reported data loss.
+
+S4-29 (#270) was closed as completed and moved
+to Done on the Project Board.
+
+S4-11 fixture integration and S4-35 clean-machine
+verification remain separate activities.
+
+Docker task closure does not establish verification
+of every new Final Sprint fixture.
+
+### 21.3 Scrum Master Implementation Update
+
+Bilgesu prepared and pushed the S4-11 performance
+fixture candidate in Draft PR #296.
+
+Candidate revision: 5a7cb8d
+
+Verified implementation evidence:
+
+- Combined regression: 78/78 tests passed.
+- Candidate CI: 6/6 jobs passed.
+- Performance dataset: 55 ingredients.
+- Performance dataset: 20 menu items.
+- Performance dataset: 500 READY reference orders.
+- Sequential repeatability: PASS.
+- Concurrent repeatability of the completed dataset: PASS.
+- Observed environment isolation: PASS.
+
+The proposed Tomato opening stock of 540000 g
+and reference order distribution require final
+QA coordination.
+
+Formal fixture acceptance remains pending.
+
+### 21.4 Individual Coordination Evidence
+
+| Member | Verified evidence | Remaining confirmation |
+| --- | --- | --- |
+| Burcu | Approved scope task closed | Individual daily update not recorded |
+| Bilgesu | S4-11 candidate and coordination request | Remaining fixture verification |
+| Ayse | Formal scope approval completed | Individual daily update not recorded |
+| Beyzanur | Previous QA fixture recommendation retained | Current fixture confirmation pending |
+| Emre | Docker scope compatibility and task closure | S4-11 integration confirmation pending |
+| Tugce | Assigned independent S4-11 reviewer | Formal fixture review pending |
+
+This table records attributable GitHub activity,
+not six submitted individual stand-up responses.
+
+The complete 20:00 TRT written stand-up collection
+has not yet been verified.
+
+### 21.5 Action Register
+
+| Action | Responsible | Status |
+| --- | --- | --- |
+| Confirm Tomato stock and reference order distribution | Beyzanur and Bilgesu | Pending |
+| Confirm Docker and automated test fixture integration | Emre and Bilgesu | Pending |
+| Reconcile staff fixtures with approved scope | Bilgesu | Pending verification |
+| Record outstanding individual daily updates | Scrum Master and team members | Pending |
+| Complete independent fixture review | Tugce | Pending |
+| Continue daily progress and SLA monitoring | Scrum Master | In progress |
+
+No changes to task ownership, estimates,
+dependencies or delivery dates are authorized.
+
+### 21.6 Supporting Evidence
+
+- [Approved scope issue #265](https://github.com/seng321-7th-team/PantryChef/issues/265)
+- [Scope register PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304)
+- [Docker issue #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
+- [Emre's scope compatibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/270#issuecomment-7818852647)
+- [Docker verification CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142360314)
+- [S4-11 fixture PR #296](https://github.com/seng321-7th-team/PantryChef/pull/296)
+- [S4-11 candidate CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50142660863)
+- [QA and DevOps coordination request](https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7818843938)
+- [Performance verification issue #300](https://github.com/seng321-7th-team/PantryChef/issues/300)
+
+**Record status:** Verified asynchronous coordination
+and partial daily progress evidence.
+
+No synchronous meeting attendance, unreceived
+individual response, formal performance result
+or Final product acceptance is claimed.
+
+S4-09 remains In Progress.
+
+## 22. December 18 — Daily Coordination and Decision Evidence
+
+### 22.1 Evidence boundary
+
+This is an asynchronous GitHub coordination record for
+December 18, 2026, not a claim that a synchronous meeting
+or a complete six-member 20:00 TRT stand-up occurred.
+
+Individual written stand-up responses not present in
+the reviewed evidence remain unverified.
+
+### 22.2 Verified team progress
+
+- S4-22 (#297): Final QA Plan and Acceptance Matrix closed;
+  PR #318 merged.
+- S4-03 (#269): Manager and Staff Form Quality closed.
+- S4-38 (#258): Staff UI and Role Flows closed;
+  PR #321 merged.
+- S4-37 (#257): Global low-stock count PR #319 merged;
+  history name/unit PR #324 remains open.
+- S4-23 (#298): Integration Regression Suite open;
+  PR #325 open.
+- S4-32: Separate integration CI reporting PR #315 open.
+- S4-02 (#267): Requirements and traceability PR #310
+  remains Draft; no final integration claimed.
+
+### 22.3 S4-11 fixture coordination
+
+- QA Beyza confirmed initial E2E Tomato capacity 30000 g,
+  performance capacity 540000 g, and a 500 READY
+  reference-order dataset.
+- DevOps Emre confirmed host-side Docker fixture
+  compatibility for revision 9de89d6.
+- Reviewer Tugce formally approved 9de89d6.
+- The updated current candidate is 2810a66 after
+  explicit performance stock configuration, regression
+  tests, develop integration and documentation updates.
+- Current candidate CI: six workflow jobs PASS;
+  SonarCloud Quality Gate PASS with 90.5 percent new-code
+  coverage and zero new issues.
+- Local integrated regression: 18/18 suites,
+  254/254 tests PASS.
+- PR #296 is Open and awaits reviewer confirmation
+  for the later 2810a66 revision.
+- Formal browser E2E, k6 and Final product acceptance
+  are not claimed.
+
+### 22.4 Decisions and action ownership
+
+| Action or decision | Owner / evidence | Status |
+| --- | --- | --- |
+| QA capacity planning for current fixture workload | Beyza, #266 | Confirmed; recalculation required if workload changes |
+| Host-side Docker loader and dedicated environment configuration | Emre, #266 | Compatibility confirmed for 9de89d6 |
+| Final candidate revision review | Tugce, PR #296 | Pending current-head confirmation |
+| Automated E2E handoff | S4-32 owner, PR #315 | In progress; no formal E2E result claimed |
+| Jury demo runbook handoff | S4-12 owner | Outstanding |
+| Individual daily stand-up response reconciliation | Scrum Master and members | Not fully evidenced |
+| Continuous review/SLA monitoring | Scrum Master, S4-10 | In progress |
+
+The status above records verified technical activity,
+not unreceived member feedback or a new team approval.
+
+### 22.5 Traceability
+
+- S4-22: https://github.com/seng321-7th-team/PantryChef/issues/297
+- S4-22 PR: https://github.com/seng321-7th-team/PantryChef/pull/318
+- S4-03: https://github.com/seng321-7th-team/PantryChef/issues/269
+- S4-38: https://github.com/seng321-7th-team/PantryChef/pull/321
+- S4-37: https://github.com/seng321-7th-team/PantryChef/issues/257
+- S4-37 global low-stock PR: https://github.com/seng321-7th-team/PantryChef/pull/319
+- S4-37 history PR: https://github.com/seng321-7th-team/PantryChef/pull/324
+- S4-23: https://github.com/seng321-7th-team/PantryChef/pull/325
+- S4-32: https://github.com/seng321-7th-team/PantryChef/pull/315
+- S4-02: https://github.com/seng321-7th-team/PantryChef/pull/310
+- S4-11: https://github.com/seng321-7th-team/PantryChef/pull/296
+- QA: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7845673200
+- DevOps: https://github.com/seng321-7th-team/PantryChef/issues/266#issuecomment-7842966191
+- Reviewer: https://github.com/seng321-7th-team/PantryChef/pull/296#pullrequestreview-6411431132
+- Current CI: https://github.com/seng321-7th-team/PantryChef/actions/runs/50339048501
+
+**Record status:** Partial, attributable daily GitHub
+coordination evidence. S4-09 remains In Progress.
+
+### 22.6 Technical Lead Coordination Addendum
+
+Ayse Dural's verified contributions:
+
+- S4-18 (#288), PR #323: API 0.5.0 compatibility,
+  HTTP 415 handling, shared character-length validation,
+  negative authorization and contract tests.
+- PR #323 reports 107 test suites, 1820 tests and
+  98.00 percent full-test line coverage.
+- S4-20 (#292), PR #320: backend debt register
+  and remediation changes merged; issue remains open.
+- S4-38, PR #321: approved Staff UI compatibility
+  with the API contract and server authorization rules.
+
+Evidence:
+- https://github.com/seng321-7th-team/PantryChef/pull/323
+- https://github.com/seng321-7th-team/PantryChef/pull/320
+- https://github.com/seng321-7th-team/PantryChef/pull/321
+
+This records attributable GitHub contributions,
+not a separately submitted individual stand-up.
+
+## 23. December 19 — Daily Coordination Snapshot
+
+### 23.1 Evidence-Based Progress
+
+- Bilgesu: S4-11 (#266) closed after PR #296
+  integration. Post-merge CI succeeded.
+  S4-12 draft PR #327 created at revision 571a11f.
+- Tugce: S4-37 (#257) closed after PR #324
+  integration. S4-39 (#259) remains open.
+- Emre: S4-35 PR #326 opened; S4-32 PR #315
+  remains open. S4-30 PR #316 closed.
+- Beyzanur: S4-24 (#299) remains open and
+  received a GitHub update.
+- Burcu: S4-02 PR #310 was previously recorded
+  as draft; current review readiness requires confirmation.
+- Ayse: No new contribution was identified in
+  today's limited GitHub search. This does not
+  establish absence of work.
+
+### 23.2 Coordination Approach
+
+The Scrum Master proposes prioritizing asynchronous
+GitHub evidence over repetitive daily individual
+status requests to reduce communication overhead.
+
+Direct contact should focus on blockers, dependencies,
+review deadlines and decisions requiring clarification.
+
+Consolidated member feedback should be requested
+before the December 25 review and retrospective.
+
+This is a proposed coordination adjustment, not a
+team-approved replacement of the existing stand-up plan.
+
+No December 19 individual stand-up submissions or
+completed team meeting are asserted.
+
+### 23.3 Follow-up Actions
+
+- Bilgesu: Maintain the jury runbook and prepare
+  the December 20 intermediate review.
+- Emre: Reconcile README fixture instructions
+  with the jury runbook through PR #326.
+- QA: Continue actual E2E and performance verification.
+- Team: Confirm presentation responsibilities
+  before the December 25 rehearsal.
+
+### 23.4 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/296
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50387695469
+- https://github.com/seng321-7th-team/PantryChef/pull/327
+- https://github.com/seng321-7th-team/PantryChef/pull/324
+- https://github.com/seng321-7th-team/PantryChef/pull/326
+- https://github.com/seng321-7th-team/PantryChef/pull/315
+- https://github.com/seng321-7th-team/PantryChef/pull/316
+- https://github.com/seng321-7th-team/PantryChef/issues/299
+- https://github.com/seng321-7th-team/PantryChef/issues/259
+
+**Record status:** Partial daily GitHub coordination
+snapshot. Individual feedback and formal meeting
+evidence remain pending. S4-09 remains In Progress.
