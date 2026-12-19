@@ -264,6 +264,8 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     {
       id: 'm-1',
       ingredientId: rows[0]!.ingredientId,
+      ingredientName: 'Eggs',
+      unit: 'piece',
       type: 'ADJUSTMENT',
       quantity: -5,
       onHandAfter: 115,
@@ -276,6 +278,8 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     {
       id: 'm-2',
       ingredientId: 'not-on-this-page',
+      ingredientName: 'Saffron',
+      unit: 'g',
       type: 'RESERVE',
       quantity: 30,
       onHandAfter: 500,
@@ -309,9 +313,31 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     expect(first).toHaveTextContent('-5 piece');
     expect(first).toHaveTextContent('Physical count correction: Broken');
     expect(first).toHaveTextContent('Demo Manager');
-    expect(second).toHaveTextContent('Other ingredient');
+    // An ingredient that is not on the current page of the stock table: the movement carries its own name and unit.
+    expect(second).toHaveTextContent('Saffron');
     expect(second).toHaveTextContent('Reserved');
-    expect(second).toHaveTextContent('+30');
+    expect(second).toHaveTextContent('+30 g');
+    expect(second).toHaveTextContent('500 g');
+    expect(history).not.toHaveTextContent('Other ingredient');
+  });
+
+  it('shows the unit a movement was recorded with, not the unit the ingredient has now', async () => {
+    const { pending } = await openHistory();
+    // Eggs are counted in "piece" on the table now; this movement was recorded when they were counted in "g".
+    const recorded: StockMovement = { ...movements[0]!, id: 'm-old', unit: 'g', quantity: -250, onHandAfter: 1000, reservedAfter: 0 };
+    await answer(pending[0]!, pageOf([recorded], 1, 20));
+    const [row] = within(screen.getByRole('region', { name: 'Stock history' })).getAllByRole('row').slice(1);
+    expect(row).toHaveTextContent('-250 g');
+    expect(row).toHaveTextContent('1000 g');
+    expect(row).not.toHaveTextContent('piece');
+  });
+
+  it('takes the ingredient name from the movement, not from the stock table', async () => {
+    const { pending } = await openHistory();
+    const renamed: StockMovement = { ...movements[0]!, id: 'm-renamed', ingredientName: 'Free-range eggs' };
+    await answer(pending[0]!, pageOf([renamed], 1, 20));
+    const [row] = within(screen.getByRole('region', { name: 'Stock history' })).getAllByRole('row').slice(1);
+    expect(within(row!).getByRole('rowheader')).toHaveTextContent('Free-range eggs');
   });
 
   it('shows an empty history', async () => {
@@ -364,6 +390,8 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     return {
       id: 'm-new',
       ingredientId: input.ingredientId,
+      ingredientName: tomatoes.ingredientName,
+      unit: tomatoes.unit,
       type: 'ADJUSTMENT',
       quantity: input.quantityDelta,
       onHandAfter,
