@@ -13,7 +13,9 @@ import { NewMenuItemPage } from '../features/manager/NewMenuItemPage';
 import { OrdersAuditPage } from '../features/manager/OrdersAuditPage';
 import { RecipesHttpPage } from '../features/manager/RecipesHttpPage';
 import { RecipesPage } from '../features/manager/RecipesPage';
+import { StaffPage } from '../features/manager/StaffPage';
 import { StaffPermissionsPage } from '../features/manager/StaffPermissionsPage';
+import type { UsersService } from '../api/usersService';
 import { NewOrderPage } from '../features/waiter/NewOrderPage';
 import { createOrderSubmissionStore, type OrderSubmissionStore } from '../features/waiter/orderSubmissionStore';
 import type { CancelSupport } from '../features/waiter/MyOpenOrdersPanel';
@@ -70,6 +72,8 @@ interface PageContentProps {
   view?: SubPage['view'];
   /** http mode: the audit log of Orders & audit (`GET /audit-logs`). */
   auditLog?: AuditLogService;
+  /** http mode: the staff accounts of Staff permissions, and who is signed in (`GET /users`). */
+  staff?: { service: UsersService; currentUserId: string };
   /** `canLateCancel(user)` of the signed-in user, or of the demo role in mock mode. */
   canLateCancel?: boolean;
 }
@@ -86,6 +90,7 @@ export function PageContent({
   menu,
   view,
   auditLog,
+  staff,
   canLateCancel = false,
 }: PageContentProps) {
   switch (page) {
@@ -131,6 +136,8 @@ export function PageContent({
     case 'manager-orders':
       return <OrdersAuditPage mode={mode} orders={{ service, canLateCancel }} {...(auditLog ? { auditLog } : {})} />;
     case 'manager-staff':
+      // Mock mode keeps the sample screen; http mode manages the accounts of the API.
+      if (mode === 'http' && staff) return <StaffPage service={staff.service} currentUserId={staff.currentUserId} />;
       return <StaffPermissionsPage mode={mode} />;
   }
 }

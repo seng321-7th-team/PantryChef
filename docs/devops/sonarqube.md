@@ -83,3 +83,5 @@ First analysis of `develop` with the settings above, 16 December 2026, commit `4
 The three blockers are two throwaway passwords of the CI test database and the word "Token" in the API contract. They look like false positives. They are still open, and the decision on each one follows in the triage (S4-20 and S4-33).
 
 The automatic analysis of 14 December (`404e4b4`, 53 issues) looked at the whole repository without coverage, so it is not used for the comparison.
+
+The S4-20 decisions on the backend and API findings are in the [backend debt register](../architecture/backend-debt-register.md).

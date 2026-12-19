@@ -1,5 +1,5 @@
 import { ApiProblemError, isUncertainOutcome } from '../../api/errors';
-import type { Permission, User } from '../../api/types';
+import type { User, UserUpdate } from '../../api/types';
 import type { FormNotice } from './ingredientForm';
 
 export interface StaffFormValues {
@@ -7,10 +7,7 @@ export interface StaffFormValues {
   allowLateCancel: boolean;
 }
 
-export interface StaffUpdateInput {
-  active?: boolean;
-  permissions?: Permission[];
-}
+export type StaffUpdateInput = UserUpdate;
 
 export type StaffField = 'active' | 'permissions';
 export type StaffFieldErrors = Partial<Record<StaffField, string>>;
