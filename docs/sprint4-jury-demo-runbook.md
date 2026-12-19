@@ -1,0 +1,356 @@
+# S4-12 — Final Jury Demo Runbook & Rehearsal
+
+## 1. Document Control
+
+- Version: 0.1
+- Date: December 19, 2026
+- Status: Draft — planning and coordination
+- Owner: Bilgesu Nacak
+- Independent reviewer: Burcu Ucuk
+- Related issue: #268
+- Initial develop baseline: `864c62c`
+- Internal rehearsal: December 25, 2026
+- Candidate due date: December 25, 2026
+- Review due date: December 26, 2026
+
+This document defines the proposed demonstration plan.
+It does not claim completed rehearsal, jury presentation
+or Final product acceptance.
+
+## 2. Objectives
+
+- Demonstrate the actual PantryChef application.
+- Explain the architecture and approved business rules.
+- Present individual contributions from all six members.
+- Demonstrate reproducible order and inventory behavior.
+- Present traceable testing, CI and deployment evidence.
+- Prepare the team for architectural defense questions.
+
+## 3. Proposed Presentation Sequence
+
+The following 20-minute allocation is a planning proposal.
+The official presentation duration and team confirmation
+must be verified before rehearsal.
+
+| Order | Member | Responsibility | Minutes |
+| --- | --- | --- | ---: |
+| 1 | Burcu Ucuk | Product scope, requirements and acceptance | 3 |
+| 2 | Bilgesu Nacak | Sprint coordination, fixtures and demo preparation | 3 |
+| 3 | Ayse Dural | Architecture, API and backend business rules | 4 |
+| 4 | Tugce Cevik | Live frontend and role-based workflows | 4 |
+| 5 | Beyzanur Alpay | QA, regression, E2E and performance evidence | 3 |
+| 6 | Emre Boz | Docker, CI, SonarQube and release evidence | 3 |
+| | Total | Proposed presentation duration | 20 |
+
+Questions and architectural defense are additional,
+subject to the official presentation format.
+
+## 4. Individual Contribution Demonstration
+
+| Member | Proposed evidence |
+| --- | --- |
+| Burcu | Approved scope, requirements traceability and product acceptance |
+| Bilgesu | Sprint planning, coordination records, S4-11 fixtures and reproducibility |
+| Ayse | API contract, backend architecture, authorization and transaction rules |
+| Tugce | Waiter, Chef and Manager interfaces and integration evidence |
+| Beyzanur | QA acceptance matrix, test reports and measured quality results |
+| Emre | Docker startup, CI workflows, static analysis and release artifacts |
+
+Each member must confirm their own evidence and
+demonstration responsibilities before rehearsal.
+
+## 5. Environment Preparation
+
+Use the actual application, HTTP API and PostgreSQL.
+
+The jury environment must be isolated from E2E,
+performance, development and production databases.
+
+| Environment | Database | Tomato opening stock |
+| --- | --- | ---: |
+| Jury | pantrychef_s4_jury_demo | 1000 g default |
+| E2E | pantrychef_s4_e2e | 30000 g |
+| Performance | pantrychef_s4_performance | 540000 g |
+
+E2E and performance capacities are QA-confirmed
+initial planning values, not formal test results.
+
+### 5.1 Preflight Checklist
+
+- [ ] Record the exact demonstration commit SHA.
+- [ ] Verify Docker and Node.js prerequisites.
+- [ ] Configure the dedicated jury database in .env.
+- [ ] Start the application using verified Docker instructions.
+- [ ] Confirm the actual database identity.
+- [ ] Confirm HTTP mode rather than mock mode.
+- [ ] Verify API and database health.
+- [ ] Prepare fixtures using the approved host-side loader.
+- [ ] Verify demo authentication and roles.
+- [ ] Confirm opening inventory and empty order baseline.
+- [ ] Verify frontend connectivity.
+
+Follow the repository README and S4-11 fixture documentation.
+
+Persistent POSTGRES_DB configuration must be retained
+across Docker restarts. Changing POSTGRES_DB does not
+rename or migrate an existing database.
+
+Exact Docker and host-side loader commands will be
+reconciled with S4-35 and the final README before rehearsal.
+
+Passwords, tokens and database credentials must not
+be committed or displayed in recorded evidence.
+
+## 6. Expected Jury Fixture Baseline
+
+| Property | Expected value |
+| --- | --- |
+| Users | 6 |
+| Ingredients | 54 |
+| Active low-stock fixture ingredients | 51 |
+| Menu items | 1 |
+| Initial orders | 0 |
+| Initial stock movements | 53 |
+| Menu item | Tomato Soup |
+| Recipe quantity | 300 g Tomato per portion |
+| Menu price | 80.00 TRY |
+| Tomato physical stock | 1000 g |
+| Tomato reserved stock | 0 g |
+| Tomato available stock | 1000 g |
+
+These are expected fixture values derived from S4-11.
+The actual rehearsal baseline must be verified separately.
+
+### Demo Accounts
+
+| Account | Role |
+| --- | --- |
+| demo_manager | MANAGER |
+| demo_chef | CHEF |
+| demo_waiter | WAITER |
+| demo_waiter_late_cancel | WAITER with ORDER_LATE_CANCEL |
+
+The additional active and inactive Staff fixture
+accounts are documented in S4-11.
+
+## 7. Core Live Demonstration
+
+### Scenario A — Order Lifecycle
+
+| Step | Order status | Physical g | Reserved g | Available g |
+| --- | --- | ---: | ---: | ---: |
+| Opening inventory | None | 1000 | 0 | 1000 |
+| Waiter creates one Tomato Soup order | PENDING | 1000 | 300 | 700 |
+| Chef starts preparation | PREPARING | 700 | 0 | 700 |
+| Chef marks order ready | READY | 700 | 0 | 700 |
+
+Expected business rules:
+
+- Order creation reserves stock without physical deduction.
+- Preparation consumes the reservation exactly once.
+- READY does not cause additional stock deduction.
+- Available stock equals physical minus reserved stock.
+- Inventory history preserves traceable operations.
+
+### Scenario B — Pending Cancellation
+
+Continue from Scenario A using a second one-portion order.
+
+| Step | Order status | Physical g | Reserved g | Available g |
+| --- | --- | ---: | ---: | ---: |
+| Before second order | None | 700 | 0 | 700 |
+| Second order created | PENDING | 700 | 300 | 400 |
+| Pending order cancelled | CANCELLED | 700 | 0 | 700 |
+
+Cancellation releases the reservation without
+deducting physical stock.
+
+### Scenario C — Authorized Late Cancellation
+
+Continue with a third one-portion order.
+
+| Step | Order status | Physical g | Reserved g | Available g |
+| --- | --- | ---: | ---: | ---: |
+| Third order created | PENDING | 700 | 300 | 400 |
+| Preparation started | PREPARING | 400 | 0 | 400 |
+| Authorized cancellation | CANCELLED | 400 | 0 | 400 |
+
+Verify that unauthorized late cancellation is rejected.
+Use the authorized waiter and a valid cancellation reason.
+
+Consumed stock must not be automatically restored.
+
+All scenario values are expected results.
+Final runtime verification remains pending.
+
+## 8. Final Feature Demonstration
+
+| Feature | Expected demonstration |
+| --- | --- |
+| Staff administration | Manager-only listing, status and Waiter permission management |
+| Staff protection | Self-deactivation and last-active-Manager protection |
+| Waiter workflow | Order tracking and role-appropriate feedback |
+| Uncertain submission | Safe recovery without duplicate logical orders |
+| Low-stock banner | Global low-stock count rather than visible-page count |
+| Inventory history | Historical ingredient name and unit |
+| Authorization | Server-side rejection of unauthorized operations |
+| Recipe consistency | Approved version and idempotency behavior |
+
+The final feature selection must be reconciled with
+the approved scope, merged implementation and QA evidence.
+
+Account creation, role changes, password management
+and physical account deletion remain outside the
+approved reduced Staff administration scope.
+
+## 9. Architectural Defense Question Bank
+
+1. Why is ingredient reservation separate from consumption?
+2. How is negative available stock prevented?
+3. How are partial database updates prevented?
+4. Why is PostgreSQL used?
+5. How does the API enforce role-based authorization?
+6. How does idempotency prevent duplicate effects?
+7. Why are recipe versions preserved?
+8. How is an uncertain order submission recovered safely?
+9. How are the last active Manager and audit history protected?
+10. Why are jury, E2E and performance databases isolated?
+11. How does the fixture loader avoid duplicate records?
+12. What is the purpose of the PostgreSQL advisory lock?
+13. What is the difference between unit, integration and E2E tests?
+14. How are performance p95 and error rates measured?
+15. What does the SonarQube Quality Gate verify?
+16. How does Docker improve reproducibility?
+17. How are secrets protected?
+18. How are individual contributions independently verified?
+
+Each technical owner must confirm the answers against
+the final implementation and verified evidence.
+
+## 10. Evidence Presentation Plan
+
+| Evidence | Responsible coordination |
+| --- | --- |
+| Approved requirements and product scope | S4-06 |
+| Architecture and technical defense | S4-21 |
+| QA reports and measured results | S4-28 |
+| Docker and reproducible fixture instructions | S4-35 |
+| Frontend demonstration evidence | S4-42 |
+| Demo fixture baseline | S4-11 |
+| Final release identity | S4-34 |
+
+Only verified results from the applicable revision
+may be presented as Final evidence.
+
+Historical Sprint 3 evidence must remain separately
+identified and must not be added to Final test totals.
+
+## 11. Fallback and Recovery Plan
+
+### Primary Plan
+
+Live demonstration using the verified Docker environment,
+actual frontend, API and dedicated jury database.
+
+### Fallback A
+
+Use a verified local application environment connected
+to the dedicated jury PostgreSQL database.
+
+### Fallback B
+
+Use a recorded demonstration from a verified Final
+revision, supported by screenshots and test evidence.
+
+Clearly identify recorded evidence as recorded,
+not as a successful live execution.
+
+### Safe Recovery
+
+- Stop if database identity or opening inventory differs.
+- Do not blindly retry uncertain mutations.
+- Re-read order state and inventory before recovery.
+- Do not rerun fixtures on a used database expecting a reset.
+- Use an authorized disposable clean environment
+  or a verified clean snapshot for a fresh demonstration.
+- Never automatically erase existing persistent data.
+- Preserve failure evidence and record the fallback used.
+
+Concurrent first-time initialization and interrupted-load
+recovery are not established by the S4-11 runtime evidence.
+
+## 12. Internal Rehearsal — December 25
+
+Status: PLANNED — NOT EXECUTED.
+
+| Activity | Status |
+| --- | --- |
+| Confirm presentation duration | Pending |
+| Confirm all six member responsibilities | Pending |
+| Verify release revision and environment | Pending |
+| Execute live order and inventory scenarios | Pending |
+| Verify approved Final features | Pending |
+| Present architecture and quality evidence | Pending |
+| Practice architectural defense | Pending |
+| Verify fallback recording | Pending |
+| Record findings and corrective actions | Pending |
+| Obtain independent reviewer approval | Pending |
+
+Record actual participants, start and end times,
+tested revision, observed results and evidence links.
+
+## 13. Rehearsal Findings Register
+
+| ID | Finding | Owner | Priority | Status | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| — | No rehearsal findings recorded yet | — | — | Pending rehearsal | — |
+
+An empty register does not establish that no risks exist.
+
+## 14. Dependency and Coordination Register
+
+| Task | Relationship | Current planning status |
+| --- | --- | --- |
+| S4-06 | Product demonstration dependency | Reconciliation pending |
+| S4-11 | Fixture dependency | Merged; issue closed |
+| S4-21 | Architecture defense dependency | Reconciliation pending |
+| S4-41 | Final implementation dependency | Reconciliation pending |
+| S4-28 | QA presentation coordination | Pending |
+| S4-35 | Docker and fixture coordination | Pending |
+| S4-42 | Frontend presentation coordination | Pending |
+
+S4-11 merge revision:
+545be84898059510add35586c1d82c38620d32bc
+
+## 15. Acceptance Tracking
+
+All 13 acceptance criteria remain subject to final
+reconciliation against issue #268.
+
+The current draft establishes the initial runbook,
+proposed responsibilities, expected demonstration
+results, question bank and fallback strategy.
+
+Actual runtime verification, team confirmation,
+rehearsal and independent approval remain pending.
+
+Actual jury presentation: NOT YET PERFORMED.
+
+## 16. Supporting Evidence
+
+- [S4-12 issue](https://github.com/seng321-7th-team/PantryChef/issues/268)
+- [S4-11 issue](https://github.com/seng321-7th-team/PantryChef/issues/266)
+- [S4-11 merged PR](https://github.com/seng321-7th-team/PantryChef/pull/296)
+- [S4-11 post-merge CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50387695469)
+- [Final fixture documentation](sprint4-demo-fixtures.md)
+- [Final scope decision register](sprint4-scope-decision-register.md)
+- [Historical Sprint 3 demo scenario](sprint3-demo-scenario.md)
+- [Final QA acceptance matrix](testing/final-acceptance-matrix.md)
+- [Final QA test plan](testing/final-test-plan.md)
+- [Repository README](../README.md)
+
+## 17. Revision History
+
+| Version | Date | Description |
+| --- | --- | --- |
+| 0.1 | December 19, 2026 | Initial runbook and rehearsal planning draft |
