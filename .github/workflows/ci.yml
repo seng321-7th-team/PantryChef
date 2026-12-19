@@ -145,6 +145,10 @@ jobs:
         # This is the number for the 50% unit test requirement; the step below adds the integration tests.
         run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
 
+      - name: Test the report script
+        # junit-summary.mjs checks the JUnit report below: well-formed XML, whole-number counts that add up.
+        run: node --test ../.github/scripts/junit-summary.test.mjs
+
       - name: PostgreSQL integration tests with report
         id: integration
         # Only test/integration, as a separate JUnit report (S4-32). It runs before the next step,
@@ -152,7 +156,8 @@ jobs:
         run: npm run test:integration
 
       - name: Integration test summary
-        # Runs whenever the tests were started, also when they failed. A missing or empty report fails the job.
+        # Runs whenever the tests were started, also when they failed. A missing, empty or invalid report
+        # fails the job; the reason is in the Markdown, and the step below still uploads both files.
         if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
         env:
           # On a pull request GITHUB_SHA is the merge with the target branch, so the branch commit is passed too.
