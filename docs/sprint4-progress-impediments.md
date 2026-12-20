@@ -1248,3 +1248,107 @@ Actual G3 findings and individual responses remain pending.
 **Record status:** Partial daily monitoring completed.
 S4-10 remains In Progress. Final acceptance, G3 outcomes
 and team-wide SLA compliance are not asserted.
+
+## 24. December 20 — G3 Dependency and Risk Reconciliation
+
+### 24.1 Updated GitHub Status
+
+| Task | Evidence | Observed status |
+| --- | --- | --- |
+| S4-18 #288 | PR #323 | Merged; issue closed |
+| S4-22 #297 | PR #318 | Merged; issue closed |
+| S4-30 #271 | PR #329 | Merged; issue closed |
+| S4-32 #273 | PR #315 | Merged; issue open |
+| S4-32 #273 | PR #330 | Review pending |
+| S4-39 #259 | PR #332 | Review pending |
+| S4-23 #298 | PR #325 | Review pending |
+| S4-24 #299 | PR #328 | Merged; issue open |
+| S4-25 #300 | PR #331 | Draft |
+| S4-02 #267 | PR #310 | Draft |
+| S4-09 #263 | PR #290, 6767f1c | All member feedback recorded |
+
+Observed develop revision: b5a4c2b.
+
+### 24.2 QA and CI Evidence
+
+- PR #325 documents 375/375 successful PostgreSQL
+  integration tests across 39 suites in local verification.
+  Current develop reconciliation remains pending.
+- PR #330 documents 11/11 Chromium and 11/11 Firefox
+  scenarios on revision 47b73bc.
+- CI run #903 (50654867395) completed successfully.
+- S4-25 reports successful smoke preparation.
+  Formal performance results remain pending.
+
+These results do not establish Final release acceptance.
+
+### 24.3 Outstanding Dependencies and Actions
+
+| Item | Owner | Impact | Status |
+| --- | --- | --- | --- |
+| PR #330 review | Beyzanur | S4-32 completion | Pending |
+| PR #332 review | Beyzanur | LAN and S4-04 verification | Pending |
+| PR #325 review | Ayse | S4-23 integration acceptance | Pending |
+| Latest develop regression | Beyzanur | S4-23 test evidence | Pending |
+| S4-24 closure | Beyzanur | Final E2E CI evidence | Pending |
+| Performance protocol confirmations | Burcu, Ayse | S4-25 execution | Pending |
+| Operational performance confirmation | Emre | S4-25 execution | Received |
+| Formal performance execution | Beyzanur | NFR evidence | Pending |
+| S4-02 documentation | Burcu | Requirements freeze | Pending |
+| ADR-001 reference | Ayse | Documentation consistency | Pending |
+| S4-02 independent review | Bilgesu | Requirements acceptance | Pending |
+| testTimeout decision | Emre | S4-40 frontend hardening | Pending |
+| Final architecture synchronization | Ayse | S4-19 consistency | Pending |
+| Latest Sonar analysis | Ayse | S4-20 closure | Pending |
+| README and runbook reconciliation | Bilgesu | S4-12 reproducibility | Pending |
+
+### 24.4 Feature Freeze Coordination
+
+The December 23 feature freeze target remains unchanged.
+
+Architecture documentation, manual UI verification,
+clean-machine verification and post-freeze release
+activities must remain aligned with the Final candidate.
+
+DevOps reported planned branch up-to-date enforcement
+after PR #330 integration. Activation remains unverified.
+
+### 24.5 Requirements Reconciliation
+
+All six story-point acknowledgements are recorded.
+
+Ayse confirmed that the original ADR-001 meeting
+record is unavailable. The historical decision
+is preserved without reconstructing missing evidence.
+
+Document reconciliation and independent requirements
+review remain outstanding.
+
+### 24.6 G3 Feedback and SLA Boundary
+
+All six member progress updates have been collected
+and documented in S4-09.
+
+Reported review dependencies and pending decisions
+are tracked separately from confirmed SLA violations.
+
+No SLA violation or team-wide compliance conclusion
+is asserted without verified timing evidence.
+
+### 24.7 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/290
+- https://github.com/seng321-7th-team/PantryChef/pull/315
+- https://github.com/seng321-7th-team/PantryChef/pull/325
+- https://github.com/seng321-7th-team/PantryChef/pull/329
+- https://github.com/seng321-7th-team/PantryChef/pull/330
+- https://github.com/seng321-7th-team/PantryChef/pull/331
+- https://github.com/seng321-7th-team/PantryChef/pull/332
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50654867395
+- https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7890850281
+- https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691
+- https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792
+
+**Record status:** Six of six member feedback updates
+collected. Dependencies, technical review outcomes and
+Final verification remain pending. S4-10 remains In Progress.
