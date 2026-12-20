@@ -2,7 +2,7 @@
 
 Owner: Beyzanur Alpay · Reviewer: Emre Boz · [#300](https://github.com/seng321-7th-team/PantryChef/issues/300) · candidate 22 December 2026 18:00 TRT, review 23 December 18:00 TRT.
 
-Application base: [`864c62c4048f5a2191ac7d7aa2e06d008bdcff58`](https://github.com/seng321-7th-team/PantryChef/commit/864c62c4048f5a2191ac7d7aa2e06d008bdcff58). QA preparation files are uncommitted at the time of local smoke. **Formal measurement and NFR verdict: NOT RUN.** Record the exact application and QA commit SHAs before the formal run and reconcile against the Final RC.
+Historical application base for the initial smoke: [`864c62c4048f5a2191ac7d7aa2e06d008bdcff58`](https://github.com/seng321-7th-team/PantryChef/commit/864c62c4048f5a2191ac7d7aa2e06d008bdcff58), with QA files uncommitted at that time. Latest preparation was tested on local merge `9e87cc14301219e488cda3a64173a3cdf21ba27c` with develop [`5a22b8fcf7520c1732e62022e0d6718cfd80c714`](https://github.com/seng321-7th-team/PantryChef/commit/5a22b8fcf7520c1732e62022e0d6718cfd80c714). **Formal execution: HOLD; NFR-01/NFR-02 verdict: NOT RUN.** Record the exact application and QA SHAs before the formal run and reconcile against the Final RC.
 
 ## Approved protocol and acceptance criteria
 
@@ -416,3 +416,42 @@ This independently reset fixture used the same application SHA and pinned k6 env
 ### Operational confirmation and VU-evidence follow-up — 20 December 2026
 
 DevOps confirmation recorded. The formal evidence evaluator now accepts a transient 1–20 active-VU observation only during the first 1,000 ms of warm-up, preserves exactly 20 active VUs for all later attempts and requires all 20 VU IDs in both phases. The original 17 synthetic checks passed again (the wrong-VU case now checks measurement); four focused startup checks also passed, **21/21 total**. Reconciliation of the archived 5/5 smoke run `smoke20261220c` returned zero integrity/evidence discrepancies and formal verdict NOT RUN. No new HTTP workload or formal run was performed. Burcu and Ayşe’s confirmations, actual run-condition record and clean performance fixture remain pending.
+
+### Latest develop reconciliation and smoke — 20 December 2026
+
+A conflict-free normal merge of develop `5a22b8fcf7520c1732e62022e0d6718cfd80c714` and prior PR #331 head `6e3f3db84ccf277652472151cad56086b0167ced` produced local tested HEAD `9e87cc14301219e488cda3a64173a3cdf21ba27c`. The prior preparation commit and both performance scripts were preserved byte-for-byte. This record is a documentation-only working-tree change after testing. The PR remains draft at its preceding remote revision until publication.
+
+Compatibility review: [#323](https://github.com/seng321-7th-team/PantryChef/pull/323) adds JSON Content-Type checking and validator alignment; the workload already sends JSON, a valid order note and one portion, and explicit read pagination. No fixture-loader, inventory-schema, pool or Compose configuration change was found in the merged range. [#332](https://github.com/seng321-7th-team/PantryChef/pull/332) changes frontend UUID creation; k6 retains its unique logical key generation. #315 adds integration reporting, #329 records the gate policy and #328 adds browser tests. None changes the approved performance protocol. The single pool still has max 10 connections and 5,000 ms connection timeout; source review confirms the 503/Retry-After 5 behavior and the workload counts 503 toward its error budget. Pool exhaustion was not deliberately induced.
+
+| Check | Observed result |
+| --- | --- |
+| JavaScript syntax (Node `--input-type=module --check`) | PASS |
+| k6 smoke inspection | PASS — shared iterations, 1 VU, 5 iterations, 40 s max |
+| Embedded synthetic validator | 21/21 PASS |
+| Rebuilt API/web images and Compose health | PASS |
+| Host lockfile install and backend build | PASS |
+| Fresh performance fixture loader | PASS — 55 ingredients, 20 menu items, 500 READY reference orders |
+| Isolated smoke `recon20261220` | 5/5 successful (2 order reads, 2 inventory reads, 1 create); exit 0; 0 unexpected, timeout or incomplete |
+| Before/after inventory SQL and raw write reconciliation | PASS — zero integrity and evidence discrepancies |
+| Formal execution / NFR-01 / NFR-02 | HOLD / NOT RUN / NOT RUN |
+
+The previous 5/5 smoke and 21/21 synthetic results are retained as historical evidence. The new smoke used the pinned k6 v2.4.0 image and its configured smoke scenario only. The execution duration was 5,687.65 ms including setup; there were zero warm-up and measurement requests. No measured NFR latency or throughput verdict is inferred.
+
+| Invariant | Before | After |
+| --- | ---: | ---: |
+| Tomato on hand (g) | 540,000 | 540,000 |
+| Tomato reserved (g) | 0 | 300 |
+| Tomato available (g) | 540,000 | 539,700 |
+| Total orders | 500 | 501 |
+| READY reference orders | 500 | 500 |
+| Stock movements | 1,054 | 1,055 |
+| Inventory rows | 55 | 55 |
+| SQL violations | 0 | 0 |
+
+All 54 non-Tomato snapshot rows were identical, including reference stock (50,000 g on hand, zero reserved). All 500 reference reservations were consumed against the separate reference ingredient; no Tomato reservations or movements originated from reference orders. One unique workload key matched one HTTP 201, persisted PENDING order, active reservation of 300 g, RESERVE movement, and COMPLETED idempotency record. No duplicate or orphan key, ambiguous write, or mismatched response was observed. The raw evaluator returned formal verdict NOT RUN with no integrity/evidence gaps.
+
+Actual smoke environment: macOS 26.6.2 arm64, Apple M3 8 cores / 8 GB RAM, Docker Engine 29.10.1, Compose v5.8.1, Docker Desktop VM 8 CPUs / 4,106,539,008 bytes RAM, host/API Node 26.14.0, npm 11.21.3, PostgreSQL 18.7 on aarch64 and pinned k6 v2.4.0 (dd9395906d). PostgreSQL reported max_connections=100 and statement_timeout=0; API/web/DB no explicit CPU or memory limits. A new project `pantrychef-performance-300-recon` used its dedicated private environment file, `pantrychef_s4_performance`, two freshly created project-labelled volumes, WEB 29081, API 29080 and DB 26433. k6 reached nginx at `http://127.0.0.1` inside this project's web network namespace. The older performance, E2E, smoke and #298 projects were preserved. This short smoke was performed while other projects were running, so it provides no formal host-isolation evidence. Only the new project was stopped after completion; its retained volumes contain smoke-mutated data and require a verified reset before another independent run.
+
+Author-local evidence: `/private/tmp/pantrychef-300-reconciliation-20261220.kjxIys/` contains `synthetic.log`, `k6-inspect-smoke.json`, `fixture-seed.log`, `db-config.txt`, `baseline.json`, `after.json`, `raw.json`, `summary.json`, `exit-code`, `smoke.log`, `reconciliation.json` and `container-resources.txt`. Keep the private `isolated.env` and any credentials out of shared artifacts. Historical evidence directories were preserved. An initial k6 inspect lacked the system-env flag and was corrected before any HTTP execution; the initial Compose build was blocked by the host Buildx activity-directory write restriction and succeeded using a private temporary BUILDX_CONFIG.
+
+The [DevOps operational confirmation](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792) remains valid. [Burcu and Ayşe's operational replies](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7875790679) remain pending. Complete run-specific host/resource record, approved execution conditions, fresh baseline, formal measurement, final RC reconciliation, evidence publication and independent DevOps review before acceptance. Formal execution remains HOLD; both NFR verdicts remain NOT RUN.
