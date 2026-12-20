@@ -954,9 +954,8 @@ No merged PR alone establishes G3 acceptance.
 The Scrum Master collected asynchronous team feedback
 through the team communication group.
 
-Five member updates are available, including the Scrum
-Master's own progress summary. The QA Lead's individual
-feedback remains pending.
+All six member updates are now available, including
+the Scrum Master's own progress summary.
 
 Member-reported results are distinguished from independently
 verified GitHub issue and PR states.
@@ -1009,11 +1008,25 @@ verified GitHub issue and PR states.
 
 ### 25.5 Beyzanur — QA Lead
 
-Individual G3 feedback remains pending.
-
-No personal progress statement, blocker declaration or
-review commitment is attributed to the QA Lead without
-the corresponding response.
+- S4-22 (#297, PR #318): QA plan merged and issue closed.
+- S4-23 (#298, PR #325): local real PostgreSQL regression
+  reported as 375/375 successful across 39 suites.
+  Develop reconciliation and Ayse's review remain pending.
+- S4-24 (#299, PR #328): E2E suite merged; Chromium and
+  Firefox each reported 11/11 successful scenarios.
+  Issue closure awaits final E2E CI evidence from #330.
+- Independent reviews of #315 and #329 completed;
+  both PRs merged.
+- Before feature freeze: S4-23 regression reconciliation,
+  PR #330 review and formal S4-25 performance execution.
+- S4-25 (#300, PR #331): infrastructure and smoke tests
+  reported successful; formal results remain pending.
+  Emre's operational confirmation received; Burcu and
+  Ayse confirmations remain pending.
+- After feature freeze: S4-26 RC Quality Gate, S4-27
+  final test reports and S4-28 QA defense preparation.
+- PR #332 remains assigned to QA review; no explicit
+  commitment regarding its timing was received.
 
 ### 25.6 Emre — DevOps and Backend Engineer
 
@@ -1086,6 +1099,8 @@ the confirmed limitation into S4-02.
 | ADR-001 reference reconciliation | Ayse | Pending |
 | Independent S4-02 review | Bilgesu | Awaiting candidate |
 | Review PR #330 and PR #332 | Beyzanur | Pending |
+| Review integration PR #325 | Ayse | Pending |
+| Confirm formal performance protocol details | Burcu, Ayse | Pending |
 | Reconcile S4-24 issue closure | Beyzanur | Pending |
 | Resolve testTimeout decision | Emre | Pending |
 | Reconcile S4-12 with README | Bilgesu | Pending |
@@ -1104,9 +1119,14 @@ the confirmed limitation into S4-02.
 - https://github.com/seng321-7th-team/PantryChef/pull/328
 - https://github.com/seng321-7th-team/PantryChef/issues/299
 
+- https://github.com/seng321-7th-team/PantryChef/pull/318
+- https://github.com/seng321-7th-team/PantryChef/pull/325
+- https://github.com/seng321-7th-team/PantryChef/pull/331
+- https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792
+
 Observed develop revision: b5a4c2b.
 
-**Record status:** Partial asynchronous G3 feedback
-collected. QA Lead feedback and consolidated actual-stack
-review outcomes remain pending. No Final acceptance
+**Record status:** All six asynchronous G3 member
+updates collected. Consolidated actual-stack review
+outcomes and outstanding actions remain pending. No Final acceptance
 or completed synchronous meeting is asserted.
