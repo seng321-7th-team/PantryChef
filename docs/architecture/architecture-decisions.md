@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Task | S2-16 Architecture Decision Records (ADR); updated in S3-19 (#148) |
+| Task | S2-16 Architecture Decision Records (ADR); updated in S3-19 (#148) and S4-19 (#291) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0; S3-19 in the Sprint 3 task table) |
-| Date | 2026-11-18; statuses checked against `develop` on 2026-12-10 (S3-19) |
-| Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updated the statuses and added ADR-013 in PR #217 (`2bad79f`). Each record below has its own status: Accepted, Proposed or Rejected |
+| Date | 2026-11-18; statuses checked against `develop` on 2026-12-10 (S3-19) and on 2026-12-20 (S4-19) |
+| Status | Merged (PR #64, statuses updated in PR #87); S3-19 (#148) updated the statuses and added ADR-013 in PR #217 (`2bad79f`); S4-19 (#291) added ADR-014, which supersedes ADR-006. Each record below has its own status: Accepted, Proposed, Rejected or Superseded |
 | Related artifacts | [`api/openapi.yaml`](../../api/openapi.yaml), C4 / UML / ER diagrams under [`docs/architecture/`](README.md), [`docs/system-vision.md`](../system-vision.md), [`docs/sprint1-meeting-notes.md`](../sprint1-meeting-notes.md), [`docs/architecture/infrastructure-requirements.md`](infrastructure-requirements.md) (S2-23), `docs/non-functional-requirements.md` (S2-03, PR #51) |
 
 This document records the architecture decisions behind PantryChef: what was decided, why, which
@@ -33,18 +33,19 @@ of each record names the pull requests that implement it and what it still waits
 | ID | Decision | Status | Main sources |
 |---|---|---|---|
 | [ADR-001](#adr-001-technology-stack) | React, NestJS (TypeScript) and PostgreSQL | Accepted (versions in ADR-012) | Team technology choice |
-| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Accepted (`OrderCreationModule` and `ReservationsService` merged in #209; `IdempotencyModule` merged in #210, `1e96b9c`) | C4 Container and Component, NFR-11 |
+| [ADR-002](#adr-002-modular-monolith) | One NestJS backend organised as a modular monolith | Accepted (`OrderCreationModule` and `ReservationsService` merged in #209; `IdempotencyModule` merged in #210, `1e96b9c`; `IdempotencyCleanupModule` merged in #311, `6ebef62`) | C4 Container and Component, NFR-11 |
 | [ADR-003](#adr-003-api-first-rest-contract) | API-first REST contract in OpenAPI 3.1, validated in CI | Accepted | PR #25, PR #6 |
 | [ADR-004](#adr-004-stock-reservation-and-exactly-once-consumption) | Stock reservation and exactly-once consumption in one database transaction | Accepted (order creation merged in #209; status transitions merged in #210, `1e96b9c`; D-02 to D-06 and D-11 approved in #148) | D-02 to D-06, D-11, NFR-03, NFR-04 |
 | [ADR-005](#adr-005-persistent-idempotency-keys) | Persistent, user-scoped idempotency keys | Accepted (cleanup merged in #213; key claim and replay merged in #209) | FR-15, FR-16, NFR-05 |
-| [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
+| [ADR-006](#adr-006-roles-permissions-and-late-cancellation) | Three roles plus one permission; server-side checks; audited late cancellation | Superseded by ADR-014 (2026-12-20); was Accepted (D-12; WAITER-only order creation merged in PR #62) | D-12, NFR-06, NFR-08 |
 | [ADR-007](#adr-007-immutable-recipe-versions-and-order-snapshots) | Immutable recipe versions and order snapshots | Accepted (order snapshots merged in #209; D-07 approved in #148) | D-07 |
 | [ADR-008](#adr-008-no-hard-deletes-for-referenced-data) | No hard deletes for referenced data | Accepted (merged in PR #62) | Backlog US-02 AC 8, PR #62 |
 | [ADR-009](#adr-009-initial-stock-entered-at-ingredient-creation) | Initial stock entered at ingredient creation | Rejected – opening stock is a separate `INITIAL_STOCK` adjustment | SRS FR-02, US-02, CR-01 (PR #68) |
 | [ADR-010](#adr-010-kitchen-board-refresh-by-polling) | Kitchen board refreshes by polling, not WebSockets | Accepted (team decision recorded in S2-23) | `infrastructure-requirements.md` |
 | [ADR-011](#adr-011-container-based-deployment-and-version-pinning) | Docker Compose deployment; runtime and database versions pinned in Sprint 3 | Accepted (exact image tag `postgres:18.7`, PR #220, `4a9dd25`) | S2-23, S2-27 |
 | [ADR-012](#adr-012-backend-versions-and-data-access) | Node.js 26, PostgreSQL 18, Kysely with its Migrator for data access and migrations | Accepted (PR #149) | S3-39 (#141), ADR-001, ADR-004, ADR-011 |
-| [ADR-013](#adr-013-authentication-and-authorization-implementation) | Sign-in with scrypt password hashes, HS256 access tokens and global guards | Proposed | S3-40 (#144), PR #173, PR #186, ADR-006, NFR-17 |
+| [ADR-013](#adr-013-authentication-and-authorization-implementation) | Sign-in with scrypt password hashes, HS256 access tokens and global guards; the account is read on every request | Accepted (PR #173, PR #186; per-request account check merged in #306, `53c8e21`) | S3-40 (#144), S4-16 (#283), ADR-014, NFR-17 |
+| [ADR-014](#adr-014-roles-and-permissions-read-on-every-request) | Roles, the one permission and audited late cancellation as in ADR-006; role, permissions and active status read from the database on every request | Accepted (S4-15 decision, #280; merged in #306, `53c8e21`) | D-12, NFR-06, NFR-08, contract 0.5.0 |
 
 ---
 
@@ -90,9 +91,10 @@ frontend framework and backend language to this ADR.
 
 ## ADR-002: Modular monolith
 
-**Status:** Proposed. The S3-39 backend skeleton (PR #149, `d6ea09e`) and the module pull requests on
-`develop` follow it. `OrderCreationModule` and `ReservationsService` are merged in #209 (`fd84aac`) and `IdempotencyModule` in #210 (`1e96b9c`). The module table
-below matches the code on `develop` (2026-12-10).
+**Status:** Accepted (S3-19, #148, change log 0.10). The S3-39 backend skeleton (PR #149, `d6ea09e`) and the module pull requests on
+`develop` follow it. `OrderCreationModule` and `ReservationsService` are merged in #209 (`fd84aac`), `IdempotencyModule` in #210 (`1e96b9c`),
+the staff operations of `UsersModule` in #306 (`53c8e21`) and `IdempotencyCleanupModule` in #311 (`6ebef62`). The module table
+below matches the code on `develop` (2026-12-20).
 
 ### Context
 Accepting an order must reserve every required ingredient or nothing at all, and starting preparation
@@ -105,7 +107,7 @@ One NestJS backend, deployed as one process, split into modules with explicit se
 
 | Module | Responsibility |
 |---|---|
-| Auth / Users | Sign-in, JWT, role and permission checks; reads staff accounts (no staff management in the MVP, see below) |
+| Auth / Users | Sign-in, JWT, role and permission checks against the account as stored now (ADR-014); staff administration for managers: list accounts, change the active status and `ORDER_LATE_CANCEL` (no account creation, see below) |
 | Catalog / Recipes | Menu items, ingredients, versioned recipes |
 | Orders | Orders, status transitions, idempotency, transaction orchestration |
 | Inventory / Reservations | Stock levels, reservations, stock movements, low-stock alerts |
@@ -115,11 +117,20 @@ Modules call each other only through their services and never write another modu
 All modules share one PostgreSQL database and one transaction context, so an order and its stock
 effects commit or roll back together. This is the structure shown in the C4 Component diagram.
 
-On `develop` (2026-12-10) the NestJS modules are `AuthModule`, `UsersModule`, `CatalogModule`,
-`InventoryModule` (with `ReservationsService`), `IdempotencyModule`, `OrdersModule` (with `OrderStatusService` and
-`IdempotencyCleanupService`) with `OrderLookupModule` and `OrderCreationModule`, and `AuditModule`, plus `DatabaseModule` and `HealthModule`. In the Sprint 3 MVP the staff scope is sign-in only: accounts, roles and
-`ORDER_LATE_CANCEL` come from seed data and `UsersModule` only reads them (S3-01, #124 option A).
+On `develop` (2026-12-20) the NestJS modules are `AuthModule` (with `AccountAccessService`), `UsersModule`
+(with `UsersService` and `StaffService`), `CatalogModule`, `InventoryModule` (with `ReservationsService`),
+`IdempotencyModule`, `OrdersModule` (with `OrderStatusService`) with `OrderLookupModule` and `OrderCreationModule`,
+`IdempotencyCleanupModule` and `AuditModule`, plus `DatabaseModule` and `HealthModule`.
+`IdempotencyCleanupModule` holds `IdempotencyCleanupService`, the hourly removal of expired `Idempotency-Key`
+records (ADR-005). Only `AppModule` imports it, so the API process runs one scheduler and the test modules
+built from `OrdersModule` or `OrderCreationModule` run none; `IdempotencyModule` stays a provider-free service
+that works only in the caller's transaction (S4-17, #311; [decision record](idempotency-cleanup-module.md)).
+In the Sprint 3 MVP the staff scope was sign-in only: accounts, roles and `ORDER_LATE_CANCEL` came from seed
+data and `UsersModule` only read them (S3-01, #124 option A). In the Final release `StaffService` lets a
+manager list staff accounts and change their active status and `ORDER_LATE_CANCEL` (S4-16, #306); accounts are
+still created by seed data, because `POST /users` is planned and not implemented (S4-01, #265).
 `OrderCreationModule` and `ReservationsService` came with #209 (`fd84aac`). `IdempotencyModule` came with #210 (`1e96b9c`); before that `IdempotencyService` was a provider of `OrderCreationModule`.
+`IdempotencyCleanupService` was a provider of `OrdersModule` until #311 (`6ebef62`).
 
 ### Alternatives considered
 - **Microservices:** independent deployment and scaling, but stock consistency across services would
@@ -261,14 +272,21 @@ at least 24 hours.
 
 ### Consequences
 - Every write that uses a key costs one extra row in the same transaction.
-- The cleanup task planned in S2-27 (PR #37) exists since #213 (`IdempotencyCleanupService`).
+- The cleanup task planned in S2-27 (PR #37) exists since #213 (`IdempotencyCleanupService`). Since #311
+  (S4-17, `6ebef62`) it is in its own `IdempotencyCleanupModule`, which only `AppModule` imports, so the API
+  process runs it once and test modules run none; the options and the reasons are in the
+  [idempotency cleanup module decision record](idempotency-cleanup-module.md).
 
 ---
 
 ## ADR-006: Roles, permissions and late cancellation
 
-**Status:** Accepted. The cancellation policy is decision D-12 (approved by the team on 2026-11-04);
-restricting order creation to WAITER is part of API v0.2.0, merged in PR #62.
+**Status:** Superseded by [ADR-014](#adr-014-roles-and-permissions-read-on-every-request) on 2026-12-20
+(S4-19, #291). Since #306 (S4-16, `53c8e21`) the server reads role, permissions and active status from the
+database on every request, so the sentence "The JWT carries role and permissions" below no longer describes
+how authorization works. The record is kept unchanged for traceability. It was Accepted: the cancellation
+policy is decision D-12 (approved by the team on 2026-11-04); restricting order creation to WAITER is part of
+API v0.2.0, merged in PR #62.
 
 ### Context
 The system has three staff actors. Some waiters may cancel orders after preparation has started; the
@@ -510,12 +528,14 @@ unit tests replace with a fake.
 
 ## ADR-013: Authentication and authorization implementation
 
-**Status:** Proposed – implemented in S3-40 (#144) by PR #173 (`f70c640`); PR #186 (`e5d4627`)
-completed the error mapping of the same task. The team reviews this record in S3-19 (#148). ADR-006
-keeps the role and permission decision; this record describes how the backend implements it.
+**Status:** Accepted – implemented in S3-40 (#144) by PR #173 (`f70c640`); PR #186 (`e5d4627`)
+completed the error mapping of the same task, and #306 (S4-16, `53c8e21`) added the per-request account
+check. All three are merged and reviewed, so the record is part of a merged, reviewed artifact (S4-19, #291).
+ADR-014 (which supersedes ADR-006) keeps the role and permission decision; this record describes how the
+backend implements it.
 
 ### Context
-ADR-006 decides the three roles, the `ORDER_LATE_CANCEL` permission and that every check runs on the
+ADR-006, now ADR-014, decides the three roles, the `ORDER_LATE_CANCEL` permission and that every check runs on the
 server. The contract requires a JWT bearer token on every operation except `GET /health` and
 `POST /auth/login` (ADR-003), and NFR-17 limits an access token to one hour. The Sprint 3 MVP has
 sign-in only; accounts, roles and the permission come from seed data (S3-01, #124 option A).
@@ -545,7 +565,8 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   generates one.
 - **Route protection:** `AuthModule` registers two global guards (`APP_GUARD`) that run in this order.
   `JwtAuthGuard` requires `Authorization: Bearer <token>` on every route that is not marked
-  `@Public()` (only `GET /health` and `POST /auth/login` are); every failure is the same
+  `@Public()` (only `GET /health` and `POST /auth/login` are); after the token is verified it reads the
+  account through `AccountAccessService` (see below); every failure is the same
   `401 UNAUTHENTICATED`. `RolesGuard` returns `403 FORBIDDEN` when the route's `@Roles(...)` does not
   list the caller's role; a route without `@Roles` is open to every signed-in user.
 - **Late cancellation:** `ORDER_LATE_CANCEL` is not checked by a guard, because the rule depends on
@@ -554,11 +575,17 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
   `403 LATE_CANCEL_NOT_PERMITTED` (S3-18, merged in #210, `1e96b9c`).
 - **`GET /auth/me`:** returns the profile from the database, not from the token; an account that no
   longer exists or is inactive gets `401 UNAUTHENTICATED`.
-- **Account status and permissions on every request (S4-15 decision, #280; implementation in
-  S4-16):** the server checks the account's active status and current permissions on every
+- **Account status and permissions on every request (S4-15 decision, #280; implemented in
+  S4-16, #306, `53c8e21`):** the server checks the account's active status and current permissions on every
   request, not only the token claims. A deactivated account or a removed permission takes effect on
   the user's next request: a token issued before the deactivation gets `401 UNAUTHENTICATED` at
   once, and a permission change applies without signing in again (API 0.5.0, `PUT /users/{userId}`).
+  `JwtAuthGuard` passes only the token's subject to `AccountAccessService.currentUser`
+  (`backend/src/auth/account-access.service.ts`), which reads the account with
+  `UsersService.findAccessById` (one query: `users` left-joined with `user_permissions` by the user ID).
+  A missing or inactive account is `401 UNAUTHENTICATED`; otherwise `request.user` gets the role and
+  permissions stored now. The token still carries `role` and `permissions`, so the token format and the
+  clients do not change, but those claims are not used for authorization.
 
 ### Alternatives considered
 - **Passport with a JWT strategy (`@nestjs/passport`):** the usual NestJS pattern. Not used (PR #173):
@@ -570,21 +597,86 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 ### Consequences
 - Every route is protected unless it is marked `@Public()`; a new public route also needs
   `security: []` in the contract.
-- Until S4-16, role and permissions are read from the token, so a role or permission change takes
-  effect at the latest when the user's current token expires (at most one hour). `GET /auth/me` reads
-  the database and rejects an account that no longer exists or is inactive. S4-16 replaces this with
-  the per-request check above.
+- Until S4-16, role and permissions were read from the token, so a role or permission change took
+  effect at the latest when the user's current token expired (at most one hour). Since #306 (S4-16,
+  `53c8e21`) the per-request check above applies them on the user's next request, without signing in again.
+  The cost is one extra query on every authenticated request; `GET /auth/me` reads the account a second time
+  for the profile (accepted exception R6 in the [backend debt register](backend-debt-register.md)).
+- A deactivated account cannot use a token it received before the deactivation, and no token list or
+  revocation store is needed: the account row is the only state.
 - `JWT_SECRET` (at least 32 bytes) is required and has no default: the API does not start without it.
   Every environment has its own value (CI; `.env` or a generated one for Docker Compose). Changing it signs
   everyone out, because tokens signed with the old value are rejected.
 - The guards run before validation, so a request without a valid token gets `401` even when its body
-  is invalid.
+  is invalid. Since #323 (S4-18, `734ef3d`) the global `JsonContentTypeInterceptor`
+  (`backend/src/common/http/json-content-type.interceptor.ts`) answers a `POST`, `PUT` or `PATCH` whose
+  `Content-Type` is not `application/json` with `415 UNSUPPORTED_MEDIA_TYPE`. Interceptors run after the
+  guards and before the pipes, so the order is: `401` (`JwtAuthGuard`), `403` (`RolesGuard`), `415`
+  (interceptor), then `422 VALIDATION_FAILED` (validation pipe).
 - The two gaps found on `develop` on 2026-12-07 are closed by PR #218 (`5c26178`, S3-40 follow-up):
   `GET /auth/me` also sends `Cache-Control: no-store`, and every `401` sends `WWW-Authenticate: Bearer`,
   with `error="invalid_token"` when the request sent a Bearer token that was rejected (RFC 6750).
 - S3-40 also maps an unreachable database and the two `pg-pool` connection timeouts to
   `503 SERVICE_UNAVAILABLE` with `Retry-After: 5` (PR #173, PR #186). That follows the contract's
   error model and is not part of this record.
+
+---
+
+## ADR-014: Roles and permissions read on every request
+
+**Status:** Accepted – supersedes ADR-006. The per-request check is the S4-15 decision (#280, API contract
+0.5.0) and is implemented in S4-16 by #306 (`53c8e21`); the staff scope is the S4-01 decision (#265).
+Recorded in S4-19 (#291) on 2026-12-20.
+
+### Context
+ADR-006 says that the JWT carries the role and the permissions. With that design a deactivation or a removed
+permission took effect only when the user's token expired, up to one hour later (NFR-17). The Final release
+lets a manager deactivate staff accounts and grant or remove `ORDER_LATE_CANCEL` (`PUT /users/{userId}`,
+contract 0.5.0), and the contract says such a change applies from the user's next request. The rest of
+ADR-006 (roles, the one permission, the cancellation policy D-12 and the audit) stays valid and is repeated
+below, so that this record can replace ADR-006 as a whole.
+
+### Decision
+- Roles: `WAITER`, `CHEF`, `MANAGER`. One extra permission: `ORDER_LATE_CANCEL`.
+- Order creation: WAITER (PR #62). Start preparation and mark ready: CHEF.
+- Pending cancellation: WAITER or MANAGER. Late cancellation (`PREPARING` or `READY`): MANAGER, or
+  WAITER with `ORDER_LATE_CANCEL`; a reason of 3–500 characters is required.
+- Late cancellation never restores consumed stock and never releases reservations again. Corrections
+  are separate manager adjustments (`LATE_CANCELLATION_CORRECTION`).
+- Every check runs on the server. The access token identifies the user (`sub`); the role, the permissions
+  and the active status used for every check are read from `users` and `user_permissions` on every request.
+  A token of an account that no longer exists or is inactive gets `401 UNAUTHENTICATED`. The token still
+  carries the `role` and `permissions` claims, so its format does not change, but they are not used for
+  authorization. The UI may hide actions, but hiding is never the protection.
+- Staff administration in the Final release (S4-01, #265): a MANAGER lists staff accounts and changes their
+  active status and `ORDER_LATE_CANCEL` (`GET /users`, `GET /users/{userId}`, `PUT /users/{userId}`).
+  Accounts are not created (`POST /users` is planned), roles and passwords do not change, and accounts are
+  never deleted (ADR-008). `ORDER_LATE_CANCEL` is given only to a WAITER (`422 VALIDATION_FAILED`), a manager
+  cannot deactivate their own account (`409 CANNOT_DEACTIVATE_SELF`), and the last active manager cannot be
+  deactivated (`409 LAST_ACTIVE_MANAGER`).
+- Late cancellations, stock adjustments, recipe changes, ingredient deactivation and reactivation, and
+  changes of a staff account's active status (`USER_STATUS_CHANGED`) or permissions
+  (`USER_PERMISSIONS_CHANGED`) write immutable audit entries in the same transaction as the change.
+- How the backend implements the check is recorded in
+  [ADR-013](#adr-013-authentication-and-authorization-implementation).
+
+### Alternatives considered
+- **Keep the claims in the token and shorten its lifetime:** no extra query, but a change still waits for
+  the token to expire, and a shorter lifetime signs staff out more often during service.
+- **A token version or deny list checked on every request:** also one read per request, plus a write on
+  every change and a second place that must agree with the account row.
+- **A separate "Senior Waiter" role (from ADR-006):** still rejected; more role combinations to test and
+  maintain for one extra right.
+- **Automatic stock restore on late cancellation (from ADR-006):** still rejected by D-12, because the food
+  was already prepared or partly used.
+
+### Consequences
+- One extra query on every authenticated request (ADR-013); acceptable at restaurant scale.
+- A deactivation or a permission change applies on the next request, without signing in again.
+- Authorization tests cover each role and the permission flag, positive and negative, and an existing token
+  after a deactivation or a permission change (S4-16, #306); the negative authorization matrix of #323
+  derives its cases from the roles in the contract.
+- Changing who may do what still requires the contract, the SRS, the use case diagram and the tests to agree.
 
 ---
 
@@ -611,3 +703,4 @@ sign-in only; accounts, roles and the permission come from seed data (S3-01, #12
 | 0.9 | 2026-12-08 | Ayşe Dural | S3-19 (#148) phase 2: ADR-005 and the index record the 24-hour cleanup merged in #213 (`3b604ff`); ADR-013 records the gaps closed by PR #218 (`5c26178`); ADR-002 names the modules that #209 added (`fd84aac`) and that #210 added (merged, `1e96b9c`); ADR-005 Accepted (key claim and replay merged in #209); ADR-011 Accepted and ADR-012 name `postgres:18.7` (PR #220, `4a9dd25`); ADR-002, ADR-004 and ADR-013 marked what changes when #210 is merged |
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 (#148): #210 merged (`1e96b9c`); ADR-002, ADR-004 and ADR-007 Accepted after the approval of decisions D-01 to D-11 in #148; ADR-002 names `IdempotencyModule`, `OrderStatusService` and `IdempotencyCleanupService`; ADR-013 records the late-cancel check as merged |
 | 0.11 | 2026-12-16 | Ayşe Dural | S4-15 (#280): ADR-013 (Proposed) records that account status and permissions are checked on every request, so a deactivation or a removed permission takes effect on the next request (implementation in S4-16) |
+| 0.12 | 2026-12-20 | Ayşe Dural | S4-19 (#291), checked against `develop` at `734ef3d`: ADR-014 (Accepted) supersedes ADR-006, because #306 reads role, permissions and active status from the database on every request; ADR-006 marked Superseded and otherwise unchanged; ADR-013 Accepted, records the account check of #306 and the `415` interceptor of #323 in the request order; ADR-002 status line Accepted as in 0.10, module list with `AccountAccessService`, `StaffService` and `IdempotencyCleanupModule` (#311); ADR-005 links the idempotency cleanup module decision record; ADR-001 unchanged (its source waits for S4-02, #310) |
