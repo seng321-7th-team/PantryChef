@@ -1,6 +1,7 @@
 import { ApiProblemError, NetworkError } from '../errors';
 import type { IngredientsService } from '../ingredientsService';
 import type { RequestOptions } from '../ordersService';
+import { randomUuid } from '../randomUuid';
 import type { Ingredient, IngredientCreate, Problem } from '../types';
 import { wait } from './wait';
 
@@ -42,7 +43,7 @@ export function createMockIngredientsService(options: MockIngredientsServiceOpti
   const ingredients = options.ingredients.map((ingredient) => structuredClone(ingredient));
   const latency = options.latencyMs ?? 0;
   const now = options.now ?? (() => new Date());
-  const newId = options.newId ?? (() => crypto.randomUUID());
+  const newId = options.newId ?? (() => randomUuid());
   const faults: MockIngredientsFault[] = [];
   const calls: IngredientCreate[] = [];
 
