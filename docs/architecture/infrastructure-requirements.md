@@ -19,7 +19,7 @@ This document describes where and how PantryChef runs: the runtime parts, the en
 | Database | Stores orders, reservations, stock, recipes, users and audit records | PostgreSQL (ADR-001). A supported major version is pinned in Sprint 3 (ADR-011). |
 | Reverse proxy | Serves the frontend and forwards `/v1` requests to the backend | nginx in the `web` container, so the browser only talks to one address. Plain HTTP forwarding is enough: the kitchen board polls `GET /v1/orders` every 15 to 30 seconds (team decision, ADR-010), so no WebSocket settings are needed. |
 
-The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database. `docker-compose.yml` also has a one-time `setup` service. It writes the passwords and the signing key to the `secrets` volume before `db` starts and then exits, so it is not part of the running system.
+The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database. `docker-compose.yml` also has a one-time `setup` service. It writes the passwords and the signing key to the `secrets` volume before `db` starts and then exits, so it is not part of the running system. The `backup` service (profile `backup`) is not started by `docker compose up` either: `docker compose run --rm backup` writes a backup and `docker compose run --rm backup restore <file>` restores one (IR-08).
 
 ## 3. Environments
 
@@ -33,25 +33,37 @@ Hosting for the final demo (team laptop or a cloud VM) is an open decision, see 
 
 ## 4. Deployment view
 
-UML deployment view of the planned setup (ADR-011). The Mermaid source below renders on GitHub; a PNG copy for the submission is in [`deployment-view.png`](deployment-view.png).
+UML deployment view of the Docker Compose setup (ADR-011), drawn from `docker-compose.yml` and the two Dockerfiles (S4-19, #291). The Mermaid source below renders on GitHub. The draw.io source is [`deployment-view.drawio`](deployment-view.drawio); the PNG copy for the submission, [`deployment-view.png`](deployment-view.png), is exported from it.
 
 ```mermaid
 flowchart LR
     user["«device»<br/>Browser<br/>(Waiter, Chef, Manager)"]
-    subgraph host["«execution environment» Docker host (laptop or demo VM)"]
-        web["«container» web<br/>nginx: React build + reverse proxy<br/>port 80"]
-        api["«container» api<br/>Node.js LTS: NestJS REST API /v1<br/>port 8080"]
-        db[("«container» db<br/>PostgreSQL<br/>port 5432")]
+    subgraph host["«execution environment» Docker host (laptop or demo VM), Compose project pantrychef"]
+        setup["«container» setup<br/>postgres:18.7, no network<br/>runs once before db, then exits:<br/>writes the passwords and the signing key"]
+        web["«container» web<br/>nginx:1.30.8-alpine3.24, user nginx<br/>React build + reverse proxy for /v1<br/>port 80, the only published port"]
+        api["«container» api<br/>node:26.14.0-alpine3.24, user node<br/>NestJS REST API /v1; migrations at start-up<br/>port 8080 on 127.0.0.1"]
+        db[("«container» db<br/>postgres:18.7<br/>port 5432 on 127.0.0.1")]
+        backup["«container» backup<br/>postgres:18.7, profile backup<br/>docker compose run --rm backup [restore file]<br/>scripts/db-backup.sh"]
         vol[("«volume» pgdata")]
+        sec[("«volume» secrets")]
+        bak[("«host folder» ./backups")]
     end
     gha["GitHub Actions<br/>lint, test, build"]
 
     user -->|"HTTP(S)"| web
-    web -->|"/v1 requests"| api
+    web -->|"/v1 requests to api:8080"| api
     api -->|"SQL"| db
+    backup -->|"pg_dump / pg_restore"| db
     db --- vol
+    backup --- bak
+    setup -->|"writes"| sec
+    sec -.->|"read-only: database_url, jwt_secret, demo_seed_password"| api
+    sec -.->|"read-only: postgres_password"| db
+    sec -.->|"read-only: postgres_password"| backup
     gha -.->|"builds images from the tagged commit (Final)"| host
 ```
+
+Start order: `setup` must finish successfully before `db` starts; `api` starts when `db` is healthy (`pg_isready`), and `web` when `api` is healthy (`GET /v1/health`). `backup` waits for a healthy `db` and keeps its files in the host folder `./backups`, so they survive `docker compose down -v`. `web`, `api` and `db` run in UTC (IR-11).
 
 ## 5. Infrastructure requirements
 
