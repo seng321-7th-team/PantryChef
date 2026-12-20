@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ErrorView } from '../kitchen/kitchenModel';
 import type { OrdersService } from '../../api/ordersService';
+import { randomUuid } from '../../api/randomUuid';
 import type { Order } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { cancelKindOf, type CancelNotice } from '../waiter/cancelOrder';
@@ -20,7 +21,7 @@ export interface CancelSupport {
   onOrdersChanged?: () => void;
 }
 
-const randomKey = () => crypto.randomUUID();
+const randomKey = () => randomUuid();
 
 /**
  * A refresh the list asked for after a cancel answer. It is answered by the next refresh that ends

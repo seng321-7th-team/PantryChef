@@ -30,7 +30,7 @@ jobs:
             echo "::notice title=OpenAPI lint::api/openapi.yaml does not exist yet; skipping validation."
             exit 0
           fi
-          npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml
+          npx --yes --ignore-scripts @redocly/cli@2.64.1 lint api/openapi.yaml
 
   frontend:
     # Required status check in the main and develop rulesets since S3-28.
@@ -52,7 +52,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint
         run: npm run lint
@@ -97,21 +97,21 @@ jobs:
         # Same tag as docker-compose.yml (ADR-011, ADR-012); the Docker Compose check compares them.
         image: postgres:18.7
         env:
-          # Throwaway values for this job's container only, not a real secret.
+          # No password: only this job can reach the container, and it is deleted with the job.
           POSTGRES_USER: pantrychef
-          POSTGRES_PASSWORD: ci-only
           POSTGRES_DB: pantrychef
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U pantrychef -d pantrychef"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
+      DATABASE_URL: postgresql://pantrychef@localhost:5432/pantrychef
       # Turns on the PostgreSQL integration tests (S3-15 #157). They work in their own schema.
-      TEST_DATABASE_URL: postgresql://pantrychef:ci-only@localhost:5432/pantrychef
+      TEST_DATABASE_URL: postgresql://pantrychef@localhost:5432/pantrychef
       PORT: 8080
       # S3-40 (#144): the API refuses to start without a signing key.
       # Throwaway value for this job only, not a real secret.
@@ -128,7 +128,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Lint
         run: npm run lint
@@ -144,6 +144,39 @@ jobs:
         # Only the specs in backend/src, without test/ and the database (S4-32). Same 50% line limit as below.
         # This is the number for the 50% unit test requirement; the step below adds the integration tests.
         run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
+
+      - name: Test the report script
+        # junit-summary.mjs checks the JUnit report below: well-formed XML, whole-number counts that add up
+        # and match the test cases (only the extra cases jest-junit writes for it.todo, hooks and files that did not run).
+        run: node --test ../.github/scripts/junit-summary.test.mjs
+
+      - name: PostgreSQL integration tests with report
+        id: integration
+        # Only test/integration, as a separate JUnit report (S4-32). It runs before the next step,
+        # so a failed integration test is in the report too.
+        run: npm run test:integration
+
+      - name: Integration test summary
+        # Runs whenever the tests were started, also when they failed. A missing, empty or invalid report
+        # fails the job; the reason is in the Markdown, and the step below still uploads both files.
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        env:
+          # On a pull request GITHUB_SHA is the merge with the target branch, so the branch commit is passed too.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p test-report
+          node ../.github/scripts/junit-summary.mjs test-report/integration-junit.xml > test-report/integration-report.md || result=$?
+          cat test-report/integration-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${result:-0}"
+
+      - name: Upload integration test report
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-report
+          path: backend/test-report/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Tests with coverage
         # Unit and PostgreSQL integration tests. Fails when line coverage is below 50%
@@ -263,7 +296,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check relative links in Markdown files
-        uses: lycheeverse/lychee-action@v2.9.0
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --offline --no-progress './**/*.md'
           fail: true
