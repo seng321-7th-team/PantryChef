@@ -2,20 +2,21 @@
 
 | Field | Value |
 |---|---|
-| Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) |
+| Task | S2-15 ER Diagram & Database Schema; migrations in S3-15 (#143); header updated in S3-19 (#148) and S4-19 (#291) |
 | Owner | Ayşe Dural – Lead Software Architect and Technical Lead |
 | Reviewer | Emre Boz (Sprint 2 final task table v2.0) |
-| Date | 2026-11-18; header checked against `develop` on 2026-12-08 |
+| Date | 2026-11-18; header checked against `develop` on 2026-12-08 and on 2026-12-20 (S4-19) |
 | Status | Implemented – migrations in `backend/src/database/migrations/`: `202612011200_initial_schema` (S3-15, PR #157), `202612031730_ingredient_name_and_initial_stock_indexes` (S3-15 follow-up, PR #180), `202612040640_order_items_line_no` (S3-16, PR #209), `202612161300_audit_logs_user_status_changed` (S4-16, #283) and `202612161400_stock_movements_unit_snapshot` (S4-31, #272) |
 | Database | PostgreSQL 18 (ADR-012) |
-| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210), API contract v0.4.0 ([`api/openapi.yaml`](../../api/openapi.yaml), PR #209), `docs/architecture/architecture-decisions.md` (PR #64) |
+| Related artifacts | ER diagram `docs/architecture/database/PantryChef_ER.drawio` (drawn for API contract v0.2.1, PR #62; updated in S3-19, #148, to the migrations and to the order code of #209 and #210, and in S4-19, #291, to the five migrations), API contract v0.5.0 ([`api/openapi.yaml`](../../api/openapi.yaml), #305), `docs/architecture/architecture-decisions.md` (PR #64) |
 
 This document is the textual companion of the ER diagram. It lists every table, the keys and
 constraints, the rules that the database enforces and the rules that the service must enforce, and the
 PostgreSQL DDL of the migrations. It was written for API contract v0.2.0 (ingredient soft delete,
 opening stock through a separate `INITIAL_STOCK` adjustment, order creation by WAITER) and follows
 contract v0.3.0 (case-insensitive ingredient names, CR3-17; one `INITIAL_STOCK` per ingredient,
-CR3-25b) and contract v0.4.0 (items in request order, `order_items.line_no`, #209).
+CR3-25b), contract v0.4.0 (items in request order, `order_items.line_no`, #209) and contract v0.5.0
+(`USER_STATUS_CHANGED`, `stock_movements.unit_snapshot`, #305).
 
 > The DDL of section 5 is the project's initial migration, followed by the later migrations. The API
 > applies pending migrations before it listens (ADR-012), and CI runs them on PostgreSQL 18 (see
@@ -124,7 +125,7 @@ status change includes the order id. A row is kept for at least 24 hours from it
 when the transaction that claims the key starts); the cleanup job deletes only rows whose `created_at`
 is more than 24 hours before the database's `now()`. This is the only table where rows are removed.
 
-## 5. Proposed DDL
+## 5. DDL (migrations)
 
 ```sql
 -- PantryChef schema, proposed for PostgreSQL 13 or later (gen_random_uuid() is built in).
@@ -493,7 +494,7 @@ which a unit change locks too. The down migration drops `ck_stock_movements_unit
 | Cancellation data complete; late cancellation has a reason | Database | `ck_orders_cancellation`, `ck_orders_late_flag`, `ck_orders_late_reason` |
 | `reserved = SUM(quantity) of ACTIVE reservations` | Service | Updated in the same transaction as the reservation change (cross-table rule) |
 | Legal status transitions and who may perform them | Service | Status checked under `SELECT ... FOR UPDATE`; role and permissions read from `users` and `user_permissions` on every request (S4-16, #283) |
-| At least one active manager; a manager cannot deactivate their own account | Service | `PUT /users/{userId}` locks the target user, then the active managers in `id` order (`FOR UPDATE`), in one transaction (S4-16, #283) |
+| At least one active manager; a manager cannot deactivate their own account | Service | `PUT /users/{userId}` with `active: false` locks the active managers in `id` order (`FOR UPDATE`), then the target user, in one transaction; other requests lock only the target user (S4-16, #283) |
 | A recipe has at least one line; an order has at least one item | Service | Checked inside the creating transaction |
 | New recipe versions use only active ingredients | Service | `422 INGREDIENT_INACTIVE` |
 | Inactive menu items and recipes with inactive ingredients are not orderable | Service | `422 MENU_ITEM_UNAVAILABLE` |
@@ -708,3 +709,4 @@ Columns map one-to-one to the camelCase API fields (for example `on_hand` ↔ `o
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 phase 2: header refers to API contract v0.4.0 and the third migration; ER diagram pages 1–3 updated (`uq_ingredients_name_lower`, `uq_stock_movements_one_initial_stock`, `order_items.line_no`, lock order K4 and K13); section 10 records #209 and #210 as merged |
 | 0.11 | 2026-12-16 | Ayşe Dural | S4-16 (#283): migration `202612161300_audit_logs_user_status_changed` adds `USER_STATUS_CHANGED` to `ck_audit_logs_action` (contract 0.5.0, `AuditAction`); section 6 reads roles and permissions from the database on every request and records the last-active-manager rule of `PUT /users/{userId}`; header lists the migration |
 | 0.12 | 2026-12-16 | Emre Boz | S4-31 (#272): migration `202612161400_stock_movements_unit_snapshot` adds `stock_movements.unit_snapshot` with `ck_stock_movements_unit` (contract 0.5.0, `StockMovement.unit`); sections 4, 5 and 9 updated |
+| 0.13 | 2026-12-20 | Ayşe Dural | S4-19 (#291): section 5 is titled "DDL (migrations)"; section 6 gives the lock order of `PUT /users/{userId}` as in the code (active managers in `id` order, then the target); header and introduction refer to API contract v0.5.0; ER diagram pages 2 and 3 updated to the five migrations (`stock_movements.unit_snapshot` with `ck_stock_movements_unit`, `USER_STATUS_CHANGED`, the remaining `CHECK` constraints and the index list); no schema change |
