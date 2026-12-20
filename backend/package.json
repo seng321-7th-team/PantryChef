@@ -78,6 +78,7 @@
     "outputName": "integration-junit.xml",
     "suiteNameTemplate": "{filepath}",
     "classNameTemplate": "{classname}",
-    "titleTemplate": "{title}"
+    "titleTemplate": "{title}",
+    "reportTestSuiteErrors": "true"
   }
 }

@@ -1,8 +1,9 @@
 // Checks a JUnit report and prints it as Markdown: node junit-summary.mjs <report.xml>
 // Used in ci.yml for the job summary and for the readable copy in the artifact (S4-32). Reads the reports
 // of jest-junit and Playwright. Exits with 1 when the report is missing or empty, is not well-formed XML,
-// has a count that is missing, is not a whole number or does not add up, or when no test passed (a run in
-// which every test is skipped has no failures either). Tests: junit-summary.test.mjs
+// has a count that is missing, is not a whole number or does not add up, has test cases that do not match
+// the counts (see readSuite), or when no test passed (a run in which every test is skipped has no failures
+// either). Tests: junit-summary.test.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -184,23 +185,55 @@ const outcome = (testcase) => {
   return has('skipped') ? 'skipped' : 'passed';
 };
 
+// The counts and the test cases have to match. jest-junit 17 writes three kinds of test cases that its counts
+// leave out, and only these are accepted:
+// - it.todo: a test case without a result and with time="0". It looks like a passed test, so only the number
+//   of extra passed test cases can be checked. They are listed as todo, not as passed.
+// - an error outside the tests, for example in an afterAll hook: one test case with a <failure> and the name
+//   in HOOK_FAILURE. It is counted as failed.
+// - a test file that could not run (reportTestSuiteErrors): tests="0" errors="1", an <error> test case and a
+//   <failure> copy of the same error, both with the class name in NOT_RUN. It is counted as one failed test.
+const HOOK_FAILURE = "Test execution failure: could be caused by test hooks like 'afterAll'.";
+const NOT_RUN = 'Test suite failed to run';
+
 const readSuite = (suite) => {
   if (!suite.attributes.name) throw new ReportError(`${label(suite)} has no name`);
+  const nested = suite.children.find((child) => child.name === 'testsuite');
+  if (nested) throw new ReportError(`${label(nested)} is inside ${label(suite)}: nested test suites are not supported`);
   const [tests, failures, errors, skipped] = ['tests', 'failures', 'errors', 'skipped'].map((key) => count(suite, key));
-  const passed = tests - failures - errors - skipped;
+
+  const found = { passed: [], failures: [], errors: [], skipped: [] };
+  for (const testcase of suite.children.filter((child) => child.name === 'testcase')) found[outcome(testcase)].push(testcase);
+  const notRun = tests === 0 && errors === 1 && found.errors.length === 1 && found.errors[0].attributes.classname === NOT_RUN;
+  const extra = found.failures.filter((testcase) =>
+    notRun ? testcase.attributes.classname === NOT_RUN : testcase.attributes.name === HOOK_FAILURE,
+  );
+  if (extra.length > 1) {
+    throw new ReportError(`${label(suite)} has ${extra.length} test cases for an error outside the tests, jest-junit writes one at most`);
+  }
+
+  const passed = tests - failures - skipped - (notRun ? 0 : errors);
   if (passed < 0) {
     throw new ReportError(`${label(suite)} has ${failures} failures, ${errors} errors and ${skipped} skipped, more than its ${tests} tests`);
   }
-  // Every counted test needs its <testcase> with the same outcome. More test cases are allowed: jest-junit
-  // adds an uncounted failed one when an afterAll hook fails, and lists it.todo tests without counting them.
-  const found = { passed: 0, failures: 0, errors: 0, skipped: 0 };
-  for (const testcase of suite.children.filter((child) => child.name === 'testcase')) found[outcome(testcase)] += 1;
-  for (const [key, expected] of Object.entries({ passed, failures, errors, skipped })) {
-    if (found[key] < expected) {
-      throw new ReportError(`${label(suite)} counts ${expected} ${key} but has only ${found[key]} such test cases`);
-    }
+  const counted = { failures, errors, skipped };
+  const cases = { failures: found.failures.length - extra.length, errors: found.errors.length, skipped: found.skipped.length };
+  for (const [key, expected] of Object.entries(counted)) {
+    if (cases[key] !== expected) throw new ReportError(`${label(suite)} counts ${expected} ${key} but has ${cases[key]} such test cases`);
   }
-  return { name: suite.attributes.name, tests, passed, failed: failures + errors, skipped, time: seconds(suite) ?? 0 };
+  const todo = found.passed.length - passed;
+  if (todo < 0) throw new ReportError(`${label(suite)} counts ${passed} passed but has only ${found.passed.length} such test cases`);
+  const untimed = found.passed.filter((testcase) => testcase.attributes.time === '0').length;
+  if (todo > untimed) {
+    throw new ReportError(`${label(suite)} has ${todo} passed test cases more than it counts, but only ${untimed} with time="0" (it.todo)`);
+  }
+
+  const notes = [];
+  if (notRun) notes.push('the file could not run');
+  else if (extra.length > 0) notes.push('1 failure outside the tests (for example in an afterAll hook)');
+  if (todo > 0) notes.push(`${todo} it.todo, not counted`);
+  const failed = failures + errors + (notRun ? 0 : extra.length);
+  return { name: suite.attributes.name, tests: passed + failed + skipped, passed, failed, skipped, notes, time: seconds(suite) ?? 0 };
 };
 
 // Parses and checks a JUnit report. Throws a ReportError that says what is wrong.
@@ -211,14 +244,14 @@ export function readJunitReport(xml) {
   }
   const elements = root.name === 'testsuite' ? [root] : root.children.filter((child) => child.name === 'testsuite');
   if (elements.length === 0) throw new ReportError(`${label(root)} has no <testsuite>`);
+  const stray = root.name === 'testsuites' && root.children.find((child) => child.name === 'testcase');
+  if (stray) throw new ReportError(`${label(stray)} is outside a <testsuite>, which is not supported`);
   const suites = elements.map(readSuite).sort((a, b) => (a.name < b.name ? -1 : 1));
 
-  const total = (key) => suites.reduce((sum, suite) => sum + suite[key], 0);
   if (root.name === 'testsuites') {
-    const totals = { tests: total('tests'), skipped: total('skipped') };
-    totals.failures = elements.reduce((sum, suite) => sum + Number(suite.attributes.failures), 0);
-    totals.errors = elements.reduce((sum, suite) => sum + Number(suite.attributes.errors), 0);
-    for (const [key, sum] of Object.entries(totals)) {
+    // Compared with the counts in the report, not with the test cases that jest-junit leaves out of them.
+    for (const key of ['tests', 'failures', 'errors', 'skipped']) {
+      const sum = elements.reduce((total, suite) => total + count(suite, key), 0);
       if (root.attributes[key] !== undefined && count(root, key) !== sum) {
         throw new ReportError(`${key}="${root.attributes[key]}" in ${label(root)} is not the sum of its test suites (${sum})`);
       }
@@ -227,7 +260,7 @@ export function readJunitReport(xml) {
   return {
     title: root.attributes.name || 'Tests',
     // The files run in parallel, so the whole run is shorter than the sum of their times.
-    time: (root.name === 'testsuites' ? seconds(root) : undefined) ?? total('time'),
+    time: (root.name === 'testsuites' ? seconds(root) : undefined) ?? suites.reduce((total, suite) => total + suite.time, 0),
     suites,
   };
 }
@@ -247,6 +280,11 @@ export function renderSummary(report, env = {}) {
   lines.push('| File | Tests | Passed | Failed | Skipped | Time |', '| --- | --- | --- | --- | --- | --- |');
   lines.push(row(`**All ${report.suites.length} files**`, (key) => (key === 'time' ? report.time : sum(key))));
   for (const suite of report.suites) lines.push(row(`\`${suite.name}\``, (key) => suite[key]));
+  const notes = report.suites.filter((suite) => suite.notes.length > 0);
+  if (notes.length > 0) {
+    lines.push('', 'Notes:');
+    for (const suite of notes) lines.push(`- \`${suite.name}\`: ${suite.notes.join(', ')}`);
+  }
   return `${lines.join('\n')}\n`;
 }
 

@@ -58,7 +58,61 @@ const playwrightReport = `<?xml version="1.0" encoding="UTF-8"?>
 </testsuite>
 </testsuites>`;
 
+// What jest-junit 17 wrote (with reportTestSuiteErrors on) for five small test files: ok has a skipped and an
+// it.todo test, afterall a failing afterAll hook, fail one failed test, beforeall a failing beforeAll hook and
+// broken throws when it is loaded. Messages shortened.
+const jestExtrasReport = `<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Trial" tests="7" failures="3" errors="1" time="0.335">
+  <testsuite name="t/ok.test.js" errors="0" failures="0" skipped="1" timestamp="2026-12-20T09:11:41" time="0.369" tests="2">
+    <testcase classname="" name="passes" time="0.004">
+    </testcase>
+    <testcase classname="" name="skipped" time="0">
+      <skipped/>
+    </testcase>
+    <testcase classname="" name="later" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="t/afterall.test.js" errors="0" failures="0" skipped="0" timestamp="2026-12-20T09:11:41" time="0.433" tests="1">
+    <testcase classname="" name="passes" time="0.004">
+    </testcase>
+    <testcase classname="" name="Test execution failure: could be caused by test hooks like &apos;afterAll&apos;." time="0">
+      <failure>{"message":"afterAll broke"}</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="t/fail.test.js" errors="0" failures="1" skipped="0" timestamp="2026-12-20T09:11:41" time="0.439" tests="2">
+    <testcase classname="" name="passes" time="0.004">
+    </testcase>
+    <testcase classname="" name="fails" time="0.002">
+      <failure>Error: expect(received).toBe(expected)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="t/beforeall.test.js" errors="0" failures="2" skipped="0" timestamp="2026-12-20T09:11:41" time="0.441" tests="2">
+    <testcase classname="" name="one" time="0.003">
+      <failure>Error: beforeAll broke</failure>
+    </testcase>
+    <testcase classname="" name="two" time="0">
+      <failure>Error: beforeAll broke</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="t/broken.test.js" errors="1" failures="0" skipped="0" timestamp="1970-01-01T00:00:00" time="0" tests="0">
+    <testcase classname="Test suite failed to run" name="t/broken.test.js" time="0">
+      <error>Error: cannot load</error>
+    </testcase>
+    <testcase classname="Test suite failed to run" name="t/broken.test.js" time="0">
+      <failure>{"message":"cannot load"}</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+`;
+
 const cases = '<testcase name="a"/><testcase name="b"/>';
+const hookFailure = '<testcase name="Test execution failure: could be caused by test hooks like &apos;afterAll&apos;." time="0"><failure>{}</failure></testcase>';
+const notRun = (copies = 1, classname = 'Test suite failed to run') =>
+  suite(
+    'tests="0" failures="0" errors="1" skipped="0"',
+    `<testcase classname="${classname}" name="s.spec.ts"><error>x</error></testcase>` +
+      `<testcase classname="${classname}" name="s.spec.ts"><failure>x</failure></testcase>`.repeat(copies),
+  );
 const suite = (attributes = 'tests="2" failures="0" errors="0" skipped="0"', testcases = cases) =>
   `<testsuites name="t"><testsuite name="s.spec.ts" ${attributes}>${testcases}</testsuite></testsuites>`;
 const rejects = (xml, message) => assert.throws(() => readJunitReport(xml), (error) => error instanceof ReportError && message.test(error.message));
@@ -69,8 +123,8 @@ describe('valid reports', () => {
       title: 'PostgreSQL integration tests',
       time: 12.5,
       suites: [
-        { name: 'test/integration/audit.integration.spec.ts', tests: 2, passed: 1, failed: 0, skipped: 1, time: 3 },
-        { name: 'test/integration/orders.integration.spec.ts', tests: 2, passed: 1, failed: 1, skipped: 0, time: 6.25 },
+        { name: 'test/integration/audit.integration.spec.ts', tests: 2, passed: 1, failed: 0, skipped: 1, notes: [], time: 3 },
+        { name: 'test/integration/orders.integration.spec.ts', tests: 2, passed: 1, failed: 1, skipped: 0, notes: [], time: 6.25 },
       ],
     });
   });
@@ -79,13 +133,13 @@ describe('valid reports', () => {
     assert.deepEqual(readJunitReport(playwrightReport), {
       title: 'Tests',
       time: 9.81,
-      suites: [{ name: 'login.spec.ts', tests: 3, passed: 1, failed: 1, skipped: 1, time: 8.2 }],
+      suites: [{ name: 'login.spec.ts', tests: 3, passed: 1, failed: 1, skipped: 1, notes: [], time: 8.2 }],
     });
   });
 
   test('reads a single <testsuite> as the root', () => {
     const report = readJunitReport('<testsuite name="s" tests="1" failures="0" errors="0" skipped="0" time="1.5"><testcase name="a"/></testsuite>');
-    assert.deepEqual(report, { title: 's', time: 1.5, suites: [{ name: 's', tests: 1, passed: 1, failed: 0, skipped: 0, time: 1.5 }] });
+    assert.deepEqual(report, { title: 's', time: 1.5, suites: [{ name: 's', tests: 1, passed: 1, failed: 0, skipped: 0, notes: [], time: 1.5 }] });
   });
 
   test('counts errors as failed', () => {
@@ -93,15 +147,65 @@ describe('valid reports', () => {
     assert.equal(result.failed, 1);
   });
 
-  test('accepts the extra test case jest-junit writes when an afterAll hook fails', () => {
-    const hook = '<testcase name="Test execution failure: could be caused by test hooks like &apos;afterAll&apos;."><failure>{}</failure></testcase>';
-    assert.equal(readJunitReport(suite(undefined, cases + hook)).suites[0].passed, 2);
-  });
-
   test('accepts a byte order mark, comments, references and spaces around =', () => {
     const xml = `\uFEFF<?xml version="1.0"?>\n<!-- report -->\n<testsuites name = 'caf&#xE9; &#38; bar'>${suite().slice('<testsuites name="t">'.length)}\n<!-- end -->\n`;
     assert.equal(readJunitReport(xml).title, 'café & bar');
   });
+});
+
+describe('test cases that jest-junit leaves out of its counts', () => {
+  test('reads a real jest-junit report with it.todo, hook failures and a file that could not run', () => {
+    const report = readJunitReport(jestExtrasReport);
+    const rows = Object.fromEntries(report.suites.map(({ name, time, ...rest }) => [name, rest]));
+    assert.deepEqual(rows, {
+      't/afterall.test.js': { tests: 2, passed: 1, failed: 1, skipped: 0, notes: ['1 failure outside the tests (for example in an afterAll hook)'] },
+      't/beforeall.test.js': { tests: 2, passed: 0, failed: 2, skipped: 0, notes: [] },
+      't/broken.test.js': { tests: 1, passed: 0, failed: 1, skipped: 0, notes: ['the file could not run'] },
+      't/fail.test.js': { tests: 2, passed: 1, failed: 1, skipped: 0, notes: [] },
+      't/ok.test.js': { tests: 2, passed: 1, failed: 0, skipped: 1, notes: ['1 it.todo, not counted'] },
+    });
+  });
+
+  test('counts the failure jest-junit adds for an afterAll hook as failed', () => {
+    const [result] = readJunitReport(suite(undefined, cases + hookFailure)).suites;
+    assert.deepEqual([result.tests, result.passed, result.failed], [3, 2, 1]);
+  });
+
+  test('counts a file that could not run as one failed test', () => {
+    const [result] = readJunitReport(notRun()).suites;
+    assert.deepEqual([result.tests, result.passed, result.failed, result.notes], [1, 0, 1, ['the file could not run']]);
+    assert.equal(readJunitReport(notRun(0)).suites[0].failed, 1);
+  });
+
+  test('leaves it.todo test cases out of the passed tests', () => {
+    const [result] = readJunitReport(suite(undefined, `${cases}<testcase name="later" time="0"></testcase>`)).suites;
+    assert.deepEqual([result.tests, result.passed, result.notes], [2, 2, ['1 it.todo, not counted']]);
+  });
+});
+
+describe('test cases that do not match the counts', () => {
+  test('refuses a failed test case that is not counted', () =>
+    rejects(suite('tests="1" failures="0" errors="0" skipped="0"', '<testcase name="a"/><testcase name="b"><failure>x</failure></testcase>'),
+      /<testsuite name="s.spec.ts"> \(line 1\) counts 0 failures but has 1 such test cases/));
+  test('refuses an error test case that is not counted', () =>
+    rejects(suite(undefined, `${cases}<testcase name="c"><error/></testcase>`), /counts 0 errors but has 1 such test cases/));
+  test('refuses a skipped test case that is not counted', () =>
+    rejects(suite(undefined, `${cases}<testcase name="c"><skipped/></testcase>`), /counts 0 skipped but has 1 such test cases/));
+  test('refuses a failed test case even when it is named like a test of the hook kind but counted', () =>
+    rejects(suite('tests="3" failures="1" errors="0" skipped="0"', cases + hookFailure), /counts 1 failures but has 0 such test cases/));
+  test('refuses a second hook failure', () =>
+    rejects(suite(undefined, cases + hookFailure + hookFailure), /has 2 test cases for an error outside the tests, jest-junit writes one at most/));
+  test('refuses a second copy of the error of a file that could not run', () =>
+    rejects(notRun(2), /has 2 test cases for an error outside the tests/));
+  test('refuses tests="0" errors="1" that is not a file that could not run', () =>
+    rejects(notRun(1, 'orders'), /has 0 failures, 1 errors and 0 skipped, more than its 0 tests/));
+  test('refuses an extra passed test case that has a time, so it is not it.todo', () =>
+    rejects(suite(undefined, `${cases}<testcase name="c" time="0.2"/>`), /has 1 passed test cases more than it counts, but only 0 with time="0"/));
+  test('refuses nested test suites', () =>
+    rejects(suite(undefined, `${cases}<testsuite name="inner" tests="0" failures="0" errors="0" skipped="0"/>`),
+      /<testsuite name="inner"> \(line 1\) is inside <testsuite name="s.spec.ts"> \(line 1\): nested test suites are not supported/));
+  test('refuses a test case outside a test suite', () =>
+    rejects(suite().replace('</testsuites>', '<testcase name="c"/></testsuites>'), /<testcase name="c"> \(line 1\) is outside a <testsuite>/));
 });
 
 describe('malformed XML', () => {
@@ -160,11 +264,11 @@ describe('report data', () => {
     rejects(suite('tests="1" failures="1" errors="0" skipped="1"'), /has 1 failures, 0 errors and 1 skipped, more than its 1 tests/));
   test('refuses fewer test cases than tests', () => rejects(suite('tests="3" failures="0" errors="0" skipped="0"'), /counts 3 passed but has only 2/));
   test('refuses failures without a failed test case', () =>
-    rejects(suite('tests="2" failures="1" errors="0" skipped="0"'), /counts 1 failures but has only 0/));
+    rejects(suite('tests="2" failures="1" errors="0" skipped="0"'), /counts 1 failures but has 0 such test cases/));
   test('refuses skipped tests without a skipped test case', () =>
-    rejects(suite('tests="2" failures="0" errors="0" skipped="2"'), /counts 2 skipped but has only 0/));
+    rejects(suite('tests="2" failures="0" errors="0" skipped="2"'), /counts 2 skipped but has 0 such test cases/));
   test('refuses passed tests that are all failed test cases', () =>
-    rejects(suite(undefined, '<testcase name="a"><failure/></testcase><testcase name="b"><failure/></testcase>'), /counts 2 passed but has only 0/));
+    rejects(suite(undefined, '<testcase name="a"><failure/></testcase><testcase name="b"><failure/></testcase>'), /counts 0 failures but has 2 such test cases/));
   test('refuses totals that are not the sum of the test suites', () => {
     rejects(jestReport.replace('tests="4"', 'tests="5"'), /tests="5" .* is not the sum of its test suites \(4\)/);
     rejects(jestReport.replace('failures="1" errors="0" time="12.5"', 'failures="0" errors="0" time="12.5"'), /failures="0" .* not the sum/);
@@ -188,6 +292,15 @@ test('renders the summary table', () => {
       '| `test/integration/orders.integration.spec.ts` | 2 | 1 | 1 | 0 | 6.3 s |',
       '',
     ].join('\n'),
+  );
+});
+
+test('lists the test cases that jest-junit leaves out under the table', () => {
+  const summary = renderSummary(readJunitReport(jestExtrasReport));
+  assert.match(summary, /\| \*\*All 5 files\*\* \| 9 \| 3 \| 5 \| 1 \| 0.3 s \|\n/);
+  assert.match(
+    summary,
+    /\n\nNotes:\n- `t\/afterall.test.js`: 1 failure outside the tests \(for example in an afterAll hook\)\n- `t\/broken.test.js`: the file could not run\n- `t\/ok.test.js`: 1 it.todo, not counted\n$/,
   );
 });
 
