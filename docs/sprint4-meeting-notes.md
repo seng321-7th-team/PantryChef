@@ -946,3 +946,167 @@ Formal S4-02 requirements freeze approval remains pending.
 Actual review outcomes, individual feedback and
 actual-stack verification remain pending.
 No merged PR alone establishes G3 acceptance.
+
+## 25. December 20 — G3 Intermediate Review Feedback
+
+### 25.1 Feedback Collection
+
+The Scrum Master collected asynchronous team feedback
+through the team communication group.
+
+Five member updates are available, including the Scrum
+Master's own progress summary. The QA Lead's individual
+feedback remains pending.
+
+Member-reported results are distinguished from independently
+verified GitHub issue and PR states.
+
+### 25.2 Burcu — Product Owner and Requirements Engineer
+
+- S4-01 (#265, PR #304) and S4-03 (#269, PR #322):
+  merged and respective issues closed.
+- S4-02 (#267, PR #310): requirements, Figma, API 0.5.0
+  and QA reconciliation prepared; latest confirmations
+  require incorporation before independent review.
+- S4-04 requires real-stack integration and LAN
+  correction verification from #332.
+- Before feature freeze: S4-02, S4-04, S4-06 and
+  assigned independent reviews.
+- After feature freeze: S4-05 product acceptance
+  and S4-07 package authorization.
+
+### 25.3 Bilgesu — Scrum Master and Agile Process Coach
+
+- S4-08 (#255) and S4-11 (#266, PR #296): completed.
+- S4-09 (#263, PR #290) and S4-10 (#264, PR #293):
+  continuous meeting and progress monitoring.
+- S4-12 (#268, PR #327): draft jury runbook prepared;
+  README reconciliation and rehearsal remain outstanding.
+- Independent S4-02 review awaits the updated candidate.
+- No direct impediment reported.
+- Before feature freeze: G3 reconciliation, requirements
+  review, runbook update and dependency monitoring.
+- After feature freeze: Final Review, Retrospective,
+  rehearsal, S4-13 audit and S4-14 submission preparation.
+
+### 25.4 Ayse — Technical Lead and Software Architect
+
+- S4-15 (#280, PR #305), S4-16 (#283, PR #306),
+  S4-17 (#286, PR #311) and S4-18 (#288, PR #323):
+  merged and respective issues closed.
+- S4-20 (#292): PRs #312 and #320 merged.
+  Technical Lead reports ten of eleven Sonar findings
+  resolved and one classified as a false positive.
+  Closure awaits the latest develop Sonar analysis.
+- S4-19 (#291): architecture and diagram synchronization
+  depends on remaining PRs and the Final release candidate.
+- Reported no current blockers.
+- Remaining work: S4-19, S4-20 closure and PR #325 review.
+- S4-21 architectural defense and S4-33 review follow
+  the feature freeze.
+- Reported reviews: #304, #313, #317 and #321 approved;
+  #278 merged.
+
+### 25.5 Beyzanur — QA Lead
+
+Individual G3 feedback remains pending.
+
+No personal progress statement, blocker declaration or
+review commitment is attributed to the QA Lead without
+the corresponding response.
+
+### 25.6 Emre — DevOps and Backend Engineer
+
+- S4-29 (#270), S4-30 (#271) and S4-31 (#272):
+  respective issues closed.
+- S4-32 (#273): PRs #295 and #315 merged.
+  PR #330 awaits independent QA review.
+- PR #330 documents 11/11 Chromium and 11/11 Firefox
+  E2E results for revision 47b73bc.
+- Branch up-to-date enforcement is planned after #330
+  integration; activation is not yet asserted.
+- S4-35 (#276): backup/restore and README fixture
+  instructions integrated. Clean-machine and secret
+  verification are planned against the post-freeze version.
+- Reported no blocker apart from waiting for #330 review.
+- After feature freeze: S4-33 final Sonar/debt report,
+  S4-34 release and final-v1.0.0 tag.
+- Reported reviews: #320, #319, #324 and #309 approved.
+  S4-10 and S4-25 candidates remain under preparation.
+
+### 25.7 Tugce — Frontend Engineer
+
+- S4-24 (#299, PR #328): independent review completed;
+  PR merged, but issue remains open.
+- Reported independent Chromium execution: 11/11.
+  Firefox was not executed by this reviewer.
+- S4-37 (PR #324) and S4-38 (PR #321) merged.
+- S4-39 (#259, PR #332): insecure HTTP-context UUID
+  correction prepared; independent QA review pending.
+- PR #332 documents real-browser request results
+  201/200/200 on the candidate branch.
+- Manual UI walkthrough transferred to S4-41 (#261).
+- S4-40 (#260): frontend Sonar triage and remediation
+  planned for December 21–23.
+- The testTimeout decision awaits Emre.
+- S4-41 planned for December 23–24 and S4-42
+  for December 25–26.
+- Remaining assigned reviews include S4-09, S4-04
+  and S4-35.
+
+### 25.8 Requirements Reconciliation — S4-02
+
+All six team members acknowledged the proposed estimates:
+
+| User story | Story points |
+| --- | ---: |
+| US-17 | 8 |
+| US-18 | 5 |
+| US-19 | 5 |
+
+These estimates do not change Sprint 4 individual
+workload points.
+
+Ayse confirmed that the original ADR-001 technology
+selection was not recorded in Sprint 1 or Sprint 2
+meeting notes.
+
+The existing historical ADR decision is preserved.
+No missing historical discussion will be reconstructed.
+
+The Scrum Master requested that Ayse reconcile the
+outdated meeting-record reference and Burcu incorporate
+the confirmed limitation into S4-02.
+
+### 25.9 Follow-up Actions
+
+| Action | Owner | Status |
+| --- | --- | --- |
+| S4-02 document reconciliation | Burcu | Pending |
+| ADR-001 reference reconciliation | Ayse | Pending |
+| Independent S4-02 review | Bilgesu | Awaiting candidate |
+| Review PR #330 and PR #332 | Beyzanur | Pending |
+| Reconcile S4-24 issue closure | Beyzanur | Pending |
+| Resolve testTimeout decision | Emre | Pending |
+| Reconcile S4-12 with README | Bilgesu | Pending |
+| Verify S4-19 schedule dependencies | Ayse, Bilgesu | Pending |
+
+### 25.10 Supporting Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7890850281
+- https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691
+- https://github.com/seng321-7th-team/PantryChef/pull/323
+- https://github.com/seng321-7th-team/PantryChef/pull/315
+- https://github.com/seng321-7th-team/PantryChef/pull/329
+- https://github.com/seng321-7th-team/PantryChef/pull/330
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50654867395
+- https://github.com/seng321-7th-team/PantryChef/pull/332
+- https://github.com/seng321-7th-team/PantryChef/pull/328
+- https://github.com/seng321-7th-team/PantryChef/issues/299
+
+Observed develop revision: b5a4c2b.
+
+**Record status:** Partial asynchronous G3 feedback
+collected. QA Lead feedback and consolidated actual-stack
+review outcomes remain pending. No Final acceptance
+or completed synchronous meeting is asserted.
