@@ -1,9 +1,9 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, NotContains } from 'class-validator';
 import { PageQueryDto } from '../common/pagination/page-query.dto';
+import { MaxCodePoints } from '../common/validation/character-length';
 import { IsDateTime, toUtcDateTime } from '../common/validation/date-time';
 import type { StockMovementType } from '../database/database.types';
-import { MaxCodePoints } from './stock-adjustment-input.dto';
 
 /** Only the exact strings `true` and `false` become booleans; anything else fails `IsBoolean`. */
 function toBoolean({ value }: { value: unknown }): unknown {
