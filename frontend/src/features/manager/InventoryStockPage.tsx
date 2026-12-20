@@ -382,7 +382,7 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         ) : null}
       </section>
 
-      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} ingredients={items} /> : null}
+      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} /> : null}
     </main>
   );
 }

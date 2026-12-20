@@ -8,7 +8,14 @@ import {
 } from './inventoryService';
 import type { InventoryItemPage, LowStockAlertList, StockAdjustmentInput, StockMovement, StockMovementPage } from './types';
 
-/** The fields of the `ADJUSTMENT` movement (contract 0.3.0) that the screen relies on. */
+const UNITS: ReadonlySet<string> = new Set(['g', 'ml', 'piece']);
+
+/**
+ * The fields of the `ADJUSTMENT` movement (contract 0.3.0) that the screen relies on. `ingredientName`
+ * and `unit` are not checked here: the form only needs to know the adjustment was recorded and then
+ * reads the stock again, so a response without them must not turn a saved adjustment into an unclear
+ * result (which invites a second, duplicate adjustment).
+ */
 function isAdjustmentMovement(value: unknown): value is StockMovement {
   if (typeof value !== 'object' || value === null) return false;
   const movement = value as Record<string, unknown>;
@@ -20,6 +27,17 @@ function isAdjustmentMovement(value: unknown): value is StockMovement {
     typeof movement.onHandAfter === 'number' &&
     typeof movement.reservedAfter === 'number'
   );
+}
+
+/**
+ * The movements of the History list (contract 0.5.0): each shows the ingredient name and the unit of
+ * its own quantities, so both must be there. A server without them is an unexpected response rather
+ * than a row with a blank name.
+ */
+function hasMovementNameAndUnit(item: unknown): boolean {
+  if (typeof item !== 'object' || item === null) return false;
+  const movement = item as Record<string, unknown>;
+  return typeof movement.ingredientName === 'string' && typeof movement.unit === 'string' && UNITS.has(movement.unit);
 }
 
 /** The list envelope the banner relies on; each item needs the id and name it shows. */
@@ -57,8 +75,15 @@ export function createHttpInventoryService(options: HttpClientOptions): Inventor
     listInventory(query, requestOptions) {
       return page<InventoryItemPage>(`/inventory?${inventorySearchParams(query).toString()}`, requestOptions?.signal);
     },
-    listMovements(query, requestOptions) {
-      return page<StockMovementPage>(`/inventory/movements?${movementSearchParams(query).toString()}`, requestOptions?.signal);
+    async listMovements(query, requestOptions) {
+      const movements = await page<StockMovementPage>(
+        `/inventory/movements?${movementSearchParams(query).toString()}`,
+        requestOptions?.signal,
+      );
+      if (!movements.items.every(hasMovementNameAndUnit)) {
+        throw new UnexpectedResponseError(200, 'Expected stock movements with the ingredient name and unit');
+      }
+      return movements;
     },
     async listLowStockAlerts(requestOptions) {
       const body = await request<unknown>('/inventory/low-stock-alerts', { method: 'GET' }, requestOptions?.signal);
