@@ -25,3 +25,8 @@ coverage-unit/
 
 # Database backups (docker compose run --rm backup)
 backups/
+
+# Playwright local evidence
+frontend/playwright-report/
+frontend/test-results/
+frontend/playwright/.cache/

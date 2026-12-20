@@ -13,6 +13,7 @@ import type {
   StockAdjustmentInput,
   StockMovement,
   StockMovementPage,
+  LowStockAlertList,
 } from '../../api/types';
 import { InventoryStockPage } from './InventoryStockPage';
 
@@ -28,11 +29,13 @@ interface Pending<Q, T> {
 function scripted() {
   const inventory: Array<Pending<ListInventoryQuery, InventoryItemPage>> = [];
   const movements: Array<Pending<ListMovementsQuery, StockMovementPage>> = [];
+  const alerts: Array<Pending<undefined, LowStockAlertList>> = [];
   const service: InventoryService = {
+    listLowStockAlerts: () => new Promise((resolve, reject) => alerts.push({ query: undefined, resolve, reject })),
     listInventory: (query) => new Promise((resolve, reject) => inventory.push({ query, resolve, reject })),
     listMovements: (query) => new Promise((resolve, reject) => movements.push({ query, resolve, reject })),
   };
-  return { service, inventory, movements };
+  return { service, inventory, movements, alerts };
 }
 
 function pageOf<T>(items: T[], number = 1, size = 50, totalItems = items.length) {
@@ -169,13 +172,89 @@ describe('InventoryStockPage (http mode)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The list shows the last stock levels that were loaded.');
     expect(within(stockTable()).getByRole('rowheader', { name: 'Eggs' })).toBeInTheDocument();
   });
+});
 
-  it('shows the low-stock banner for active low-stock rows of the page', async () => {
-    const { service, inventory } = scripted();
-    render(<InventoryStockPage service={service} />);
-    const low = rows.map((row, i) => ({ ...row, lowStock: i < 2, ingredientActive: i !== 1 }));
-    await answer(inventory[0]!, pageOf(low));
-    expect(screen.getByRole('status')).toHaveTextContent('1 ingredient on this page at or below their low-stock threshold');
+describe('InventoryStockPage low-stock banner (GET /inventory/low-stock-alerts)', () => {
+  const alertList = (count: number): LowStockAlertList => ({
+    items: Array.from({ length: count }, (_, i) => ({ ...rows[0]!, ingredientId: `low-${i}`, ingredientName: `Low ${i + 1}`, lowStock: true })),
+    generatedAt: '2026-12-17T10:00:00Z',
+  });
+
+  async function open() {
+    const setup = scripted();
+    const user = userEvent.setup();
+    render(<InventoryStockPage service={setup.service} />);
+    await answer(setup.inventory[0]!, pageOf(rows, 1, 50, 120));
+    return { ...setup, user };
+  }
+
+  it('counts every alert, more than one page of them, and names the first ten', async () => {
+    const { alerts } = await open();
+    await answer(alerts[0]!, alertList(51));
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent('51 ingredients at or below their low-stock threshold');
+    expect(banner).toHaveTextContent('Low 1, Low 2');
+    expect(banner).toHaveTextContent('Low 10 and 41 more');
+    expect(banner).not.toHaveTextContent('Low 11');
+  });
+
+  it('names all of exactly ten alerts without "and more"', async () => {
+    const { alerts } = await open();
+    await answer(alerts[0]!, alertList(10));
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent('Low 9, Low 10');
+    expect(banner).not.toHaveTextContent('more');
+  });
+
+  it('uses the singular for one alert', async () => {
+    const { alerts } = await open();
+    await answer(alerts[0]!, alertList(1));
+    expect(screen.getByRole('status')).toHaveTextContent('1 ingredient at or below their low-stock threshold');
+  });
+
+  it('shows no banner when nothing is low, also when rows of the page are marked low', async () => {
+    const { alerts } = await open();
+    await answer(alerts[0]!, alertList(0));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByText('Loading low-stock alerts…')).toBeNull();
+  });
+
+  it('does not change or read again with the filters and pages of the table', async () => {
+    const { alerts, inventory, user } = await open();
+    await answer(alerts[0]!, alertList(2));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await answer(inventory[1]!, pageOf(rows, 2, 50, 120));
+    await user.click(screen.getByRole('button', { name: 'Low stock only' }));
+    await answer(inventory[2]!, pageOf([], 1, 50));
+    expect(alerts).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('2 ingredients at or below their low-stock threshold');
+  });
+
+  it('loads without blocking the table', async () => {
+    await open();
+    expect(screen.getByText('Loading low-stock alerts…')).toBeInTheDocument();
+    expect(within(stockTable()).getByRole('rowheader', { name: 'Eggs' })).toBeInTheDocument();
+  });
+
+  it('keeps the table after a failed read and reads the alerts again on Retry', async () => {
+    const { alerts, inventory, user } = await open();
+    await fail(alerts[0]!, new NetworkError());
+    expect(screen.getByRole('alert')).toHaveTextContent("Low-stock alerts couldn't be loaded.");
+    expect(screen.getByRole('alert')).not.toHaveTextContent('last alerts that were loaded');
+    expect(within(stockTable()).getByRole('rowheader', { name: 'Eggs' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await answer(alerts[1]!, alertList(1));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('1 ingredient at or below');
+    expect(inventory).toHaveLength(1);
+  });
+
+  it('offers no Retry after 403', async () => {
+    const { alerts } = await open();
+    await fail(alerts[0]!, problem(403, 'FORBIDDEN'));
+    expect(screen.getByRole('alert')).toHaveTextContent("You don't have access to low-stock alerts.");
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 
@@ -185,6 +264,8 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     {
       id: 'm-1',
       ingredientId: rows[0]!.ingredientId,
+      ingredientName: 'Eggs',
+      unit: 'piece',
       type: 'ADJUSTMENT',
       quantity: -5,
       onHandAfter: 115,
@@ -197,6 +278,8 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     {
       id: 'm-2',
       ingredientId: 'not-on-this-page',
+      ingredientName: 'Saffron',
+      unit: 'g',
       type: 'RESERVE',
       quantity: 30,
       onHandAfter: 500,
@@ -230,9 +313,31 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     expect(first).toHaveTextContent('-5 piece');
     expect(first).toHaveTextContent('Physical count correction: Broken');
     expect(first).toHaveTextContent('Demo Manager');
-    expect(second).toHaveTextContent('Other ingredient');
+    // An ingredient that is not on the current page of the stock table: the movement carries its own name and unit.
+    expect(second).toHaveTextContent('Saffron');
     expect(second).toHaveTextContent('Reserved');
-    expect(second).toHaveTextContent('+30');
+    expect(second).toHaveTextContent('+30 g');
+    expect(second).toHaveTextContent('500 g');
+    expect(history).not.toHaveTextContent('Other ingredient');
+  });
+
+  it('shows the unit a movement was recorded with, not the unit the ingredient has now', async () => {
+    const { pending } = await openHistory();
+    // Eggs are counted in "piece" on the table now; this movement was recorded when they were counted in "g".
+    const recorded: StockMovement = { ...movements[0]!, id: 'm-old', unit: 'g', quantity: -250, onHandAfter: 1000, reservedAfter: 0 };
+    await answer(pending[0]!, pageOf([recorded], 1, 20));
+    const [row] = within(screen.getByRole('region', { name: 'Stock history' })).getAllByRole('row').slice(1);
+    expect(row).toHaveTextContent('-250 g');
+    expect(row).toHaveTextContent('1000 g');
+    expect(row).not.toHaveTextContent('piece');
+  });
+
+  it('takes the ingredient name from the movement, not from the stock table', async () => {
+    const { pending } = await openHistory();
+    const renamed: StockMovement = { ...movements[0]!, id: 'm-renamed', ingredientName: 'Free-range eggs' };
+    await answer(pending[0]!, pageOf([renamed], 1, 20));
+    const [row] = within(screen.getByRole('region', { name: 'Stock history' })).getAllByRole('row').slice(1);
+    expect(within(row!).getByRole('rowheader')).toHaveTextContent('Free-range eggs');
   });
 
   it('shows an empty history', async () => {
@@ -285,6 +390,8 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     return {
       id: 'm-new',
       ingredientId: input.ingredientId,
+      ingredientName: tomatoes.ingredientName,
+      unit: tomatoes.unit,
       type: 'ADJUSTMENT',
       quantity: input.quantityDelta,
       onHandAfter,
@@ -317,7 +424,7 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
   });
 
   it('records the adjustment, announces it and reloads the stock and the history', async () => {
-    const { user, dialog, adjustments, inventory, movements } = await openAdjust();
+    const { user, dialog, adjustments, inventory, alerts, movements } = await openAdjust();
     await user.click(screen.getByRole('button', { name: 'History' }));
     expect(movements).toHaveLength(1);
 
@@ -337,10 +444,22 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('Stock of Tomatoes adjusted by +5000 g. On hand is now 14500 g.')).toBeInTheDocument();
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
     expect(inventory[1]!.query).toEqual({ page: 1, size: 50 });
     expect(movements).toHaveLength(2);
     expect(movements[1]!.query).toEqual({ page: 1, size: 20 });
     expect(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' })).toHaveFocus();
+  });
+
+  it('keeps the last alerts and says so when reading them again fails', async () => {
+    const { user, dialog, adjustments, alerts } = await openAdjust();
+    await answer(alerts[0]!, { items: [{ ...tomatoes, lowStock: true }], generatedAt: '2026-12-09T09:00:00Z' });
+    await fillAndSave(user, dialog, '-100', 'WASTE');
+    await answer(adjustments[0]!, movementFor(adjustments[0]!.query, 9400));
+    await fail(alerts[1]!, new NetworkError());
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The banner shows the last alerts that were loaded.');
+    expect(screen.getByText('1 ingredient at or below their low-stock threshold')).toBeInTheDocument();
   });
 
   it('ignores a second submit while the request runs', async () => {
@@ -372,7 +491,7 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
   });
 
   it('shows NEGATIVE_AVAILABLE_STOCK under the quantity, keeps the values and reloads the stock', async () => {
-    const { user, dialog, adjustments, inventory } = await openAdjust();
+    const { user, dialog, adjustments, inventory, alerts } = await openAdjust();
     await fillAndSave(user, dialog, '-9400', 'WASTE');
     await fail(adjustments[0]!, problem(409, 'NEGATIVE_AVAILABLE_STOCK'));
     const quantity = within(dialog).getByLabelText('Change in on-hand quantity (g)');
@@ -382,6 +501,7 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
       expect.stringContaining('on hand cannot drop below the stock reserved for pending orders. Code: NEGATIVE_AVAILABLE_STOCK.'),
     );
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
     // The reloaded row updates the numbers under the title.
     await answer(inventory[1]!, pageOf(rows.map((row) => (row === tomatoes ? { ...row, reserved: 600, available: 8900 } : row))));
     expect(screen.getByRole('dialog')).toHaveTextContent('On hand 9500 g · reserved 600 g');
@@ -419,7 +539,7 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     [404, 'RESOURCE_NOT_FOUND', 'This ingredient no longer exists.', 2],
     [403, 'FORBIDDEN', 'The adjustment was not recorded.', 1],
   ])('shows %i %s in the dialog', async (status, code, text, loads) => {
-    const { user, dialog, adjustments, inventory } = await openAdjust();
+    const { user, dialog, adjustments, inventory, alerts } = await openAdjust();
     await fillAndSave(user, dialog, '1', 'OTHER');
     await fail(adjustments[0]!, problem(status, code));
     const alert = within(dialog).getByRole('alert');
@@ -427,19 +547,21 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     expect(alert).toHaveTextContent(`Code: ${code}`);
     expect(within(dialog).getByRole('button', { name: 'Save adjustment' })).toHaveFocus();
     expect(inventory).toHaveLength(loads);
+    expect(alerts).toHaveLength(loads);
   });
 
   it.each([
     ['no answer', new NetworkError()],
     ['a 503 answer', problem(503, 'SERVICE_UNAVAILABLE')],
   ])('says the adjustment may have been recorded after %s and reloads the stock and the history', async (_label, error) => {
-    const { user, dialog, adjustments, inventory, movements } = await openAdjust();
+    const { user, dialog, adjustments, inventory, alerts, movements } = await openAdjust();
     await user.click(screen.getByRole('button', { name: 'History' }));
     await fillAndSave(user, dialog, '+5000', 'PURCHASE_RECEIVED');
     await fail(adjustments[0]!, error);
     expect(within(dialog).getByRole('alert')).toHaveTextContent('The adjustment may have been recorded.');
     expect(within(dialog).getByLabelText('Change in on-hand quantity (g)')).toHaveValue('+5000');
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
     expect(movements).toHaveLength(2);
   });
 
@@ -649,7 +771,7 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
   });
 
   it('opens the form with the row, locks the unit while there is stock, and saves the full PUT body', async () => {
-    const { user, dialog, updates, inventory } = await openEdit(rice);
+    const { user, dialog, updates, inventory, alerts } = await openEdit(rice);
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Rice');
     expect(within(dialog).getByLabelText('Name')).toHaveFocus();
     expect(within(dialog).getByLabelText('Unit')).toBeDisabled();
@@ -669,6 +791,7 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('Changes to Basmati saved.')).toBeInTheDocument();
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
     expect(inventory[1]!.query).toEqual(inventory[0]!.query);
     expect(screen.getByRole('button', { name: 'Edit ingredient: Rice' })).toHaveFocus();
   });
@@ -703,13 +826,14 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
   });
 
   it('shows 409 RESOURCE_IN_USE under Unit and reloads the stock levels', async () => {
-    const { user, dialog, updates, inventory } = await openEdit(bulgur);
+    const { user, dialog, updates, inventory, alerts } = await openEdit(bulgur);
     await user.selectOptions(within(dialog).getByLabelText('Unit'), 'ml');
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     await fail(updates[0]!, problem(409, 'RESOURCE_IN_USE'));
     expect(within(dialog).getByLabelText('Unit')).toHaveAccessibleDescription("The unit can't be changed while the ingredient has stock or reservations.");
     expect(within(dialog).getByLabelText('Unit')).toHaveValue('ml');
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
     // The reloaded row shows stock now, so the unit is locked.
     await answer(inventory[1]!, pageOf([rice, { ...bulgur, onHand: 100, available: 100 }, oldOil]));
     expect(within(screen.getByRole('dialog')).getByLabelText('Unit')).toBeDisabled();
@@ -755,7 +879,7 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
   });
 
   it('deactivates with DELETE after the confirmation, announces it and reloads', async () => {
-    const { user, dialog, deactivations, updates, inventory } = await openEdit(rice);
+    const { user, dialog, deactivations, updates, inventory, alerts } = await openEdit(rice);
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
     const confirm = screen.getByRole('dialog', { name: 'Deactivate Rice?' });
     expect(confirm).toHaveAccessibleDescription(expect.stringContaining('stays in history, stock records and existing pending orders'));
@@ -769,6 +893,7 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('Rice deactivated.')).toBeInTheDocument();
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
   });
 
   it('treats the 200 for an ingredient that was already inactive as success', async () => {
@@ -790,13 +915,14 @@ describe('InventoryStockPage Edit ingredient and Deactivate (PUT and DELETE /ing
   });
 
   it('says it may have been deactivated after no answer, back in the form, and reloads', async () => {
-    const { user, dialog, deactivations, inventory } = await openEdit(rice);
+    const { user, dialog, deactivations, inventory, alerts } = await openEdit(rice);
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate ingredient' }));
     await user.click(screen.getByRole('button', { name: 'Deactivate' }));
     await fail(deactivations[0]!, new NetworkError());
     const form = screen.getByRole('dialog', { name: 'Edit ingredient: Rice' });
     expect(within(form).getByRole('alert')).toHaveTextContent('The ingredient may have been deactivated.');
     expect(inventory).toHaveLength(2);
+    expect(alerts).toHaveLength(2);
   });
 
   it('reactivates an inactive ingredient with PUT active: true and its saved values', async () => {
