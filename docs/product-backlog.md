@@ -901,8 +901,14 @@ The existing Sprint 3 backlog and historical acceptance evidence
 remain unchanged.
 
 P0 represents MUST requirements in the approved Final scope.
-New story estimates are Product Owner proposals, subject to team
-review. They do not change the existing Sprint 4 task estimates.
+The Final story point estimates were confirmed by all six team
+members on 20 December 2026: US-17 = 8 SP, US-18 = 5 SP,
+and US-19 = 5 SP.
+
+The confirmed estimates do not change the existing Sprint 4 task
+allocation or individual workload points.
+
+Evidence: [Team reconciliation in #267](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691).
 
 ### 14.1 Existing User Story Baseline
 
@@ -953,7 +959,7 @@ or creating new accounts.
 
 - **Requirement:** FR-15
 - **Priority:** P0 / MUST
-- **Proposed story points:** 8
+- **Story points (team-confirmed):** 8
 - **Decision:** S4-D02
 - **Dependencies:** US-01, US-12
 - **Related issues:** #269, #280, #283, #258
@@ -1013,7 +1019,7 @@ cancellation.
 
 - **Requirement:** FR-16
 - **Priority:** P0 / MUST
-- **Proposed story points:** 5
+- **Story points (team-confirmed):** 5
 - **Decision:** S4-D05
 - **Dependencies:** US-01, US-06, US-11, US-12
 - **Related issues:** #256, #259
@@ -1052,7 +1058,7 @@ duplicate orders or reservations.
 
 - **Requirement:** FR-17
 - **Priority:** P0 / MUST
-- **Proposed story points:** 5
+- **Story points (team-confirmed):** 5
 - **Decision:** S4-D05
 - **Dependencies:** US-06, US-07
 - **Related issues:** #286, #256, #259
@@ -1086,7 +1092,7 @@ duplicate orders or reservations.
 ### 14.5 Backlog Change Control
 
 - Preserve all existing story identifiers and historical estimates.
-- New story estimates require team reconciliation.
+- New story estimates were reconciled by all six team members on 20 December 2026.
 - Scope changes require a documented Product Owner decision.
 - Critical correctness and security defects cannot be deferred
   solely as optional refactoring.
@@ -1095,9 +1101,9 @@ duplicate orders or reservations.
   without supporting evidence.
 - The Final QA plan and acceptance matrix are approved and
   integrated through PR #318.
-- Final backlog freeze requires final QA mapping and Figma
-  reconciliation, story estimate reconciliation and independent
-  S4-02 review.
+- Final backlog freeze requires independent reconciliation of
+  QA mappings and Figma references, Product Owner authorization
+  and formal S4-02 approval.
 
 ### Final Candidate Supporting Documents
 

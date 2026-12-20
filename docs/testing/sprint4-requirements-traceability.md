@@ -217,6 +217,8 @@ No Final runtime or Figma interaction verification is claimed.
 - Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
 - Final Figma document assessment and Product Owner disposition recorded in Section 6.2; independent reconciliation and S4-04 runtime verification pending.
 - QA plan approved and merged through PR #318; all 16 planned mappings preserved; freeze reconciliation and test execution pending.
+- Team story point reconciliation completed on 20 December 2026: US-17 (8 SP), US-18 (5 SP), US-19 (5 SP).
+- ADR-001 historical source limitation confirmed by the Technical Lead; see the [freeze record](../sprint4-requirements-freeze.md).
 - Independent S4-02 review by Bilgesu Nacak.
 
 US-15 and US-16 remain outside the approved Final scope and

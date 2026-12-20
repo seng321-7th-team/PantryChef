@@ -5,8 +5,8 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.5
-**Date:** 18 December 2026
+**Version:** 0.6
+**Date:** 20 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
 ## 1. Purpose
@@ -65,8 +65,33 @@ There are 17 candidate functional requirements and 17 in-scope
 user stories. Existing story identifiers and estimates remain
 unchanged.
 
-New story estimates require team reconciliation and do not
-alter the existing Sprint 4 task estimates.
+### 4.1 Team Story Point Reconciliation
+
+Team reconciliation was completed on 20 December 2026.
+
+| User story | Confirmed estimate |
+| --- | --- |
+| US-17 - Staff Administration | 8 SP |
+| US-18 - Dedicated Waiter Orders | 5 SP |
+| US-19 - Retry and Recovery | 5 SP |
+| Total new story estimates | 18 SP |
+
+| Team member | Confirmation evidence |
+| --- | --- |
+| Burcu Ucuk | [Product Owner confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7816637113) |
+| Bilgesu Nacak | [Scrum Master acknowledgement](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7817040965) |
+| Emre Boz | [DevOps confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7818974173) |
+| Tugce Cevik | [Frontend confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7870539500) |
+| Beyzanur Alpay | [QA confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7875011539) |
+| Ayse Dural | [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7890850281) |
+
+The Scrum Master confirmed completion of all six acknowledgements
+in [Issue #267](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691).
+
+These estimates concern the Product Backlog only. Existing
+Sprint 4 task estimates, assignments and individual workload
+points remain unchanged. Estimate reconciliation is not formal
+requirements approval or product acceptance.
 
 ## 5. ADR-001 Source Verification
 
@@ -123,26 +148,34 @@ confirmation follow-up.
 | --- | --- |
 | ADR-001 recorded decision | Verified |
 | Repository stack alignment | Verified |
-| Original decision date and communication record | Unresolved |
-| Original participants and agreement evidence | Unresolved |
+| Original decision date and communication record | Not available; historical source limitation confirmed by Technical Lead |
+| Original participants and agreement evidence | Not available in the examined historical records |
 
 The missing historical source is a decision-traceability gap,
 not evidence that the selected technology is incorrect.
 
-### 5.4 Remaining Action
+### 5.4 Confirmed Historical Source Limitation
 
-Bilgesu Nacak and Ayse Dural should identify the original
-decision evidence or formally document that the historical
-source is unavailable.
+On 20 December 2026, the Technical Lead confirmed that the
+original technology-selection decision was not recorded in
+the Sprint 1 or Sprint 2 meeting notes.
 
-No meeting date, attendance, participant statement or
-unanimous agreement is reconstructed without evidence.
+The historical technology decision remains as recorded in
+ADR-001. Exact technology versions remain documented in ADR-012.
 
-ADR-001 is preserved without rewriting its historical status.
-The implemented technology stack is not proposed for change.
+- [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7890850281).
+- [Scrum Master reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691).
 
-Independent review must explicitly address this unresolved
-source discrepancy.
+The Scrum Master requested the Technical Lead to reconcile the
+outdated meeting-record reference in ADR-001 separately while
+preserving the original technology decision.
+
+No historical meeting date, attendance, participant statement
+or unanimous agreement is reconstructed without evidence.
+
+Source verification is reconciled with an explicitly confirmed
+documentation limitation. The original source has not been
+recovered. Independent S4-02 approval remains pending.
 
 ## 6. Requirements Change Control
 
@@ -186,8 +219,9 @@ the approved scope or feature freeze.
 | API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
 | QA test mapping reconciliation | S4-22 approved and merged through PR #318 at b4605fb; 16/16 planned mappings preserved; final freeze reconciliation and execution pending |
 | Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
-| ADR-001 source reconciliation | Original source unresolved |
-| Applicable CI verification | Pending |
+| ADR-001 source reconciliation | Historical source limitation confirmed on 20 December; original source unavailable; ADR reference correction separately assigned to Technical Lead |
+| Team story point reconciliation | Complete - 6/6 acknowledgements; US-17 8 SP, US-18 5 SP, US-19 5 SP |
+| Applicable CI verification | Pending for revision 0.6 |
 | Independent S4-02 review | Pending |
 | Product Owner freeze authorization | Not authorized |
 
@@ -217,7 +251,7 @@ and independent S4-02 approval remain pending.
 
 ## 9. Final Requirements Decision
 
-**Current decision:** SCOPE-ALIGNED REQUIREMENTS CANDIDATE.
+**Current decision:** RECONCILED REQUIREMENTS REVIEW CANDIDATE.
 
 A formal requirements freeze may be recorded only after
 the applicable approval and reconciliation conditions have

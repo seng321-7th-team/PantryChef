@@ -686,6 +686,15 @@ BR-01 through BR-13 remain unchanged.
 
 S4-01 formal scope approval is complete.
 
+On 20 December 2026, all six team members confirmed the Final
+backlog estimates: US-17 (8 SP), US-18 (5 SP) and US-19 (5 SP).
+The Technical Lead also confirmed the historical ADR-001 source
+limitation. The original technology decision is preserved without
+reconstructing missing meeting evidence.
+
+See the [Final requirements freeze record](sprint4-requirements-freeze.md)
+for the complete confirmation and source-verification evidence.
+
 The Final QA plan and acceptance matrix received Product Owner
 approval and were merged through PR #318. All 16 proposed
 S4-RTC identifiers are mapped to planned QA cases.
