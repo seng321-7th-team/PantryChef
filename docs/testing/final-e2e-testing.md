@@ -2,7 +2,7 @@
 
 Owner: Beyzanur Alpay · Reviewer: Tuğçe Çevik · [#299](https://github.com/seng321-7th-team/PantryChef/issues/299)
 
-Implementation base: `864c62c4048f5a2191ac7d7aa2e06d008bdcff58` (develop). Local QA files are uncommitted; the SHA identifies the application sources, not a committed test revision. Final CI and release acceptance remain pending.
+Implementation base: `864c62c4048f5a2191ac7d7aa2e06d008bdcff58` (develop). The corrected QA suite was committed as `a1a0c027a1ef91ce2ba16cbd4e8de6da11ae69fd` in [PR #328](https://github.com/seng321-7th-team/PantryChef/pull/328). Author-local, independent reviewer and draft CI execution evidence are recorded separately below. Final merged-revision CI and release acceptance remain pending.
 
 ## Acceptance coverage
 
@@ -12,7 +12,7 @@ Implementation base: `864c62c4048f5a2191ac7d7aa2e06d008bdcff58` (develop). Local
 | AC2 Waiter, Chef and Manager journey | O01/O03/O04/O05 | `orders-lifecycle.e2e.ts` — create, reserve, prepare, ready, stock triple in the Manager UI and live API at each stage; `polling.e2e.ts` — virtual and real clock |
 | AC3 Cancellation, retry and duplicate prevention | O02/O06/O07/O09/O10 | `orders-retry.e2e.ts` — pending release, two Waiters, exact and insufficient stock, authorized late cancellation, actual upstream commit with dropped client response and same key |
 | AC4 Global low stock and pagination | A05/A06 | `inventory-low-stock.e2e.ts` — 51 records, 50+1, equality, controls, adjustment, 51→50 |
-| AC5 Negative authorization and staff | A02/S01/S02/S03 | `auth.e2e.ts`, `staff.e2e.ts` — role denial, unauthenticated, inactive login, Manager paging/filtering, permission grant/revoke, account session invalidation |
+| AC5 Negative authorization and staff | A02/S01/S02/S03 | `auth.e2e.ts`, `staff.e2e.ts` — role denial, unauthenticated, inactive login, Manager paging, use of role/account-status filters to locate the target account, permission grant/revoke, account session invalidation |
 | AC6 Repeatability and reports | Q01/G02–G05 | `playwright.config.ts`, `e2e/global-setup.ts`, separate browser runs, XML/HTML reports and failure traces |
 
 These are browser slices of the [Final acceptance matrix](final-acceptance-matrix.md). Integration-only concurrency, audit atomicity and other matrix variants must retain their own evidence. Remaining browser coverage includes the reservation-driven low-stock boundary, 52→51 variant, inventory history and recipe/catalog workflows, full negative endpoint matrix, responsive staff layouts, keyboard navigation and real browser compatibility. Requirements-freeze #267 and CI #273 reconciliation remain required.
@@ -74,13 +74,13 @@ Archive the reports, verify the Compose project/volume labels and reset the dedi
 
 `test-results/e2e-junit.xml`, `playwright-report/`, and `test-results/` retain JUnit, HTML, failure screenshots and traces. Preserve each run in a separate private evidence location before another invocation, since Playwright replaces its output. Traces may contain fixture credentials and tokens: restrict access and redact before uploading or sharing. CI orchestration and artifact publication belong to [#273](https://github.com/seng321-7th-team/PantryChef/issues/273), under Emre; QA maintains the test suite. Browser/engine build, viewport, locale, fixture reset identity, exact tested source SHA, and passed/failed/skipped counts must be recorded per run.
 
-## Local execution evidence (20 December 2026)
+## Author-local execution evidence (20 December 2026)
 
-- Application base SHA: `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`; uncommitted QA working tree.
+- Application base SHA: `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`. This section records earlier author-local execution before the final preflight corrections; the corrected suite was subsequently committed as `a1a0c027a1ef91ce2ba16cbd4e8de6da11ae69fd`.
 - Host Node 26.14.0, npm 11.21.3, Playwright 1.66.1; PostgreSQL 18.7, real HTTP Compose services healthy, fixture loader confirmed 30,000 g and 27 Staff fixtures.
 - Initial native Chromium attempt: 9 failed during browser launch, zero test bodies executed. macOS denied Mach service registration (`bootstrap_check_in ... Permission denied`). This is an execution environment failure, not a product assertion failure. HTML, JUnit, and traces were preserved locally. Downloaded browser builds: Chromium/Chrome for Testing 161.0.8219.4; Playwright Firefox 162.0.1. Browser compatibility remains unverified until actual scenarios execute.
 - Static checks: E2E TypeScript and frontend ESLint passed. Test discovery confirmed both configured browser projects.
-- CI evidence: NOT RUN on this uncommitted candidate. No Final PASS or release acceptance is claimed.
+- The earlier author-local execution preceded the PR CI runs. The subsequent browser CI evidence is recorded below, with its tested merge revision. Final release acceptance remains pending.
 
 A non-loopback HTTP origin is an additional real-stack compatibility risk. The application creates idempotency keys with `crypto.randomUUID()` in the Waiter submission store and order transition/cancellation flows. Chromium on an untrusted HTTP container IP could load the UI but order submission did not dispatch. Use the loopback secure context for this candidate; verify the intended LAN deployment/security context with #259 and #270. No product workaround or mock has been introduced.
 
@@ -93,7 +93,7 @@ A non-loopback HTTP origin is an additional real-stack compatibility risk. The a
 | Linux container, loopback, first full run | Chromium | 9 passed / 2 failed / 0 skipped | Real polling used wall-clock time; Staff switch pointer click timed out. Corrected to monotonic timing on a single status request, and keyboard interaction on the switch. |
 | Linux container, loopback, fresh fixture | Chromium 161.0.8219.4 | 11 passed / 0 failed / 0 skipped | JUnit verified, 60.035375 s, real polling case 41.1 s (two poll cycles). |
 
-Linux test runner image `mcr.microsoft.com/playwright:v1.66.1-noble`, Node 26.15.1, browser versions observed using `browser.version()`: Chromium 161.0.8219.4 and Firefox 162.0.1. Both are Playwright-managed builds. Native installed Chrome/Firefox verification remains pending. All local diagnostic artifacts are retained privately. CI report publication remains open under #273.
+Linux test runner image `mcr.microsoft.com/playwright:v1.66.1-noble`, Node 26.15.1, browser versions observed using `browser.version()`: Chromium 161.0.8219.4 and Firefox 162.0.1. Both are Playwright-managed builds. Native installed Chrome/Firefox verification remains pending. All author-local diagnostic artifacts are retained privately. Draft CI reports are available as described below; final merged-revision CI report publication remains open under #273.
 
 | Final local run, fresh independent fixture | Passed | Failed | Skipped | JUnit duration |
 | --- | ---: | ---: | ---: | ---: |
@@ -101,13 +101,13 @@ Linux test runner image `mcr.microsoft.com/playwright:v1.66.1-noble`, Node 26.15
 | Firefox 162.0.1 | 11 | 0 | 0 | 100.184728 s |
 | Total | 22 | 0 | 0 | 160.220103 s |
 
-Both invocations in the table above used the same application SHA and the earlier QA working-tree revision, independent verified clean E2E fixtures, one worker, and zero retries. Firefox real polling case took 45.2 s (two cycles); Chromium and Firefox both met the 19–26 s monotonic interval assertion between successive Pending requests. These results establish local repeatability across the two browser engines for that revision. Earlier failure evidence remains retained. CI/RC verification, full browser matrix reconciliation, and native branded browser runs are NOT RUN.
+Both invocations in the table above used the same application SHA and the earlier QA working-tree revision, independent verified clean E2E fixtures, one worker, and zero retries. Firefox real polling case took 45.2 s (two cycles); Chromium and Firefox both met the 19–26 s monotonic interval assertion between successive Pending requests. These results establish local repeatability across the two browser engines for that revision. Earlier failure evidence remains retained. Final merged-revision CI/RC verification, full browser matrix reconciliation, and native branded browser runs remain NOT RUN. Draft CI evidence for the corrected committed suite is listed separately below.
 
-Reports are retained in private local evidence directories `chromium-final-test-results`, `chromium-final-playwright-report`, `firefox-final-test-results`, and `firefox-final-playwright-report` under `/private/tmp/pantrychef-299-evidence/`. Earlier failure traces/HTML/screenshots are preserved separately. They must be reviewed/redacted before publication.
+Author-local evidence (private to the author and unavailable to reviewers through GitHub) is retained in directories `chromium-final-test-results`, `chromium-final-playwright-report`, `firefox-final-test-results`, and `firefox-final-playwright-report` under `/private/tmp/pantrychef-299-evidence/`. Earlier failure traces/HTML/screenshots are preserved separately. They must be reviewed/redacted before publication.
 
 ## Final QA preflight reconciliation (20 December 2026)
 
-Application SHA remains `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`; the QA files are still local and uncommitted. The Manager browser now reloads the inventory screen and reads Tomato on page two at baseline, after reservation, after PREPARING, and after READY. Out of the starting 30,000 g with zero reservations, the respective on-hand/reserved/available quantities are 30,000/0/30,000, 30,000/300/29,700, 29,700/0/29,700, and 29,700/0/29,700. These UI assertions accompany the existing API assertions. The browser configuration now exposes exactly one explicitly selected project per invocation.
+Application SHA remains `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`; these corrected author-local QA sources were subsequently committed as `a1a0c027a1ef91ce2ba16cbd4e8de6da11ae69fd`. The Manager browser now reloads the inventory screen and reads Tomato on page two at baseline, after reservation, after PREPARING, and after READY. Out of the starting 30,000 g with zero reservations, the respective on-hand/reserved/available quantities are 30,000/0/30,000, 30,000/300/29,700, 29,700/0/29,700, and 29,700/0/29,700. These UI assertions accompany the existing API assertions. The browser configuration now exposes exactly one explicitly selected project per invocation.
 
 | Corrected local full-suite invocation | Passed | Failed | Skipped | JUnit duration |
 | --- | ---: | ---: | ---: | ---: |
@@ -119,8 +119,60 @@ The corrected runs use PostgreSQL 18.7, Playwright 1.66.1, real HTTP Compose ser
 
 Browser guard checks rejected a missing `E2E_BROWSER` and a command requesting Chromium and Firefox concurrently (exit 1 for each). Listing either configured browser separately produced 11 tests in six files. Existing frontend Vitest ran independently: 60/60 files, 1,170/1,170 tests passed, zero failures. E2E and frontend TypeScript, ESLint and `git diff --check` passed.
 
-As a targeted order-independence check, a third independent clean fixture ran only the exact-stock, insufficient-stock and Staff permission grant/revoke scenarios with `E2E_BROWSER=chromium npm run test:e2e -- --grep 'exact stock|insufficient stock|permission grant/revoke'`. All 3 passed, zero failed or skipped (JUnit 6.835456 s). The earlier lifecycle, low-stock and authentication tests were not executed in this invocation. SQL readback again confirmed Tomato 30,000/0/30,000, 51 qualifying ingredients, zero ACTIVE reservations and baseline Staff permissions; one CANCELLED order remained. The targeted invocation provides additional evidence for independence from preceding scenarios, while full permutation testing remains outside this run. Its reports are archived in `chromium-independent-subset-test-results` and `chromium-independent-subset-playwright-report` under the private evidence directory.
+As a targeted order-independence check, a third independent clean fixture ran only the exact-stock, insufficient-stock and Staff permission grant/revoke scenarios with `E2E_BROWSER=chromium npm run test:e2e -- --grep 'exact stock|insufficient stock|permission grant/revoke'`. All 3 passed, zero failed or skipped (JUnit 6.835456 s). The earlier lifecycle, low-stock and authentication tests were not executed in this invocation. SQL readback again confirmed Tomato 30,000/0/30,000, 51 qualifying ingredients, zero ACTIVE reservations and baseline Staff permissions; one CANCELLED order remained. The targeted invocation provides additional evidence for independence from preceding scenarios, while full permutation testing remains outside this run. Its reports are archived in `chromium-independent-subset-test-results` and `chromium-independent-subset-playwright-report` under the author-local private evidence directory.
 
-Installed native Chrome 155.0.8059.80 launch timed out; installed native Firefox 153.0.3 failed to launch with Playwright. Native branded E2E execution remains NOT RUN. The containerized Playwright-managed browser results are separate evidence. The LAN secure-context finding was raised with the frontend and DevOps owners under [#259](https://github.com/seng321-7th-team/PantryChef/issues/259#issuecomment-7875460521). No production code changed. CI and RC execution remain pending.
+Installed native Chrome 155.0.8059.80 launch timed out; installed native Firefox 153.0.3 failed to launch with Playwright. Native branded E2E execution remains NOT RUN. The containerized Playwright-managed browser results are separate evidence. The LAN secure-context finding was raised with the frontend and DevOps owners under [#259](https://github.com/seng321-7th-team/PantryChef/issues/259#issuecomment-7875460521). No production code changed. Final merged-revision CI and RC execution remain pending.
 
-Corrected reports are archived under `/private/tmp/pantrychef-299-evidence/` in `chromium-preflight-corrected-test-results`, `chromium-preflight-corrected-playwright-report`, `firefox-preflight-corrected-test-results` and `firefox-preflight-corrected-playwright-report`. Earlier reports and failure diagnostics are retained separately, including the native browser launch diagnostic at `/private/tmp/pantrychef-299-native-launch.log`.
+Corrected author-local reports (private to the author, inaccessible to reviewers through GitHub) are archived under `/private/tmp/pantrychef-299-evidence/` in `chromium-preflight-corrected-test-results`, `chromium-preflight-corrected-playwright-report`, `firefox-preflight-corrected-test-results` and `firefox-preflight-corrected-playwright-report`. Earlier reports and failure diagnostics are retained separately, including the author-local native browser launch diagnostic at `/private/tmp/pantrychef-299-native-launch.log`. Reviewers can use the published draft CI artifacts linked below for independently accessible evidence.
+
+## Independent reviewer execution (20 December 2026)
+
+Tuğçe Çevik independently reviewed and executed the suite at PR #328 head `a1a0c027a1ef91ce2ba16cbd4e8de6da11ae69fd`, with develop base `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`. Her [formal REQUEST_CHANGES review](https://github.com/seng321-7th-team/PantryChef/pull/328#pullrequestreview-6429649633) records the following reviewer-local results:
+
+| Independent reviewer check | Result |
+| --- | --- |
+| Chromium, fresh isolated Compose fixture | 11 passed / 0 failed / 0 skipped |
+| E2E TypeScript and lint | PASS |
+| Actual 20-second polling scenario | PASS (41.8 s) |
+| Firefox, native branded Chrome/Firefox, Vitest, CI | NOT RUN by reviewer |
+
+Reviewer environment: PostgreSQL 18.7, `pantrychef_s4_e2e`, `FINAL_FIXTURE_ENV=e2e`, 30,000 g Tomato, Playwright 1.66.1 in `mcr.microsoft.com/playwright:v1.66.1-noble`, Node 26.15.1, loopback, one worker and zero retries. These results are attributed to the reviewer and are separate from the author's 25 successful executions of 11 distinct scenarios. The requested blocking changes are documentation-only; the reviewer recorded no code-level blockers.
+
+## Draft E2E CI evidence (#273)
+
+CI [#889, run 50606800888, attempt 1](https://github.com/seng321-7th-team/PantryChef/actions/runs/50606800888) completed successfully on [draft PR #330](https://github.com/seng321-7th-team/PantryChef/pull/330). Both published JUnit summaries identify the combined head and tested merge SHA. The PR commit history establishes the constituent revisions:
+
+| Revision | SHA |
+| --- | --- |
+| QA suite / PR #328 head | `a1a0c027a1ef91ce2ba16cbd4e8de6da11ae69fd` |
+| Develop base | `864c62c4048f5a2191ac7d7aa2e06d008bdcff58` |
+| Integration JUnit / PR #315 head included | `f36f79055cb98142c7f732963d611d1c10c003fd` |
+| Draft PR #330 combined head | `7865e7a1a7fabc77c5e569abbd6c897f71033ce3` |
+| Tested GitHub Actions merge SHA | `c360a82c3fb0f983c1b4e05045cd35b0fd2f809f` |
+
+The [PR #330 commit history](https://github.com/seng321-7th-team/PantryChef/pull/330/commits) confirms the integration-report branch and QA suite were merged into the draft CI branch. Emre's [coordination evidence](https://github.com/seng321-7th-team/PantryChef/pull/328#issuecomment-7884481065) confirms fresh containers per browser, E2E fixture with 30,000 g Tomato, and execution through HTTP loopback.
+
+| Draft CI browser job | Passed | Failed | Skipped | JUnit duration | Published artifact |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Chromium](https://github.com/seng321-7th-team/PantryChef/actions/runs/50606800888/job/156153849831) | 11 | 0 | 0 | 66.3 s | [e2e-report-chromium](https://github.com/seng321-7th-team/PantryChef/actions/runs/50606800888/artifacts/17358765044) |
+| [Firefox](https://github.com/seng321-7th-team/PantryChef/actions/runs/50606800888/job/156153849652) | 11 | 0 | 0 | 81.1 s | [e2e-report-firefox](https://github.com/seng321-7th-team/PantryChef/actions/runs/50606800888/artifacts/17358481615) |
+| Total executions | 22 | 0 | 0 | 147.4 s (sum of browser times) | |
+
+Each artifact contains JUnit XML, a Markdown summary and the HTML report. Both raw XML reports and Markdown summaries were verified against CI #889, with 11 testcases and zero failures or skips each. These are 22 executions of 11 distinct scenarios. This combined draft revision is evidence of CI execution for the suite; final merged-revision CI under #273, RC verification and Final acceptance remain pending. Native branded Chrome and Firefox execution remains **NOT RUN**.
+
+## Non-blocking reviewer follow-ups
+
+The [review](https://github.com/seng321-7th-team/PantryChef/pull/328#pullrequestreview-6429649633) recorded the following items for subsequent coordination or regression hardening. Their status remains open.
+
+| Follow-up | Scope |
+| --- | --- |
+| AC5 negative authorization | Extend explicit outcomes for Chef order creation, Waiter inventory adjustment and Chef access to Manager screens. Current coverage includes /v1/users 401/403 and restricted Waiter Staff screen. |
+| Staff filters | Role/account-status filters locate the account; filtered counts are not asserted. Track dedicated filtered-result assertions. |
+| Staff permission switch | Investigate the earlier pointer click timeout with frontend owner; current keyboard interaction succeeds. |
+| Polling | Assess real-clock 19–26 s timing sensitivity on loaded CI runners; extend deterministic interval verification if needed. |
+| Lifecycle inventory lookup | Reduce dependence on Tomato being on page two and number formatting in accessible cell names. |
+| Retry test | Consider capturing the HTTP outcome in the route handler and asserting it in the test body. |
+| Cleanup after failures | Keep clean reset mandatory when a failure leaves PREPARING/READY history; current compensating cancellation targets PENDING orders. |
+| Final execution | Verify final merged-revision CI after #273 integration and complete remaining browser matrix / native branded browser evidence. |
+
+The scope of the requested revision is documentation only. Existing test code remains at the reviewed candidate revision.
