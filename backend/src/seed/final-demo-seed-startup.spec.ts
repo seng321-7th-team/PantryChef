@@ -202,6 +202,7 @@ describe('Final fixture loader application lifecycle', () => {
       setGlobalPrefix: jest.fn(),
       useGlobalPipes: jest.fn(),
       useGlobalFilters: jest.fn(),
+      useGlobalInterceptors: jest.fn(),
       disable: jest.fn(),
       close,
       listen,
