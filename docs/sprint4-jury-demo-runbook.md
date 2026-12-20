@@ -2,8 +2,8 @@
 
 ## 1. Document Control
 
-- Version: 0.1
-- Date: December 19, 2026
+- Version: 0.2
+- Date: December 20, 2026
 - Status: Draft — planning and coordination
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
@@ -95,8 +95,97 @@ Persistent POSTGRES_DB configuration must be retained
 across Docker restarts. Changing POSTGRES_DB does not
 rename or migrate an existing database.
 
-Exact Docker and host-side loader commands will be
-reconciled with S4-35 and the final README before rehearsal.
+### 5.2 README-Aligned Docker and Fixture Preparation
+
+The startup instructions were reconciled with merged
+PR #326 and the README at develop revision `b5a4c2b`.
+
+Use a dedicated, disposable jury environment.
+The example below uses a separate Compose project
+to avoid sharing existing application volumes.
+
+In a fresh demonstration checkout, configure `.env`
+before the first startup:
+
+```dotenv
+POSTGRES_DB=pantrychef_s4_jury_demo
+VITE_ORDERS_MODE=http
+```
+
+Retain this configuration across restarts. Check that
+the chosen project name and published ports do not
+conflict with an existing environment.
+
+Prerequisites: Docker Compose, Node.js 26, npm and a
+Bash-compatible shell (Git Bash on Windows).
+
+From the repository root:
+
+```bash
+docker compose -p pantrychef-jury up -d --wait
+docker compose -p pantrychef-jury ps
+curl -fsS http://localhost/v1/health
+```
+
+Confirm the actual PostgreSQL database identity:
+
+```bash
+docker compose -p pantrychef-jury exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT current_database();"'
+```
+
+Expected database: `pantrychef_s4_jury_demo`.
+
+Load the Final fixtures on the host, not inside the
+API container:
+
+```bash
+URL=$(docker compose -p pantrychef-jury exec -T api cat secrets/database_url | sed 's#@db:5432/#@localhost:5432/#')
+PW=$(docker compose -p pantrychef-jury exec -T api cat secrets/demo_seed_password)
+
+(
+  cd backend &&
+  npm ci &&
+  npm run build &&
+  FINAL_FIXTURE_ENV=jury   FINAL_TOMATO_OPENING_STOCK=1000   DATABASE_URL="$URL"   DEMO_SEED_PASSWORD="$PW"   JWT_SECRET="$(openssl rand -hex 32)"   node dist/seed/final-demo-seed.js
+)
+
+unset URL PW
+```
+
+Adjust the translated database URL if POSTGRES_PORT
+differs from 5432. Adjust the browser and health URL
+if WEB_PORT differs from 80.
+
+The explicit 1000 g setting matches the jury default.
+Expected loader output:
+
+```text
+PASS | Final fixture preparation completed
+```
+
+This is expected output, not a recorded rehearsal result.
+
+### 5.3 Verification and Isolation Boundaries
+
+- Verify API health, database identity and HTTP mode.
+- Verify the six jury accounts and fixture baseline.
+- E2E uses 31 accounts, including 25 E2E-only fillers.
+- Performance verification uses its separate database.
+- E2E and performance require explicit Tomato opening stock.
+- Do not display or record generated passwords or tokens.
+- Repeat fixture preparation only on an unchanged baseline.
+- Used or conflicting data requires an authorized clean
+  environment or verified clean snapshot.
+- Never remove persistent volumes belonging to another stack.
+- A destructive reset is permitted only after confirming
+  that the selected jury project and volumes are disposable.
+
+LAN compatibility correction PR #332 remains under review.
+Prefer host-local browser execution until the required
+non-loopback demonstration behavior is verified.
+
+The commands above are documented but have not been
+executed as part of this runbook revision.
 
 Passwords, tokens and database credentials must not
 be committed or displayed in recorded evidence.
@@ -316,7 +405,7 @@ An empty register does not establish that no risks exist.
 | S4-21 | Architecture defense dependency | Reconciliation pending |
 | S4-41 | Final implementation dependency | Reconciliation pending |
 | S4-28 | QA presentation coordination | Pending |
-| S4-35 | Docker and fixture coordination | Pending |
+| S4-35 | Docker and fixture coordination | README merged; final clean-machine verification pending |
 | S4-42 | Frontend presentation coordination | Pending |
 
 S4-11 merge revision:
@@ -348,9 +437,14 @@ Actual jury presentation: NOT YET PERFORMED.
 - [Final QA acceptance matrix](testing/final-acceptance-matrix.md)
 - [Final QA test plan](testing/final-test-plan.md)
 - [Repository README](../README.md)
+- [README alignment PR #326](https://github.com/seng321-7th-team/PantryChef/pull/326)
+- [Reconciled README revision](https://github.com/seng321-7th-team/PantryChef/blob/b5a4c2b1b398555bb6fb16cec2e21d27940b9993/README.md)
+- [README post-merge CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50609532760)
+- [LAN integration correction](https://github.com/seng321-7th-team/PantryChef/pull/332)
 
 ## 17. Revision History
 
 | Version | Date | Description |
 | --- | --- | --- |
 | 0.1 | December 19, 2026 | Initial runbook and rehearsal planning draft |
+| 0.2 | December 20, 2026 | Reconciled Docker, README and isolated fixture preparation instructions |
