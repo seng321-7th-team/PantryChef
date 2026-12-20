@@ -4,14 +4,16 @@
 
 ## Acceptance coverage
 
+Current local verification is recorded under the latest reconciliation below. Acceptance remains subject to exact-revision CI evidence and independent review.
+
 | #298 criterion | Mapped evidence and scope |
 | --- | --- |
 | AC1 — Real PostgreSQL, isolated and repeatable data | PostgreSQL 18.7; migrated run-specific schemas, test-specific schemas for A05/A06 and independent suites for O12/S04. Repeat the focused command and inspect schema cleanup. |
 | AC2 — Atomic reservation, rollback, concurrency, no overselling | O02, O04, O12: reuse existing last-stock, shared-ingredient, shortage and status-rollback tests; add creation rollback after reservation. |
 | AC3 — Idempotency, cancellation, lifecycle, single stock consumption | O01, O04–O11: reuse existing create, replay, retention, cancellation, READY race and deadlock tests. |
 | AC4 — Recipe versions, thresholds, 51+ low-stock, pagination, history and audit | A04–A06, A08 and S04: reuse snapshot/history tests; verify both 51 → 50 (page size 50) and 52 → 51 qualifying-record transitions and dynamic restock. |
-| AC5 — Negative authorization, API contract and approved staff scope | S01–S05, O01, O06–O07, Q01: reuse current account, negative access, authorization and staff race tests; add second-audit rollback. Q01 reconciliation awaits #323. |
-| AC6 — JUnit, commands, tested SHA and scenario references, explicit failures/skips/gaps | Commands and reconciliation evidence below. CI JUnit publication awaits #315; CI for the locally reconciled revision and downloadable JUnit artifact are pending. |
+| AC5 — Negative authorization, API contract and approved staff scope | S01–S05, O01, O06–O07, Q01: reuse current account, negative access, authorization and staff race tests; add second-audit rollback. Q01 reuses merged #323 PostgreSQL contract tests and separate HTTP/validator contract checks. The two documented unimplemented reservation reads remain explicit limitations. |
+| AC6 — JUnit, commands, tested SHA and scenario references, explicit failures/skips/gaps | Merged #315 generated and validated the local XML and Markdown for 40 suites / 379 tests; parser validation passed. Exact-revision CI and its downloadable artifact remain pending. |
 
 ## Reused integration coverage
 
@@ -19,6 +21,7 @@ All file paths in the following table are under `backend/test/integration/`. Reu
 
 | Scenario | Test file | Existing test or parameterized group |
 | --- | --- | --- |
+| A04/A05/A08/A09/A10, Q01 | `inventory-recipe-contract.integration.spec.ts` (#323) | `names the ingredient and its unit in every kind of stock movement`; `lists stock levels by lower(name), so letter case does not change the order, and pages stay stable`; `answers 200 to PUT /recipes/{menuItemId} with the current lines and publishes no version`; `answers the inventory and recipe business errors as Problem Details` |
 | O01, Q01 | `orders-create-http.integration.spec.ts` | `creates the order: Location, an Order body in request order, and the same body from GET`; `401 UNAUTHENTICATED without a token`; `403 FORBIDDEN for %s`; `400 BAD_REQUEST without Idempotency-Key` |
 | O02, O09, O12 | `orders-create.integration.spec.ts` | `1. sells the last 3 portions to exactly 3 of 10 concurrent orders`; `1b. compares and adds in PostgreSQL numeric: 3 × 0.1 fits into 0.3, 3 × 12.35 is 37.05`; `2. two concurrent requests with the same key and body create one order; the second is its replay`; `3. two concurrent requests with the same key and different bodies: 201 and 422 IDEMPOTENCY_KEY_REUSED`; `6. a 409 or 422 leaves no order, item, reservation, movement or key, and the stock as it was` |
 | O02, O12 | `inventory-reservations.integration.spec.ts` | `leaves no trace when the transaction rolls back`; `is stopped by the database CHECK if more is reserved than is available, and writes nothing` |
@@ -39,7 +42,7 @@ All file paths in the following table are under `backend/test/integration/`. Reu
 - A01/A02/Q03 authentication and role checks reuse `account-check.integration.spec.ts` (deactivated-token rejection, role from database), `catalog-endpoints.integration.spec.ts` (401/403 write denials), and `seed.integration.spec.ts` (first API start and stable seed). Full browser role/session, credential exposure and deployment security evidence remain separate.
 - A03 reuses catalog creation/update/negative validation cases; A09 reuses `recipes.integration.spec.ts` (`publishes nothing when the lines equal the current version, in any line order and letter case`, `publishes one version for two equal requests at the same time`). A10 reuses `history.integration.spec.ts` (`names the ingredient of every movement, also after a rename or a deactivation`, `keeps the unit of a movement after the unit of its ingredient changes`).
 - O08 is explicitly covered by the READY/late-cancellation lock-order group in `orders-lifecycle-regression.integration.spec.ts`. O10 uses existing idempotency and retry coverage for database effects; response-loss, browser session recovery and other UI variants remain #299 evidence.
-- A07/O13/Q02 and browser portions of mixed-level cases await #299. Q01 awaits #323; Q05 automated report evidence awaits #315 and #299. Q04 module review, Q06 performance, Q07–Q09 deployment/restore/static analysis and G01–G06 acceptance/handoff use their respective owner and release evidence. This suite does not establish execution of all 43 acceptance-matrix cases.
+- A07/O13/Q02 and browser portions of mixed-level cases have separate #299/#328 browser evidence; final merged-revision browser CI awaits #273/#330. Q01 is reconciled with merged #323 as described below; Q05 local integration report uses merged #315, while CI artifact and final browser evidence remain pending. Q04 module review, Q06 performance, Q07–Q09 deployment/restore/static analysis and G01–G06 acceptance/handoff use their respective owner and release evidence. This suite does not establish execution of all 43 acceptance-matrix cases.
 
 ### Shared fixture coverage — #296 merged into develop
 
@@ -78,7 +81,10 @@ npm ci --ignore-scripts
 : "${TEST_DATABASE_URL:?Set TEST_DATABASE_URL to a disposable PostgreSQL database}"
 npm test -- --runInBand --runTestsByPath test/integration/inventory-low-stock.integration.spec.ts test/integration/orders-create-rollback.integration.spec.ts test/integration/staff-audit-rollback.integration.spec.ts
 # Repeat the focused command against the same disposable server to verify independent schemas.
-npm test -- --roots=test/integration
+npm run test:integration
+node ../.github/scripts/junit-summary.mjs test-report/integration-junit.xml > test-report/integration-report.md
+node --test ../.github/scripts/junit-summary.test.mjs
+env -u TEST_DATABASE_URL -u DATABASE_URL npm test -- --runInBand --runTestsByPath test/negative-authorization.spec.ts test/problem-details.spec.ts test/unsupported-media-type.spec.ts src/common/http/json-content-type.interceptor.spec.ts src/common/problem/error-code.spec.ts src/common/validation/character-length-fields.spec.ts
 npm run typecheck
 npm run lint
 ```
@@ -150,7 +156,7 @@ Fresh disposable PostgreSQL 18.7, Docker Engine 29.10.1, Node 26.14.0, npm 11.21
 
 Compared with the earlier 342/342 local regression, this is one additional passing test. No failed or skipped tests were reported in these runs. Test schema inspection found zero remaining test schemas. Test file hashes match the 51-record reconciliation and previously verified O12/S04 files; these are local execution results over the merge commit plus the working-tree changes. Final reconciliation commit CI and JUnit artifact remain pending at the time of writing.
 
-## Develop reconciliation — 20 December 2026
+## Historical develop reconciliation — 20 December 2026 (375 tests)
 
 - Tested local merge HEAD: `8dc3a39770aa3a8b6e3196e75dea44f8734ec4b3`, parents `7f9770bda64ec6f14afffb3c0eb6e353f341f6a7` and develop `864c62c4048f5a2191ac7d7aa2e06d008bdcff58`.
 - Merge incorporated #296 shared fixtures, #316 CI/Docker hardening and #324 frontend history rendering without conflicts. Original QA commits `09af615`, `b0afcf9`, `7f9770b` and the three regression test files are unchanged. The only new QA working-tree edit is this traceability document.
@@ -167,10 +173,54 @@ Compared with the earlier 342/342 local regression, this is one additional passi
 
 Commands were the focused and full integration commands documented above. The full suite includes all five merged S4-11 fixture suites; the increase from the previous 343 to 375 passing tests is 32, with five additional suites. The 343/343 result remains historical evidence on the previous revision, not the result of this run. Local Jest logs are retained in `/private/tmp/pantrychef-298-reconcile-20261220/`; CI evidence for the subsequent publication revision is tracked in PR #325.
 
-### Current dependencies and acceptance gaps
+### Dependencies and acceptance gaps at the 375-test revision
 
 - [#296](https://github.com/seng321-7th-team/PantryChef/pull/296) MERGED; [#266](https://github.com/seng321-7th-team/PantryChef/issues/266) closed. Fixture provisioning cases exercised in the current full run and mapped above.
 - [#323](https://github.com/seng321-7th-team/PantryChef/pull/323) OPEN at `cb4dd0cfa1c456a578bde08f7b65086b33f3a19d`; Q01 API 0.5.0 contract/negative authorization reconciliation remains pending (AC5). No owner tests have been copied from the open PR.
 - [#315](https://github.com/seng321-7th-team/PantryChef/pull/315) OPEN at `2bc8aa680238951cfcc260c0e09a693192c2503b`, [REQUEST_CHANGES](https://github.com/seng321-7th-team/PantryChef/pull/315#pullrequestreview-6424043691) remains unresolved. JUnit artifact validation and publication on the reconciled revision are NOT RUN (AC6). No reporting infrastructure has been copied.
 - [#326](https://github.com/seng321-7th-team/PantryChef/pull/326) remains OPEN; README fixture guidance is coordination only. [#328](https://github.com/seng321-7th-team/PantryChef/pull/328) remains OPEN with local browser evidence and CI #885; browser acceptance and CI E2E publication remain separate.
 - [#325](https://github.com/seng321-7th-team/PantryChef/pull/325) had remote head `7f9770bda64ec6f14afffb3c0eb6e353f341f6a7` at the time of local execution, awaiting Ayşe's independent review. The prior CI #870 is historical evidence on that revision. The reconciled candidate requires its own CI evidence and independent acceptance through the existing PR.
+
+## Latest develop reconciliation — 20 December 2026
+
+- Tested local merge HEAD: `2b3a8816632c0c4102bd822a326aae8a209f83aa`, parents `b9486b60237e4b3c845cfaa3834da2019d7033d0` (previous PR #325 head) and [develop `b5a4c2b1b398555bb6fb16cec2e21d27940b9993`](https://github.com/seng321-7th-team/PantryChef/commit/b5a4c2b1b398555bb6fb16cec2e21d27940b9993). The normal merge was conflict-free; original QA commits `09af615`, `b0afcf9` and `7f9770b`, and all six QA tests in the three test files, are preserved. The preceding 375/375 run is historical evidence on its own revision.
+- Included [#323](https://github.com/seng321-7th-team/PantryChef/pull/323) (merged at `734ef3dd647decd0399eb319922c65416230d1b8`), [#315](https://github.com/seng321-7th-team/PantryChef/pull/315) (merged at `b5a4c2b1b398555bb6fb16cec2e21d27940b9993`), [#328](https://github.com/seng321-7th-team/PantryChef/pull/328), [#329](https://github.com/seng321-7th-team/PantryChef/pull/329) and [#326](https://github.com/seng321-7th-team/PantryChef/pull/326); no production code changes are introduced by this QA PR.
+- Environment: macOS 26.6.2 arm64, Docker Engine 29.10.1, PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5, aarch64), Node 26.14.0, npm 11.21.3 and lockfile install via `npm ci --ignore-scripts`. A dedicated fresh disposable container labelled `pantrychef.qa=298-final-reconciliation` hosted `pantrychef_298_final` on a dynamically published loopback-only port. `TEST_DATABASE_URL` pointed only to this database; `DATABASE_URL` was unset. No shared fixture or database was reset. The dedicated test container was stopped after the schema-cleanup check.
+
+| Check | Suites | Passed | Failed | Skipped | Duration | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Focused A05/A06, O12, S04 run 1 | 3 | 6 | 0 | 0 | 2.248 s | PASS |
+| Focused A05/A06, O12, S04 run 2 | 3 | 6 | 0 | 0 | 1.444 s | PASS |
+| Full PostgreSQL regression (`npm run test:integration`) | 40 | 379 | 0 | 0 | 40.007 s | PASS |
+| Q01 HTTP contract and validator checks (separate from PostgreSQL) | 6 | 210 | 0 | 0 | 2.257 s | PASS |
+| JUnit parser validation (Node test runner) | 6 | 68 | 0 | 0 | 236.076 ms | PASS |
+| JUnit XML and Markdown reconciliation | 40 | 379 | 0 | 0 | 40.0 s | PASS |
+| Backend TypeScript | — | — | — | — | — | PASS |
+| Backend ESLint | — | — | — | — | — | PASS |
+| OpenAPI Redocly lint (CLI 2.64.1) | — | — | — | — | — | PASS |
+| Schema cleanup | — | — | — | — | — | PASS — zero non-system test schemas and zero public tables before and after |
+
+The increase from 375 to 379 is exactly four tests in the merged `inventory-recipe-contract.integration.spec.ts` suite. Each of the 40 expected integration files appears exactly once in the local JUnit summary; 379 XML testcase elements match Jest's 379/379 and the parser's 379 total, 379 passed, zero failed and zero skipped. No parser reconciliation exceptions occurred. `xmllint --noout` also validated the XML, and `report-reconciliation.json` records the exact tested SHA, unique suite names, raw testcase count and missing/extra counts (both zero). Repeated focused runs and supplemental checks are separate executions and are not added to the integration count.
+
+### Q01 — API 0.5.0 reconciliation
+
+| Evidence | Actual scope |
+| --- | --- |
+| `backend/test/integration/inventory-recipe-contract.integration.spec.ts` | Four real PostgreSQL tests: stock movement ingredient name/unit and response shape for ADJUSTMENT/RESERVE/CONSUME/RELEASE; case-insensitive name ordering and stable paging; recipe PUT 200 and no redundant version; inventory/recipe 404/409/422 Problem Details. |
+| `backend/test/negative-authorization.spec.ts` | OpenAPI-derived HTTP authorization cases, missing/malformed token, WWW-Authenticate, forbidden roles and allowed-role reachability. Uses reachable fake Kysely and trusted test claims, so actual account and transaction enforcement is provided by PostgreSQL suites such as `account-check.integration.spec.ts`, `users-http.integration.spec.ts` and order lifecycle tests. |
+| `backend/test/problem-details.spec.ts` and `backend/test/unsupported-media-type.spec.ts` | HTTP status, RFC 9457 content type and body schema, 400/401/403/404/413/415/422, injected 500/503 and Retry-After; auth before content-type checking. Uses controlled fake database connections, not a real production outage. |
+| `backend/src/common/http/json-content-type.interceptor.spec.ts`, `backend/src/common/problem/error-code.spec.ts`, `backend/src/common/validation/character-length-fields.spec.ts` | Unit-level content-type handling, error code and shared character-length validation behavior. |
+| `npx --yes --ignore-scripts @redocly/cli@2.64.1 lint api/openapi.yaml` | OpenAPI lint PASS. |
+
+`GET /reservations` and `GET /reservations/{reservationId}` are documented as unimplemented in the #323 negative authorization suite; they explicitly expect 404 and are tracked as #288 follow-up. This evidence supplies the Q01 checks implemented in the merged API and does not assert every unimplemented contract operation is available. No new owner tests were duplicated.
+
+### JUnit evidence and review status
+
+Local evidence is generated at `backend/test-report/integration-junit.xml` and `backend/test-report/integration-report.md` (ignored output paths). Author-local copies and execution logs are retained at `/private/tmp/pantrychef-298-final-20261220.Ble56c/`. SHA-256:
+
+- XML: `7af449345361c3c31ef6df378a86d29777fb6cdf737b57c0e480c287cf5d0e0c`
+- Markdown: `6792d97fbfbdcaf7cda218e58ffa855372226bfc603b51eda3147fe61c4d89a9`
+
+These are local artifacts on the tested merge HEAD above; they have no GitHub run ID or attempt. The merged #315 CI workflow generates and uploads the report, but the current local merge has not been pushed, so the CI run, Sonar result, and downloadable CI JUnit artifact for this revision remain NOT RUN / pending. The independent 50% backend unit-only line coverage gate remains unchanged and was not rerun as part of this reconciliation.
+
+All direct #298 dependencies (#280, #266, #297, #283, #286, #288, #272) are closed; #273 remains open with #330 awaiting merge. The current local evidence supports the six #298 criteria within the implemented scope, including local JUnit and Q01 checks. The Definition of Done remains pending because [PR #325](https://github.com/seng321-7th-team/PantryChef/pull/325) is open, exact-revision CI evidence is pending, and Ayşe's independent approval and merge have not occurred. Final browser, performance and release acceptance remain separate.
