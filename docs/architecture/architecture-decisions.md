@@ -53,7 +53,8 @@ of each record names the pull requests that implement it and what it still waits
 
 **Status:** Accepted – team technology choice, reported by the technical lead. The choice is not yet
 written in a meeting record; it is to be added to `docs/sprint2-meeting-notes.md` (S2-08). Exact versions
-are pinned in ADR-012.
+are pinned in ADR-012. The original decision was not written in a meeting record; this was confirmed in
+#267 (S4-02) on 20 December 2026, and the decision stays as recorded here.
 
 ### Context
 Six students build a web MVP with three role-based screens (waiter, chef, restaurant manager). Orders,
@@ -704,3 +705,4 @@ below, so that this record can replace ADR-006 as a whole.
 | 0.10 | 2026-12-10 | Ayşe Dural | S3-19 (#148): #210 merged (`1e96b9c`); ADR-002, ADR-004 and ADR-007 Accepted after the approval of decisions D-01 to D-11 in #148; ADR-002 names `IdempotencyModule`, `OrderStatusService` and `IdempotencyCleanupService`; ADR-013 records the late-cancel check as merged |
 | 0.11 | 2026-12-16 | Ayşe Dural | S4-15 (#280): ADR-013 (Proposed) records that account status and permissions are checked on every request, so a deactivation or a removed permission takes effect on the next request (implementation in S4-16) |
 | 0.12 | 2026-12-20 | Ayşe Dural | S4-19 (#291), checked against `develop` at `734ef3d`: ADR-014 (Accepted) supersedes ADR-006, because #306 reads role, permissions and active status from the database on every request; ADR-006 marked Superseded and otherwise unchanged; ADR-013 Accepted, records the account check of #306 and the `415` interceptor of #323 in the request order; ADR-002 status line Accepted as in 0.10, module list with `AccountAccessService`, `StaffService` and `IdempotencyCleanupModule` (#311); ADR-005 links the idempotency cleanup module decision record; ADR-001 unchanged (its source waits for S4-02, #310) |
+| 0.13 | 2026-12-21 | Ayşe Dural | S4-19 (#291): ADR-001 status line records that the original decision was not written in a meeting record, as confirmed in #267 (S4-02) on 20 December 2026; the decision is unchanged |

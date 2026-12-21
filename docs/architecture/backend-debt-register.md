@@ -6,7 +6,7 @@
 | Owner | Ayşe Dural |
 | Reviewer | Emre Boz |
 | Date | 2026-12-17 |
-| Status | In review (PR-2 of S4-20) |
+| Status | Done (merged in #312 and #320) |
 | Related | [#308](https://github.com/seng321-7th-team/PantryChef/pull/308) Sonar baseline · [#312](https://github.com/seng321-7th-team/PantryChef/pull/312) PR-1 of S4-20 · PR-2 of S4-20 (the change that adds this register) |
 
 ## 1. Scope and baseline
@@ -123,7 +123,7 @@ These findings are not fixed in S4-20. The owner is the owner per sonarqube.md �
 | `frontend/` | 30 | S4-40 (Tuğçe) |
 | `.github/workflows` | 7, including the blockers `ci.yml:112` ([`AaJ2Q6sjChpEuRTYu0CD`](https://sonarcloud.io/project/issues?id=seng321-7th-team_PantryChef&branch=develop&issues=AaJ2Q6sjChpEuRTYu0CD&open=AaJ2Q6sjChpEuRTYu0CD)) and `ci.yml:114` ([`AaJ2Q6sjChpEuRTYu0CE`](https://sonarcloud.io/project/issues?id=seng321-7th-team_PantryChef&branch=develop&issues=AaJ2Q6sjChpEuRTYu0CE&open=AaJ2Q6sjChpEuRTYu0CE)), and `ci.yml:102` | CI/Docker (Emre; [#316](https://github.com/seng321-7th-team/PantryChef/pull/316) merged; Sonar on `develop` (analysis of `8935cdc`, 2026-12-20): both blockers closed as fixed, 0 open findings in `.github/workflows` and the Dockerfiles) |
 | Dockerfiles | 3 | CI/Docker (Emre; [#316](https://github.com/seng321-7th-team/PantryChef/pull/316) merged; Sonar on `develop` (analysis of `8935cdc`, 2026-12-20): both blockers closed as fixed, 0 open findings in `.github/workflows` and the Dockerfiles) |
-| `backend/src/auth/dto/login-request.dto.ts` | `LoginRequestDto` checks `username` and `password` with class-validator `@Length`, which does not count U+FE0E and U+FE0F, while the contract's `minLength` and `maxLength` count code points. Only input that contains these two characters is judged differently | Accepted exception; source: S4-18 follow-up 2 ([#323](https://github.com/seng321-7th-team/PantryChef/pull/323)) |
+| `backend/src/auth/dto/login-request.dto.ts` | `LoginRequestDto` checks `username` and `password` with class-validator `@Length`, which does not count U+FE0E and U+FE0F, while the contract's `minLength` and `maxLength` count code points. Only input that contains these two characters is judged differently | Backend (S4-18 follow-up, not a Sonar finding); accepted exception, source: S4-18 follow-up 2 ([#323](https://github.com/seng321-7th-team/PantryChef/pull/323)) |
 
 The security rating E comes from the two CI blockers. S4-20 does not change it.
 
@@ -132,3 +132,4 @@ The security rating E comes from the two CI blockers. S4-20 does not change it.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-12-17 | Ayşe Dural | First version: the 11 S4-20 findings, their decisions and rationale, and the owners of the out-of-scope findings (#292) |
+| 1.1 | 2026-12-21 | Ayşe Dural | Status and LoginRequestDto row (#291) |
