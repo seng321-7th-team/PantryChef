@@ -881,9 +881,27 @@ The Final QA plan and acceptance matrix received Product Owner
 approval and were merged through PR #318. All 16 proposed
 S4-RTC identifiers are mapped to planned QA cases.
 
-Requirements freeze, implementation compatibility verification,
-final mapping reconciliation, Figma and independent S4-02
-review remain pending. No Final test execution is claimed.
+S4-31 (#272) and S4-18 (#288) are completed technical
+verification tasks, merged through PR #313 (efa0555) and
+PR #323 (734ef3d), respectively.
+
+GET /reservations and GET /reservations/{reservationId}
+are confirmed as planned, unimplemented and outside the
+Final scope by the Technical Lead and QA on 21 December 2026.
+
+Mandatory atomic reservation behavior and existing inventory
+invariants remain unchanged.
+
+The QA disposition for A02, A10 and Q01 is documented in the
+Final requirements traceability matrix. API 0.5.0 remains the
+merged baseline until the proposed metadata-only API 0.5.1
+revision is approved and merged through PR #335.
+
+Requirements freeze, QA-owned documentation updates,
+Final regression and runtime acceptance verification, and
+formal independent S4-02 approval remain pending.
+
+No Final test execution is claimed by this document.
 
 ### Final Candidate Supporting Documents
 

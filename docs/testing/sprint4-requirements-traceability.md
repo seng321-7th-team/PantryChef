@@ -38,15 +38,15 @@ subject to QA reconciliation under S4-22 (#297).
 | FR-02 | US-02 | listIngredients, createIngredient, getIngredient, updateIngredient, deactivateIngredient | scr-04d through scr-04i | #269 | TC-04, TC-05, TC-14, TC-30, TC-31; S4-RTC-01 |
 | FR-03 | US-03 | listInventory, getInventoryItem | scr-04a | #280, #272, #257 | TC-02, TC-06, TC-07, TC-08, TC-12, TC-16, TC-20; S4-RTC-02 |
 | FR-04 | US-04 | createStockAdjustment | scr-04b, scr-04c | #269, #272 | TC-03, TC-05, TC-19; S4-RTC-01 |
-| FR-05 | US-05 | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | scr-06a, scr-06b, scr-06c, scr-06e, scr-06f, scr-06h | #269, #280, #272 | TC-01, TC-14; S4-RTC-03 |
+| FR-05 | US-05 | listRecipes, replaceRecipe, listRecipeVersions, getRecipe, listMenuItems, createMenuItem, getMenuItem, updateMenuItem, deleteMenuItem | scr-06a, scr-06b, scr-06c, scr-06e, scr-06f, scr-06h | #269, #280, #272 | TC-01, TC-14; S4-RTC-01, S4-RTC-03 |
 | FR-06 | US-06 | createOrder | scr-02a, scr-02b, scr-02c | #286, #256 | TC-03, TC-06, TC-07, TC-09, TC-10, TC-21; S4-RTC-13 |
-| FR-07 | US-07 | createOrder, listReservations, getReservation | scr-02a, scr-02b, scr-04k | #286 | TC-01, TC-06, TC-07, TC-08, TC-09, TC-15, TC-26, TC-33; S4-RTC-14 |
+| FR-07 | US-07 | createOrder; listReservations and getReservation (planned, not implemented) | scr-02a, scr-02b, scr-04k | #286 | TC-01, TC-06, TC-07, TC-08, TC-09, TC-15, TC-26, TC-33; S4-RTC-14 |
 | FR-08 | US-08 | listOrders, getOrder | scr-03a | #259 | TC-03, TC-11, TC-21, TC-23 |
 | FR-09 | US-09 | updateOrderStatus | scr-03b, scr-03c, scr-03d | #286, #259 | TC-03, TC-11, TC-12, TC-13, TC-15, TC-21, TC-24, TC-27 |
 | FR-10 | US-10 | updateOrderStatus | scr-03e | #286, #259 | TC-11, TC-13, TC-21, TC-24, TC-28, TC-29 |
 | FR-11 | US-11 | updateOrderStatus | scr-02d, scr-05d | #286, #256 | TC-13, TC-15, TC-16, TC-22 |
 | FR-12 | US-12 | updateOrderStatus | scr-05b, scr-05c, scr-05f, scr-05g, scr-05h | #283, #286, #256 | TC-17, TC-18, TC-19, TC-22, TC-23, TC-25, TC-32 |
-| FR-13 | US-13 | listAuditLogs, listStockMovements, listReservations | scr-04j, scr-04k, scr-05a, scr-05e | #272, #257 | TC-05, TC-17, TC-19; S4-RTC-04 |
+| FR-13 | US-13 | listAuditLogs, listStockMovements; listReservations (planned, not implemented) | scr-04j, scr-04k, scr-05a, scr-05e | #272, #257 | TC-05, TC-17, TC-19; S4-RTC-04 |
 | FR-14 | US-14 | listLowStockAlerts, listInventory | scr-04a | #257 | TC-02, TC-20, TC-31; S4-RTC-05 |
 | FR-15 | US-17 | listUsers, getUser, updateUser | scr-08a; reference design; gaps recorded in Section 6.2 | #269, #280, #283, #258 | S4-RTC-06 through S4-RTC-11 |
 | FR-16 | US-18 | listOrders, getOrder, updateOrderStatus | scr-02a, scr-02d, scr-05c, scr-05f, scr-05g, scr-05h, scr-07a; differences recorded in Section 6.2 | #256, #259 | S4-RTC-12, S4-RTC-15 |
@@ -54,6 +54,53 @@ subject to QA reconciliation under S4-22 (#297).
 
 All functional requirements have planned coverage.
 This statement concerns traceability only, not test execution.
+
+### 2.1 Planned Reservation API Operations
+
+S4-18 closure evidence confirms that GET /reservations and
+GET /reservations/{reservationId} are present in API 0.5.0
+but are not implemented.
+
+These operations are confirmed as planned, unimplemented and outside the Final delivery scope by the Technical Lead and QA.
+Their presence in the OpenAPI contract does not establish
+runtime availability.
+
+Atomic reservation behavior remains a mandatory business rule.
+The planned read endpoints must not be confused with the
+implemented reservation effects of order creation.
+
+### Confirmed Final QA Disposition
+
+On 21 December 2026, the Technical Lead and QA confirmed
+the following coverage disposition.
+
+| QA case | Confirmed coverage |
+| --- | --- |
+| A02 | Do not count unavailable reservation read endpoints as implemented or verified functionality. Retain authorization checks for implemented operations, order creation and atomic reservation verification. |
+| A10 | Use existing PostgreSQL reservation records, stock movement history, implemented order history operations and audit evidence instead of unavailable reservation read APIs. |
+| Q01 | Retain explicit availability/404 verification for the unimplemented endpoints. Existing 404 evidence covers the authenticated Manager case; it does not establish the result for every possible caller. |
+
+Mandatory regression coverage remains unchanged, including
+transactional integrity, concurrency, insufficient-stock rollback,
+stock consumption, cancellation, idempotency and audit verification.
+
+The existing browser E2E implementation remains applicable
+without code changes according to QA.
+
+The merged contract baseline remains API 0.5.0. PR #335
+proposes API 0.5.1 metadata clarification without behavior changes.
+
+QA-owned documentation reconciliation remains a separate follow-up.
+No Final test execution, formal requirements approval or product
+acceptance is claimed by these confirmations.
+
+Evidence:
+
+- [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7908455770).
+- [QA confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7922447483).
+- [Proposed metadata clarification PR #335](https://github.com/seng321-7th-team/PantryChef/pull/335).
+
+Source: [S4-18 closure evidence](https://github.com/seng321-7th-team/PantryChef/issues/288#issuecomment-7890896017).
 
 ## 3. Proposed Final Test Cases
 
@@ -92,7 +139,7 @@ candidate.
 | US-18 | 1, 5 | S4-RTC-12 |
 | US-18 | 2, 3, 4 | S4-RTC-15 |
 | US-19 | 1, 3 | S4-RTC-13 |
-| US-19 | 2, 6 | S4-RTC-14 |
+| US-19 | 2, 6 | S4-RTC-14; QA O02 and O10 |
 | US-19 | 4, 5 | S4-RTC-16 |
 
 ## 5. Non-Functional Requirements Traceability
@@ -161,7 +208,7 @@ CI #866 and post-merge CI #868 completed successfully.
 | S4-RTC-11 | S05 |
 | S4-RTC-12 | O13 |
 | S4-RTC-13 | O09 |
-| S4-RTC-14 | O10 |
+| S4-RTC-14 | O10; complementary O02 for US-19 AC2/AC6 |
 | S4-RTC-15 | O06, O07 |
 | S4-RTC-16 | O10 |
 
@@ -214,9 +261,10 @@ No Final runtime or Figma interaction verification is claimed.
 ## 7. Outstanding Alignment
 
 - S4-01 formal scope approval completed; PR #304 merged and #265 closed.
-- Runtime verification of the approved recipe retry and concurrency behavior under S4-31 (#272).
+- S4-31 (#272) completed: PR #313 merged at efa0555. Recipe replacement, inventory ordering and movement response evidence recorded in the [closure comment](https://github.com/seng321-7th-team/PantryChef/issues/272#issuecomment-7818850820). Final release regression remains pending.
+- S4-18 (#288) completed: PR #323 merged at 734ef3d. Contract and authorization verification evidence recorded in the [closure comment](https://github.com/seng321-7th-team/PantryChef/issues/288#issuecomment-7890896017). Planned reservation endpoints remain explicitly distinguished; QA scope disposition confirmed on 21 December; QA-owned documentation reconciliation and Final regression remain pending.
 - Final Figma document assessment and Product Owner disposition recorded in Section 6.2; independent reconciliation and S4-04 runtime verification pending.
-- QA plan approved and merged through PR #318; all 16 planned mappings preserved; freeze reconciliation and test execution pending.
+- QA plan approved and merged through PR #318; all 16 planned mappings preserved; reservation operation coverage disposition confirmed by QA and the Technical Lead; independent review and Final execution pending.
 - Team story point reconciliation completed on 20 December 2026: US-17 (8 SP), US-18 (5 SP), US-19 (5 SP).
 - ADR-001 historical source limitation confirmed by the Technical Lead; see the [freeze record](../sprint4-requirements-freeze.md).
 - Independent S4-02 review by Bilgesu Nacak.

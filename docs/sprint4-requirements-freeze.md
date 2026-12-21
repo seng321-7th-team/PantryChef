@@ -5,8 +5,8 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.6
-**Date:** 20 December 2026
+**Version:** 0.7
+**Date:** 21 December 2026
 **Status:** DRAFT - Requirements freeze not yet authorized.
 
 ## 1. Purpose
@@ -216,13 +216,14 @@ the approved scope or feature freeze.
 | Reduced Staff scope reconciliation | Aligned with approved S4-01 scope and API 0.5.0 |
 | SRS, FR/NFR and backlog alignment | Candidate prepared |
 | Functional and NFR traceability | Candidate prepared |
-| API 0.5.0 reconciliation | Contract merged and candidate requirements aligned; implementation compatibility verification pending |
-| QA test mapping reconciliation | S4-22 approved and merged through PR #318 at b4605fb; 16/16 planned mappings preserved; final freeze reconciliation and execution pending |
+| API contract reconciliation | API 0.5.0 remains the merged baseline. S4-18 completed; reservation read operations confirmed outside Final scope. API 0.5.1 metadata clarification proposed in PR #335, not yet merged |
+| QA test mapping reconciliation | S4-22 approved and merged; FR-05 and US-19 mappings corrected; reservation coverage confirmed by QA and Technical Lead on 21 December. QA-owned document updates, independent review and Final test execution pending |
 | Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
 | ADR-001 source reconciliation | Historical source limitation confirmed on 20 December; original source unavailable; ADR reference correction separately assigned to Technical Lead |
 | Team story point reconciliation | Complete - 6/6 acknowledgements; US-17 8 SP, US-18 5 SP, US-19 5 SP |
-| Applicable CI verification | Pending for revision 0.6 |
-| Independent S4-02 review | Pending |
+| S4-31 technical verification | Completed through PR #313 (efa0555); Final regression pending |
+| Applicable CI verification | CI #911 passed for revision aa2e066; updated review candidate requires new CI |
+| Independent S4-02 review | Preliminary findings received for aa2e066; corrections and formal approval pending |
 | Product Owner freeze authorization | Not authorized |
 
 ### 8.1 Final Design Reference Decision
@@ -248,6 +249,26 @@ S4-04 (#282).
 Any mandatory design deliverable identified during reconciliation
 must be addressed. Formal requirements freeze authorization
 and independent S4-02 approval remain pending.
+
+### 8.2 Reservation Read Operations Scope Decision
+
+The Technical Lead and QA confirmed on 21 December 2026
+that GET /reservations and GET /reservations/{reservationId}
+are planned, unimplemented operations outside the Final scope.
+
+The existing atomic reservation business rules remain mandatory.
+
+The confirmed A02, A10 and Q01 coverage disposition is recorded
+in the [Final traceability matrix](testing/sprint4-requirements-traceability.md).
+
+- [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7908455770).
+- [QA confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7922447483).
+- [Proposed API 0.5.1 clarification](https://github.com/seng321-7th-team/PantryChef/pull/335).
+
+This reconciliation does not waive mandatory reservation,
+inventory, authorization, concurrency or audit verification.
+
+Formal requirements freeze and independent approval remain pending.
 
 ## 9. Final Requirements Decision
 

@@ -1105,6 +1105,18 @@ duplicate orders or reservations.
   QA mappings and Figma references, Product Owner authorization
   and formal S4-02 approval.
 
+### 14.6 Reservation Read Operation Scope Clarification
+
+The Technical Lead and QA confirmed on 21 December 2026
+that standalone reservation read endpoints are planned,
+unimplemented and outside the Final delivery scope.
+
+This clarification does not remove US-07, atomic reservation,
+stock consistency, cancellation, order retry or audit requirements.
+
+See the Final requirements freeze record and traceability
+matrix for the confirmed QA coverage disposition.
+
 ### Final Candidate Supporting Documents
 
 - [Final requirements freeze candidate](sprint4-requirements-freeze.md)
