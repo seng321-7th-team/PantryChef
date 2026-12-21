@@ -9,18 +9,21 @@ What to show the jury about Docker, CI with the automated tests, and SonarQube, 
 
 ## 1. Before the presentation
 
-- Start the system once on the demo computer, so the images are already built.
-- Take a backup: `docker compose run --rm backup`.
-- If the demo uses the Final data, prepare it with the README steps "Final demo and test data" (`pantrychef_s4_jury_demo`). If `.env` sets `DEMO_SEED_PASSWORD`, the demo password is that value and not a generated one.
-- Open these tabs: the last CI run on `develop` with its summary page, one merged pull request, SonarQube Cloud.
+In this order, on the demo computer:
+
+1. Check out the release. If the demo uses the Final data, create `.env` first as in the README steps "Final demo and test data" (`POSTGRES_DB=pantrychef_s4_jury_demo`). If the jury runbook (S4-12) uses its own Compose project, for example `-p pantrychef-jury`, also put `COMPOSE_PROJECT_NAME=pantrychef-jury` in `.env`, so the commands below work on that project without `-p`.
+2. Build the images from the release: `docker compose build`. Otherwise an image from an earlier start could be shown.
+3. Prepare the data. With the Final data, follow the rest of the README steps; they include the first start, and existing volumes of that project have to be removed first with `docker compose down -v` (this deletes the data). Without the Final data, just start the system: `docker compose up -d --wait`. If `.env` sets `DEMO_SEED_PASSWORD`, the demo password is that value and not a generated one.
+4. Take a backup, now that the data is there: `docker compose run --rm backup`.
+5. Open these tabs: the last CI run on `develop` with its summary page, one merged pull request, SonarQube Cloud.
 
 ## 2. Docker: one command (about 2 minutes)
 
 | Show | Say |
 |---|---|
-| `docker compose up -d` | This one command builds and starts everything. Only Docker is needed, no `.env` file |
+| `docker compose up -d` | This one command builds and starts everything. Only Docker is needed, a `.env` file is optional |
 | `docker compose ps` | Three containers are healthy: `web` (nginx and the React build), `api` (NestJS), `db` (PostgreSQL 18) |
-| `docker compose exec api cat secrets/demo_seed_password`, then sign in at `http://localhost` | The first start generated this password. No real password is in the repository |
+| `docker compose exec api cat secrets/demo_seed_password`, then sign in as `demo_manager` at `http://localhost` | The first start generated this password. No real password is in the repository |
 | `docker compose down`, `docker compose up -d`, then reload the page | The data is still there, because it is in a volume and not in the container |
 
 How the start works:
