@@ -52,6 +52,8 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
   const [lowOnly, setLowOnly] = useState(false);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** Set by the History button, so a reload of an open history does not move the page. */
+  const revealHistory = useRef(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const newButtonRef = useRef<HTMLButtonElement>(null);
@@ -227,10 +229,13 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         <div className="page__actions">
           <button
             type="button"
-            className="btn btn--outline-quiet"
+            className="btn btn--outline-muted"
             aria-pressed={historyOpen}
             aria-controls="stock-history"
-            onClick={() => setHistoryOpen((open) => !open)}
+            onClick={() => {
+              revealHistory.current = !historyOpen;
+              setHistoryOpen(!historyOpen);
+            }}
           >
             History
           </button>
@@ -382,7 +387,7 @@ export function InventoryStockPage({ service, ingredients = null }: InventorySto
         ) : null}
       </section>
 
-      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} /> : null}
+      {historyOpen ? <StockHistory key={historyKey} id="stock-history" service={service} revealRef={revealHistory} /> : null}
     </main>
   );
 }
