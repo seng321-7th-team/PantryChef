@@ -153,6 +153,9 @@
         <mxCell id="c4-web-screens" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=14;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;" value="Web screens on develop (Final release): Waiter: New order; Orders, the waiter's own orders (S4-36). Chef: Kitchen board. Manager: Inventory, with low stock counted across all ingredients and a stock history that shows each movement's ingredient name and unit (S4-37); Recipes; Orders &amp; audit; Staff permissions: list staff accounts, change the active status and ORDER_LATE_CANCEL, no account creation (S4-38)." vertex="1">
           <mxGeometry x="440" y="120" width="360" height="210" as="geometry" />
         </mxCell>
+        <mxCell id="c4-web-idempotency-keys" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=14;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;" value="Idempotency keys (S4-39, #332): the web application creates the Idempotency-Key of POST /orders and of the status changes of the kitchen board and the cancel dialog as a UUID version 4. Without a secure context (plain HTTP on the PC's IP address, opened from another device) the browser has no crypto.randomUUID(), so the key is built in the same format from crypto.getRandomValues(). The requests and the API do not change." vertex="1">
+          <mxGeometry x="440" y="600" width="360" height="190" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
