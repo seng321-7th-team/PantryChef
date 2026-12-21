@@ -23,7 +23,7 @@ in the submission ZIP without draw.io.
 | S2-15 | Database constraints and transaction rules | same file, page 3 | [Constraints](database/PantryChef_ER-3-constraints-and-rules.png) |
 | S2-23, S4-19 | Deployment view (Docker Compose) | [`deployment-view.drawio`](deployment-view.drawio) | [Deployment](deployment-view.png) |
 
-The diagrams follow API contract v0.5.0 and the Final code on `develop` (S4-19, #291). Pages changed in
+The diagrams follow API contract v0.5.1 and the Final code on `develop` (S4-19, #291). Pages changed in
 S4-19 are exported again as PNG with the same file names.
 
 ## Related documents
