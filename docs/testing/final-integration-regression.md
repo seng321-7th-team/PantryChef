@@ -4,7 +4,7 @@
 
 ## Acceptance coverage
 
-Current local verification is recorded under the latest reconciliation below. Acceptance remains subject to exact-revision CI evidence and independent review.
+See [current reconciliation and CI evidence](#current-reconciliation-and-ci-evidence--21-december-2026) for the latest results. Earlier dated sections and /private/tmp paths are historical author-local evidence; their PR/CI status statements describe those revisions. Acceptance remains subject to exact-revision CI evidence and independent review.
 
 | #298 criterion | Mapped evidence and scope |
 | --- | --- |
@@ -12,8 +12,8 @@ Current local verification is recorded under the latest reconciliation below. Ac
 | AC2 — Atomic reservation, rollback, concurrency, no overselling | O02, O04, O12: reuse existing last-stock, shared-ingredient, shortage and status-rollback tests; add creation rollback after reservation. |
 | AC3 — Idempotency, cancellation, lifecycle, single stock consumption | O01, O04–O11: reuse existing create, replay, retention, cancellation, READY race and deadlock tests. |
 | AC4 — Recipe versions, thresholds, 51+ low-stock, pagination, history and audit | A04–A06, A08 and S04: reuse snapshot/history tests; verify both 51 → 50 (page size 50) and 52 → 51 qualifying-record transitions and dynamic restock. |
-| AC5 — Negative authorization, API contract and approved staff scope | S01–S05, O01, O06–O07, Q01: reuse current account, negative access, authorization and staff race tests; add second-audit rollback. Q01 reuses merged #323 PostgreSQL contract tests and separate HTTP/validator contract checks. The two documented unimplemented reservation reads remain explicit limitations. |
-| AC6 — JUnit, commands, tested SHA and scenario references, explicit failures/skips/gaps | Merged #315 generated and validated the local XML and Markdown for 40 suites / 379 tests; parser validation passed. Exact-revision CI and its downloadable artifact remain pending. |
+| AC5 — Negative authorization, API contract and approved staff scope | S01–S05, O01, O06–O07, Q01: reuse current account, negative access, authorization and staff race tests; add second-audit rollback. Q01 reuses merged #323 PostgreSQL contract tests and separate HTTP/validator contract checks. The two planned reservation read operations are outside implemented scope; A02 and A10 retain actual transactional and persisted-history checks, and Q01 retains the authenticated Manager availability/404 check. |
+| AC6 — JUnit, commands, tested SHA and scenario references, explicit failures/skips/gaps | Merged #315 generates XML and Markdown. CI #910 verified 40 suites / 379 tests on the previous reviewed revision; see current evidence for exact SHAs, public artifact and new local execution. New-revision CI remains pending. |
 
 ## Reused integration coverage
 
@@ -42,7 +42,7 @@ All file paths in the following table are under `backend/test/integration/`. Reu
 - A01/A02/Q03 authentication and role checks reuse `account-check.integration.spec.ts` (deactivated-token rejection, role from database), `catalog-endpoints.integration.spec.ts` (401/403 write denials), and `seed.integration.spec.ts` (first API start and stable seed). Full browser role/session, credential exposure and deployment security evidence remain separate.
 - A03 reuses catalog creation/update/negative validation cases; A09 reuses `recipes.integration.spec.ts` (`publishes nothing when the lines equal the current version, in any line order and letter case`, `publishes one version for two equal requests at the same time`). A10 reuses `history.integration.spec.ts` (`names the ingredient of every movement, also after a rename or a deactivation`, `keeps the unit of a movement after the unit of its ingredient changes`).
 - O08 is explicitly covered by the READY/late-cancellation lock-order group in `orders-lifecycle-regression.integration.spec.ts`. O10 uses existing idempotency and retry coverage for database effects; response-loss, browser session recovery and other UI variants remain #299 evidence.
-- A07/O13/Q02 and browser portions of mixed-level cases have separate #299/#328 browser evidence; final merged-revision browser CI awaits #273/#330. Q01 is reconciled with merged #323 as described below; Q05 local integration report uses merged #315, while CI artifact and final browser evidence remain pending. Q04 module review, Q06 performance, Q07–Q09 deployment/restore/static analysis and G01–G06 acceptance/handoff use their respective owner and release evidence. This suite does not establish execution of all 43 acceptance-matrix cases.
+- A07/O13/Q02 and browser portions of mixed-level cases have separate #299/#328 browser evidence; the merged #330 enables browser CI, with develop execution tracked separately under #273/#299. Q01 is reconciled with merged #323 as described below; Q05 integration reporting uses merged #315, with the previous CI artifact and current local evidence linked below. Q04 module review, Q06 performance, Q07–Q09 deployment/restore/static analysis and G01–G06 acceptance/handoff use their respective owner and release evidence. This suite does not establish execution of all 43 acceptance-matrix cases.
 
 ### Shared fixture coverage — #296 merged into develop
 
@@ -181,7 +181,7 @@ Commands were the focused and full integration commands documented above. The fu
 - [#326](https://github.com/seng321-7th-team/PantryChef/pull/326) remains OPEN; README fixture guidance is coordination only. [#328](https://github.com/seng321-7th-team/PantryChef/pull/328) remains OPEN with local browser evidence and CI #885; browser acceptance and CI E2E publication remain separate.
 - [#325](https://github.com/seng321-7th-team/PantryChef/pull/325) had remote head `7f9770bda64ec6f14afffb3c0eb6e353f341f6a7` at the time of local execution, awaiting Ayşe's independent review. The prior CI #870 is historical evidence on that revision. The reconciled candidate requires its own CI evidence and independent acceptance through the existing PR.
 
-## Latest develop reconciliation — 20 December 2026
+## Historical develop reconciliation — 20 December 2026
 
 - Tested local merge HEAD: `2b3a8816632c0c4102bd822a326aae8a209f83aa`, parents `b9486b60237e4b3c845cfaa3834da2019d7033d0` (previous PR #325 head) and [develop `b5a4c2b1b398555bb6fb16cec2e21d27940b9993`](https://github.com/seng321-7th-team/PantryChef/commit/b5a4c2b1b398555bb6fb16cec2e21d27940b9993). The normal merge was conflict-free; original QA commits `09af615`, `b0afcf9` and `7f9770b`, and all six QA tests in the three test files, are preserved. The preceding 375/375 run is historical evidence on its own revision.
 - Included [#323](https://github.com/seng321-7th-team/PantryChef/pull/323) (merged at `734ef3dd647decd0399eb319922c65416230d1b8`), [#315](https://github.com/seng321-7th-team/PantryChef/pull/315) (merged at `b5a4c2b1b398555bb6fb16cec2e21d27940b9993`), [#328](https://github.com/seng321-7th-team/PantryChef/pull/328), [#329](https://github.com/seng321-7th-team/PantryChef/pull/329) and [#326](https://github.com/seng321-7th-team/PantryChef/pull/326); no production code changes are introduced by this QA PR.
@@ -212,7 +212,7 @@ The increase from 375 to 379 is exactly four tests in the merged `inventory-reci
 | `backend/src/common/http/json-content-type.interceptor.spec.ts`, `backend/src/common/problem/error-code.spec.ts`, `backend/src/common/validation/character-length-fields.spec.ts` | Unit-level content-type handling, error code and shared character-length validation behavior. |
 | `npx --yes --ignore-scripts @redocly/cli@2.64.1 lint api/openapi.yaml` | OpenAPI lint PASS. |
 
-`GET /reservations` and `GET /reservations/{reservationId}` are documented as unimplemented in the #323 negative authorization suite; they explicitly expect 404 and are tracked as #288 follow-up. This evidence supplies the Q01 checks implemented in the merged API and does not assert every unimplemented contract operation is available. No new owner tests were duplicated.
+`GET /reservations` and `GET /reservations/{reservationId}` are documented as unimplemented in the #323 negative authorization suite; the existing availability checks explicitly expect 404 CLIENT_ERROR for an authenticated Manager. They are recorded as planned/unimplemented outside Final scope in [#288](https://github.com/seng321-7th-team/PantryChef/issues/288) and the [#310 QA scope confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7922447483). The current API is 0.5.0; the proposed 0.5.1 metadata clarification in [#335](https://github.com/seng321-7th-team/PantryChef/pull/335) is still pending. A02 excludes these reads from implemented authorization coverage while O01/O02/O12 retain actual atomic reservation. A10 uses persisted reservation records, stock movements, implemented order history and audit evidence. Q01 retains the Manager 404 availability check; other callers have not been established by this check. All mandatory transaction, concurrency, rollback, idempotency, cancellation and audit coverage remains in place. No new owner tests were duplicated.
 
 ### JUnit evidence and review status
 
@@ -221,6 +221,40 @@ Local evidence is generated at `backend/test-report/integration-junit.xml` and `
 - XML: `7af449345361c3c31ef6df378a86d29777fb6cdf737b57c0e480c287cf5d0e0c`
 - Markdown: `6792d97fbfbdcaf7cda218e58ffa855372226bfc603b51eda3147fe61c4d89a9`
 
-These are local artifacts on the tested merge HEAD above; they have no GitHub run ID or attempt. The merged #315 CI workflow generates and uploads the report, but the current local merge has not been pushed, so the CI run, Sonar result, and downloadable CI JUnit artifact for this revision remain NOT RUN / pending. The independent 50% backend unit-only line coverage gate remains unchanged and was not rerun as part of this reconciliation.
+These are local artifacts on the tested merge HEAD above; they have no GitHub run ID or attempt. The merged #315 CI workflow generates and uploads the report, but at the time of this historical run the local merge had not been pushed. Subsequent CI #910 evidence is recorded in the current section below. The independent 50% backend unit-only line coverage gate remains unchanged and was not rerun as part of this reconciliation.
 
-All direct #298 dependencies (#280, #266, #297, #283, #286, #288, #272) are closed; #273 remains open with #330 awaiting merge. The current local evidence supports the six #298 criteria within the implemented scope, including local JUnit and Q01 checks. The Definition of Done remains pending because [PR #325](https://github.com/seng321-7th-team/PantryChef/pull/325) is open, exact-revision CI evidence is pending, and Ayşe's independent approval and merge have not occurred. Final browser, performance and release acceptance remain separate.
+At the time of this historical run, all direct #298 dependencies (#280, #266, #297, #283, #286, #288, #272) were closed; #273 remained open with #330 awaiting merge. The local evidence supported the six criteria within implemented scope. Subsequent CI, reviewer approval and dependency changes are recorded in the current section below. Final browser, performance and release acceptance remain separate.
+
+## Current reconciliation and CI evidence — 21 December 2026
+
+### Published evidence for the previously approved revision
+
+[PR #325 CI #910](https://github.com/seng321-7th-team/PantryChef/actions/runs/50663176316), attempt 1, passed all seven checks on head `6c682939c662d25a1c80f398c14212c91b03c2ac`, tested as merge SHA `57bc961e4768c41975ccc0c2169c94852281c93a`. The [downloadable integration JUnit artifact](https://github.com/seng321-7th-team/PantryChef/actions/runs/50663176316/artifacts/17380773104) contains XML and Markdown with 40 suites, 379/379 passed, zero failures/errors/skips, and 40.9 s reported duration. The raw XML contains 379 testcase records. The Markdown records the head, tested merge SHA, run ID and attempt. The backend unit-only gate reports 83.04% line coverage (1,245/1,245 unit tests); parser validation reports 68/68. [Sonar Quality Gate](https://github.com/seng321-7th-team/PantryChef/pull/325#issuecomment-7892195289) passed independently. Ayşe's [formal APPROVED review](https://github.com/seng321-7th-team/PantryChef/pull/325#pullrequestreview-6438106976) applies to that head. CI #910 and the approval are historical evidence for the new local reconciliation.
+
+### Local reconciliation and execution
+
+A normal conflict-free merge produced local HEAD `721888543b37a7ab9e78b578fbaee74bd6428347` from the approved head above and [develop `b7dfa336c4dee92fe3c1b89fcdb2fa952aaa414f`](https://github.com/seng321-7th-team/PantryChef/commit/b7dfa336c4dee92fe3c1b89fcdb2fa952aaa414f). It incorporates [#332](https://github.com/seng321-7th-team/PantryChef/pull/332) (frontend UUID fallback) and [#330](https://github.com/seng321-7th-team/PantryChef/pull/330) (browser CI and REPORT_TITLE support in the JUnit summary). The three #298 regression test files and six tests are unchanged. Neither the backend application nor the API contract changed in this reconciliation. The merged API remains 0.5.0 because [#335](https://github.com/seng321-7th-team/PantryChef/pull/335) is open; 0.5.1 is proposed. The [#310 scope confirmation](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7922447483) is reflected in A02, A10 and Q01 in the acceptance matrix and this report. The reservation read operations are excluded from delivered API coverage. All underlying reservation, stock, history, concurrency, rollback, idempotency, cancellation, and audit checks remain mandatory.
+
+Environment: macOS arm64, Docker, PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5, aarch64), Node 26.14.0 and npm 11.21.3, lockfile install with `npm ci --ignore-scripts`. One newly created disposable database `pantrychef_298_approved` with a dynamically allocated loopback port and run-specific schemas; no shared database or Compose environment was reset. The first startup and authentication attempts failed during environment setup (initial server restart, then incorrect database role); those logs are retained separately. After correcting the connection to the configured isolated role, the following runs executed successfully.
+
+| Check | Suites | Passed | Failed | Skipped | Duration | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Focused A05/A06, O12, S04 run 1 | 3 | 6 | 0 | 0 | 1.842 s | PASS |
+| Focused A05/A06, O12, S04 run 2 | 3 | 6 | 0 | 0 | 2.901 s | PASS |
+| Full PostgreSQL integration | 40 | 379 | 0 | 0 | 56.648 s | PASS |
+| Q01 HTTP contract and validator checks | 6 | 210 | 0 | 0 | 1.825 s | PASS |
+| JUnit parser validation | 6 | 69 | 0 | 0 | 241.680 ms | PASS |
+| JUnit XML/Markdown reconciliation | 40 | 379 | 0 | 0 | 56.6 s | PASS |
+| Backend TypeScript, ESLint, JUnit JavaScript syntax and OpenAPI lint | — | — | — | — | — | PASS |
+| Schema cleanup | — | — | — | — | — | PASS — zero non-system test schemas and zero public tables before and after |
+
+The previous 379/379 integration count is unchanged; #330 adds one parser validation test outside the integration suite, taking that separate count from 68 to 69. The earlier 375/375 result remains historical. Focused repetitions and Q01 are separate executions, excluded from the full integration total. The independent unit-only coverage gate was not rerun locally.
+
+### Current local report and remaining acceptance
+
+Author-local evidence is retained at `/private/tmp/pantrychef-298-approved-reconcile-20261221.l4oM4f/`. Its `integration-junit.xml` and `integration-report.md` are also generated under ignored `backend/test-report/` paths. The XML passed strict parser validation and xmllint; all 40 expected suite names appeared exactly once, with 379 raw testcase elements, no missing/extra suites, no exceptions and matching Markdown totals. `report-reconciliation.json` binds these locally generated files to the exact tested SHA without inventing a CI run or attempt.
+
+- XML SHA-256: `d667a79a2d19ff5e14ba7f0127c1e6939e4e939af0df3fe14c493e6300c20c8d`
+- Markdown SHA-256: `2bbf3395f285703ead2ba20f3892e7cfe9a63df393873c16806f90ecfccffc35`
+
+The local evidence covers AC1–AC6 within implemented scope, including the real transaction, repeatability, Q01 and JUnit checks. A02 and A10 still require their applicable role/browser and history acceptance variants; Q01's planned reservation reads have an explicit Manager 404 availability check. The PR remains open, and the new merge HEAD has no GitHub CI or Sonar result yet. Final DoD requires pushed exact-revision evidence, independent review/acceptance as applicable and reviewed merge. Browser CI is tracked separately in #273/#299; performance and Final release acceptance remain separate. No Final acceptance-matrix row is marked PASS by this local run.
