@@ -717,17 +717,17 @@ The requirements will support Sprint 3 MVP implementation, CI/CD verification, a
 ---
 
 
-## Sprint 4 - Final Requirements Candidate (S4-02)
+## Sprint 4 - Approved Final Requirements (S4-02)
 
-**Status:** REVIEW CANDIDATE - Product Owner freeze authorization recorded; independent S4-02 approval pending.
+**Status:** APPROVED - Final requirements baseline authorized and independently approved on 21 December 2026.
 **Related issue:** #267
 **Approved scope:** #265 / PR #304 merged at c9472a1
 **API contract:** 0.5.0 - S4-15 / PR #305 approved and merged at 38d582c
 
 This section records the Final requirements delta aligned with the approved S4-01 scope.
 The preceding Sprint 3 requirements and historical verification
-records are preserved. This candidate is not a formal requirements
-freeze or evidence of completed implementation.
+records are preserved. This approved baseline establishes the requirements
+freeze, not evidence of completed implementation.
 
 ### 1. Existing Requirements Refinement
 
@@ -779,7 +779,7 @@ The Staff backend was integrated through PR #306. Final runtime authorization an
 
 This requirement supersedes the Sprint 3 exclusion of dynamic
 account-status and permission administration only within the
-approved reduced scope. Product Owner authorization is recorded; formal freeze finalization remains pending independent approval.
+approved reduced scope. Product Owner authorization and independent S4-02 approval are recorded.
 
 #### FR-16 - Dedicated Waiter Orders
 
@@ -899,8 +899,8 @@ revision is approved and merged through PR #335.
 
 QA documentation reconciliation was merged through PR #325.
 Product Owner freeze authorization has been recorded.
-Formal freeze finalization, Final regression, runtime acceptance
-verification and independent S4-02 approval remain pending.
+Independent approval was obtained and PR #310 was merged at 89d1a85.
+Final regression and runtime acceptance verification remain separate activities.
 
 No Final test execution is claimed by this document.
 
