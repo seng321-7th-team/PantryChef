@@ -1028,7 +1028,7 @@ verified GitHub issue and PR states.
 - PR #332 remains assigned to QA review; no explicit
   commitment regarding its timing was received.
 
-### 25.6 Emre — DevOps and Backend Engineer
+### 25.6 Emre — DevOps and CI/CD
 
 - S4-29 (#270), S4-30 (#271) and S4-31 (#272):
   respective issues closed.
@@ -1047,7 +1047,7 @@ verified GitHub issue and PR states.
 - Reported reviews: #320, #319, #324 and #309 approved.
   S4-10 and S4-25 candidates remain under preparation.
 
-### 25.7 Tugce — Frontend Engineer
+### 25.7 Tugce — Implementation & Integration Engineer
 
 - S4-24 (#299, PR #328): independent review completed;
   PR merged, but issue remains open.
