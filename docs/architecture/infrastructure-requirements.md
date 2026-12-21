@@ -48,7 +48,7 @@ flowchart LR
         sec[("«volume» secrets")]
         bak[("«host folder» ./backups")]
     end
-    gha["GitHub Actions<br/>lint, test, build"]
+    gha["GitHub Actions (ci.yml)<br/>lint, test, build;<br/>integration tests with their own JUnit report;<br/>E2E: one job per browser (chromium, firefox)<br/>on fresh containers, a report each"]
 
     user -->|"HTTP(S)"| web
     web -->|"/v1 requests to api:8080"| api
@@ -86,14 +86,20 @@ Performance, security and backup targets will be measurable NFRs. They are agree
 
 ## 6. CI/CD flow
 
-**Now (Sprint 3):**
+**Now (Final, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)):**
 
 1. A feature branch is opened from `develop` for one issue (see [`docs/git-workflow.md`](../git-workflow.md)).
-2. The pull request runs `OpenAPI lint`, `Frontend build and test` and `Backend build and test` (all required) and `Docs link check`.
+2. The pull request runs `OpenAPI lint`, `Frontend build and test` and `Backend build and test` (required), and `SonarQube analysis`, `Docs link check`, `Docker Compose check`, `E2E tests (chromium)` and `E2E tests (firefox)` (not required).
 3. After one approval it is merged into `develop`.
 4. At the end of the sprint a release PR merges `develop` into `main`, and the `sprint-N` tag and GitHub release are created.
 
-**Planned (Sprint 3 and Final):** build, unit tests and a 50% coverage gate in GitHub Actions; Docker images and `docker-compose.yml`; SonarQube in the final stage. The details are in `docs/devops/sprint3-readiness.md` (S2-27).
+**Test reports (S4-32):**
+
+- `Backend build and test` runs the PostgreSQL integration tests (`test/integration`) as a step of their own with a separate JUnit report: a table in the job summary and the artifact `integration-test-report` (#315). The summary and the artifact are also made when an integration test fails.
+- The E2E job runs once per browser (chromium, firefox), each on fresh Compose containers with the Final E2E data. Each writes its own table to the job summary and uploads `e2e-report-<browser>`: JUnit XML, the HTML report, and traces and screenshots of failed tests (#330).
+- A missing, empty or invalid JUnit report fails the job (`.github/scripts/junit-summary.mjs`).
+
+The Sprint 2 plan (S2-27, `docs/devops/sprint3-readiness.md`) is in place in these jobs: build, unit tests and the 50% line coverage gate (frontend and backend), the Docker images with `docker-compose.yml`, and SonarQube.
 
 ## 7. Open decisions
 

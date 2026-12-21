@@ -13,8 +13,8 @@
         <mxCell id="user" value="«device»&lt;br&gt;Browser&lt;br&gt;(Waiter, Chef, Manager)" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#172554;fontSize=14;" vertex="1" parent="1">
           <mxGeometry x="20" y="310" width="180" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="gha" value="GitHub Actions&lt;br&gt;lint, test, build" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#1e293b;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="20" y="560" width="180" height="80" as="geometry" />
+        <mxCell id="gha" value="GitHub Actions (ci.yml)&lt;br&gt;lint, test, build;&lt;br&gt;integration tests with&lt;br&gt;their own JUnit report;&lt;br&gt;E2E: one job per browser&lt;br&gt;(chromium, firefox) on fresh&lt;br&gt;containers, a report each" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=#f1f5f9;strokeColor=#64748b;fontColor=#1e293b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="470" width="200" height="170" as="geometry" />
         </mxCell>
         <mxCell id="setup" value="&lt;b&gt;«container» setup&lt;/b&gt;&lt;br&gt;postgres:18.7, no network&lt;br&gt;runs once before db, then exits:&lt;br&gt;writes the passwords and the signing key" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=14;arcSize=8;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="300" y="110" width="280" height="110" as="geometry" />
