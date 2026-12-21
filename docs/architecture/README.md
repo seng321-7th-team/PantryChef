@@ -15,17 +15,16 @@ in the submission ZIP without draw.io.
 | S2-14 | UML Sequence (order creation and start of preparation) | same file, page 2 | [Sequence](uml/PantryChef_UML-2-sequence.png) |
 | S2-35 | UML State (order lifecycle) | same file, page 3 | [State](uml/PantryChef_UML-3-state.png) |
 | S2-14 | UML Class (domain model) | same file, page 4 | [Class](uml/PantryChef_UML-4-class.png) |
-| S4-19 | UML Sequence (per-request account check) | same file, page 5 | `uml/PantryChef_UML-5-sequence-account-check.png` (not exported yet) |
-| S4-19 | UML Sequence (staff update and lock order) | same file, page 6 | `uml/PantryChef_UML-6-sequence-staff-update.png` (not exported yet) |
-| S4-19 | UML Sequence (HTTP request pipeline) | same file, page 7 | `uml/PantryChef_UML-7-sequence-request-pipeline.png` (not exported yet) |
+| S4-19 | UML Sequence (per-request account check) | same file, page 5 | [Account check](uml/PantryChef_UML-5-sequence-account-check.png) |
+| S4-19 | UML Sequence (staff update and lock order) | same file, page 6 | [Staff update](uml/PantryChef_UML-6-sequence-staff-update.png) |
+| S4-19 | UML Sequence (HTTP request pipeline) | same file, page 7 | [Request pipeline](uml/PantryChef_UML-7-sequence-request-pipeline.png) |
 | S2-15 | ER – core tables | [`database/PantryChef_ER.drawio`](database/PantryChef_ER.drawio), page 1 | [Core ER](database/PantryChef_ER-1-core-database-er.png) |
 | S2-15 | ER – identity, history and reliability tables | same file, page 2 | [Support ER](database/PantryChef_ER-2-support-er.png) |
 | S2-15 | Database constraints and transaction rules | same file, page 3 | [Constraints](database/PantryChef_ER-3-constraints-and-rules.png) |
 | S2-23, S4-19 | Deployment view (Docker Compose) | [`deployment-view.drawio`](deployment-view.drawio) | [Deployment](deployment-view.png) |
 
 The diagrams follow API contract v0.5.0 and the Final code on `develop` (S4-19, #291). Pages changed in
-S4-19 are exported again as PNG with the same file names; until then a PNG can show the earlier
-version of its page.
+S4-19 are exported again as PNG with the same file names.
 
 ## Related documents
 
