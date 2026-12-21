@@ -125,7 +125,7 @@ These findings are not fixed in S4-20. The owner is the owner per sonarqube.md Â
 | Dockerfiles | 3 | CI/Docker (Emre; [#316](https://github.com/seng321-7th-team/PantryChef/pull/316) merged; Sonar on `develop` (analysis of `8935cdc`, 2026-12-20): both blockers closed as fixed, 0 open findings in `.github/workflows` and the Dockerfiles) |
 | `backend/src/auth/dto/login-request.dto.ts` | `LoginRequestDto` checks `username` and `password` with class-validator `@Length`, which does not count U+FE0E and U+FE0F, while the contract's `minLength` and `maxLength` count code points. Only input that contains these two characters is judged differently | Backend (S4-18 follow-up, not a Sonar finding); accepted exception, source: S4-18 follow-up 2 ([#323](https://github.com/seng321-7th-team/PantryChef/pull/323)) |
 
-The security rating E comes from the two CI blockers. S4-20 does not change it.
+The security rating was E because of the two CI blockers. #316 fixed them, and on `develop` the rating is A now (analysis of `b7dfa33`, 2026-12-20: 0 vulnerabilities, 0 blockers). S4-20 did not change it.
 
 ## Change history
 

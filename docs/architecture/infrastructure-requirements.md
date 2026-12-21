@@ -40,7 +40,7 @@ flowchart LR
     user["«device»<br/>Browser<br/>(Waiter, Chef, Manager)"]
     subgraph host["«execution environment» Docker host (laptop or demo VM), Compose project pantrychef"]
         setup["«container» setup<br/>postgres:18.7, no network<br/>runs once before db, then exits:<br/>writes the passwords and the signing key"]
-        web["«container» web<br/>nginx:1.30.8-alpine3.24, user nginx<br/>React build + reverse proxy for /v1<br/>port 80, the only published port"]
+        web["«container» web<br/>nginx:1.30.8-alpine3.24, user nginx<br/>React build + reverse proxy for /v1<br/>port 80, the only port open to other devices"]
         api["«container» api<br/>node:26.14.0-alpine3.24, user node<br/>NestJS REST API /v1; migrations at start-up<br/>port 8080 on 127.0.0.1"]
         db[("«container» db<br/>postgres:18.7<br/>port 5432 on 127.0.0.1")]
         backup["«container» backup<br/>postgres:18.7, profile backup<br/>docker compose run --rm backup [restore file]<br/>scripts/db-backup.sh"]
@@ -48,9 +48,9 @@ flowchart LR
         sec[("«volume» secrets")]
         bak[("«host folder» ./backups")]
     end
-    gha["GitHub Actions (ci.yml)<br/>lint, test, build;<br/>integration tests with their own JUnit report;<br/>E2E: one job per browser (chromium, firefox)<br/>on fresh containers, a report each"]
+    gha["GitHub Actions (ci.yml)<br/>lint, test, build;<br/>integration tests with their own JUnit report;<br/>E2E: one job per browser (chromium, firefox)<br/>on fresh containers, a report each;<br/>runs on its own runner, pushes no images"]
 
-    user -->|"HTTP(S)"| web
+    user -->|"HTTP"| web
     web -->|"/v1 requests to api:8080"| api
     api -->|"SQL"| db
     backup -->|"pg_dump / pg_restore"| db
@@ -60,7 +60,6 @@ flowchart LR
     sec -.->|"read-only: database_url, jwt_secret, demo_seed_password"| api
     sec -.->|"read-only: postgres_password"| db
     sec -.->|"read-only: postgres_password"| backup
-    gha -.->|"builds images from the tagged commit (Final)"| host
 ```
 
 Start order: `setup` must finish successfully before `db` starts; `api` starts when `db` is healthy (`pg_isready`), and `web` when `api` is healthy (`GET /v1/health`). `backup` waits for a healthy `db` and keeps its files in the host folder `./backups`, so they survive `docker compose down -v`. `web`, `api` and `db` run in UTC (IR-11).
@@ -90,7 +89,7 @@ Performance, security and backup targets will be measurable NFRs. They are agree
 
 1. A feature branch is opened from `develop` for one issue (see [`docs/git-workflow.md`](../git-workflow.md)).
 2. The pull request runs `OpenAPI lint`, `Frontend build and test` and `Backend build and test` (required), and `SonarQube analysis`, `Docs link check`, `Docker Compose check`, `E2E tests (chromium)` and `E2E tests (firefox)` (not required).
-3. After one approval it is merged into `develop`.
+3. After one approval it is merged into `develop`. Since 2026-12-20 the branch must also be up to date with `develop` before the merge.
 4. At the end of the sprint a release PR merges `develop` into `main`, and the `sprint-N` tag and GitHub release are created.
 
 **Test reports (S4-32):**
