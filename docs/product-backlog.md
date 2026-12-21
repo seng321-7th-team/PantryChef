@@ -892,7 +892,7 @@ Purchase orders and goods receipt are included in the initial backlog for future
 
 ## 14. Sprint 4 - Final Product Backlog Candidate
 
-**Status:** DRAFT - S4-01 approved; backlog freeze and independent S4-02 review pending.
+**Status:** REVIEW CANDIDATE - Product Owner freeze authorization recorded; independent S4-02 approval pending.
 **Related issue:** #267
 **Approved scope:** #265 / PR #304 merged at c9472a1
 **Approved API contract:** 0.5.0 - PR #305 merged at 38d582c
@@ -1101,9 +1101,10 @@ duplicate orders or reservations.
   without supporting evidence.
 - The Final QA plan and acceptance matrix are approved and
   integrated through PR #318.
-- Final backlog freeze requires independent reconciliation of
-  QA mappings and Figma references, Product Owner authorization
-  and formal S4-02 approval.
+- Product Owner freeze authorization was recorded on 21 December 2026.
+- QA documentation reconciliation was merged through PR #325.
+- Formal backlog freeze remains subject to independent reconciliation
+  and S4-02 approval.
 
 ### 14.6 Reservation Read Operation Scope Clarification
 

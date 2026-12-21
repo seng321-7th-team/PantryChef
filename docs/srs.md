@@ -719,7 +719,7 @@ The requirements will support Sprint 3 MVP implementation, CI/CD verification, a
 
 ## Sprint 4 - Final Requirements Candidate (S4-02)
 
-**Status:** DRAFT - S4-01 approved; requirements freeze and independent S4-02 review pending.
+**Status:** REVIEW CANDIDATE - Product Owner freeze authorization recorded; independent S4-02 approval pending.
 **Related issue:** #267
 **Approved scope:** #265 / PR #304 merged at c9472a1
 **API contract:** 0.5.0 - S4-15 / PR #305 approved and merged at 38d582c
@@ -779,7 +779,7 @@ The Staff backend was integrated through PR #306. Final runtime authorization an
 
 This requirement supersedes the Sprint 3 exclusion of dynamic
 account-status and permission administration only within the
-approved reduced scope. Formal requirements freeze remains pending.
+approved reduced scope. Product Owner authorization is recorded; formal freeze finalization remains pending independent approval.
 
 #### FR-16 - Dedicated Waiter Orders
 
@@ -897,9 +897,10 @@ Final requirements traceability matrix. API 0.5.0 remains the
 merged baseline until the proposed metadata-only API 0.5.1
 revision is approved and merged through PR #335.
 
-Requirements freeze, QA-owned documentation updates,
-Final regression and runtime acceptance verification, and
-formal independent S4-02 approval remain pending.
+QA documentation reconciliation was merged through PR #325.
+Product Owner freeze authorization has been recorded.
+Formal freeze finalization, Final regression, runtime acceptance
+verification and independent S4-02 approval remain pending.
 
 No Final test execution is claimed by this document.
 

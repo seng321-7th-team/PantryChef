@@ -5,9 +5,9 @@
 **Owner:** Burcu Ucuk
 **Reviewer:** Bilgesu Nacak
 **Task:** S4-02 - #267
-**Version:** 0.7
+**Version:** 0.8
 **Date:** 21 December 2026
-**Status:** DRAFT - Requirements freeze not yet authorized.
+**Status:** REVIEW CANDIDATE - Product Owner authorized; independent approval pending.
 
 ## 1. Purpose
 
@@ -15,8 +15,9 @@ Establish the candidate Final requirements baseline, source
 traceability, approval conditions and Product Owner change
 control procedure.
 
-This document does not authorize the Final requirements freeze,
-confirm implementation completion or approve product acceptance.
+This document records Product Owner freeze authorization.
+Formal freeze finalization remains subject to independent review.
+It does not confirm implementation completion or product acceptance.
 
 ## 2. Source Baselines
 
@@ -217,14 +218,14 @@ the approved scope or feature freeze.
 | SRS, FR/NFR and backlog alignment | Candidate prepared |
 | Functional and NFR traceability | Candidate prepared |
 | API contract reconciliation | API 0.5.0 remains the merged baseline. S4-18 completed; reservation read operations confirmed outside Final scope. API 0.5.1 metadata clarification proposed in PR #335, not yet merged |
-| QA test mapping reconciliation | S4-22 approved and merged; FR-05 and US-19 mappings corrected; reservation coverage confirmed by QA and Technical Lead on 21 December. QA-owned document updates, independent review and Final test execution pending |
+| QA test mapping reconciliation | S4-22 approved and merged; FR-05 and US-19 mappings corrected; reservation coverage confirmed by QA and Technical Lead on 21 December. QA documentation reconciliation merged through PR #325 at a09b74b; independent review and Final test execution pending |
 | Final Figma alignment | Document assessment and PO disposition recorded; independent reconciliation pending; runtime verification assigned to S4-04 |
 | ADR-001 source reconciliation | Historical source limitation confirmed on 20 December; original source unavailable; ADR reference correction separately assigned to Technical Lead |
 | Team story point reconciliation | Complete - 6/6 acknowledgements; US-17 8 SP, US-18 5 SP, US-19 5 SP |
 | S4-31 technical verification | Completed through PR #313 (efa0555); Final regression pending |
-| Applicable CI verification | CI #911 passed for revision aa2e066; updated review candidate requires new CI |
-| Independent S4-02 review | Preliminary findings received for aa2e066; corrections and formal approval pending |
-| Product Owner freeze authorization | Not authorized |
+| Applicable CI verification | CI #925 passed for revision 4f8a5b9; v0.8 requires updated CI |
+| Independent S4-02 review | Four review findings addressed in b1bf909; formal independent approval pending |
+| Product Owner freeze authorization | Authorized on 21 December 2026 for v0.7 (4f8a5b9); [approval evidence](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7923734655); formal freeze finalization pending independent review |
 
 ### 8.1 Final Design Reference Decision
 
@@ -247,8 +248,8 @@ design differences must be independently assessed under
 S4-04 (#282).
 
 Any mandatory design deliverable identified during reconciliation
-must be addressed. Formal requirements freeze authorization
-and independent S4-02 approval remain pending.
+must be addressed. Product Owner authorization is recorded.
+Formal freeze finalization and independent approval remain pending.
 
 ### 8.2 Reservation Read Operations Scope Decision
 
@@ -268,15 +269,25 @@ in the [Final traceability matrix](testing/sprint4-requirements-traceability.md)
 This reconciliation does not waive mandatory reservation,
 inventory, authorization, concurrency or audit verification.
 
-Formal requirements freeze and independent approval remain pending.
+Product Owner authorization is recorded; formal freeze and independent approval remain pending.
 
 ## 9. Final Requirements Decision
 
-**Current decision:** RECONCILED REQUIREMENTS REVIEW CANDIDATE.
+**Current decision:** PRODUCT OWNER AUTHORIZED - INDEPENDENT REVIEW PENDING.
 
-A formal requirements freeze may be recorded only after
-the applicable approval and reconciliation conditions have
-been satisfied.
+On 21 December 2026, Burcu Ucuk authorized the reconciled
+requirements baseline v0.7 (4f8a5b9) for freeze, subject to
+independent S4-02 review by Bilgesu Nacak.
+
+Authorization evidence: [Product Owner decision](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7923734655).
+
+Version 0.8 records this authorization and the merged QA
+documentation reconciliation through PR #325 (a09b74b).
+
+Formal freeze finalization requires independent approval
+and satisfaction of the applicable verification gates.
+Subsequent requirements changes must follow the documented
+Product Owner change-control procedure.
 
 The approved revision, date, reviewer and Product Owner
 decision must be recorded at authorization time.

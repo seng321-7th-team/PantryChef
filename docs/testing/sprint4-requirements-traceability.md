@@ -90,7 +90,7 @@ without code changes according to QA.
 The merged contract baseline remains API 0.5.0. PR #335
 proposes API 0.5.1 metadata clarification without behavior changes.
 
-QA-owned documentation reconciliation remains a separate follow-up.
+QA-owned reservation coverage documentation was reconciled and merged through PR #325 at a09b74b.
 No Final test execution, formal requirements approval or product
 acceptance is claimed by these confirmations.
 
@@ -262,12 +262,12 @@ No Final runtime or Figma interaction verification is claimed.
 
 - S4-01 formal scope approval completed; PR #304 merged and #265 closed.
 - S4-31 (#272) completed: PR #313 merged at efa0555. Recipe replacement, inventory ordering and movement response evidence recorded in the [closure comment](https://github.com/seng321-7th-team/PantryChef/issues/272#issuecomment-7818850820). Final release regression remains pending.
-- S4-18 (#288) completed: PR #323 merged at 734ef3d. Contract and authorization verification evidence recorded in the [closure comment](https://github.com/seng321-7th-team/PantryChef/issues/288#issuecomment-7890896017). Planned reservation endpoints remain explicitly distinguished; QA scope disposition confirmed on 21 December; QA-owned documentation reconciliation and Final regression remain pending.
+- S4-18 (#288) completed: PR #323 merged at 734ef3d. Contract and authorization verification evidence recorded in the [closure comment](https://github.com/seng321-7th-team/PantryChef/issues/288#issuecomment-7890896017). Planned reservation endpoints remain explicitly distinguished; QA scope disposition confirmed on 21 December; QA documentation reconciliation completed through PR #325; Final regression remains pending.
 - Final Figma document assessment and Product Owner disposition recorded in Section 6.2; independent reconciliation and S4-04 runtime verification pending.
 - QA plan approved and merged through PR #318; all 16 planned mappings preserved; reservation operation coverage disposition confirmed by QA and the Technical Lead; independent review and Final execution pending.
 - Team story point reconciliation completed on 20 December 2026: US-17 (8 SP), US-18 (5 SP), US-19 (5 SP).
 - ADR-001 historical source limitation confirmed by the Technical Lead; see the [freeze record](../sprint4-requirements-freeze.md).
-- Independent S4-02 review by Bilgesu Nacak.
+- [Product Owner freeze authorization](https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7923734655) recorded on 21 December 2026; formal freeze finalization and independent S4-02 approval remain pending.
 
 US-15 and US-16 remain outside the approved Final scope and
 are not treated as Final delivery commitments.
