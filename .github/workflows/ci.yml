@@ -145,6 +145,39 @@ jobs:
         # This is the number for the 50% unit test requirement; the step below adds the integration tests.
         run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
 
+      - name: Test the report script
+        # junit-summary.mjs checks the JUnit report below: well-formed XML, whole-number counts that add up
+        # and match the test cases (only the extra cases jest-junit writes for it.todo, hooks and files that did not run).
+        run: node --test ../.github/scripts/junit-summary.test.mjs
+
+      - name: PostgreSQL integration tests with report
+        id: integration
+        # Only test/integration, as a separate JUnit report (S4-32). It runs before the next step,
+        # so a failed integration test is in the report too.
+        run: npm run test:integration
+
+      - name: Integration test summary
+        # Runs whenever the tests were started, also when they failed. A missing, empty or invalid report
+        # fails the job; the reason is in the Markdown, and the step below still uploads both files.
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        env:
+          # On a pull request GITHUB_SHA is the merge with the target branch, so the branch commit is passed too.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p test-report
+          node ../.github/scripts/junit-summary.mjs test-report/integration-junit.xml > test-report/integration-report.md || result=$?
+          cat test-report/integration-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${result:-0}"
+
+      - name: Upload integration test report
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-report
+          path: backend/test-report/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Tests with coverage
         # Unit and PostgreSQL integration tests. Fails when line coverage is below 50%
         # (coverageThreshold in backend/package.json, S3-27).
@@ -361,6 +394,106 @@ jobs:
           docker compose up -d --wait --wait-timeout 180
           [ "$(docker compose exec -T api cat secrets/demo_seed_password)" = ci-only-demo-password ]
           bash -eo pipefail check-demo.sh
+
+      - name: Show the container logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the containers
+        if: always()
+        run: docker compose down -v
+
+  e2e:
+    # Not a required check yet. The browser tests of S4-24 (frontend/e2e, docs/testing/final-e2e-testing.md)
+    # against the real system: docker compose with the E2E database, the Final data loaded from the runner
+    # as in the README, then Playwright. One browser per job, each on its own fresh containers (S4-32).
+    name: E2E tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    env:
+      # The fixture the suite checks before it starts (frontend/e2e/global-setup.ts).
+      FINAL_FIXTURE_ENV: e2e
+      FINAL_TOMATO_OPENING_STOCK: '30000'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Start the containers with the E2E database
+        # The README steps for the Final data: own database name in .env, passwords generated on the first start.
+        run: |
+          echo 'POSTGRES_DB=pantrychef_s4_e2e' > .env
+          docker compose up -d --wait --wait-timeout 180
+
+      - name: Load the Final E2E data
+        # The generated values exist only in this job and are masked in the log.
+        run: |
+          url=$(docker compose exec -T api cat secrets/database_url | sed 's#@db:5432/#@localhost:5432/#')
+          password=$(docker compose exec -T api cat secrets/demo_seed_password)
+          echo "::add-mask::$url"
+          echo "::add-mask::$password"
+          echo "E2E_DEMO_PASSWORD=$password" >> "$GITHUB_ENV"
+          cd backend
+          npm ci --ignore-scripts
+          npm run build
+          DATABASE_URL="$url" DEMO_SEED_PASSWORD="$password" JWT_SECRET="$(openssl rand -hex 32)" \
+            node dist/seed/final-demo-seed.js
+
+      - name: Install the frontend and ${{ matrix.browser }}
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Type check the E2E tests
+        working-directory: frontend
+        run: npm run test:e2e:typecheck
+
+      - name: E2E tests
+        id: e2e
+        working-directory: frontend
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+          # A loopback address is a secure context, which the app needs for crypto.randomUUID (#259).
+          E2E_BASE_URL: http://127.0.0.1
+        run: npm run test:e2e
+
+      - name: E2E test summary
+        # Same checks as the integration report: a missing, empty or invalid report fails the job.
+        if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT_TITLE: E2E tests (${{ matrix.browser }})
+        run: |
+          mkdir -p frontend/test-results
+          node .github/scripts/junit-summary.mjs frontend/test-results/e2e-junit.xml > frontend/test-results/e2e-report.md || result=$?
+          cat frontend/test-results/e2e-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "${result:-0}"
+
+      - name: Upload E2E report
+        # JUnit XML, the table, the HTML report, and traces and screenshots of failed tests. Traces can hold
+        # the passwords of this run, which were generated for it and are deleted with the containers.
+        if: ${{ !cancelled() && steps.e2e.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-${{ matrix.browser }}
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Show the container logs
         if: failure()
