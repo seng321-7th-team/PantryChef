@@ -148,7 +148,7 @@ System Vision §13 numbers (Sprint 1, FR-01 to FR-20) so that older references s
 | FR-10 | Order completion | `updateOrderStatus` (`READY`) | FR-08 |
 | FR-11 | Pending order cancellation | `updateOrderStatus` (`CANCELLED` from `PENDING`), `RELEASED` reservations, `ORDER_CANCELLED` audit entry | FR-09 |
 | FR-12 | Exceptional cancellation | `updateOrderStatus` → `403 LATE_CANCEL_NOT_PERMITTED`, `422 CANCELLATION_REASON_REQUIRED`; `Order.cancellation`, `ORDER_LATE_CANCELLED`; no stock restore, corrections with `createStockAdjustment` | FR-10, FR-11, FR-18 |
-| FR-13 | Operation history | `listStockMovements`, `listAuditLogs`, `Order.statusHistory`, `listReservations` | FR-14 |
+| FR-13 | Operation history | `listStockMovements`, `listAuditLogs`, `Order.statusHistory` | FR-14 |
 | FR-14 | Low-stock alerts | `listLowStockAlerts`, `listInventory?lowStock=true`, `InventoryItem.lowStock` | FR-13 |
 
 System Vision FR-17 (reject invalid transitions) is a business rule in the SRS (BR-10) rather
