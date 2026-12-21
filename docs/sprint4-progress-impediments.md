@@ -1352,3 +1352,98 @@ is asserted without verified timing evidence.
 **Record status:** Six of six member feedback updates
 collected. Dependencies, technical review outcomes and
 Final verification remain pending. S4-10 remains In Progress.
+
+## 25. December 21 — Daily Progress and Dependency Snapshot
+
+Observed develop revision: b7dfa33.
+
+### 25.1 Verified Progress
+
+| Task | Evidence | Current status |
+| --- | --- | --- |
+| S4-39 | PR #332 | Merged; issue closed |
+| S4-20 | Issue #292 | Closed |
+| S4-32 | PR #330, #333 | E2E CI merged; hardening pending |
+| S4-23 | PR #325 | Approved; merge pending |
+| S4-24 | Issue #299 | Open; closure verification pending |
+| S4-02 | PR #310 | Draft; reconciliation pending |
+| S4-25 | PR #331 | Draft; formal performance pending |
+| S4-19 | PR #335 | Changes requested |
+| S4-35 | PR #334 | Changes requested |
+| S4-40 | PR #336 | Open |
+
+Final milestone snapshot: 17 of 42 issues closed,
+25 open. This is an issue-state count, not a
+percentage of verified product acceptance.
+
+### 25.2 CI and Integration Evidence
+
+- Develop CI #914 succeeded at b7dfa33.
+- Chromium and Firefox each reported 11/11 E2E scenarios.
+- Integration PR #325 CI #910 succeeded at 6c68293.
+- Ayse approved #325 on December 21 at 09:59 UTC.
+  Non-blocking documentation follow-ups remain.
+- DevOps reported activation of the branch up-to-date
+  requirement. Branches must be synchronized and
+  required checks must pass before merging.
+
+### 25.3 Dependencies and Outstanding Actions
+
+| Item | Owner | Status |
+| --- | --- | --- |
+| S4-02 revised requirements candidate | Burcu | Pending |
+| Reservation QA coverage confirmation | Beyzanur | Pending |
+| S4-02 independent approval | Bilgesu | Awaiting revised candidate |
+| S4-23 documentation and merge | Beyzanur | Approved; open |
+| S4-24 final E2E evidence and closure | Beyzanur | Pending |
+| Formal performance verification | Beyzanur | Pending |
+| Performance protocol confirmations | Burcu, Ayse | Pending |
+| S4-19 architecture corrections | Ayse | Changes requested |
+| S4-32 CI hardening #333 | Emre | Open |
+| S4-35 walkthrough corrections #334 | Emre | Changes requested |
+| S4-40 frontend quality review | Tugce, Emre | Pending |
+| S4-04 acceptance verification | Burcu | Open |
+
+The Technical Lead confirmed that the planned
+reservation read endpoints are outside the Final scope.
+QA coverage and requirements reconciliation remain pending.
+
+PR #334 must reconcile its setup order and claims
+dependent on PR #333 before approval.
+
+PR #335 includes the ADR-001 reference correction
+in its candidate; architecture review remains unresolved.
+
+### 25.4 Review SLA and Freeze Monitoring
+
+- QA approved #330 on December 20 at 17:54 UTC.
+- QA approved #332 on December 20 at 18:17 UTC.
+- Emre requested changes to #335 on December 21
+  at 14:24 UTC.
+- Tugce requested changes to #334 on December 21
+  at 16:29 UTC.
+
+Review outcomes are recorded with attributable timestamps.
+Complete SLA intervals have not been independently
+reconciled; no team-wide compliance claim is made.
+
+The December 23 feature freeze remains the next checkpoint.
+Final release acceptance remains pending.
+
+### 25.5 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/330
+- https://github.com/seng321-7th-team/PantryChef/pull/332
+- https://github.com/seng321-7th-team/PantryChef/pull/325
+- https://github.com/seng321-7th-team/PantryChef/pull/333
+- https://github.com/seng321-7th-team/PantryChef/pull/334
+- https://github.com/seng321-7th-team/PantryChef/pull/335
+- https://github.com/seng321-7th-team/PantryChef/pull/336
+- https://github.com/seng321-7th-team/PantryChef/issues/292
+- https://github.com/seng321-7th-team/PantryChef/issues/273#issuecomment-7893544102
+- https://github.com/seng321-7th-team/PantryChef/pull/310#issuecomment-7908455770
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50671922268
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50663176316
+
+**Record status:** Daily progress monitoring completed.
+S4-10 remains In Progress.
