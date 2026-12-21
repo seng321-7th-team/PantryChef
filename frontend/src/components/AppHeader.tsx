@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { href, type RoleNav } from '../navigation/routes';
 
 /** The signed-in user (http mode). Without it the header shows the demo role preview. */
@@ -33,27 +33,29 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel, account, notC
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    const header = headerRef.current;
+    if (!menuOpen || !header) return;
+    // Only keys pressed inside the header close the menu; Escape elsewhere belongs to other parts of the page.
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggleRef.current?.focus();
+    };
     const closeOutside = (event: PointerEvent) => {
       if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
     };
+    header.addEventListener('keydown', closeOnEscape);
     document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
+    return () => {
+      header.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
   }, [menuOpen]);
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (menuOpen && event.key === 'Escape') {
-      setMenuOpen(false);
-      toggleRef.current?.focus();
-    }
-  }
-
-  function onPanelClick(event: MouseEvent) {
-    if ((event.target as Element).closest('a')) setMenuOpen(false);
-  }
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="app-header" ref={headerRef} onKeyDown={onKeyDown}>
+    <header className="app-header" ref={headerRef}>
       <a className="app-header__brand" href={href('/')}>
         PantryChef
       </a>
@@ -74,7 +76,6 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel, account, notC
         id="app-menu"
         className={roleNav ? 'app-header__menu' : 'app-header__menu app-header__menu--static'}
         data-open={menuOpen}
-        onClick={onPanelClick}
       >
         {roleNav ? (
           <nav className="app-nav" aria-label={`${roleNav.label} menu`}>
@@ -84,6 +85,7 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel, account, notC
                 className="nav-tab"
                 href={href(item.path)}
                 aria-current={item.path === currentPath ? 'page' : undefined}
+                onClick={closeMenu}
               >
                 {item.label}
               </a>
@@ -108,7 +110,7 @@ export function AppHeader({ roleNav, currentPath, dataSourceLabel, account, notC
               Sign out
             </button>
           ) : roleNav ? (
-            <a className="app-header__link" href={href('/')}>
+            <a className="app-header__link" href={href('/')} onClick={closeMenu}>
               Change role
             </a>
           ) : null}
