@@ -2,8 +2,8 @@
 
 ## 1. Document Control
 
-- Version: 0.2
-- Date: December 20, 2026
+- Version: 0.3
+- Date: December 21, 2026
 - Status: Draft — planning and coordination
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
@@ -180,9 +180,13 @@ This is expected output, not a recorded rehearsal result.
 - A destructive reset is permitted only after confirming
   that the selected jury project and volumes are disposable.
 
-LAN compatibility correction PR #332 remains under review.
-Prefer host-local browser execution until the required
-non-loopback demonstration behavior is verified.
+LAN compatibility correction PR #332 was reviewed and
+merged; S4-39 (#259) is closed. Non-loopback browser
+verification was reported in the PR.
+
+Host-local browser execution remains the preferred fallback.
+The actual jury environment and LAN behavior must still
+be verified during rehearsal.
 
 The commands above are documented but have not been
 executed as part of this runbook revision.
@@ -328,6 +332,13 @@ the final implementation and verified evidence.
 | Demo fixture baseline | S4-11 |
 | Final release identity | S4-34 |
 
+PR #330 merged automated browser testing into CI.
+Develop CI #914 succeeded at b7dfa33, with 11/11
+Chromium and 11/11 Firefox scenarios reported successful.
+
+These results are interim integration evidence, not
+verification of the Final release or jury rehearsal.
+
 Only verified results from the applicable revision
 may be presented as Final evidence.
 
@@ -441,6 +452,8 @@ Actual jury presentation: NOT YET PERFORMED.
 - [Reconciled README revision](https://github.com/seng321-7th-team/PantryChef/blob/b5a4c2b1b398555bb6fb16cec2e21d27940b9993/README.md)
 - [README post-merge CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/50609532760)
 - [LAN integration correction](https://github.com/seng321-7th-team/PantryChef/pull/332)
+- [Automated E2E CI integration](https://github.com/seng321-7th-team/PantryChef/pull/330)
+- [Develop CI #914](https://github.com/seng321-7th-team/PantryChef/actions/runs/50671922268)
 
 ## 17. Revision History
 
@@ -448,3 +461,4 @@ Actual jury presentation: NOT YET PERFORMED.
 | --- | --- | --- |
 | 0.1 | December 19, 2026 | Initial runbook and rehearsal planning draft |
 | 0.2 | December 20, 2026 | Reconciled Docker, README and isolated fixture preparation instructions |
+| 0.3 | December 21, 2026 | Updated merged LAN correction and interim E2E CI evidence |
