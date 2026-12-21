@@ -3,7 +3,7 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.1
+**Version:** 0.2
 **Date:** 21 December 2026
 **Status:** Draft acceptance candidate
 
@@ -73,8 +73,7 @@ These results are limited to the observed desktop states.
 They do not independently establish all workflow mutations,
 negative authorization cases or responsive behavior.
 
-Desktop screenshots were captured locally during the review.
-Their publication as GitHub evidence remains pending.
+Five desktop screenshots are published in the [Product Owner verification evidence](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7923497410).
 
 ## 5. Automated Browser Verification
 
@@ -178,7 +177,7 @@ completed interactive Figma verification.
 | F-03 | Complete history and audit evidence not reconciled | Open verification gate | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link relevant integration and implementation evidence |
 | F-04 | Formal requirements freeze pending | Dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements after PR #310 approval |
 | F-05 | Local npm installation reported 19 advisories: 1 low and 18 moderate | Triage pending; release impact undetermined | Ayse / Emre | Security and dependency quality | Assess affected dependency paths and record disposition |
-| F-06 | Local desktop screenshots not yet published | Evidence gap | Burcu | PO-UI-01 through PO-UI-08 | Attach sanitized screenshots and record permanent evidence links |
+| F-06 | Desktop screenshot evidence published | Resolved | Burcu | PO-UI-01 through PO-UI-08 | Five screenshots attached to PR #338; independent review pending |
 
 No release-blocking product defect was observed in the
 executed desktop checks or cited browser scenarios.
