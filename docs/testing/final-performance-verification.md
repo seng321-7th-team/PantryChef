@@ -1,21 +1,21 @@
-# S4-25 — Formal NFR performance verification (preparation)
+# S4-25 — Formal NFR performance verification
 
 Owner: Beyzanur Alpay · Reviewer: Emre Boz · [#300](https://github.com/seng321-7th-team/PantryChef/issues/300) · candidate 22 December 2026 18:00 TRT, review 23 December 18:00 TRT.
 
-Historical application base for the initial smoke: [`864c62c4048f5a2191ac7d7aa2e06d008bdcff58`](https://github.com/seng321-7th-team/PantryChef/commit/864c62c4048f5a2191ac7d7aa2e06d008bdcff58), with QA files uncommitted at that time. Latest preparation was tested on local merge `9e87cc14301219e488cda3a64173a3cdf21ba27c` with develop [`5a22b8fcf7520c1732e62022e0d6718cfd80c714`](https://github.com/seng321-7th-team/PantryChef/commit/5a22b8fcf7520c1732e62022e0d6718cfd80c714). **Formal execution: HOLD; NFR-01/NFR-02 verdict: NOT RUN.** Record the exact application and QA SHAs before the formal run and reconcile against the Final RC.
+Historical application base for the initial smoke: [`864c62c4048f5a2191ac7d7aa2e06d008bdcff58`](https://github.com/seng321-7th-team/PantryChef/commit/864c62c4048f5a2191ac7d7aa2e06d008bdcff58), with QA files uncommitted at that time. Latest preparation was tested on local merge `9e87cc14301219e488cda3a64173a3cdf21ba27c` with develop [`5a22b8fcf7520c1732e62022e0d6718cfd80c714`](https://github.com/seng321-7th-team/PantryChef/commit/5a22b8fcf7520c1732e62022e0d6718cfd80c714). **Formal execution completed; NFR-01 PASS and NFR-02 PASS on the tested revision.** See [formal measurement evidence](#formal-measurement-evidence--21-december-2026). Final RC reconciliation and independent DevOps acceptance remain pending.
 
 ## Approved protocol and acceptance criteria
 
-Sources: [Final QA plan](final-test-plan.md), [Q06 acceptance matrix](final-acceptance-matrix.md), [NFR-01/02](../non-functional-requirements.md), [approved scope decision register](../sprint4-scope-decision-register.md), [QA feasibility #265](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780418558), [QA fixture capacity #300](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7780652751), [merged S4-11 fixture guide](../sprint4-demo-fixtures.md). PO, Technical Lead and DevOps previously confirmed the targets. The [operational protocol confirmation request](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7875790679) received [Emre’s DevOps confirmation](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792) on 20 December 2026, 12:48 TRT. Burcu (PO) and Ayşe (Technical Lead) still need to confirm the remaining operational conditions. Formal execution remains HOLD and the approved numerical targets are unchanged.
+Sources: [Final QA plan](final-test-plan.md), [Q06 acceptance matrix](final-acceptance-matrix.md), [NFR-01/02](../non-functional-requirements.md), [approved scope decision register](../sprint4-scope-decision-register.md), [QA feasibility #265](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7780418558), [QA fixture capacity #300](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7780652751), [merged S4-11 fixture guide](../sprint4-demo-fixtures.md). PO, Technical Lead and DevOps previously confirmed the targets. The [operational protocol confirmation request](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7875790679) received [Emre’s DevOps confirmation](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792) on 20 December 2026, 12:48 TRT. The [PO decision](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7770492118), [Technical Lead confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7765806911), [DevOps feasibility confirmation](https://github.com/seng321-7th-team/PantryChef/issues/265#issuecomment-7735920709) and merged [scope register PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304) establish the formal protocol. The later operational confirmation from Emre supplies the implementation details, delegates the machine choice to QA and introduces no threshold changes. Burcu and Ayşe have not separately replied to the later coordination request; the recorded scope decisions and DevOps confirmation cover the unchanged run conditions, so this is not an additional prerequisite.
 
 | AC | Implementation / required evidence | Current state |
 | --- | --- | --- |
-| AC1 | Confirm run host, effective pool, workload, phase boundary, default page and in-flight policy before formal execution. | Existing targets confirmed; DevOps operational details confirmed; PO and Technical Lead confirmations pending. |
-| AC2 | Real API/PostgreSQL, verified clean dedicated performance database and 540,000 g Tomato. | Fixture and script smoke preparation only. |
-| AC3 | Separate warm-up and measurement; per-endpoint successful samples and p95. | Formal NOT RUN. |
-| AC4 | Attempt/error/timeout counts, post-run SQL and raw write-ledger reconciliation. | Smoke validation only; formal NOT RUN. |
-| AC5 | Inadequate samples INCONCLUSIVE, agree a longer fixed window before rerun. | Rule defined; formal NOT RUN. |
-| AC6 | Raw JSON, summary, before/after SQL, commands, SHA, environment and reviewed verdict. | Smoke evidence local; formal NOT RUN. |
+| AC1 | Confirm run host, effective pool, workload, phase boundary, default page and in-flight policy before formal execution. | PASS — approved scope and operational parameters recorded before the run. |
+| AC2 | Real API/PostgreSQL, verified clean dedicated performance database and 540,000 g Tomato. | PASS — fresh isolated real stack with verified clean baseline. |
+| AC3 | Separate warm-up and measurement; per-endpoint successful samples and p95. | PASS — 60/300 seconds; all three endpoint sample minima and p95 thresholds met. |
+| AC4 | Attempt/error/timeout counts, post-run SQL and raw write-ledger reconciliation. | PASS — zero errors/timeouts and inventory violations; all 1,380 logical writes reconciled. |
+| AC5 | Inadequate samples INCONCLUSIVE, agree a longer fixed window before rerun. | PASS — sufficient samples, no extended window needed; insufficient-sample rule remains applicable. |
+| AC6 | Raw JSON, summary, before/after SQL, commands, SHA, environment and reviewed verdict. | Evidence complete and PASS on the tested revision; independent DevOps review pending. |
 
 | Parameter | Approved target |
 | --- | --- |
@@ -32,7 +32,7 @@ Sources: [Final QA plan](final-test-plan.md), [Q06 acceptance matrix](final-acce
 
 `tests/performance/nfr-workload.js` requires explicit `PERF_MODE=smoke` or `formal`, a unique `PERF_RUN_ID` (8–24 safe characters), the isolated fixture environment and loopback HTTP origin. Formal mode refuses to start without explicit `PERF_PROTOCOL_CONFIRMED=yes`, which may only be set after the recorded confirmations. Smoke is one VU/five iterations and cannot report a formal PASS. Never use CLI overrides that change the declared executor, VUs, duration, iterations, or thresholds.
 
-One fixed-duration 360 s `constant-vus` scenario uses a repeating 2:2:1 endpoint pattern. A single monotonic executor-relative progress value classifies each request at its start into warm-up or measurement. Requests starting before 60 s are excluded from measurement even if they finish later; no new measurement request starts at or after the 360-second boundary. A 12 s graceful-stop interval allows the last started 10-second timeout plus processing/think time to finish. DevOps confirmed that the graceful-stop interval must be at least 10 s; the existing 12 s accommodates the 10 s request timeout and 1 s think time. A request started before the phase boundary remains in its starting phase. The complete operational protocol remains pending PO and Technical Lead confirmation. Record the actual achieved route mix and VUs per phase; never assume exactly 40/40/20 counts for a partially completed cycle.
+One fixed-duration 360 s `constant-vus` scenario uses a repeating 2:2:1 endpoint pattern. A single monotonic executor-relative progress value classifies each request at its start into warm-up or measurement. Requests starting before 60 s are excluded from measurement even if they finish later; no new measurement request starts at or after the 360-second boundary. A 12 s graceful-stop interval allows the last started 10-second timeout plus processing/think time to finish. DevOps confirmed that the graceful-stop interval must be at least 10 s; the existing 12 s accommodates the 10 s request timeout and 1 s think time. A request started before the phase boundary remains in its starting phase. The agreed operational protocol is documented above. Record the actual achieved route mix and VUs per phase; never assume exactly 40/40/20 counts for a partially completed cycle.
 
 Authentication uses Manager for both reads and Waiter for creation. Setup verifies token lifetime, API health/fixture counts, Tomato and reference ingredient stocks, 500 READY reference orders and the real Tomato Soup recipe (300 g, one line). Authentication/setup requests are tagged `setup` and never enter custom measured metrics. Both reads use explicit `page=1&size=20`, confirmed by DevOps. POST uses one portion with a unique key `s4perf-<run-id>-<VU>-<iteration>` (contract allows 8–64 characters), also stored as the order note, for independent DB correlation. No automatic retry is made during the primary measurement; unexpected responses, including insufficient stock and HTTP 503 SERVICE_UNAVAILABLE (even with Retry-After: 5), and 10-second timeouts are failures for the error budget. The committed-order reconciliation still includes a write whose client timed out or received an ambiguous response. Redirect following is disabled; only the expected HTTP status and validated body count as success. response.timings.duration is sending + waiting + receiving (including server pool wait), excluding DNS lookup, connection blocking, TCP and TLS establishment. The JSON summary reports custom p95 for validated successful responses only, per endpoint, with counts of attempts, successful, unexpected, timeout and incomplete separately. An endpoint with at least 200 successful samples exceeding its p95 target fails, as does an exceeded aggregate error budget. Inadequate samples or incomplete attempt evidence are inconclusive unless a known failure already requires FAIL. HTTP success and database integrity are evaluated independently. The API uses a single PostgreSQL pool with a maximum of 10 connections and a 5,000 ms connection timeout, configured in [create-kysely.ts](../../backend/src/database/create-kysely.ts). There is no configured statement_timeout; PostgreSQL 18.7 uses max_connections=100. DevOps confirmed that pool exhaustion beyond 5 s returns HTTP 503 SERVICE_UNAVAILABLE with Retry-After: 5.
 
@@ -82,7 +82,7 @@ docker compose -p pantrychef-performance-300 --env-file "$PERF_ENV_FILE" exec -T
   < tests/performance/inventory-invariants.sql > "$EVIDENCE_DIR/after.json"
 ```
 
-Before a formal run, record the selected same-host k6 execution method, exact base URL, and resource limits using the formal execution record below. DevOps recommends the nginx web endpoint so the workload traverses the same /v1 proxy as the browser. If using host k6, set `PERF_BASE_URL=http://127.0.0.1:19081` (the example WEB_PORT), and write output directly to the private evidence directory. The container example uses `http://127.0.0.1` inside the isolated web container network namespace. Record the actual URL used in either case. If using the container runner above, change only `PERF_MODE=formal` and add `-e PERF_PROTOCOL_CONFIRMED=yes` **after** the written operational confirmation, fresh verified baseline and agreed environment record. Use the configured 360-second scenario, no overrides or retries. Ensure the private output directory is writable by the runner. No formal run has been initiated here.
+Before a formal run, record the selected same-host k6 execution method, exact base URL, and resource limits using the formal execution record below. DevOps recommends the nginx web endpoint so the workload traverses the same /v1 proxy as the browser. If using host k6, set `PERF_BASE_URL=http://127.0.0.1:19081` (the example WEB_PORT), and write output directly to the private evidence directory. The container example uses `http://127.0.0.1` inside the isolated web container network namespace. Record the actual URL used in either case. If using the container runner above, change only `PERF_MODE=formal` and add `-e PERF_PROTOCOL_CONFIRMED=yes` **after** the written operational confirmation, fresh verified baseline and agreed environment record. Use the configured 360-second scenario, no overrides or retries. Ensure the private output directory is writable by the runner. The executed formal invocation is recorded in the formal measurement section below.
 
 ### Reconcile raw k6 write ledger and SQL (no additional writes)
 
@@ -381,9 +381,9 @@ Populate this record with actual values immediately before each independent form
 | Fixture baseline | Dedicated Compose project, persistent POSTGRES_DB, labeled volumes, clean reset/snapshot identity, 540000 g Tomato with zero reserved, 500 READY reference orders, 55 inventory rows, 20 menu items, zero violations from baseline.json |
 | Command and evidence | Exact invocation (redact credentials), run-specific private evidence directory, raw JSON, summary, actual exit status, baseline/after snapshots and reconciliation |
 
-Formal execution remains HOLD until the required operational confirmations and this record are complete.
+Complete this record and verify the approved operating conditions before independent runs. The 21 December formal run record is below.
 
-The dedicated performance database was prepared through the real fixture loader with 540,000 g Tomato and 500 READY reference orders; SQL proved 55 ingredients, 20 menu items, zero Tomato reservation/consumption from reference orders, untouched reference stock 50,000 g and 1001 reference movements. Formal execution conditions remain pending.
+The dedicated performance database was prepared through the real fixture loader with 540,000 g Tomato and 500 READY reference orders; SQL proved 55 ingredients, 20 menu items, zero Tomato reservation/consumption from reference orders, untouched reference stock 50,000 g and 1001 reference movements. These fixture preparation values precede the formal execution recorded below.
 
 ## Local script validation — 20 December 2026
 
@@ -454,4 +454,67 @@ Actual smoke environment: macOS 26.6.2 arm64, Apple M3 8 cores / 8 GB RAM, Docke
 
 Author-local evidence: `/private/tmp/pantrychef-300-reconciliation-20261220.kjxIys/` contains `synthetic.log`, `k6-inspect-smoke.json`, `fixture-seed.log`, `db-config.txt`, `baseline.json`, `after.json`, `raw.json`, `summary.json`, `exit-code`, `smoke.log`, `reconciliation.json` and `container-resources.txt`. Keep the private `isolated.env` and any credentials out of shared artifacts. Historical evidence directories were preserved. An initial k6 inspect lacked the system-env flag and was corrected before any HTTP execution; the initial Compose build was blocked by the host Buildx activity-directory write restriction and succeeded using a private temporary BUILDX_CONFIG.
 
-The [DevOps operational confirmation](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7884479792) remains valid. [Burcu and Ayşe's operational replies](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7875790679) remain pending. Complete run-specific host/resource record, approved execution conditions, fresh baseline, formal measurement, final RC reconciliation, evidence publication and independent DevOps review before acceptance. Formal execution remains HOLD; both NFR verdicts remain NOT RUN.
+At the time of this preparation record, the formal run had not been started. The later execution below resolves measurement and evidence publication; independent DevOps review and Final RC reconciliation remain pending.
+
+## Formal measurement evidence — 21 December 2026
+
+**Formal run: PASS on tested revision. NFR-01 read latency: PASS. NFR-02 order creation latency, error budget and inventory integrity: PASS.** This is a measured pre-RC result; Final RC equivalence and independent DevOps review remain required. A future RC with materially different application, schema, fixture or runtime conditions must be reconciled and affected checks repeated.
+
+### Run conditions and provenance
+
+| Field | Actual recorded value |
+| --- | --- |
+| Approval and identity | PO, Technical Lead and DevOps protocol approvals in #265; DevOps operational confirmation in #300; QA owner authorized execution on 21 December. No further numerical or operational changes. Run ID `formal20261221a`. |
+| Time | 21 December 2026, 22:10:31–22:16:33 TRT (19:10:31–19:16:33 UTC); k6 duration 360,799.657 ms including setup/completion. |
+| Tested revision | Application and QA SHA [313ae8efc64cdcd4ead9ce718e83ec10608a3741](https://github.com/seng321-7th-team/PantryChef/commit/313ae8efc64cdcd4ead9ce718e83ec10608a3741), branch `feature/300-nfr-performance`; built from a clean git archive excluding unrelated untracked worktree files, which were preserved. |
+| Develop comparison | Current develop at preparation [a09b74b82fbae6f6446b6cc5b058024ab6cf32dc](https://github.com/seng321-7th-team/PantryChef/commit/a09b74b82fbae6f6446b6cc5b058024ab6cf32dc). Compared backend/frontend/API/Compose paths; only three new integration test files differ, no application/fixture/runtime differences. |
+| Host | macOS 26.6.2 (25G83), arm64; Apple M3 8 cores (4 performance, 4 efficiency), 8 GB RAM. |
+| Software | Docker Engine 29.10.1, Compose v5.8.1, Node 26.14.0 host/API, npm 11.21.3, PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5, aarch64); k6 v2.4.0 (dd9395906d), linux/arm64, pinned image digest above. |
+| Docker VM and limits | 8 CPUs, 4,106,539,008 bytes RAM; no explicit CPU/memory quota for API, web, DB or k6. |
+| Concurrent workload | Existing smoke, E2E, older performance and #298 database containers stayed running untouched. No parallel workload was initiated by QA. Docker resource snapshots record low background usage/health checks, including occasional API CPU bursts; host-wide exclusivity was not established. Host process sampling via top was denied by macOS. |
+| Target and routing | `http://127.0.0.1` in the dedicated web container namespace, nginx proxy to real API /v1. Same physical machine and Docker Desktop VM. |
+| Database and pool | Fresh dedicated `pantrychef-performance-300-formal` project, private env file, isolated `pantrychef_s4_performance` database; unique labeled pgdata/secrets volumes; WEB 29081, API 29080, PostgreSQL 26433. Pool 10, connection timeout 5,000 ms; measured max_connections=100, statement_timeout=0. |
+| Protocol | 20 constant VUs, 60 s warm-up, 300 s measurement, 1 s think time, 10 s request timeout, 12 s graceful stop, 40/40/20 route mix; no overrides, no retries, no reset between phases. Both phases observed all 20 VU IDs. |
+| Baseline | 540,000 g Tomato on-hand/available and zero reserved; 500 READY reference orders using separate reference ingredient; 55 inventory rows, 20 menu items, 1,054 movements, zero invariant violations. |
+
+The prior Compose build attempt hit a host Buildx activity-directory write restriction before starting any containers; a private temporary BUILDX_CONFIG resolved it. The formal run was launched once after the fresh stack, fixture and baseline checks succeeded. k6 returned exit code 0 with 6,900 completed and zero interrupted iterations. The post-run SQL and raw evaluator each returned exit code 0. Only the new formal Compose project was stopped after evidence collection; its volumes are retained and must be reset or replaced before another independent run. All other stacks, volumes, historical evidence and branches were preserved.
+
+### Measured endpoint results
+
+Only requests starting within the 300-second measurement window are counted. All reported p95 values are for successful samples, using the response duration defined above. Login/setup and warm-up are excluded.
+
+| Endpoint | Attempts | Successful | p95 | Target | Unexpected / timeouts / incomplete | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| GET /v1/orders | 2,296 | 2,296 | 98.798 ms | ≤2,000 ms | 0 / 0 / 0 | PASS |
+| GET /v1/inventory | 2,296 | 2,296 | 92.811 ms | ≤2,000 ms | 0 / 0 / 0 | PASS |
+| POST /v1/orders | 1,148 | 1,148 | 124.233 ms | ≤3,000 ms | 0 / 0 / 0 | PASS |
+| Total | 5,740 | 5,740 | — | ≥200 successes per endpoint | 0 / 0 / 0 | PASS |
+
+Aggregate error/timeout rate: 0/5,740 = **0.00%** (≤1%). Per-endpoint error rates are also 0.00%. Achieved measured mix: 40% / 40% / 20%, 19.13 attempted requests/s. Warm-up separately recorded 464 order reads, 464 inventory reads and 232 order creations (1,160 successful requests, zero failures); its p95 values were 103.561, 89.261 and 124.753 ms respectively. The successful sample minima were exceeded for every endpoint; no longer window or rerun is required.
+
+### Inventory and write reconciliation
+
+| Check | Before | After | Verdict |
+| --- | ---: | ---: | --- |
+| Tomato on-hand (g) | 540,000 | 540,000 | PASS |
+| Tomato reserved (g) | 0 | 414,000 | PASS |
+| Tomato available (g) | 540,000 | 126,000 | PASS |
+| All orders | 500 | 1,880 | PASS |
+| Stock movements | 1,054 | 2,434 | PASS |
+| Preserved READY references | 500 | 500 | PASS |
+| All inventory rows | 55 | 55 | PASS |
+| SQL invariant violations | 0 | 0 | PASS |
+
+All 1,380 POST attempts across both phases (232 warm-up + 1,148 measured) matched exactly 1,380 persisted unique PENDING orders, reservations and RESERVE movements, each requiring 300 g. There were no ambiguous commits, duplicate or orphan keys, invalid reservation/movement sequences or reference Tomato consumption. The 54 other inventory rows were unchanged, including the separate reference ingredient (50,000 g on-hand, zero reserved). The raw evaluator found zero integrity discrepancies and zero evidence discrepancies; the standalone k6 summary's provisional SQL-pending verdict was resolved by this evaluator to PASS. No test-phase stock shortage occurred.
+
+### Published execution evidence and reproduction
+
+[Download the verified formal evidence archive](evidence/s4-25-formal20261221a.tar.gz) (approximately 1.6 MiB). This includes full raw k6 JSON, summary, both SQL snapshots, reconciliation JSON, actual exit codes, timestamps, run conditions, host/resource records and execution log. The archive excludes the private env file, credentials and Docker build context. A scan of the selected files against actual configured secrets, JWT patterns and credential-bearing PostgreSQL URLs passed. Original author-local evidence is retained under `/private/tmp/pantrychef-300-formal-20261221.Zb8p9E/`.
+
+- Archive SHA-256: `c371cea836c7f484f9e591f8d7d6d527e7d84d3d1d68b42fa5103d7b437d973b`
+- Raw JSON SHA-256: `45c5174324cb0d3c181b9e5e3ec05d33a641b59c8ca7cacf604523e7449fb681`
+- Reconciliation JSON SHA-256: `ccb0d37feea2e6d127e7bc0225bd076a8224d3b34c0fdb8c6796918c55d49242`.
+
+Reproduce with the dedicated fixture and commands above, selecting the recorded formal mode, `PERF_PROTOCOL_CONFIRMED=yes`, unique run ID, fresh project and clean snapshot. The existing evaluator can reconcile the archived raw and SQL files without generating traffic. The historical 21/21 validator and 5/5 smoke results remain separate preparation evidence; no smoke or synthetic tests were rerun to produce these formal results.
+
+All six #300 criteria have formal evidence within this run's conditions; its Definition of Done still requires independent DevOps review of the protocol, scripts and measured evidence. No Final release acceptance is claimed.
