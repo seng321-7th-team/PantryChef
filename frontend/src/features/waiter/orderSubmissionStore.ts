@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { OrdersService } from '../../api/ordersService';
+import { randomUuid } from '../../api/randomUuid';
 import type { Order, OrderCreate } from '../../api/types';
 import {
   isDefiniteRejection,
@@ -181,7 +182,7 @@ export function createOrderSubmissionStore(
   service: Pick<OrdersService, 'createOrder'>,
   options: OrderSubmissionStoreOptions = {},
 ): OrderSubmissionStore {
-  const createKey = options.createIdempotencyKey ?? (() => crypto.randomUUID());
+  const createKey = options.createIdempotencyKey ?? (() => randomUuid());
   const unloadTarget = options.unloadTarget === undefined ? defaultUnloadTarget() : options.unloadTarget;
   const now = options.now ?? Date.now;
   const timers = options.timers ?? defaultTimers;

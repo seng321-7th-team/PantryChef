@@ -308,16 +308,22 @@ describe('command line', () => {
   const script = fileURLToPath(new URL('junit-summary.mjs', import.meta.url));
   const folder = mkdtempSync(join(tmpdir(), 'junit-summary-'));
   after(() => rmSync(folder, { recursive: true, force: true }));
-  const run = (name, content) => {
+  const run = (name, content, env = {}) => {
     const file = join(folder, name);
     if (content !== undefined) writeFileSync(file, content);
-    return spawnSync(process.execPath, [script, file], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+    return spawnSync(process.execPath, [script, file], { encoding: 'utf8', env: { PATH: process.env.PATH, ...env } });
   };
 
   test('prints the table and exits with 0 for a valid report', () => {
     const result = run('valid.xml', jestReport);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /\| \*\*All 2 files\*\* \| 4 \| 2 \| 1 \| 1 \| 12.5 s \|/);
+  });
+
+  test('uses REPORT_TITLE as the heading', () => {
+    const result = run('playwright.xml', playwrightReport, { REPORT_TITLE: 'E2E tests (chromium)' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^### E2E tests \(chromium\)\n/);
   });
 
   test('fails when the report was not created', () => {
