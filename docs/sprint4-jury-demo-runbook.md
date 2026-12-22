@@ -2,8 +2,8 @@
 
 ## 1. Document Control
 
-- Version: 0.3
-- Date: December 21, 2026
+- Version: 0.4
+- Date: December 22, 2026
 - Status: Draft — planning and coordination
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
@@ -44,6 +44,12 @@ must be verified before rehearsal.
 
 Questions and architectural defense are additional,
 subject to the official presentation format.
+
+The merged DevOps walkthrough (#334) proposes about
+six minutes, while this draft allocates three minutes.
+Confirm the official presentation duration and agree
+on the final allocation with all six members before
+the rehearsal. No timing change is authorized yet.
 
 ## 4. Individual Contribution Demonstration
 
@@ -108,6 +114,7 @@ In a fresh demonstration checkout, configure `.env`
 before the first startup:
 
 ```dotenv
+COMPOSE_PROJECT_NAME=pantrychef-jury
 POSTGRES_DB=pantrychef_s4_jury_demo
 VITE_ORDERS_MODE=http
 ```
@@ -122,6 +129,7 @@ Bash-compatible shell (Git Bash on Windows).
 From the repository root:
 
 ```bash
+docker compose -p pantrychef-jury build
 docker compose -p pantrychef-jury up -d --wait
 docker compose -p pantrychef-jury ps
 curl -fsS http://localhost/v1/health
@@ -155,6 +163,12 @@ unset URL PW
 Adjust the translated database URL if POSTGRES_PORT
 differs from 5432. Adjust the browser and health URL
 if WEB_PORT differs from 80.
+
+After successful fixture verification, prepare a
+dedicated jury backup using the same Compose project.
+
+Retrieve demo credentials privately. Do not display
+passwords, tokens or database URLs on the jury screen.
 
 The explicit 1000 g setting matches the jury default.
 Expected loader output:
@@ -296,6 +310,12 @@ Account creation, role changes, password management
 and physical account deletion remain outside the
 approved reduced Staff administration scope.
 
+API contract 0.5.1 was merged through PR #335.
+The standalone reservation read endpoints and
+POST /users are explicitly planned, not implemented
+in the Final release. Reservation business behavior
+within order creation remains in scope.
+
 ## 9. Architectural Defense Question Bank
 
 1. Why is ingredient reservation separate from consumption?
@@ -338,6 +358,33 @@ Chromium and 11/11 Firefox scenarios reported successful.
 
 These results are interim integration evidence, not
 verification of the Final release or jury rehearsal.
+
+### 10.1 December 22 — Provisional Evidence Update
+
+Develop CI #961 passed all eight jobs at 76b9f80.
+Verified results include:
+
+- PostgreSQL integration: 379/379 across 40 suites.
+- Frontend tests: 1195/1195.
+- Chromium and Firefox: 11/11 each.
+- Backend unit-only line coverage: 83.04 percent.
+- Sonar Quality Gate: passed.
+
+S4-24 automated E2E and S4-25 performance verification
+are complete within their approved scopes.
+
+Formal performance evidence records 5740 successful
+measured requests with zero errors at its tested
+revision. RC applicability must be reconciled separately.
+
+PR #340 History improvement was independently verified
+by the Scrum Master against a real local NestJS API
+and isolated PostgreSQL 18.7, with 63/63 Inventory tests
+and a successful +1000 g Tomato adjustment.
+This was not a jury rehearsal or Docker verification.
+
+QA PRs #344 and #345 remain draft.
+Exact-RC acceptance and release authorization remain pending.
 
 Only verified results from the applicable revision
 may be presented as Final evidence.
@@ -413,10 +460,10 @@ An empty register does not establish that no risks exist.
 | --- | --- | --- |
 | S4-06 | Product demonstration dependency | Reconciliation pending |
 | S4-11 | Fixture dependency | Merged; issue closed |
-| S4-21 | Architecture defense dependency | Reconciliation pending |
-| S4-41 | Final implementation dependency | Reconciliation pending |
+| S4-21 | Architecture defense dependency | PR #341 open; review pending |
+| S4-41 | Final implementation dependency | #340 merged; #342 draft pending RC smoke |
 | S4-28 | QA presentation coordination | Pending |
-| S4-35 | Docker and fixture coordination | README merged; final clean-machine verification pending |
+| S4-35 | Docker and fixture coordination | README and #334 walkthrough merged; clean-machine verification pending |
 | S4-42 | Frontend presentation coordination | Pending |
 
 S4-11 merge revision:
@@ -455,6 +502,14 @@ Actual jury presentation: NOT YET PERFORMED.
 - [Automated E2E CI integration](https://github.com/seng321-7th-team/PantryChef/pull/330)
 - [Develop CI #914](https://github.com/seng321-7th-team/PantryChef/actions/runs/50671922268)
 
+- [Merged DevOps walkthrough #334](https://github.com/seng321-7th-team/PantryChef/pull/334)
+- [API and architecture synchronization #335](https://github.com/seng321-7th-team/PantryChef/pull/335)
+- [Architecture defense candidate #341](https://github.com/seng321-7th-team/PantryChef/pull/341)
+- [Final E2E evidence #337](https://github.com/seng321-7th-team/PantryChef/pull/337)
+- [Formal performance evidence #331](https://github.com/seng321-7th-team/PantryChef/pull/331)
+- [Independent History review #340](https://github.com/seng321-7th-team/PantryChef/pull/340#pullrequestreview-6449742180)
+- [Develop CI #961](https://github.com/seng321-7th-team/PantryChef/actions/runs/51122002607)
+
 ## 17. Revision History
 
 | Version | Date | Description |
@@ -462,3 +517,4 @@ Actual jury presentation: NOT YET PERFORMED.
 | 0.1 | December 19, 2026 | Initial runbook and rehearsal planning draft |
 | 0.2 | December 20, 2026 | Reconciled Docker, README and isolated fixture preparation instructions |
 | 0.3 | December 21, 2026 | Updated merged LAN correction and interim E2E CI evidence |
+| 0.4 | December 22, 2026 | Reconciled pre-freeze evidence, DevOps walkthrough and Final API scope |
