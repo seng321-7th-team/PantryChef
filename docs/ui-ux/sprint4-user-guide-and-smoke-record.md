@@ -25,11 +25,11 @@ Every user signs in first (`scr-01-login`). Each role sees only its own menu; th
 | Waiter | New order | `#/waiter/new-order` | Pick dishes with portions available, set a table, send to the kitchen, follow and cancel own open orders | `scr-02a`–`02d` | U1, U2 |
 | Waiter | Orders | `#/waiter/orders` | Own active and today's orders; cancel; late cancel only with the permission | `scr-05c`, `05f`–`05h` | U2 |
 | Chef | Kitchen | `#/chef/kitchen` | Move orders from Pending to Preparing to Ready; the board updates every 20 s | `scr-03a`–`03e` | U3, U4 |
-| Manager | Inventory | `#/manager/inventory` | Stock levels, low-stock banner and filter, create, edit, deactivate, adjust, history | `scr-04a`–`04l` | U5, U6, U10 |
+| Manager | Inventory | `#/manager/inventory` | Stock levels, low-stock banner and filter, create, edit, deactivate, adjust, history | `scr-04a`–`04i`; History: see section 4 | U5, U6, U10 |
 | Manager | Recipes | `#/manager/recipes` | Menu items, recipe versions, edit a recipe, archive and restore | `scr-06a`, `06b` | U8 |
-| Manager | New menu item | `#/manager/recipes/new` | Create a menu item with its first recipe | `scr-06c`–`06h` | U11 |
+| Manager | New menu item | `#/manager/recipes/new` | Create a menu item with its first recipe | `scr-06c`, `06e`, `06f`, `06h` | U11 |
 | Manager | Orders & audit | `#/manager/orders` | Active and today's orders, cancel and late cancel, audit log | `scr-05a`, `05b`, `05d`, `05e` | U7 |
-| Manager | Staff permissions | `#/manager/staff` | List and filter accounts, activate or deactivate, grant or remove late cancel | `scr-08a`–`08e` | U12 |
+| Manager | Staff permissions | `#/manager/staff` | List and filter accounts, activate or deactivate, grant or remove late cancel | `scr-08a` (more than Figma shows: see section 4) | U12 |
 
 ## 3. Demo steps
 
@@ -53,6 +53,11 @@ Recheck each one on the release candidate.
 - No account creation, role change, password management or account deletion in the app.
 - The only permission is `ORDER_LATE_CANCEL`.
 
+**Differences from Figma**
+- Inventory History: Figma (`scr-04j`, `scr-04k`) shows a page of its own with the tabs Stock movements and Reservations and filters for ingredient, order, type and date. The app shows the history as a panel below the stock list, newest first, with Newer and Older paging and no filters. The Reservations tab is not built: the reservation read operations are outside the Final scope ([freeze record, section 8.2](../sprint4-requirements-freeze.md)).
+- Staff permissions: Figma (`scr-08a`) shows only the active waiters and one late-cancel toggle. The app lists all accounts with role and account filters, and each row opens a Manage dialog (late cancel with Save and Undo, activate or deactivate; a manager cannot deactivate their own account). Figma has no frames for these parts.
+- The Inventory History button has the same plain look as "Low stock only" (blue text in Figma) and is highlighted while the list is open, which Figma does not show.
+
 **Deployment and browsers**
 - Plain HTTP on one machine; no HTTPS in this release (IR-10, ADR-003).
 - The fix for opening the app as `http://<IP>` ([#332](https://github.com/seng321-7th-team/PantryChef/pull/332)) was checked in Chromium in Docker only. A real second device and Safari are not tested.
@@ -68,7 +73,7 @@ Recheck each one on the release candidate.
 
 - Orders & audit: the audit log does not reload after a cancellation on the same page; the new entry appears only after the page is loaded again (seen on `d59744c`).
 
-- Recipes, Version history: every non-current version reads "Kept by existing orders created with vN", also when no order used it (v2 in this run).
+- Recipes, Version history: as in Figma (`scr-06a`), every non-current version reads "Kept by existing orders created with vN". The text is fixed and does not check whether an order used that version (v2 in this run, none did).
 - New menu item and Edit recipe: the ingredient list is one plain select with all active ingredients (55 in the jury data). At 375 px the list is long; Tomato is at the end. Typing the first letters selects it.
 - New menu item at 768 px: the quantity box is narrow.
 
