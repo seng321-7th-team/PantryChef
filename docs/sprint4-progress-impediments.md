@@ -1575,3 +1575,108 @@ violations. Complete SLA intervals are not asserted.
 **Record status:** December 21 closing monitoring
 completed. S4-10 remains In Progress. Feature freeze,
 Final RC verification and release acceptance remain pending.
+
+## 27. December 22 — Progress and Pre-Freeze Readiness
+
+### 27.1 Progress Snapshot
+
+| Task | Evidence | Status |
+| --- | --- | --- |
+| S4-24 #299 | PR #337 | Merged; issue closed |
+| S4-25 #300 | PR #331 | Merged; issue closed |
+| S4-19 #291 | PR #335 | Merged; issue open |
+| S4-35 #276 | PR #334 | Walkthrough merged; issue open |
+| S4-41 #261 | PRs #340, #342, #343 | Partial completion |
+| S4-32 #273 | QA policy confirmation | Issue open |
+| S4-04 #282 | PR #338 | Draft |
+| S4-21 #294 | PR #341 | Open |
+| S4-26 #301 | PR #344 | Draft |
+| S4-27 #302 | PR #345 | Draft |
+
+Final milestone: 22/42 closed (52.38 percent).
+20 issues remain open.
+
+Observed develop revision: 76b9f80.
+This is task completion progress, not Final acceptance.
+
+### 27.2 Verified CI Evidence
+
+Develop CI #961 completed successfully with all eight jobs.
+
+| Verification | Result |
+| --- | --- |
+| Frontend tests | 1195/1195 |
+| Backend unit tests | 1245/1245 |
+| PostgreSQL integration | 379/379 across 40 suites |
+| Backend full test execution | 1965/1965 |
+| Chromium E2E | 11/11 |
+| Firefox E2E | 11/11 |
+| Backend unit-only line coverage | 83.04 percent |
+| Frontend line coverage | 97.35 percent |
+| Sonar Quality Gate | Passed |
+
+These results apply to the recorded develop revision.
+
+### 27.3 Performance and Review Evidence
+
+S4-25 acceptance is complete within its measured scope.
+The formal performance run recorded 5740 successful
+measured requests and zero errors. Exact-RC equivalence
+must still be verified.
+
+PR #340 was independently approved by Bilgesu on
+December 21 at 22:31 UTC (December 22, 01:31 TRT).
+
+Independent verification:
+
+- Inventory tests: 63/63.
+- TypeScript validation passed.
+- Real API and isolated PostgreSQL 18.7.
+- Stock adjustment and corresponding history verified.
+- PR CI #948: eight successful jobs.
+
+The PR was subsequently merged. The interval from
+PR creation to approval was approximately 32 minutes.
+The exact formal review-request timestamp was not
+established; no team-wide SLA compliance is asserted.
+
+### 27.4 Schedule and Dependency Monitoring
+
+| Item | Owner | Status / action |
+| --- | --- | --- |
+| S4-32 #273 | Emre | Past planned review date; 5/6 criteria checked |
+| S4-04 #282 | Burcu | Draft; review due December 22 |
+| S4-06 #287 | Burcu | Candidate due December 22; no PR observed |
+| S4-19 #291 | Ayse | Merged; issue acceptance pending |
+| S4-41 #261 | Tugce | Exact-RC smoke and independent review pending |
+| S4-35 #276 | Emre | Clean-machine and secret verification pending |
+| S4-12 #268 | Bilgesu | Runbook and rehearsal preparation ongoing |
+
+QA confirmed the PR-level advisory E2E policy
+and mandatory exact-RC verification conditions.
+
+S4-26 and S4-27 candidates consolidate provisional
+evidence. The QA release verdict remains HOLD until
+the actual release candidate is verified.
+
+No new blocker or SLA breach is asserted solely
+from an open issue or a pending review.
+
+### 27.5 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/337
+- https://github.com/seng321-7th-team/PantryChef/pull/331
+- https://github.com/seng321-7th-team/PantryChef/pull/335
+- https://github.com/seng321-7th-team/PantryChef/pull/334
+- https://github.com/seng321-7th-team/PantryChef/pull/340
+- https://github.com/seng321-7th-team/PantryChef/pull/342
+- https://github.com/seng321-7th-team/PantryChef/pull/343
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/345
+- https://github.com/seng321-7th-team/PantryChef/issues/273#issuecomment-7960301206
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51122002607
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/50913415929
+
+**Record status:** Interim pre-freeze monitoring
+completed. S4-10 remains In Progress. Final RC
+verification and release authorization remain pending.
