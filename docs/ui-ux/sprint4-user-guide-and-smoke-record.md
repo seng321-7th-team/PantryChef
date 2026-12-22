@@ -1,0 +1,122 @@
+# PantryChef – User Guide and UI Smoke Record (S4-41)
+
+| Field | Value |
+|---|---|
+| Task | S4-41 Final UI Smoke & User Documentation ([#261](https://github.com/seng321-7th-team/PantryChef/issues/261)) |
+| Owner | Tuğçe Çevik |
+| Reviewer | Bilgesu Nacak |
+| Status | Smoke tour done on `d59744c`; the rerun on the release candidate is still to do (section 5) |
+
+## 1. Sources
+
+- [Figma design file, page "03 Screens v2"](https://www.figma.com/design/5qFd8FAjX4ETh6pRipr0pD/PantryChef-Prototip?node-id=45-2)
+- [Clickable prototype, from the login frame](https://www.figma.com/proto/5qFd8FAjX4ETh6pRipr0pD/PantryChef-Prototip?node-id=45-1614&p=f&scaling=min-zoom&content-scaling=fixed&page-id=45%3A2&starting-point-node-id=45%3A1614&show-proto-sidebar=1)
+- [Figma links and frame list](figma-links.md)
+- [User flows U1–U12](user-flows.md)
+- [Final demo fixtures](../sprint4-demo-fixtures.md)
+
+## 2. Screens by role
+
+Every user signs in first (`scr-01-login`). Each role sees only its own menu; the API checks every request.
+
+| Role | Screen | Address | What the user does | Figma | User flow |
+|---|---|---|---|---|---|
+| All | Sign in | `#/` | Sign in; sign in again after the session expires | `scr-01`, `01b`, `01c` | U1a |
+| Waiter | New order | `#/waiter/new-order` | Pick dishes with portions available, set a table, send to the kitchen, follow and cancel own open orders | `scr-02a`–`02d` | U1, U2 |
+| Waiter | Orders | `#/waiter/orders` | Own active and today's orders; cancel; late cancel only with the permission | `scr-05c`, `05f`–`05h` | U2 |
+| Chef | Kitchen | `#/chef/kitchen` | Move orders from Pending to Preparing to Ready; the board updates every 20 s | `scr-03a`–`03e` | U3, U4 |
+| Manager | Inventory | `#/manager/inventory` | Stock levels, low-stock banner and filter, create, edit, deactivate, adjust, history | `scr-04a`–`04l` | U5, U6, U10 |
+| Manager | Recipes | `#/manager/recipes` | Menu items, recipe versions, edit a recipe, archive and restore | `scr-06a`, `06b` | U8 |
+| Manager | New menu item | `#/manager/recipes/new` | Create a menu item with its first recipe | `scr-06c`–`06h` | U11 |
+| Manager | Orders & audit | `#/manager/orders` | Active and today's orders, cancel and late cancel, audit log | `scr-05a`, `05b`, `05d`, `05e` | U7 |
+| Manager | Staff permissions | `#/manager/staff` | List and filter accounts, activate or deactivate, grant or remove late cancel | `scr-08a`–`08e` | U12 |
+
+## 3. Demo steps
+
+The full presentation order, preparation and fallback are in the jury runbook (S4-12, [#327](https://github.com/seng321-7th-team/PantryChef/pull/327), still a draft: check the section numbers again after it is merged). These are only the screen steps. Start the stack and load the jury fixture as the runbook and the README describe. Accounts: `demo_manager`, `demo_chef`, `demo_waiter`, `demo_waiter_late_cancel`.
+
+1. Manager, Inventory: note the Tomato stock.
+2. Waiter, New order: send one Tomato Soup order. Manager: the amount is reserved, not deducted.
+3. Chef, Kitchen: Preparing, then Ready. Manager: the stock is deducted once; History shows name and unit.
+4. Waiter: send a second order and cancel it while Pending. The reservation is released.
+5. Third order: Chef starts it. `demo_waiter` cannot cancel it; `demo_waiter_late_cancel` can, with a reason. Consumed stock does not come back.
+6. Manager, Orders & audit: the audit entry of the late cancel.
+7. Manager, Recipes and Staff permissions: show a recipe version and the late-cancel setting.
+
+Expected stock numbers for steps 1–5 are in section 7 of the runbook.
+
+## 4. Known limitations (initial)
+
+Recheck each one on the release candidate.
+
+**Scope**
+- No account creation, role change, password management or account deletion in the app.
+- The only permission is `ORDER_LATE_CANCEL`.
+
+**Deployment and browsers**
+- Plain HTTP on one machine; no HTTPS in this release (IR-10, ADR-003).
+- The fix for opening the app as `http://<IP>` ([#332](https://github.com/seng321-7th-team/PantryChef/pull/332)) was checked in Chromium in Docker only. A real second device and Safari are not tested.
+- CI runs the E2E tests in Chromium and Firefox over `http://127.0.0.1`.
+- No screen reader test was run.
+
+**Behavior**
+- Kitchen board and Manager's active orders update by polling every 20 s, not instantly.
+- After an unclear order send, Retry is possible for 10 minutes from the first send.
+- The session is kept per browser tab (`sessionStorage`).
+
+- The Ready list shows only orders created today (Europe/Istanbul). An order created before midnight and marked ready after it leaves the Kitchen board at once (seen on `d59744c`: created 23:57, ready 00:06).
+
+- Orders & audit: the audit log does not reload after a cancellation on the same page; the new entry appears only after the page is loaded again (seen on `d59744c`).
+
+- Recipes, Version history: every non-current version reads "Kept by existing orders created with vN", also when no order used it (v2 in this run).
+- New menu item and Edit recipe: the ingredient list is one plain select with all active ingredients (55 in the jury data). At 375 px the list is long; Tomato is at the end. Typing the first letters selects it.
+- New menu item at 768 px: the quantity box is narrow.
+
+**UI observations from 19 December** (seen on `864c62c`, not rechecked)
+- Fixed after the tour in [#340](https://github.com/seng321-7th-team/PantryChef/pull/340) (`dcd8ae9`): the Inventory History button now shows when the list is open, the page scrolls to the list once, and the "Stock history" heading no longer touches the card edge at 375 px. Seen on `d59744c` before the fix; checked again on `a202843` (row 6 of section 5).
+- "Low stock only" with "Inactive only" does not say that low stock covers active ingredients only.
+- At 375 px the pagination wraps: "Next" drops below "Previous" (seen again on `d59744c`).
+- On desktop, the arrow of the "All ingredients" select is very close to its text.
+
+## 5. Smoke record
+
+| Field | Value |
+|---|---|
+| Tested commit SHA | `d59744cbbab3d820735b7df37c27a7aea08c9354` |
+| Date and tester | 21 to 22 December 2026, Tuğçe Çevik |
+| Environment (OS, Docker, browser, database name) | Windows 11, Docker 29.10.1, Compose 5.8.1, Chrome (device emulation at 375 and 768 px), `pantrychef_s4_jury_demo` |
+| Fixture and loader result | PASS (jury, Tomato 1000 g); loader run with Node 24.19.0, not 26 |
+
+| # | Role | Check | Result |
+|---|---|---|---|
+| 1 | All | Sign in, wrong password message, sign out, session expiry | OK: wrong password message, sign-in and session expiry OK (after the 3600 s token lifetime the waiter tab showed "Your session has expired. Sign in again to continue."). Sign out returns to an empty sign-in form ([`signed-out-375.png`](s4-41-screenshots/signed-out-375.png); the screenshot does not show which account was signed out; the Menu → Sign out click itself was not captured) |
+| 2 | Waiter | New order: send, out-of-stock dish, shortage message | OK: order #1 (table 10, 1 Tomato Soup) sent; reserved 300 g, on hand 1000 g, available 700 g, 2 portions left. After order #4 Tomato Soup shows "Out of stock" and cannot be added. The screen stops at the available portions: Add and + become disabled when the basket reaches them ([`new-order-limit-reached-768.png`](s4-41-screenshots/new-order-limit-reached-768.png)), so the message only appears when stock changes meanwhile. Shortage message OK with two tabs competing for the same stock: the second order is refused with "Order not sent: not enough stock" (Tomato: needs 300 g, only 100 g available, code INSUFFICIENT_STOCK), nothing reserved, basket kept ([`shortage-message-375.png`](s4-41-screenshots/shortage-message-375.png), [`shortage-message-768.png`](s4-41-screenshots/shortage-message-768.png)) |
+| 3 | Waiter | Orders: list, pending cancel, late cancel with and without permission | OK: own orders listed; pending cancel releases the reservation; without the permission a Preparing order shows "Ask a manager to cancel"; `demo_waiter_late_cancel` cancelled order #4 with a reason |
+| 4 | Chef | Kitchen: Pending → Preparing → Ready, automatic update, conflict message | OK: order #1 Pending → Preparing → Ready OK. Conflict message OK: starting order #5 in a second kitchen tab shows "Order #5 was already started. The board has been refreshed." (code INVALID_STATUS_TRANSITION, HTTP 409 in the browser console) and the board shows #5 under Preparing ([`kitchen-conflict-375.png`](s4-41-screenshots/kitchen-conflict-375.png), [`kitchen-moved-to-preparing-768.png`](s4-41-screenshots/kitchen-moved-to-preparing-768.png)). Automatic update: new orders appeared on the board without a reload (observed by the tester, no screenshot of the moment) |
+| 5 | Manager | Inventory: low-stock banner and filter, paging | OK: paging OK (page 2 of 2, 54 ingredients); banner shows 51 low ingredients; with "Low stock only" every row is Low (51 ingredients, 2 pages, [`inventory-low-only-page1-end-768.png`](s4-41-screenshots/inventory-low-only-page1-end-768.png)); with it off, OK and Inactive rows appear on the last pages ([`inventory-all-ok-and-inactive-768.png`](s4-41-screenshots/inventory-all-ok-and-inactive-768.png)); the Inactive filter lists the deactivated ingredients first |
+| 6 | Manager | Inventory: new, edit, deactivate, Adjust dialog, history | OK. The tour ran on `d59744c`. The History fix from #340 (`dcd8ae9`) was checked again on merged develop `a202843` (22 December, Tuğçe Çevik, isolated stack `pantrychef_s4_jury_demo`, Chrome, 375 and 768 px): the History button is highlighted while the list is open ([`history-open-375.png`](s4-41-screenshots/history-open-375.png), [`history-open-768.png`](s4-41-screenshots/history-open-768.png)), the page shows the Stock history section with its heading inside the card ([`history-panel-375.png`](s4-41-screenshots/history-panel-375.png), [`history-panel-768.png`](s4-41-screenshots/history-panel-768.png)), and the button is plain when the list is closed. With the history open, an Adjust of Tomato (+20 g, purchase received; 1010 g to 1030 g, one `ADJUSTMENT` movement in the database) reloaded the data. The new movement is at the top of the history, the page stayed at the end of the ingredient list and the "Stock history" heading is in the middle of the screen, not at its top, so there was no second scroll to the history ([`history-open-after-adjust-375.png`](s4-41-screenshots/history-open-after-adjust-375.png); that no scroll happened is the tester's observation, the picture shows the position afterwards). History shows ingredient name, unit and reserved, released and consumed movements. New ingredient, edit (threshold 50 to 80) and Adjust (+500 g, purchase received) OK; Tomato was also adjusted by +500 g by mistake (now 600 g). Deactivate OK: the ingredient shows Inactive and is listed under "Inactive only" |
+| 7 | Manager | Recipes: edit recipe, new menu item, archive and restore | OK: edit recipe (v2, then v3 back to Tomato), archive and restore of Tomato Soup; new menu item `Smoke Test Soup` (50 TRY, Tomato 200 g) created with recipe v1. In this run the ingredient of v2 was changed to S4 Demo Low Stock 001 by hand |
+| 8 | Manager | Orders & audit: cancel, late cancel, audit log | Partly: manager late cancel of order #3 with a reason OK; stock stays 400 g; audit entry `ORDER_LATE_CANCELLED` with the reason appears after reloading the page, not before (see limitations) |
+| 9 | Manager | Staff permissions: paging, filters, Manage dialog, last-manager and self protection | Partly: list, Manage dialog, Deactivate and Activate account for `demo_chef` OK; late cancel grant and revoke for `demo_waiter` OK (Unsaved change, Undo/Save; list and DB follow); Deactivate is disabled for the signed-in manager ("You cannot deactivate your own account."); role and account filters OK (Managers + Active only, Waiters, All roles + Active only). Paging not seen (only 6 accounts); last-manager protection and sign out pending |
+
+Rows 2, 3, 6 and 9 include the screens not checked by hand in S4-39 (#259).
+
+## 6. Responsive screenshots
+
+| Screen | 375 px | 768 px |
+|---|---|---|
+| Sign in | [`signin-375.png`](s4-41-screenshots/signin-375.png) | [`signin-768.png`](s4-41-screenshots/signin-768.png) |
+| New order | [`new-order-375.png`](s4-41-screenshots/new-order-375.png) | [`new-order-768.png`](s4-41-screenshots/new-order-768.png) |
+| Waiter Orders | [`waiter-orders-375.png`](s4-41-screenshots/waiter-orders-375.png) | [`waiter-orders-768.png`](s4-41-screenshots/waiter-orders-768.png) |
+| Kitchen | [`kitchen-375.png`](s4-41-screenshots/kitchen-375.png) | [`kitchen-768.png`](s4-41-screenshots/kitchen-768.png) |
+| Inventory | [`inventory-375.png`](s4-41-screenshots/inventory-375.png) | [`inventory-768.png`](s4-41-screenshots/inventory-768.png) |
+| Recipes | [`recipes-375-restored.png`](s4-41-screenshots/recipes-375-restored.png) | [`recipes-768-restored.png`](s4-41-screenshots/recipes-768-restored.png) |
+| Orders & audit | [`orders-audit-375.png`](s4-41-screenshots/orders-audit-375.png) | [`orders-audit-768.png`](s4-41-screenshots/orders-audit-768.png) |
+| Staff permissions | [`staff-375.png`](s4-41-screenshots/staff-375.png) | [`staff-768.png`](s4-41-screenshots/staff-768.png) |
+
+## 7. UI, API and documentation match
+
+Open points for the release candidate:
+
+- [ ] Retake the two Inventory main-screen screenshots (375 and 768 px) on develop after #340 (`dcd8ae9` or later), then fill the Inventory row in section 6.
+- [x] `frontend/README.md` said that several waiter and manager screens are not connected in http mode and that Staff permissions is not offered there. Fixed in this change; the "What works in this build" table now says where http mode differs from mock mode.
