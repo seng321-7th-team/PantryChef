@@ -713,3 +713,198 @@ The requirements will support Sprint 3 MVP implementation, CI/CD verification, a
 ---
 
 **Change control:** Updates to this SRS that alter the approved scope, permissions, inventory effects, or API contract require cross-document review and traceable GitHub changes.
+
+---
+
+
+## Sprint 4 - Approved Final Requirements (S4-02)
+
+**Status:** APPROVED - Final requirements baseline authorized and independently approved on 21 December 2026.
+**Related issue:** #267
+**Approved scope:** #265 / PR #304 merged at c9472a1
+**API contract:** 0.5.0 - S4-15 / PR #305 approved and merged at 38d582c
+
+This section records the Final requirements delta aligned with the approved S4-01 scope.
+The preceding Sprint 3 requirements and historical verification
+records are preserved. This approved baseline establishes the requirements
+freeze, not evidence of completed implementation.
+
+### 1. Existing Requirements Refinement
+
+| Requirement | Final candidate refinement |
+| --- | --- |
+| FR-01 | Extend server-side authorization with reduced Manager-only Staff administration. Existing roles and Waiter-only order creation remain unchanged. |
+| FR-02, FR-04, FR-05 | Preserve existing Manager validation rules and strengthen accessible field-level and form-level feedback. |
+| FR-03 | Require inventory ordering by lower(name), name, id and stable pagination under unchanged dataset conditions. |
+| FR-05 | Require identical current recipe content to return the existing version without a new audit entry. Serialize updates for the same menu item; concurrent identical requests create at most one version. Retries after intervening updates compare against the current version. |
+| FR-06, FR-07 | Preserve atomic reservation and duplicate-order prevention; strengthen retry and recovery behavior. |
+| FR-08 through FR-12 | Preserve the approved order lifecycle, authorization, cancellation and stock-consumption rules. |
+| FR-13 | Include the current ingredient name and unit at the time of the stock movement according to API 0.5.0. |
+| FR-14 | Provide system-wide low-stock monitoring independent of the current inventory page. |
+
+All existing FR-01 through FR-14 remain MUST requirements.
+
+### 2. Additional Functional Requirements
+
+#### FR-15 - Reduced Staff Administration
+
+**Priority:** MUST
+**Related story:** US-17
+**Decision:** S4-D02
+**Tasks:** S4-03, S4-15, S4-16, S4-38
+
+The system shall allow only authorized Managers to list staff
+accounts, view account details, activate or deactivate accounts,
+and grant or revoke ORDER_LATE_CANCEL for Waiters.
+
+The system shall:
+
+- Enforce authorization server-side.
+- Support role and active-status filters and pagination.
+- Prevent Manager self-deactivation.
+- Prevent deactivation of the last active Manager, including concurrent deactivation attempts.
+- Restrict ORDER_LATE_CANCEL to Waiters.
+- Record the actor and old and new values for Staff changes.
+- Preserve historical audit references.
+- Reject invalid or unauthorized operations without data changes.
+- Provide accessible validation and appropriate API error feedback.
+
+Account creation remains seed-based.
+Role changes, password management and physical account deletion
+remain outside the Final scope.
+
+The approved API 0.5.0 contract requires status and permission
+changes to take effect on the next request.
+The Staff backend was integrated through PR #306. Final runtime authorization and frontend verification remain pending.
+
+This requirement supersedes the Sprint 3 exclusion of dynamic
+account-status and permission administration only within the
+approved reduced scope. Product Owner authorization and independent S4-02 approval are recorded.
+
+#### FR-16 - Dedicated Waiter Orders
+
+**Priority:** MUST
+**Related story:** US-18
+**Decision:** S4-D05
+**Tasks:** S4-36, S4-39
+
+The system shall provide a dedicated Waiter Orders interface
+for tracking orders and performing authorized cancellation.
+
+The interface shall:
+
+- Display the current Waiter's own orders using the existing createdBy filter, including identifiers, items and current statuses.
+- Provide loading, empty and failure states.
+- Support cancellation according to existing authorization rules.
+- Preserve the cancellation-reason requirement for late cancellation.
+- Reflect successful status changes using current server data.
+- Prevent UI behavior from bypassing backend authorization.
+
+The existing order lifecycle and inventory invariants remain
+unchanged.
+
+#### FR-17 - Retry and Recovery
+
+**Priority:** MUST
+**Related story:** US-19
+**Decision:** S4-D05
+**Tasks:** S4-17, S4-36, S4-39
+
+The system shall provide safe recovery and clear feedback when
+the outcome of an order submission is uncertain.
+
+The system shall:
+
+- Preserve the idempotency key for retries of the same logical order.
+- Use a new idempotency key for a new logical order.
+- Prevent duplicate orders and duplicate reservations.
+- Distinguish confirmed rejection from an uncertain response.
+- Preserve existing transaction and stock invariants.
+- Provide actionable recovery feedback without implying success
+  before the result has been confirmed.
+
+### 3. Non-Functional Requirements Candidate
+
+Existing NFR-01 through NFR-17 remain applicable.
+
+| Verification condition | Candidate target |
+| --- | --- |
+| Load environment | Clean local Docker Compose stack |
+| Concurrent load | 20 virtual users |
+| Think time | 1 second |
+| Warm-up | 1 minute, excluded from measurements |
+| Measurement period | 5 minutes |
+| Workload | 40% orders read, 40% inventory read, 20% order creation |
+| Successful samples | At least 200 per endpoint |
+| Read latency | p95 <= 2 seconds |
+| Order creation latency | p95 <= 3 seconds |
+| Unexpected failures and timeouts | <= 1% |
+| Request timeout | 10 seconds |
+| Inventory invariant violations | Zero |
+| Separate unit-only line coverage | >= 50% |
+| Recovery point objective | <= 24 hours |
+| Recovery time objective | <= 30 minutes |
+
+The performance protocol is confirmed by the Technical Lead,
+DevOps Engineer and QA Engineer (S4-01, SRC-14, SRC-15 and SRC-19).
+Formal performance execution remains pending.
+
+Performance evidence shall record the tested commit SHA,
+environment, CPU, RAM, operating system and sufficient seed stock.
+
+No Final performance, coverage, recovery or implementation result
+is represented as passed by this candidate.
+
+### 4. Scope Protection
+
+Purchasing, goods receipt, table reservations, payments,
+customer self-ordering, delivery tracking and other previously
+excluded functionality remain outside the approved Final scope.
+
+Low-risk maintainability refactoring remains SHOULD unless
+required to resolve a mandatory correctness or security defect.
+
+BR-01 through BR-13 remain unchanged.
+
+S4-01 formal scope approval is complete.
+
+On 20 December 2026, all six team members confirmed the Final
+backlog estimates: US-17 (8 SP), US-18 (5 SP) and US-19 (5 SP).
+The Technical Lead also confirmed the historical ADR-001 source
+limitation. The original technology decision is preserved without
+reconstructing missing meeting evidence.
+
+See the [Final requirements freeze record](sprint4-requirements-freeze.md)
+for the complete confirmation and source-verification evidence.
+
+The Final QA plan and acceptance matrix received Product Owner
+approval and were merged through PR #318. All 16 proposed
+S4-RTC identifiers are mapped to planned QA cases.
+
+S4-31 (#272) and S4-18 (#288) are completed technical
+verification tasks, merged through PR #313 (efa0555) and
+PR #323 (734ef3d), respectively.
+
+GET /reservations and GET /reservations/{reservationId}
+are confirmed as planned, unimplemented and outside the
+Final scope by the Technical Lead and QA on 21 December 2026.
+
+Mandatory atomic reservation behavior and existing inventory
+invariants remain unchanged.
+
+The QA disposition for A02, A10 and Q01 is documented in the
+Final requirements traceability matrix. API 0.5.0 remains the
+merged baseline until the proposed metadata-only API 0.5.1
+revision is approved and merged through PR #335.
+
+QA documentation reconciliation was merged through PR #325.
+Product Owner freeze authorization has been recorded.
+Independent approval was obtained and PR #310 was merged at 89d1a85.
+Final regression and runtime acceptance verification remain separate activities.
+
+No Final test execution is claimed by this document.
+
+### Final Candidate Supporting Documents
+
+- [Final requirements freeze candidate](sprint4-requirements-freeze.md)
+- [Final requirements traceability matrix](testing/sprint4-requirements-traceability.md)

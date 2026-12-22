@@ -1,4 +1,5 @@
 // Checks a JUnit report and prints it as Markdown: node junit-summary.mjs <report.xml>
+// REPORT_TITLE sets the heading; without it the name of the root element is used (Playwright leaves it empty).
 // Used in ci.yml for the job summary and for the readable copy in the artifact (S4-32). Reads the reports
 // of jest-junit and Playwright. Exits with 1 when the report is missing or empty, is not well-formed XML,
 // has a count that is missing, is not a whole number or does not add up, has test cases that do not match
@@ -310,6 +311,7 @@ export function main(file, env, out = console.log, err = console.error) {
     err(annotation('Test report invalid', `${file}: ${error.message}.`));
     return 1;
   }
+  if (env.REPORT_TITLE) report.title = env.REPORT_TITLE;
   out(renderSummary(report, env));
   const passed = report.suites.reduce((total, suite) => total + suite.passed, 0);
   if (passed === 0) {
