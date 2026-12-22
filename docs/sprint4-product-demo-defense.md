@@ -5,7 +5,7 @@
 **Task:** S4-06 (#287)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Bilgesu Nacak
-**Version:** 0.1
+**Version:** 0.2
 **Date:** 22 December 2026
 **Status:** Presentation and defense review candidate
 **Preparation baseline:** a202843f2d9deb6a4da9bada75b6f6a0d3ff4036
@@ -129,7 +129,7 @@ correctness or security.
 | US-19 - Retry and Recovery | P0 / MUST | 5 SP |
 | Total new story estimates | | 18 SP |
 
-All six team members acknowledged these estimates on
+All six team members had acknowledged these estimates by
 20 December 2026.
 
 The story estimates are separate from Sprint 4 task
@@ -171,7 +171,8 @@ design references, implementation tasks and planned tests.
 | QA cases | O09, O10 and complementary O02 |
 | Backend implementation | S4-17, issue #286, PR #311 |
 | Frontend implementation | S4-36, issue #256, PR #317 |
-| Real-stack automated evidence | S4-39, issue #259; E2E order retry scenario |
+| Real-stack automated evidence | S4-24 (#299), PR #328; lost-response E2E order retry scenario |
+| Supporting integration work | S4-39 (#259), PR #332; idempotency-key generation |
 | Product Owner review | S4-04, issue #282, PR #338 |
 
 Expected behavior:
