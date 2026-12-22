@@ -3,7 +3,7 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.4
+**Version:** 0.5
 **Date:** 22 December 2026
 **Status:** Draft acceptance candidate
 
@@ -197,9 +197,59 @@ expiry and selected Staff read failures.
 
 No redundant automated execution was performed.
 
-Independent visual verification of the remaining recovery
-states, including ambiguous cancellation, expiry warnings
-and sign-out variants, remains pending under F-02.
+The targeted visual verification of ambiguous cancellation,
+expiry warnings, duplicate-order warnings and sign-out
+warning behavior is recorded in Section 5.3.
+
+### 5.3 Targeted Product Owner Visual Verification
+
+Date: 22 December 2026.
+Tested application revision: b7dfa33.
+Environment: Windows, Chrome, 1440 x 900 viewport,
+isolated Docker Compose stack and Playwright.
+
+| ID | Targeted scenario | Result |
+| --- | --- | --- |
+| F-02.1 | Ambiguous cancellation and prevention of a new cancellation before successful refresh | PASS |
+| F-02.2 | Expired retained attempt, warning displayed and Retry unavailable | PASS |
+| F-02.3 | Duplicate-order warning displayed before starting another attempt | PASS |
+| F-02.4 | Sign-out warning displayed and Stay preserves the unresolved attempt | PASS |
+
+Four targeted browser scenarios passed.
+Six screenshots were captured and visually inspected.
+
+Evidence: [Published visual verification](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7964316713).
+
+Order creation and cancellation requests were intercepted.
+Cancellation used a synthetic browser-only order.
+Retry expiry was simulated through browser session storage.
+
+These results establish scoped browser interaction and visual
+verification of the four targeted scenarios, not backend
+transaction verification, exhaustive accessibility verification
+or Final RC acceptance.
+
+### 5.4 Backend Dependency Advisory Disposition
+
+The Technical Lead assessed the backend dependency lockfile
+at develop revision 76b9f80 on 22 December 2026.
+
+| Assessment | Result |
+| --- | --- |
+| All reported backend advisories | 19 (1 low, 18 moderate) |
+| Production dependencies using --omit=dev | 0 advisories |
+| Identified exposure | Development and build/test dependencies |
+| Technical Lead release disposition | Non-blocking |
+| Dependency upgrade during freeze | Not required |
+
+The Technical Lead confirmed that the API runtime image
+excludes development dependencies through npm prune --omit=dev.
+
+Source: [Technical Lead assessment](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7964098029).
+
+This disposition applies to the assessed backend revision.
+Final RC equivalence and applicable DevOps confirmation
+remain separate verification activities.
 
 ## 6. Screen-to-Requirement Verification Matrix
 
@@ -276,10 +326,10 @@ verification gap, not an unconfirmed application defect.
 | ID | Finding | Severity | Owner | Affected scope | Corrective action | Retest or verification result | Acceptance decision |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-01 | Responsive and keyboard evidence incomplete | Medium - verification gap | Burcu | NFR-09, NFR-13, Q02 | Reuse S4-36/S4-38 evidence and record remaining keyboard checks separately | PO-KB-01 and PO-KB-02 PASS; existing responsive and Staff interaction evidence identified; Final RC responsive verification pending | PARTIALLY VERIFIED - recorded keyboard checks passed; remaining accessibility and RC responsive verification pending |
-| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; Chromium and Firefox 22/22 combined executions passed; remaining visual variants pending | OPEN - remaining verification required |
+| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; four targeted browser scenarios PASS and six screenshots reviewed | TARGETED VERIFICATION COMPLETE - scoped PO acceptance; independent reviewer confirmation pending |
 | F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independent confirmation pending |
 | F-04 | Formal requirements freeze dependency | High - resolved dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements and version 1.0 freeze | PASS - PR #310 and PR #339 merged | RESOLVED - approved baseline adopted |
-| F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Observed in backend/ during npm ci --ignore-scripts on b7dfa33; dependency-specific assessment and retest not performed | OPEN - technical disposition required |
+| F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Technical Lead assessment on 76b9f80 confirms 19 development-only advisories and zero production dependency advisories | NON-BLOCKING - Technical Lead disposition recorded; DevOps and RC reconciliation pending |
 | F-06 | Desktop screenshot publication | Low - documentation evidence | Burcu | PO-UI-01 through PO-UI-08 | Publish screenshots in PR #338 | PASS - five screenshots confirmed by the independent reviewer against eight observations | RESOLVED - observed desktop evidence accepted |
 | F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Prior PR #332 implementation evidence available; PO LAN retest not performed | OPEN - local LAN behavior not independently accepted |
 
