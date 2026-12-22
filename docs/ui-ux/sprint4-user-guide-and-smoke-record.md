@@ -56,6 +56,8 @@ Recheck each one on the release candidate.
 **Differences from Figma**
 - Inventory History: Figma (`scr-04j`, `scr-04k`) shows a page of its own with the tabs Stock movements and Reservations and filters for ingredient, order, type and date. The app shows the history as a panel below the stock list, newest first, with Newer and Older paging and no filters. The Reservations tab is not built: the reservation read operations are outside the Final scope ([freeze record, section 8.2](../sprint4-requirements-freeze.md)).
 - Staff permissions: Figma (`scr-08a`) shows only the active waiters and one late-cancel toggle. The app lists all accounts with role and account filters, and each row opens a Manage dialog (late cancel with Save and Undo, activate or deactivate; a manager cannot deactivate their own account). Figma has no frames for these parts.
+- Inventory status filter: the app has a list next to "Low stock only" with All ingredients, Active only and Inactive only. Figma (`scr-04a`, `scr-04i`) has no such list.
+- Inventory status badge: Figma (`scr-04a`) shows a red "Out" badge for an ingredient with nothing available. The app shows only Low, OK or Inactive, so an ingredient with nothing available shows Low.
 - The Inventory History button has the same plain look as "Low stock only" (blue text in Figma) and is highlighted while the list is open, which Figma does not show.
 
 **Deployment and browsers**
