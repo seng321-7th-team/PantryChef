@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PantryChef API
-  version: 0.5.0
+  version: 0.5.1
   summary: Restaurant order management with recipe-based ingredient reservation and exactly-once stock consumption.
   description: |
     PantryChef connects restaurant orders to ingredient inventory. This contract describes
@@ -1685,7 +1685,11 @@ paths:
       tags: [Reservations]
       operationId: listReservations
       summary: List ingredient reservations
-      description: 'Roles: MANAGER, CHEF.'
+      description: |
+        Not implemented in the Final release (S4-19, #291).
+
+        Roles: MANAGER, CHEF.
+      x-pantrychef-status: planned
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
@@ -1734,7 +1738,11 @@ paths:
       tags: [Reservations]
       operationId: getReservation
       summary: Get a reservation
-      description: 'Roles: MANAGER, CHEF.'
+      description: |
+        Not implemented in the Final release (S4-19, #291).
+
+        Roles: MANAGER, CHEF.
+      x-pantrychef-status: planned
       responses:
         '200':
           description: The reservation.

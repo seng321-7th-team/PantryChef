@@ -19,7 +19,9 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Required check `Frontend build and test` (lint, unit tests, build) on every PR | Active since S3-28 (job added in PR #121) |
 | Required check `Backend build and test` (lint, build, unit and PostgreSQL integration tests, API start) on every PR | Active since S3-28 (job added in PR #159) |
 | `Docs link check` on every PR (not required) | Added by S2-26 (PR #32) |
-| `sprint-*` and `v*` tags protected | Active |
+| `develop`: a PR branch must be up to date with `develop` before merging | Active since S4-32 (Final) |
+| `sprint-*`, `final-*` and `v*` tags protected | Active (`final-*` since the Final sprint) |
+| Every GitHub Action in `ci.yml` pinned to a full commit SHA | Done (S4-30 PR #316, S4-32) |
 | Secret scanning and push protection | Enabled |
 | `.gitignore` ignores `.env` files but keeps `.env.example` | Done |
 
@@ -35,8 +37,8 @@ In Sprint 3 the team delivers the first working MVP. On the DevOps side this mea
 | Frontend build and test | Every PR | `npm ci`, ESLint, Vitest unit tests and `npm run build` in `frontend/` | Yes (S3-26 PR #121, required in S3-28) |
 | Frontend coverage gate | Every PR | Step in the job above: Vitest `--coverage` (v8); fails if line coverage of `frontend/src` is under 50% | Yes, as part of `Frontend build and test` (S3-27) |
 | Integration tests | Every PR | Part of `Backend build and test`: the Jest suites that need a database run against its PostgreSQL 18 service container through `TEST_DATABASE_URL`, each in its own schema. The step `npm run test:integration` runs only these suites; the job fails if none of them ran or if the report is missing or not a valid JUnit report (`.github/scripts/junit-summary.mjs`: well-formed XML, counts that are whole numbers, add up and match the test cases, tested in the step before). A test file that cannot run is in the report as a failed test (`reportTestSuiteErrors`). Report: `integration-test-report` artifact (JUnit XML and a readable table) | Yes, with the backend job (S3-26, report since S4-32) |
-| Docker Compose check | Every PR | Builds and starts the system with `docker compose up` and no `.env`, checks that every migration was applied, calls `/v1/health` and the web app through nginx and signs in as `demo_manager`. Then it runs the seed again, restarts the containers, restores a database backup ([`backup-restore.md`](backup-restore.md)), starts once more with values from `.env` and repeats the sign-in | No (S3-29, PRs #122, #171) |
-| E2E tests (chromium, firefox) | Every PR | The Playwright suite in `frontend/e2e` (S4-24) against the real system: `docker compose up` with the `pantrychef_s4_e2e` database, the Final E2E data loaded from the runner as in the README, then one browser per job on fresh containers. Report: `e2e-report-<browser>` artifact (JUnit XML, table, HTML report, traces of failed tests), checked with `junit-summary.mjs` like the integration report | Not yet (S4-32), after it passes on `develop` |
+| Docker Compose check | Every PR | Builds and starts the system with `docker compose up` and no `.env`, checks that every migration was applied, calls `/v1/health` and the web app through nginx and signs in as `demo_manager`, and checks that nginx and the API do not run as root. Then it runs the seed again, restarts the containers, restores a database backup ([`backup-restore.md`](backup-restore.md)), starts once more with values from `.env` and repeats the sign-in | No (S3-29, PRs #122, #171) |
+| E2E tests (chromium, firefox) | Every PR | The Playwright suite in `frontend/e2e` (S4-24) against the real system: `docker compose up` with the `pantrychef_s4_e2e` database, the Final E2E data loaded from the runner as in the README, then one browser per job on fresh containers. Report: `e2e-report-<browser>` artifact (JUnit XML, table, HTML report, traces of failed tests), checked with `junit-summary.mjs` like the integration report; the job also fails without the HTML report | No (S4-32). Advisory like the Docker Compose check: it pulls images and has a real-clock polling test, so a slow runner can fail it without a code change |
 | Docker image build | Tags | Builds the images that the demo runs | Final |
 | SonarQube analysis | Every PR | Code smells, duplication, technical debt and coverage on SonarQube Cloud, see [`sonarqube.md`](sonarqube.md) | No (S4-30) |
 
@@ -81,6 +83,7 @@ ADR-011 pins the versions once, in the Sprint 3 project skeleton. They are recor
 | PostgreSQL | A major version still supported by the PostgreSQL project, exact image tag | `docker-compose.yml` and the CI service container; the `Docker Compose check` job fails if the two tags differ | 18.7 (`postgres:18.7`, S3-29) |
 | npm packages | Exact versions from the lock file | `package-lock.json` in `backend/` and `frontend/`, installed with `npm ci` | Sprint 3 |
 | nginx | A current stable release | `frontend/Dockerfile` (web container) | 1.30.8 (`nginx:1.30.8-alpine3.24`, S3-29) |
+| GitHub Actions | A full commit SHA, the version in a comment | `.github/workflows/ci.yml` | `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `actions/upload-artifact` v7.0.2, `actions/download-artifact` v8.0.2 and the SonarQube and lychee actions (S4-32) |
 | Base images | Exact tags, the same Alpine release for all | `backend/Dockerfile`, `frontend/Dockerfile` | `node:26.14.0-alpine3.24` (build and api), `nginx:1.30.8-alpine3.24` (web) |
 
 Keeping the Node.js version in one file means CI and Docker cannot drift apart.

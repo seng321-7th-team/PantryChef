@@ -181,12 +181,9 @@ export function createSession(options: SessionOptions): Session {
     end({ status: 'signed-out', reason: 'expired', returnTo });
   }
 
-  function loadUser(signal: AbortSignal): Promise<User> {
-    try {
-      return options.loadCurrentUser({ signal });
-    } catch (error) {
-      return Promise.reject(error);
-    }
+  // Async, so that a loader that throws synchronously rejects like a failed request.
+  async function loadUser(signal: AbortSignal): Promise<User> {
+    return await options.loadCurrentUser({ signal });
   }
 
   function start(): Promise<void> {

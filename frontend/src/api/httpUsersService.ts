@@ -6,7 +6,13 @@ import { userSearchParams, type UsersService } from './usersService';
 
 const ROLES: ReadonlySet<unknown> = new Set(['WAITER', 'CHEF', 'MANAGER']);
 
-/** The fields of `User` (contract 0.5.0) that the screen relies on. */
+/**
+ * The fields of `User` (contract 0.5.0) that the screen relies on.
+ *
+ * The permission check is strict on purpose: `ORDER_LATE_CANCEL` is the only permission in the
+ * contract. A new one makes the list fail as an unexpected response instead of being shown wrongly,
+ * so it has to be added here together with the contract change.
+ */
 function isUser(value: unknown): value is User {
   if (typeof value !== 'object' || value === null) return false;
   const user = value as Record<string, unknown>;
