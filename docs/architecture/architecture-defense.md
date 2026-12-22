@@ -77,9 +77,10 @@ above; [#323 (S4-18)](https://github.com/seng321-7th-team/PantryChef/pull/323),
 
 ## 3. Locks and transactions
 
-Every business rule runs in one transaction with a fixed lock order. Two conflicting requests either
-queue or one of them gets a clear error; stock is never wrong and no deadlock forms. The order side is
-ADR-004, the staff side ADR-014.
+Every business rule runs in one transaction with a fixed lock order. Two conflicting requests queue on
+the same rows, or one of them gets a clear error, and stock stays consistent. The fixed order avoids
+lock-order deadlocks between these paths; if PostgreSQL still reports a deadlock, the transaction is
+rolled back and retried (ADR-004). The order side is ADR-004, the staff side ADR-014.
 
 - **Create order (`POST /orders`):** first the ordered `menu_items` rows `FOR SHARE` (ascending id),
   then the `inventory` rows `FOR UPDATE` (ascending ingredient id). `available` is checked again for
@@ -88,8 +89,9 @@ ADR-004, the staff side ADR-014.
   ([`orders-create.integration.spec.ts`](../../backend/test/integration/orders-create.integration.spec.ts)).
 - **Staff update (`PUT /users/{userId}`, S4-16):** a request with `active: false` first locks every
   active manager in `id` order (`FOR UPDATE`), then the target row. When two managers deactivate each
-  other at the same time, the second waits for the first, then (READ COMMITTED checks the row again
-  after the wait) sees that its target is no longer active and gets `409 LAST_ACTIVE_MANAGER`.
+  other at the same time, the second request waits for the first. After the wait (READ COMMITTED checks
+  the rows again) its own caller is already inactive and its target is the only active manager left,
+  so it gets `409 LAST_ACTIVE_MANAGER`.
   Evidence: [`users-concurrency.integration.spec.ts`](../../backend/test/integration/users-concurrency.integration.spec.ts).
 - **Atomicity tests:** QA injects a failure at the last write with a database trigger (idempotency
   completion, the second audit entry) and checks that orders, stock and audit are exactly as before,
@@ -118,8 +120,11 @@ the user's next request, before the token expires.
 - **Passwords:** scrypt from `node:crypto`, no extra package, stored as `$scrypt$ln=15,r=8,p=3$…`,
   compared in constant time (ADR-013).
 - **Trade-off:** one extra database read per request; in exchange no token deny list and no very short
-  token lifetime is needed. The load effect is part of the S4-25 measurement
-  ([#331](https://github.com/seng321-7th-team/PantryChef/pull/331)).
+  token lifetime is needed. In the S4-25 measurement
+  ([#331](https://github.com/seng321-7th-team/PantryChef/pull/331), merged `76b9f80`) every request went
+  through this check, and NFR-01/NFR-02 passed with 20 virtual users: p95 98.8 ms for `GET /v1/orders`,
+  92.8 ms for `GET /v1/inventory`, 124.2 ms for `POST /v1/orders`. The workload does not measure the
+  cost of the check on its own.
 
 **Example:** [#306 (S4-16)](https://github.com/seng321-7th-team/PantryChef/pull/306),
 [`account-access.service.ts`](../../backend/src/auth/account-access.service.ts) and
@@ -129,7 +134,7 @@ the user's next request, before the token expires.
 ## 5. Idempotency
 
 A `POST /orders` retried on weak Wi-Fi does not create a second order, and a retried `PREPARING`
-request does not deduct stock twice (ADR-005; FR-15, FR-16, NFR-05). The key and a hash of the request
+request does not deduct stock twice (ADR-005; FR-17, together with FR-06, FR-07, FR-09 and NFR-05). The key and a hash of the request
 body are claimed in the same transaction as the business effect.
 
 - **Storage:** `idempotency_records`, primary key `(user_id, operation_scope, idempotency_key)`; the
@@ -153,8 +158,8 @@ with the same body.
 
 ## 6. 415 and the negative authorization matrix
 
-Before its body is read, a request passes authentication (401), authorization (403), the media type
-(415) and only then validation (422). The order comes from NestJS: guards, then interceptors, then
+Before DTO validation (422), a request passes authentication (401), authorization (403) and the media
+type check (415). The order comes from NestJS: guards, then interceptors, then
 pipes (S4-18, #288).
 
 - **415:** a `POST`, `PUT` or `PATCH` whose `Content-Type` is not `application/json` (any letter case,
@@ -196,10 +201,12 @@ that starts on a clean machine.
 
 ## 8. Technical debt and SonarQube
 
-The backend has no open Sonar finding. All 35 remaining findings are in the frontend and are handled
-in S4-40 ([#260](https://github.com/seng321-7th-team/PantryChef/issues/260)). The numbers below are
-from `develop`, between the baseline `40b2a50` and the S4-18 merge `734ef3d`; the release candidate is
-measured in S4-33 with its exact SHA, and this table is updated from that report.
+The backend has no open Sonar finding. The 35 findings left after S4-18 were all in the frontend: S4-40
+([#336](https://github.com/seng321-7th-team/PantryChef/pull/336), merged `d59744c`) fixed 5, including
+the only bug (S4822), and recorded 30 as accepted with a reason in
+[`frontend-debt-register.md`](frontend-debt-register.md). The table below is historical, between the
+baseline `40b2a50` and the S4-18 merge `734ef3d`. The release candidate figures come from the S4-33
+report with its exact SHA and are pending.
 
 | Measure | Baseline (`40b2a50`) | After S4-18 (`734ef3d`) |
 |---|---|---|
@@ -223,8 +230,8 @@ measured in S4-33 with its exact SHA, and this table is updated from that report
 - **"Token" finding:** a false positive, marked as such.
 - **Accepted exceptions with a reason:** `clock_timestamp`, the two queries of `/auth/me`, the debt
   candidates from S4-17 and the `LoginRequestDto` `@Length` difference (U+FE0E/U+FE0F). The `/auth/me`
-  exception is looked at again if the S4-25 k6 result
-  ([#331](https://github.com/seng321-7th-team/PantryChef/pull/331)) shows a problem.
+  exception stays: the S4-25 k6 result
+  ([#331](https://github.com/seng321-7th-team/PantryChef/pull/331)) met the targets.
 
 ## 9. Examples from our own pull requests
 
@@ -271,13 +278,15 @@ caught in an integration test. ADR-012 accepts this cost.
 
 **How do you avoid deadlocks?** Every path locks in the same order: for orders `menu_items`
 (`FOR SHARE`) then `inventory` (`FOR UPDATE`), both by ascending id; for staff updates the active
-managers by `id`, then the target (ADR-004, ADR-014).
+managers by `id`, then the target (ADR-004, ADR-014). This avoids lock-order deadlocks between these
+paths; if PostgreSQL still reports one, the transaction is rolled back and retried.
 
 **Two waiters order the last portion at the same time?** One gets the lock, `available` is checked
 again, the other gets `409 INSUFFICIENT_STOCK`. Test: exactly 3 of 10 concurrent orders succeed.
 
-**Two managers deactivate each other?** The second waits for the first, then sees that its target is
-no longer active and gets `409 LAST_ACTIVE_MANAGER`.
+**Two managers deactivate each other?** The second request waits for the first. After the wait its own
+caller is already inactive and its target is the only active manager left, so it gets
+`409 LAST_ACTIVE_MANAGER`.
 
 **What if a write fails halfway?** Each operation is one transaction and is rolled back. QA proves it
 by injecting a failure at the last write with a trigger and checking that everything is as before
@@ -290,8 +299,8 @@ by injecting a failure at the last write with a trigger and checking that everyt
 (ADR-014).
 
 **Does that not add a query to every request?** Yes, one read. In exchange there is no separate deny
-list. The S4-25 k6 measurement shows the effect under load; if it is a problem, the `/auth/me`
-exception is looked at again.
+list. In the S4-25 k6 run (#331) every request included the check and all p95 values stayed under
+125 ms, far below the targets; the run does not isolate the cost of the check itself.
 
 **How are passwords stored?** scrypt from `node:crypto` (`ln=15, r=8, p=3`), constant-time comparison,
 no extra package (ADR-013).
@@ -332,16 +341,16 @@ tag (ADR-011).
 **Why were some findings not fixed?** Security and reliability first, the rest by risk; what is left is
 an accepted exception with a reason in `backend-debt-register.md`.
 
-**Why did code smells go from 30 to 34?** They did; at the same time vulnerabilities went from 11 to 0
-and bugs from 10 to 1. The S4-33 report lists the findings one by one; the answer is completed from it.
+**Why did code smells go from 30 to 34?** They did, up to the S4-18 merge; at the same time
+vulnerabilities went from 11 to 0 and bugs from 10 to 1. S4-40 then fixed 5 frontend findings and
+recorded 30 as accepted. The release candidate figures come from the S4-33 report (pending).
 
-**What is the quality gate result?** OK in the last measurement (Sonar way, new code).
+**What is the quality gate result?** OK in the last measurement (Sonar way, new code); the release
+candidate result is in the S4-33 report (pending).
 
 ## 11. Open items before the defense
 
-- The S4-33 Sonar report of the release candidate: update section 8 with its exact SHA and complete
-  the code smell answer.
-- The S4-25 k6 result (#331): add the measured effect of the per-request account check.
+- The S4-33 Sonar report of the release candidate: update section 8 with its exact SHA (pending).
 - `Content-Type`-less body (`422`): keep it as a known limit unless a follow-up issue exists.
 - The jury date and slot length: shorten the sections to fit.
 
@@ -350,3 +359,4 @@ and bugs from 10 to 1. The S4-33 report lists the findings one by one; the answe
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-12-22 | Ayşe Dural | First version for S4-21 (#294). |
+| 1.1 | 2026-12-22 | Ayşe Dural | Review of #341: requirement references of section 5, the mutual deactivation case and the deadlock statement, the 415 wording, the S4-25 (#331) and S4-40 (#336) results; release candidate figures marked pending. |
