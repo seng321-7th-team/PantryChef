@@ -3,7 +3,7 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.3
+**Version:** 0.4
 **Date:** 22 December 2026
 **Status:** Draft acceptance candidate
 
@@ -100,6 +100,23 @@ negative authorization cases or responsive behavior.
 
 Five desktop screenshots are published in the [Product Owner verification evidence](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7923497410).
 
+### 4.1 Additional Product Owner Keyboard Verification
+
+Date: 22 December 2026.
+Environment: Windows, Chrome desktop, existing isolated Docker
+Compose stack running application revision b7dfa33.
+
+| ID | Verification | Result |
+| --- | --- | --- |
+| PO-KB-01 | Manager opens the New ingredient dialog using the keyboard, closes it with Escape and verifies focus returns to New ingredient | PASS |
+| PO-KB-02 | Waiter navigates to Orders using Tab and Enter and activates Refresh using the keyboard | PASS |
+
+These checks were performed manually by the Product Owner.
+The results apply only to the verified interactions.
+
+Complete accessibility and Final RC responsive verification
+are not established by these observations.
+
 ## 5. Automated Browser Verification
 
 Source: [Develop CI run #914](https://github.com/seng321-7th-team/PantryChef/actions/runs/50671922268).
@@ -158,6 +175,31 @@ The cited results remain attributable to their original
 test owners, environments and revisions.
 
 They are not new manual Product Owner executions.
+
+### 5.2 QA Evidence Reconciliation
+
+On 22 December 2026, Beyzanur Alpay confirmed existing
+verification evidence for develop revision 25683fa.
+
+Source: [Independent QA confirmation](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7960301870).
+
+| Verification | Result |
+| --- | --- |
+| Develop CI #959 | PASS |
+| Chromium E2E | 11/11 PASS |
+| Firefox E2E | 11/11 PASS |
+| Frontend unit and component tests | PASS |
+
+Existing evidence covers lost-response recovery with the
+same idempotency key, stock rejection, polling, session
+invalidation, loading and error handling, retry-window
+expiry and selected Staff read failures.
+
+No redundant automated execution was performed.
+
+Independent visual verification of the remaining recovery
+states, including ambiguous cancellation, expiry warnings
+and sign-out variants, remains pending under F-02.
 
 ## 6. Screen-to-Requirement Verification Matrix
 
@@ -233,15 +275,15 @@ verification gap, not an unconfirmed application defect.
 
 | ID | Finding | Severity | Owner | Affected scope | Corrective action | Retest or verification result | Acceptance decision |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-01 | Responsive and keyboard evidence incomplete | Medium - verification gap | Burcu | NFR-09, NFR-13, Q02 | Reuse S4-36/S4-38 evidence and record remaining keyboard checks separately | Prior 375/768 px evidence and selected Staff keyboard interaction identified; remaining PO keyboard and RC responsive checks not executed here | OPEN - no final acceptance of remaining checks |
-| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | Existing E2E and S4-36/S4-38 evidence identified; not every UI state independently reverified | OPEN - remaining verification required |
+| F-01 | Responsive and keyboard evidence incomplete | Medium - verification gap | Burcu | NFR-09, NFR-13, Q02 | Reuse S4-36/S4-38 evidence and record remaining keyboard checks separately | PO-KB-01 and PO-KB-02 PASS; existing responsive and Staff interaction evidence identified; Final RC responsive verification pending | PARTIALLY VERIFIED - recorded keyboard checks passed; remaining accessibility and RC responsive verification pending |
+| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; Chromium and Firefox 22/22 combined executions passed; remaining visual variants pending | OPEN - remaining verification required |
 | F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independent confirmation pending |
 | F-04 | Formal requirements freeze dependency | High - resolved dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements and version 1.0 freeze | PASS - PR #310 and PR #339 merged | RESOLVED - approved baseline adopted |
 | F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Observed in backend/ during npm ci --ignore-scripts on b7dfa33; dependency-specific assessment and retest not performed | OPEN - technical disposition required |
 | F-06 | Desktop screenshot publication | Low - documentation evidence | Burcu | PO-UI-01 through PO-UI-08 | Publish screenshots in PR #338 | PASS - five screenshots confirmed by the independent reviewer against eight observations | RESOLVED - observed desktop evidence accepted |
 | F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Prior PR #332 implementation evidence available; PO LAN retest not performed | OPEN - local LAN behavior not independently accepted |
 
-Burcu is responsible for recording the remaining Product
+Burcu is responsible for any remaining Product
 Owner keyboard checks. S4-41 (#261) covers release
 candidate smoke verification and responsive screenshots
 at 375 px and 768 px, not the outstanding keyboard check.
