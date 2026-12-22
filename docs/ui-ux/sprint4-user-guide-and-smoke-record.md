@@ -5,7 +5,7 @@
 | Task | S4-41 Final UI Smoke & User Documentation ([#261](https://github.com/seng321-7th-team/PantryChef/issues/261)) |
 | Owner | Tuğçe Çevik |
 | Reviewer | Bilgesu Nacak |
-| Status | Smoke tour done on `d59744c`; the rerun on the release candidate is still to do (section 5) |
+| Status | Full smoke tour done on `d59744c`; the main flows were repeated on develop `c66e71b` on 22 December (section 5). The freeze commit still has to be compared with `c66e71b` (section 7) |
 
 ## 1. Sources
 
@@ -39,9 +39,9 @@ The full presentation order, preparation and fallback are in the jury runbook (S
 2. Waiter, New order: send one Tomato Soup order. Manager: the amount is reserved, not deducted.
 3. Chef, Kitchen: Preparing, then Ready. Manager: the stock is deducted once; History shows name and unit.
 4. Waiter: send a second order and cancel it while Pending. The reservation is released.
-5. Third order: Chef starts it. `demo_waiter` cannot cancel it; `demo_waiter_late_cancel` can, with a reason. Consumed stock does not come back.
+5. Third order: sign in as `demo_waiter_late_cancel` and send it (the waiter screens list only the signed-in waiter's own orders, so this waiter does not see orders of `demo_waiter`). Chef starts it. The waiter now sees "Late cancel" and can cancel with a reason. A waiter without the permission (`demo_waiter`) sees "Ask a manager to cancel" on a Preparing order. Consumed stock does not come back.
 6. Manager, Orders & audit: the audit entry of the late cancel.
-7. Manager, Recipes and Staff permissions: show a recipe version and the late-cancel setting.
+7. Manager, Recipes and Staff permissions: show a recipe version and the late-cancel setting. Do the Staff change last: if `demo_waiter` gets the permission, it also sees "Late cancel" from then on.
 
 Expected stock numbers for steps 1–5 are in section 7 of the runbook.
 
@@ -73,6 +73,7 @@ Recheck each one on the release candidate.
 - Kitchen board and Manager's active orders update by polling every 20 s, not instantly.
 - After an unclear order send, Retry is possible for 10 minutes from the first send.
 - The session is kept per browser tab (`sessionStorage`).
+- Kitchen board: the banner after a move (for example "Order #5 moved to Preparing.") stays until the next action; a refresh of the board does not clear it (seen on `c66e71b`).
 
 - The Ready list shows only orders created today (Europe/Istanbul). An order created before midnight and marked ready after it leaves the Kitchen board at once (seen on `d59744c`: created 23:57, ready 00:06).
 
@@ -89,6 +90,8 @@ Recheck each one on the release candidate.
 - On desktop, the arrow of the "All ingredients" select is very close to its text.
 
 ## 5. Smoke record
+
+### 5.1 Tour on `d59744c` (21 to 22 December)
 
 | Field | Value |
 |---|---|
@@ -111,7 +114,35 @@ Recheck each one on the release candidate.
 
 Rows 2, 3, 6 and 9 include the screens not checked by hand in S4-39 (#259).
 
+### 5.2 Repeat on develop `c66e71b` (22 December)
+
+| Field | Value |
+|---|---|
+| Tested commit SHA | `c66e71bc4815fa94e104835b216d6a8746674597` (develop after #343) |
+| Date and tester | 22 December 2026, Tuğçe Çevik |
+| Environment | Windows 11, Docker, Chrome (device emulation at 375 and 768 px), fresh isolated stack built from that commit, database `pantrychef_s4_jury_demo`, `VITE_ORDERS_MODE=http` |
+| Fixture and loader result | PASS (jury, Tomato opening stock 1000 g); loader run with Node 24.19.0, not 26 |
+
+This was a shorter tour of the main flows, not a full rerun of section 5.1. Not repeated: session expiry, the shortage message, the Kitchen conflict message, Inventory paging and filters, Inventory new, edit and deactivate, recipe edit, archive and new menu item, Staff paging.
+
+| # | Role | Check | Result |
+|---|---|---|---|
+| 1 | Manager | Inventory: Adjust with History open | OK: +10 g (purchase received) with History open; History stays highlighted and the page did not scroll to the history again (the tester's observation, as in section 5.1 row 6) |
+| 2 | Waiter, Chef | Order #1 (`demo_waiter`, table 10): send, Preparing, Ready | OK: 300 g reserved, then consumed once; History shows Reserved and Consumed with ingredient name and unit |
+| 3 | Waiter | Orders #2 and #3: cancel while Pending | OK: the reservation was released (Released rows in History); audit entry `ORDER_CANCELLED` (reason shown when one was typed) |
+| 4 | Waiter | Order #4 in Preparing, `demo_waiter` without the permission | OK: "Ask a manager to cancel" |
+| 5 | Waiter | Order #5 (`demo_waiter_late_cancel`, table 15): cancel while Pending shows Cancel, in Preparing shows "Late cancel" | OK: cancelled with a reason; audit entry `ORDER_LATE_CANCELLED`, previous status PREPARING, reason shown; the consumed 300 g did not come back (on hand 110 g, reserved 0, Tomato Low, Tomato Soup "Out of stock" and not orderable); the Kitchen board refreshed by itself |
+| 6 | Manager | Orders & audit | OK: all orders with "Created by" and the Late cancel action on active ones; audit entries as above |
+| 7 | Manager | Recipes (viewed) | OK: Tomato Soup v1, 80.00 TRY, Tomato 300 g, Edit details, Edit recipe, New menu item |
+| 8 | Manager | Staff permissions | OK: 6 accounts with role, account status and late cancel; Late cancel for `demo_waiter` set to On: "Changes to Demo Waiter saved." (`user_permissions` row and audit entry `USER_PERMISSIONS_CHANGED` in the database); `demo_waiter` then saw "Late cancel" on its Preparing order; set back to Off, the waiter sees "Ask a manager to cancel" again. Manage `demo_manager`: "You cannot deactivate your own account." with Deactivate disabled, and the account stayed active in the database. Paging not seen (6 accounts) |
+
+The waiter screens list only the signed-in waiter's own orders, so `demo_waiter_late_cancel` did not see orders #1 to #4 (created by `demo_waiter`). This is by design (SRS: waiters see their own orders).
+
+If the freeze commit differs from `c66e71b` in `frontend/`, `backend/` or `api/`, the affected rows must be repeated. If only documents differ, this record stays valid for that commit.
+
 ## 6. Responsive screenshots
+
+The 16 screenshots in this table were taken on develop `c66e71b` (22 December). The other screenshots in `s4-41-screenshots/` (history, conflict, shortage, limit and similar) come from `d59744c` and `a202843`, as named in section 5.1.
 
 | Screen | 375 px | 768 px |
 |---|---|---|
@@ -128,5 +159,6 @@ Rows 2, 3, 6 and 9 include the screens not checked by hand in S4-39 (#259).
 
 Open points for the release candidate:
 
-- [ ] Retake the two Inventory main-screen screenshots (375 and 768 px) on develop after #340 (`dcd8ae9` or later), then fill the Inventory row in section 6.
+- [x] Retake the two Inventory main-screen screenshots (375 and 768 px) on develop after #340 (`dcd8ae9` or later). Done on `c66e71b`; all 16 screenshots in section 6 are from that commit.
+- [ ] Compare the freeze commit with `c66e71b` for `frontend/`, `backend/` and `api/`. If they differ, repeat the affected rows of section 5.2 and retake the affected screenshots.
 - [x] `frontend/README.md` said that several waiter and manager screens are not connected in http mode and that Staff permissions is not offered there. Fixed in this change; the "What works in this build" table now says where http mode differs from mock mode.
