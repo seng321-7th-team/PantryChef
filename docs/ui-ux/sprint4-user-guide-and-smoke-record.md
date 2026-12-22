@@ -59,6 +59,9 @@ Recheck each one on the release candidate.
 - Inventory status filter: the app has a list next to "Low stock only" with All ingredients, Active only and Inactive only. Figma (`scr-04a`, `scr-04i`) has no such list.
 - Inventory status badge: Figma (`scr-04a`) shows a red "Out" badge for an ingredient with nothing available. The app shows only Low, OK or Inactive, so an ingredient with nothing available shows Low.
 - The Inventory History button has the same plain look as "Low stock only" (blue text in Figma) and is highlighted while the list is open, which Figma does not show.
+- Orders & audit: Figma (`scr-05a`) titles the list "Today's orders" and shows the name of the affected ingredient or menu item and a description in each audit entry (for example "+5000 g · reason: Purchase received"). The app titles it "Active & today's orders" (decided in [#135](https://github.com/seng321-7th-team/PantryChef/issues/135): an open order from an earlier day must not disappear) and shows, for each audit entry, the type and the first 8 characters of the id, the action, the previous status and the reason. The API contract has no entity name and does not specify the keys of `details`. Both lists have paging (Load more; Newer and Older); Figma has none.
+- "Preview as" in Figma (`scr-05a`) is a convenience of the prototype and is not part of the app screens. Mock mode has a demo role preview; in http mode the role comes from the sign-in and the API checks every request.
+- Recipes: the texts are as in Figma (`scr-06a`). The app also shows the price and description, an Archived badge and an Edit details button (archive and restore); `scr-06a` does not show them.
 
 **Deployment and browsers**
 - Plain HTTP on one machine; no HTTPS in this release (IR-10, ADR-003).
