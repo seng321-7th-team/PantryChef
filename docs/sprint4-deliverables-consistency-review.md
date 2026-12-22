@@ -126,3 +126,25 @@ Actual Microsoft Teams submission belongs to S4-14.
 - [Sprint 4 task register](sprint4-task-register.md)
 - https://github.com/seng321-7th-team/PantryChef/actions/runs/51122002607
 - https://github.com/seng321-7th-team/PantryChef/pull/346#issuecomment-7962605983
+
+## 10. December 22 — Audit Finding Follow-up
+
+The documentation findings for S4-37 and S4-39
+were communicated to the responsible owner.
+
+- S4-37 (#257): all seven acceptance checkboxes are now checked.
+  PRs #319 and #324 were merged with independent reviewer approval.
+- S4-39 (#259): all six acceptance checkboxes are now checked.
+  PR #332 was merged with independent QA approval.
+  Remaining manual UI verification is tracked separately under S4-41.
+
+Both checklist reconciliation findings are resolved.
+Final RC verification remains pending.
+
+Evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/issues/257
+- https://github.com/seng321-7th-team/PantryChef/issues/259
+- https://github.com/seng321-7th-team/PantryChef/pull/319
+- https://github.com/seng321-7th-team/PantryChef/pull/324
+- https://github.com/seng321-7th-team/PantryChef/pull/332
