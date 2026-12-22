@@ -19,7 +19,7 @@ This document describes where and how PantryChef runs: the runtime parts, the en
 | Database | Stores orders, reservations, stock, recipes, users and audit records | PostgreSQL (ADR-001). A supported major version is pinned in Sprint 3 (ADR-011). |
 | Reverse proxy | Serves the frontend and forwards `/v1` requests to the backend | nginx in the `web` container, so the browser only talks to one address. Plain HTTP forwarding is enough: the kitchen board polls `GET /v1/orders` every 15 to 30 seconds (team decision, ADR-010), so no WebSocket settings are needed. |
 
-The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database. `docker-compose.yml` also has a one-time `setup` service. It writes the passwords and the signing key to the `secrets` volume before `db` starts and then exits, so it is not part of the running system.
+The three containers `web`, `api` and `db` are the same as the containers in the C4 container diagram (S2-13): Web Application, REST API and Database. `docker-compose.yml` also has a one-time `setup` service. It writes the passwords and the signing key to the `secrets` volume before `db` starts and then exits, so it is not part of the running system. The `backup` service (profile `backup`) is not started by `docker compose up` either: `docker compose run --rm backup` writes a backup and `docker compose run --rm backup restore <file>` restores one (IR-08).
 
 ## 3. Environments
 
@@ -33,25 +33,36 @@ Hosting for the final demo (team laptop or a cloud VM) is an open decision, see 
 
 ## 4. Deployment view
 
-UML deployment view of the planned setup (ADR-011). The Mermaid source below renders on GitHub; a PNG copy for the submission is in [`deployment-view.png`](deployment-view.png).
+UML deployment view of the Docker Compose setup (ADR-011), drawn from `docker-compose.yml` and the two Dockerfiles (S4-19, #291). The Mermaid source below renders on GitHub. The draw.io source is [`deployment-view.drawio`](deployment-view.drawio); the PNG copy for the submission, [`deployment-view.png`](deployment-view.png), is exported from it.
 
 ```mermaid
 flowchart LR
     user["«device»<br/>Browser<br/>(Waiter, Chef, Manager)"]
-    subgraph host["«execution environment» Docker host (laptop or demo VM)"]
-        web["«container» web<br/>nginx: React build + reverse proxy<br/>port 80"]
-        api["«container» api<br/>Node.js LTS: NestJS REST API /v1<br/>port 8080"]
-        db[("«container» db<br/>PostgreSQL<br/>port 5432")]
+    subgraph host["«execution environment» Docker host (laptop or demo VM), Compose project pantrychef"]
+        setup["«container» setup<br/>postgres:18.7, no network<br/>runs once before db, then exits:<br/>writes the passwords and the signing key"]
+        web["«container» web<br/>nginx:1.30.8-alpine3.24, user nginx<br/>React build + reverse proxy for /v1<br/>port 80, the only port open to other devices"]
+        api["«container» api<br/>node:26.14.0-alpine3.24, user node<br/>NestJS REST API /v1; migrations at start-up<br/>port 8080 on 127.0.0.1"]
+        db[("«container» db<br/>postgres:18.7<br/>port 5432 on 127.0.0.1")]
+        backup["«container» backup<br/>postgres:18.7, profile backup<br/>docker compose run --rm backup [restore file]<br/>scripts/db-backup.sh"]
         vol[("«volume» pgdata")]
+        sec[("«volume» secrets")]
+        bak[("«host folder» ./backups")]
     end
-    gha["GitHub Actions<br/>lint, test, build"]
+    gha["GitHub Actions (ci.yml)<br/>lint, test, build;<br/>integration tests with their own JUnit report;<br/>E2E: one job per browser (chromium, firefox)<br/>on fresh containers, a report each;<br/>runs on its own runner, pushes no images"]
 
-    user -->|"HTTP(S)"| web
-    web -->|"/v1 requests"| api
+    user -->|"HTTP"| web
+    web -->|"/v1 requests to api:8080"| api
     api -->|"SQL"| db
+    backup -->|"pg_dump / pg_restore"| db
     db --- vol
-    gha -.->|"builds images from the tagged commit (Final)"| host
+    backup --- bak
+    setup -->|"writes"| sec
+    sec -.->|"read-only: database_url, jwt_secret, demo_seed_password"| api
+    sec -.->|"read-only: postgres_password"| db
+    sec -.->|"read-only: postgres_password"| backup
 ```
+
+Start order: `setup` must finish successfully before `db` starts; `api` starts when `db` is healthy (`pg_isready`), and `web` when `api` is healthy (`GET /v1/health`). `backup` waits for a healthy `db` and keeps its files in the host folder `./backups`, so they survive `docker compose down -v`. `web`, `api` and `db` run in UTC (IR-11).
 
 ## 5. Infrastructure requirements
 
@@ -74,14 +85,20 @@ Performance, security and backup targets will be measurable NFRs. They are agree
 
 ## 6. CI/CD flow
 
-**Now (Sprint 3):**
+**Now (Final, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)):**
 
 1. A feature branch is opened from `develop` for one issue (see [`docs/git-workflow.md`](../git-workflow.md)).
-2. The pull request runs `OpenAPI lint`, `Frontend build and test` and `Backend build and test` (all required) and `Docs link check`.
-3. After one approval it is merged into `develop`.
+2. The pull request runs `OpenAPI lint`, `Frontend build and test` and `Backend build and test` (required), and `SonarQube analysis`, `Docs link check`, `Docker Compose check`, `E2E tests (chromium)` and `E2E tests (firefox)` (not required).
+3. After one approval it is merged into `develop`. Since 2026-12-20 the branch must also be up to date with `develop` before the merge.
 4. At the end of the sprint a release PR merges `develop` into `main`, and the `sprint-N` tag and GitHub release are created.
 
-**Planned (Sprint 3 and Final):** build, unit tests and a 50% coverage gate in GitHub Actions; Docker images and `docker-compose.yml`; SonarQube in the final stage. The details are in `docs/devops/sprint3-readiness.md` (S2-27).
+**Test reports (S4-32):**
+
+- `Backend build and test` runs the PostgreSQL integration tests (`test/integration`) as a step of their own with a separate JUnit report: a table in the job summary and the artifact `integration-test-report` (#315). The summary and the artifact are also made when an integration test fails.
+- The E2E job runs once per browser (chromium, firefox), each on fresh Compose containers with the Final E2E data. Each writes its own table to the job summary and uploads `e2e-report-<browser>`: JUnit XML, the HTML report, and traces and screenshots of failed tests (#330).
+- A missing, empty or invalid JUnit report fails the job (`.github/scripts/junit-summary.mjs`).
+
+The Sprint 2 plan (S2-27, `docs/devops/sprint3-readiness.md`) is in place in these jobs: build, unit tests and the 50% line coverage gate (frontend and backend), the Docker images with `docker-compose.yml`, and SonarQube.
 
 ## 7. Open decisions
 

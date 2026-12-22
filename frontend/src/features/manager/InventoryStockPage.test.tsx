@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiProblemError, NetworkError } from '../../api/errors';
 import type { InventoryService, ListInventoryQuery, ListMovementsQuery } from '../../api/inventoryService';
 import type { IngredientsService } from '../../api/ingredientsService';
@@ -298,6 +298,17 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     await u.click(screen.getByRole('button', { name: 'History' }));
     return { pending, u };
   }
+
+  it('scrolls to the history once when it is opened', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { pending } = await openHistory();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await answer(pending[0]!, pageOf(movements, 1, 20));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
 
   it('loads the history on demand and shows each movement', async () => {
     const { pending } = await openHistory();

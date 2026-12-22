@@ -195,7 +195,7 @@ More about the API is in [`backend/README.md`](backend/README.md). The frontend 
 1. Start from an issue. Use one of the issue templates.
 2. Branch from `develop`: `feature/<issue-number>-<short-name>`.
 3. Open a pull request into `develop` and request a teammate's review. Use `Closes #<number>` when the PR completes the issue, and `Refs #<number>` when the issue stays open.
-4. Merge after one approval and passing checks. Direct pushes to `main` and `develop` are blocked.
+4. Merge after one approval and passing checks. If the branch is behind `develop`, press "Update branch" first and wait for the checks again. Direct pushes to `main` and `develop` are blocked.
 
 The full rules are in [`docs/git-workflow.md`](docs/git-workflow.md).
 
