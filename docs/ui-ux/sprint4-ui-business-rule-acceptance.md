@@ -3,8 +3,8 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.2
-**Date:** 21 December 2026
+**Version:** 0.3
+**Date:** 22 December 2026
 **Status:** Draft acceptance candidate
 
 ## 1. Purpose and Scope
@@ -22,14 +22,25 @@ acceptance under S4-05.
 ## 2. Source Baseline
 
 - [Approved Final scope, PR #304](https://github.com/seng321-7th-team/PantryChef/pull/304)
-- [S4-02 requirements candidate, PR #310](https://github.com/seng321-7th-team/PantryChef/pull/310)
+- [Approved Final requirements baseline, PR #310](https://github.com/seng321-7th-team/PantryChef/pull/310)
 - [Figma design references](figma-links.md)
 - [Final QA acceptance matrix](../testing/final-acceptance-matrix.md)
 - [Final automated browser regression](../testing/final-e2e-testing.md)
 - [Manager and Staff form quality](sprint4-manager-staff-form-quality.md)
 
-The S4-02 requirements candidate remains subject to formal
-freeze authorization and independent approval.
+The Final requirements freeze was approved on 21 December 2026.
+PR #310 merged at 89d1a85, and the version 1.0 freeze record
+was finalized through PR #339 at 5091adb.
+
+- [Approved freeze record](../sprint4-requirements-freeze.md)
+- [Approved requirements traceability](../testing/sprint4-requirements-traceability.md)
+- [Freeze finalization PR #339](https://github.com/seng321-7th-team/PantryChef/pull/339)
+
+FR-01 through FR-17 and BR-01 through BR-13 are reviewed
+against the approved requirements baseline.
+
+The documentation baseline update does not change the
+application revision actually tested on 21 December.
 
 ## 3. Tested Revision and Environment
 
@@ -52,6 +63,20 @@ freeze authorization and independent approval.
 
 An isolated database and dedicated Compose project were
 used. No production data or credentials are included.
+
+The Product Owner desktop checks used the loopback HTTP
+endpoint only. Non-loopback LAN access using http://<IP>
+was not independently retested in this review.
+
+The S4-39 fix was merged through PR #332 at 5a22b8f.
+Its implementation evidence includes successful order
+submission, kitchen transition and cancellation in Chromium
+over a non-secure, non-loopback HTTP origin.
+
+Source: [S4-39 verification evidence](https://github.com/seng321-7th-team/PantryChef/issues/259#issuecomment-7892208106).
+
+Actual second-device LAN verification remains distinct
+from the completed loopback desktop observations.
 
 The Sprint 3 release identity remains unchanged:
 67f488acf0f612342e2ba98a01d5db366b6b9a6d.
@@ -104,6 +129,36 @@ manual Product Owner executions.
 | E2E-10 | Staff pagination and permission grant/revoke | PASS |
 | E2E-11 | Active-session deactivation and account reactivation | PASS |
 
+### 5.1 Supporting Implementation and QA Evidence
+
+The following approved implementation and integration
+records supplement the desktop and CI #914 observations.
+
+| Source | Supporting evidence |
+| --- | --- |
+| [S4-03, PR #322](https://github.com/seng321-7th-team/PantryChef/pull/322) | Manager form validation, feedback and Staff update validation |
+| [S4-36, PR #317](https://github.com/seng321-7th-team/PantryChef/pull/317) | Dedicated Waiter Orders, authorized cancellation, uncertain submission recovery, conflicting retry and responsive checks at 375/768 px |
+| [S4-38, PR #321](https://github.com/seng321-7th-team/PantryChef/pull/321) | Staff pagination, filtering, permission changes, deactivation, authorization, uncertain updates, selected keyboard interactions and responsive checks |
+| [S4-31, PR #313](https://github.com/seng321-7th-team/PantryChef/pull/313) | Inventory ordering, recipe replacement idempotency and movement name/unit snapshots |
+| [S4-37, PR #324](https://github.com/seng321-7th-team/PantryChef/pull/324) | History rendering using recorded ingredient names and units |
+| [S4-23, PR #325](https://github.com/seng321-7th-team/PantryChef/pull/325) | PostgreSQL regression, transaction rollback, concurrency, authorization and audit atomicity |
+
+The [Final integration regression report](../testing/final-integration-regression.md)
+records 40 integration suites and 379 passing tests for
+its documented verification revisions.
+
+BR-13 is additionally supported by the integration cases
+in backend/test/integration/inventory.integration.spec.ts:
+
+- createStockRecord adds a zero stock row in the caller transaction.
+- adds opening stock with an ADJUSTMENT movement and a STOCK_ADJUSTED audit entry.
+
+These cases are present in the tested b7dfa33 baseline.
+The cited results remain attributable to their original
+test owners, environments and revisions.
+
+They are not new manual Product Owner executions.
+
 ## 6. Screen-to-Requirement Verification Matrix
 
 | Requirement | User story | Figma reference | Evidence and disposition |
@@ -120,11 +175,11 @@ manual Product Owner executions.
 | FR-10 | US-10 | scr-03e | E2E-03 |
 | FR-11 | US-11 | scr-02d, scr-05d | E2E-05 |
 | FR-12 | US-12 | scr-05b, scr-05c, scr-05f, scr-05g, scr-05h | E2E-06 |
-| FR-13 | US-13 | scr-04j, scr-05a, scr-05e | S4-31/S4-37 evidence reconciliation pending |
+| FR-13 | US-13 | scr-04j, scr-05a, scr-05e | S4-31, S4-37 and S4-23 history and audit evidence |
 | FR-14 | US-14 | scr-04a | PO-UI-02, PO-UI-03, E2E-02 |
-| FR-15 | US-17 | scr-08a | PO-UI-04, E2E-01, E2E-10, E2E-11 |
-| FR-16 | US-18 | scr-02a, scr-02d, scr-05c, scr-05f, scr-05g, scr-05h, scr-07a | PO-UI-05, PO-UI-06, E2E-05, E2E-06 |
-| FR-17 | US-19 | scr-02a, scr-02b, scr-02c, scr-07a | E2E-04, E2E-07; remaining recovery variants pending |
+| FR-15 | US-17 | scr-08a | PO-UI-04, E2E-01, E2E-10, E2E-11; S4-38 interaction evidence |
+| FR-16 | US-18 | scr-02a, scr-02d, scr-05c, scr-05f, scr-05g, scr-05h, scr-07a | PO-UI-05, PO-UI-06, E2E-05, E2E-06; S4-36 interaction evidence |
+| FR-17 | US-19 | scr-02a, scr-02b, scr-02c, scr-07a | E2E-04, E2E-07 and S4-36 retry evidence; remaining variants subject to targeted reconciliation |
 
 All 17 functional requirements are represented.
 Coverage of a requirement does not imply execution of
@@ -145,8 +200,8 @@ every associated acceptance criterion.
 | BR-09 No automatic late-cancellation restock | E2E-06 | Covered |
 | BR-10 Unauthorized operations are rejected | E2E-01, E2E-06 | Selected scenarios covered |
 | BR-11 Duplicate requests do not duplicate effects | E2E-04 | Selected scenario covered |
-| BR-12 Operational traceability | S4-17, S4-31 and QA audit evidence | Reconciliation pending |
-| BR-13 Zero initial stock and separate opening adjustment | S4-03 and S4-31 evidence | Reconciliation pending |
+| BR-12 Operational traceability | S4-31, S4-37, S4-23 history, audit and rollback evidence | Selected integration scenarios covered |
+| BR-13 Zero initial stock and separate opening adjustment | Inventory integration cases in Section 5.1; S4-03 validation | Integration evidence identified; no new manual execution |
 
 Concurrency, complete negative authorization and audit
 atomicity require their corresponding integration evidence.
@@ -158,9 +213,9 @@ the Product Owner decision recorded in S4-02.
 
 | Area | Desktop observation and disposition |
 | --- | --- |
-| Staff | Expanded account status and role-filter interface observed; detailed interaction and responsive evidence pending |
+| Staff | Desktop account and role filters observed; S4-38 supplies additional interaction, responsive and selected keyboard evidence |
 | Waiter Orders | Dedicated navigation, empty state, refresh and permission guidance observed |
-| Retry and recovery | Lost-response recovery supported by E2E-04; additional recovery states require evidence reconciliation |
+| Retry and recovery | Lost-response recovery supported by E2E-04 and S4-36; remaining recovery variants require targeted reconciliation |
 | Global low stock | Global count and independent filtering observed; paging and restock supported by E2E-02 |
 | Reservation read screens | Planned read endpoints are outside the Final scope; mandatory atomic reservation effects remain in scope |
 
@@ -170,43 +225,70 @@ completed interactive Figma verification.
 
 ## 9. Findings and Remaining Verification
 
-| ID | Finding | Classification | Owner | Affected scope | Action and retest |
-| --- | --- | --- | --- | --- | --- |
-| F-01 | Responsive and keyboard evidence incomplete | Open verification gate | Burcu / Tugce | NFR-09, NFR-13, Q02 | Review 375/768 px and keyboard evidence under S4-41 |
-| F-02 | Additional loading, error and recovery states require reconciliation | Open verification gate | Burcu / Tugce / Beyzanur | FR-14 through FR-17 | Review component and QA evidence; perform targeted checks for uncovered states |
-| F-03 | Complete history and audit evidence not reconciled | Open verification gate | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link relevant integration and implementation evidence |
-| F-04 | Formal requirements freeze pending | Dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements after PR #310 approval |
-| F-05 | Local npm installation reported 19 advisories: 1 low and 18 moderate | Triage pending; release impact undetermined | Ayse / Emre | Security and dependency quality | Assess affected dependency paths and record disposition |
-| F-06 | Desktop screenshot evidence published | Resolved | Burcu | PO-UI-01 through PO-UI-08 | Five screenshots attached to PR #338; independent review pending |
+Independent preliminary review:
+[PR #338 review findings](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7924099473).
+
+Severity describes the significance of a finding or
+verification gap, not an unconfirmed application defect.
+
+| ID | Finding | Severity | Owner | Affected scope | Corrective action | Retest or verification result | Acceptance decision |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F-01 | Responsive and keyboard evidence incomplete | Medium - verification gap | Burcu | NFR-09, NFR-13, Q02 | Reuse S4-36/S4-38 evidence and record remaining keyboard checks separately | Prior 375/768 px evidence and selected Staff keyboard interaction identified; remaining PO keyboard and RC responsive checks not executed here | OPEN - no final acceptance of remaining checks |
+| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | Existing E2E and S4-36/S4-38 evidence identified; not every UI state independently reverified | OPEN - remaining verification required |
+| F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independent confirmation pending |
+| F-04 | Formal requirements freeze dependency | High - resolved dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements and version 1.0 freeze | PASS - PR #310 and PR #339 merged | RESOLVED - approved baseline adopted |
+| F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Observed in backend/ during npm ci --ignore-scripts on b7dfa33; dependency-specific assessment and retest not performed | OPEN - technical disposition required |
+| F-06 | Desktop screenshot publication | Low - documentation evidence | Burcu | PO-UI-01 through PO-UI-08 | Publish screenshots in PR #338 | PASS - five screenshots confirmed by the independent reviewer against eight observations | RESOLVED - observed desktop evidence accepted |
+| F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Prior PR #332 implementation evidence available; PO LAN retest not performed | OPEN - local LAN behavior not independently accepted |
+
+Burcu is responsible for recording the remaining Product
+Owner keyboard checks. S4-41 (#261) covers release
+candidate smoke verification and responsive screenshots
+at 375 px and 768 px, not the outstanding keyboard check.
+
+Tugce remains the independent S4-04 reviewer and is not
+assigned ownership of the S4-04 corrective findings.
+
+The npm advisories are historical local installation
+observations, not established production vulnerabilities
+or accepted security exceptions. No dependency upgrade or
+forced audit fix was performed as part of this review.
 
 No release-blocking product defect was observed in the
 executed desktop checks or cited browser scenarios.
-This does not establish the absence of defects in unverified areas.
+This does not establish the absence of defects in unverified
+areas.
 
-No unresolved verification gate is accepted as a
-non-blocking limitation without an explicit disposition.
+Open findings require explicit disposition before formal
+S4-04 acceptance. No mandatory verification is waived.
 
 ## 10. Dependency Status
 
 | Task | Status |
 | --- | --- |
 | S4-01 (#265) | Completed |
-| S4-02 (#267) | Formal freeze and approval pending |
+| S4-02 (#267) | Completed - PR #310 and PR #339 merged; freeze v1.0 approved |
 | S4-03 (#269) | Completed |
 | S4-36 (#256) | Closed |
 | S4-37 (#257) | Closed |
 | S4-38 (#258) | Closed |
 | S4-39 (#259) | Closed |
-| S4-41 (#261) | Responsive and release smoke evidence pending |
+| S4-41 (#261) | Release candidate smoke and 375/768 px responsive evidence pending |
 
 ## 11. Product Owner Decision
 
 The observed desktop states and automated browser scenarios
 are acceptable within their recorded verification scope.
 
-Formal S4-04 acceptance remains pending requirements freeze,
-remaining evidence reconciliation, findings disposition and
+The S4-02 requirements freeze dependency is complete.
+
+Formal S4-04 acceptance remains subject to disposition
+of the remaining findings, applicable verification and
 independent reviewer approval.
+
+Supporting implementation and QA results are accepted as
+evidence within their recorded verification scope, without
+claiming unexecuted manual checks as passed.
 
 Unexecuted checks are not represented as passed.
 Final release acceptance remains the responsibility of S4-05.
