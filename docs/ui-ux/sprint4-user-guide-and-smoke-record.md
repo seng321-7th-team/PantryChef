@@ -161,4 +161,5 @@ Open points for the release candidate:
 
 - [x] Retake the two Inventory main-screen screenshots (375 and 768 px) on develop after #340 (`dcd8ae9` or later). Done on `c66e71b`; all 16 screenshots in section 6 are from that commit.
 - [ ] Compare the freeze commit with `c66e71b` for `frontend/`, `backend/` and `api/`. If they differ, repeat the affected rows of section 5.2 and retake the affected screenshots.
+  - Pre-freeze check on 23 December at 14:18 (Türkiye time), develop `a867e7f`: no file under `frontend/`, `backend/` or `api/` differs from `c66e71b`, and no open pull request changes code in these folders. This does not replace the check at the freeze (23 December, 20:00); repeat it with `gh api repos/seng321-7th-team/PantryChef/compare/c66e71bc4815fa94e104835b216d6a8746674597...develop` and look at the changed paths.
 - [x] `frontend/README.md` said that several waiter and manager screens are not connected in http mode and that Staff permissions is not offered there. Fixed in this change; the "What works in this build" table now says where http mode differs from mock mode.
