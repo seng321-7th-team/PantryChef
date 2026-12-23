@@ -65,7 +65,7 @@ The agreement is about the rules. It does not approve the release candidate or t
 
 ## 5. Baseline
 
-First analysis of `develop` with the settings above, 16 December 2026, commit `40b2a50ab831ac73bc40e987079de531555af217` ([CI run 49780557533](https://github.com/seng321-7th-team/PantryChef/actions/runs/49780557533)). The final report (S4-33) is compared with these numbers.
+First analysis of `develop` with the settings above, 16 December 2026, commit `40b2a50ab831ac73bc40e987079de531555af217` ([CI run 49780557533](https://github.com/seng321-7th-team/PantryChef/actions/runs/49780557533)). The final report (S4-33) is compared with these numbers. SonarQube Cloud no longer keeps this analysis, so its values are saved in [`sonar-baseline.json`](../../.github/scripts/sonar-baseline.json).
 
 | Measure | Value |
 |---|---|

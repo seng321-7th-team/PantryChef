@@ -3,12 +3,15 @@
 // Writes sonar-<commit>.json (the data) and sonar-<commit>.html (the same data to read or print as PDF).
 // The project is public, so no token is needed. SonarQube Cloud only shows the issues of the latest analysis
 // of a branch, so the script stops when that analysis belongs to another commit. Run it soon after the CI run.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { countProblem, listFindings, PROJECT } from './sonar-findings.mjs';
 
-// First develop analysis with coverage, see docs/devops/sonarqube.md section 5
-const BASELINE = '40b2a50ab831ac73bc40e987079de531555af217';
+// First develop analysis with coverage, see docs/devops/sonarqube.md section 5. SonarQube Cloud deletes older
+// analyses of a branch, this one too, so its values are kept in a file.
+const { measures: baselineMeasures, ...baseline } = JSON.parse(
+  readFileSync(new URL('./sonar-baseline.json', import.meta.url), 'utf8'),
+);
 const METRICS = {
   bugs: 'Bugs',
   vulnerabilities: 'Vulnerabilities',
@@ -59,20 +62,16 @@ async function allIssues() {
 
 const analysis = await latestAnalysis();
 const metricKeys = Object.keys(METRICS).join(',');
-const [{ component }, { projectStatus }, { measures: history }, { analyses }, rawIssues] = await Promise.all([
+const [{ component }, { projectStatus }, rawIssues] = await Promise.all([
   api('measures/component', { component: PROJECT, branch, metricKeys }),
   api('qualitygates/project_status', { projectKey: PROJECT, branch }),
-  api('measures/search_history', { component: PROJECT, branch: 'develop', metrics: metricKeys, ps: 1000 }),
-  api('project_analyses/search', { project: PROJECT, branch: 'develop', ps: 500 }),
   allIssues(),
 ]);
-const baseline = analyses.find((entry) => entry.revision === BASELINE);
-if (!baseline) stop('The baseline analysis is no longer in SonarQube Cloud.');
 
 const measures = Object.entries(METRICS).map(([key, name]) => ({
   key,
   name,
-  baseline: history.find((entry) => entry.metric === key)?.history.find((h) => h.date === baseline.date)?.value,
+  baseline: baselineMeasures[key],
   value: component.measures.find((entry) => entry.metric === key)?.value,
 }));
 
@@ -92,7 +91,7 @@ const report = {
   project: PROJECT,
   exportedAt: new Date().toISOString(),
   analysis,
-  baseline: { key: baseline.key, date: baseline.date, revision: BASELINE },
+  baseline,
   qualityGate: { status: projectStatus.status, conditions: projectStatus.conditions },
   measures,
   summary,
@@ -126,7 +125,7 @@ ${table(
   ['', 'Commit', 'Analysis', 'Date (UTC)'],
   [
     ['This report', `${commit} (${branch})`, analysis.key, minutes(analysis.date)],
-    ['Baseline', `${BASELINE} (develop)`, baseline.key, minutes(baseline.date)],
+    ['Baseline', `${baseline.revision} (develop)`, baseline.key, minutes(baseline.date)],
   ],
 )}
 <h2>Quality gate: ${projectStatus.status === 'OK' ? 'passed' : `NOT passed (${escape(projectStatus.status)})`}</h2>
