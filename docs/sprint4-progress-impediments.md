@@ -1786,3 +1786,89 @@ remain pending at this checkpoint.
 monitoring completed. Feature freeze confirmation,
 Final RC verification and release authorization
 remain pending. S4-10 remains In Progress.
+
+## 29. December 23 — Freeze Closing Progress and Dependencies
+
+### 29.1 Verified Progress Snapshot
+
+Final milestone: 27/42 issues closed (64.29 percent),
+15 open at the closing snapshot. This measures issue state,
+not complete acceptance or release readiness.
+
+| Item | Observed status |
+| --- | --- |
+| S4-06 (#287) | PR #348 merged; issue closed |
+| S4-04 (#282) | PR #338 independently approved; still open |
+| S4-41 (#261) | PR #342 approved and merged at 4d762fc; closed, 6/6 criteria checked |
+| S4-35 (#276) | PR #353 merged; issue open, 4/6 criteria checked |
+| S4-33 (#274) | Sonar report fix #354 open; Ayse review requested |
+| S4-42 (#262) | Defense notes PR #355 draft; Final release demo pending |
+| S4-26/27/28 | QA PRs #344/#345/#346 remain draft |
+| S4-09/10/12/13/14 | Scrum Master preparation and coordination ongoing |
+
+S4-06 is closed with 0/6 acceptance checkboxes marked in
+#287. Reconcile completion evidence with the Product Owner
+under S4-13. This is a checklist discrepancy, not a new test
+failure or a claim that the reviewed deliverable is deficient.
+
+### 29.2 Review and CI Evidence
+
+For S4-41, Bilgesu reported two documentation findings on
+December 23: LAN verification reconciliation and the outdated
+Staff permissions statement. Tugce corrected both in 873a6f3.
+Independent review approved at 18:14 UTC (21:14 TRT),
+with the limitations of the LAN test preserved. PR CI #1013
+passed all eight GitHub Actions jobs. PR #342 was merged;
+issue #261 is closed. Formal exact-RC and Final release
+verification remain separate checkpoints.
+
+Develop CI #1010 passed on 433090b (the proposed RC after
+#353); develop CI #1015 passed on 4d762fc after #342.
+The comparison of c66e71b and 433090b showed no changes
+under frontend/, backend/ or api/. The later #342 merge
+changes documentation including frontend/README.md only
+within those application directories. This does not establish
+functional or infrastructure equivalence of every later commit.
+No team-wide review SLA conclusion is made without verified
+formal review-request intervals.
+
+### 29.3 Freeze Coordination and Remaining Dependencies
+
+All six member readiness statements are collected in S4-09.
+No new scope was requested. Freeze is scheduled for December 23
+at 20:00 TRT. Emre proposed 433090b and Tugce confirmed it
+for her scope; formal exact-RC identity and QA/PO gate remain
+pending. #354 fixes Sonar baseline persistence, not application
+features. Review, integration and applicable RC checks remain.
+
+| Remaining work | Owner | Dependency / next action |
+| --- | --- | --- |
+| S4-04 | Burcu | Merge approved #338 and reconcile issue |
+| S4-33, S4-35 | Emre | Sonar export and clean-machine/backup/restore/secret evidence |
+| S4-26, S4-05 | Beyzanur, Burcu | Verify exact RC and document QA/PO verdicts |
+| S4-27, S4-34 | Beyzanur, Emre | Exact release evidence, tag and assets |
+| S4-28, S4-42 | Beyzanur, Tugce | Defense evidence, rehearsal, Final demo verification |
+| S4-12 | Bilgesu | Rehearsal December 25 at 15:30 TRT, planned Teams |
+| S4-13, S4-14, S4-07 | Bilgesu, Burcu | Audit, PO authorization and submission |
+
+December 26 internal checkpoints: evidence 12:00, audit
+15:00, PO authorization 18:00, Teams submission 20:00 TRT.
+No final acceptance, release or completed rehearsal is asserted.
+
+### 29.4 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/milestone/4
+- https://github.com/seng321-7th-team/PantryChef/issues/287
+- https://github.com/seng321-7th-team/PantryChef/pull/338
+- https://github.com/seng321-7th-team/PantryChef/pull/342#pullrequestreview-6484593974
+- https://github.com/seng321-7th-team/PantryChef/issues/261
+- https://github.com/seng321-7th-team/PantryChef/pull/353
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51401496129
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51405019161
+
+**Record status:** Closing progress and freeze readiness
+recorded. S4-10 remains In Progress; exact-RC and release
+authorization, audit and delivery remain outstanding.
