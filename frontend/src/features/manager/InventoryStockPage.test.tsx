@@ -310,6 +310,27 @@ describe('InventoryStockPage History (GET /inventory/movements)', () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
+  it('scrolls again when the history is closed and opened again', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const { pending, u } = await openHistory();
+      await answer(pending[0]!, pageOf(movements, 1, 20));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      await u.click(screen.getByRole('button', { name: 'History' }));
+      expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByRole('region', { name: 'Stock history' })).toBeNull();
+
+      await u.click(screen.getByRole('button', { name: 'History' }));
+      expect(pending).toHaveLength(2);
+      await answer(pending[1]!, pageOf(movements, 1, 20));
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it('loads the history on demand and shows each movement', async () => {
     const { pending } = await openHistory();
     expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute('aria-pressed', 'true');
@@ -460,6 +481,30 @@ describe('InventoryStockPage Adjust stock (POST /inventory/adjustments)', () => 
     expect(movements).toHaveLength(2);
     expect(movements[1]!.query).toEqual({ page: 1, size: 20 });
     expect(screen.getByRole('button', { name: 'Adjust stock: Tomatoes' })).toHaveFocus();
+  });
+
+  it('reloads an open history after an adjustment without scrolling to it again', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const { user, dialog, adjustments, movements } = await openAdjust();
+      await user.click(screen.getByRole('button', { name: 'History' }));
+      await answer(movements[0]!, pageOf([], 1, 20));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      await fillAndSave(user, dialog, '+5000', 'PURCHASE_RECEIVED');
+      const adjusted = movementFor(adjustments[0]!.query, 14500);
+      await answer(adjustments[0]!, adjusted);
+      expect(movements).toHaveLength(2);
+      expect(movements[1]!.query).toEqual({ page: 1, size: 20 });
+
+      await answer(movements[1]!, pageOf([adjusted], 1, 20));
+      const history = screen.getByRole('region', { name: 'Stock history' });
+      expect(within(history).getAllByRole('row')[1]).toHaveTextContent('+5000 g');
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
   it('keeps the last alerts and says so when reading them again fails', async () => {
