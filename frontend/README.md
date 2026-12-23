@@ -251,8 +251,8 @@ Each message is shown under its field, the first invalid field gets focus, and n
 ## Remaining work (proposal)
 
 1. Done in Sprint 4: the waiter and manager screens, including Staff permissions (S4-38), call the API in http mode. Staff management was outside the Sprint 3 MVP ([#124](https://github.com/seng321-7th-team/PantryChef/issues/124#issuecomment-7323672147), option A), where accounts and the late-cancel permission came from seed data.
-2. Build the dialogs and result states as states of the existing screens, starting with order cancellation (stock adjustment is built for http mode).
-3. Inventory history (D-3) after the open API questions in PR #50 section 7b are answered (new menu item, D-4, is built for http mode). Saving the late-cancel permission (D-6) is out of Sprint 3 scope (#124).
+2. Dialogs and result states: order cancellation, late cancellation and stock adjustment are built for http mode. What is still missing is listed under "Not built yet" in the limits above.
+3. Done in Sprint 4 for http mode: inventory history (D-3, S4-37), new menu item (D-4) and saving the late-cancel permission (D-6, S4-38). Mock mode keeps the sample screens.
 4. Check sign-in, session and role routing against a running API in a browser (see "Live verification").
 
 ## Open decisions
