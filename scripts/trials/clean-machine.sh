@@ -57,12 +57,12 @@ for s in api db web; do
   healthy >/dev/null || die "$s did not recover"; same "$s killed, restarted by Docker, health 200 after $(took "$t")"
 done
 
-t=$(now); docker compose run --rm -T backup 2>/dev/null; ok "backup in $(took "$t")"; F=$(ls backups)
+t=$(now); docker compose run --rm -T backup 2>/dev/null || die "backup"; ok "backup in $(took "$t")"; F=$(ls backups)
 sql 'truncate users, ingredients cascade' >/dev/null; [ "$(sql 'select count(*) from orders')" = 0 ] || die "data not deleted"
-t=$(now); docker compose run --rm -T backup restore "$F" 2>/dev/null; docker compose restart api >/dev/null 2>&1; healthy >/dev/null; same "all data deleted, then restored in $(took "$t") with the API restart"
+t=$(now); docker compose run --rm -T backup restore "$F" 2>/dev/null || die "restore"; docker compose restart api >/dev/null 2>&1; healthy >/dev/null; same "all data deleted, then restored in $(took "$t") with the API restart"
 head -c 20000 "backups/$F" > backups/damaged.dump
 docker compose run --rm -T backup restore damaged.dump >/dev/null 2>&1 && die "damaged file accepted"; same "damaged backup refused"
 t=$(now); docker compose down -v >/dev/null 2>&1; docker compose up -d >/dev/null 2>&1; healthy >/dev/null
-docker compose run --rm -T backup restore "$F" 2>/dev/null; docker compose restart api >/dev/null 2>&1; healthy >/dev/null; same "volumes deleted, new start and restore in $(took "$t")"
+docker compose run --rm -T backup restore "$F" 2>/dev/null || die "restore"; docker compose restart api >/dev/null 2>&1; healthy >/dev/null; same "volumes deleted, new start and restore in $(took "$t")"
 M=$(login demo_manager); expect "$(req "$M" GET /inventory '')" 200 "inventory after the restore"; ok "sign-in with the password from the backup"
 say "DONE"

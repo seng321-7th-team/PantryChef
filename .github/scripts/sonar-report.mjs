@@ -5,8 +5,8 @@
 // of a branch, so the script stops when that analysis belongs to another commit. Run it soon after the CI run.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { countProblem, listFindings, PROJECT } from './sonar-findings.mjs';
 
-const PROJECT = 'seng321-7th-team_PantryChef';
 // First develop analysis with coverage, see docs/devops/sonarqube.md section 5
 const BASELINE = '40b2a50ab831ac73bc40e987079de531555af217';
 const METRICS = {
@@ -25,7 +25,6 @@ const METRICS = {
   branch_coverage: 'Branch coverage (%)',
   ncloc: 'Lines of code',
 };
-const DECISIONS = { FIXED: 'Fixed', ACCEPTED: 'Accepted', FALSE_POSITIVE: 'False positive' };
 
 const [commit, branch = 'develop', folder = 'sonar-report'] = process.argv.slice(2);
 if (!/^[0-9a-f]{40}$/.test(commit ?? '')) stop('Give the full 40-character commit SHA.');
@@ -58,13 +57,6 @@ async function allIssues() {
   }
 }
 
-function owner(file) {
-  if (file.startsWith('frontend/src/')) return 'Tuğçe (S4-40)';
-  if (file.startsWith('backend/src/') || file.startsWith('backend/test/') || file.startsWith('api/'))
-    return 'Ayşe (S4-20)';
-  return 'Emre (S4-30)';
-}
-
 const analysis = await latestAnalysis();
 const metricKeys = Object.keys(METRICS).join(',');
 const [{ component }, { projectStatus }, { measures: history }, { analyses }, rawIssues] = await Promise.all([
@@ -84,27 +76,7 @@ const measures = Object.entries(METRICS).map(([key, name]) => ({
   value: component.measures.find((entry) => entry.metric === key)?.value,
 }));
 
-const baselineTime = Date.parse(baseline.date);
-const issues = rawIssues
-  // Closed by the baseline analysis itself, so never part of the baseline
-  .filter((issue) => !issue.closeDate || Date.parse(issue.closeDate) > baselineTime)
-  .map((issue) => {
-    const file = issue.component.slice(PROJECT.length + 1);
-    return {
-      key: issue.key,
-      rule: issue.rule,
-      type: issue.type,
-      severity: issue.severity,
-      file,
-      line: issue.line,
-      message: issue.message,
-      effort: issue.effort,
-      inBaseline: Date.parse(issue.creationDate) <= baselineTime,
-      decision: DECISIONS[issue.issueStatus] ?? 'Open',
-      owner: owner(file),
-    };
-  })
-  .sort((a, b) => a.decision.localeCompare(b.decision) || a.file.localeCompare(b.file) || a.line - b.line);
+const issues = listFindings(rawIssues, Date.parse(baseline.date));
 
 const count = (test) => issues.filter(test).length;
 const summary = ['Fixed', 'Accepted', 'False positive', 'Open'].map((decision) => ({
@@ -113,16 +85,8 @@ const summary = ['Fixed', 'Accepted', 'False positive', 'Open'].map((decision) =
   newer: count((issue) => issue.decision === decision && !issue.inBaseline),
 }));
 
-// The issue list has to match the counts that SonarQube Cloud measured
-const measured = (field) =>
-  ['bugs', 'vulnerabilities', 'code_smells'].reduce(
-    (sum, key) => sum + Number(measures.find((entry) => entry.key === key)[field]),
-    0,
-  );
-if (count((issue) => issue.inBaseline) !== measured('baseline'))
-  stop(`${count((issue) => issue.inBaseline)} baseline issues in the list, ${measured('baseline')} measured.`);
-if (count((issue) => issue.decision === 'Open') !== measured('value'))
-  stop(`${count((issue) => issue.decision === 'Open')} open issues in the list, ${measured('value')} measured.`);
+const problem = countProblem(issues, measures);
+if (problem) stop(problem);
 
 const report = {
   project: PROJECT,
