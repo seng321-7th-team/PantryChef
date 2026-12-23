@@ -3,9 +3,9 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.5
-**Date:** 22 December 2026
-**Status:** Draft acceptance candidate
+**Version:** 0.6
+**Date:** 23 December 2026
+**Status:** Review candidate - independent approval pending
 
 ## 1. Purpose and Scope
 
@@ -66,7 +66,7 @@ used. No production data or credentials are included.
 
 The Product Owner desktop checks used the loopback HTTP
 endpoint only. Non-loopback LAN access using http://<IP>
-was not independently retested in this review.
+was not independently retested by the Product Owner.
 
 The S4-39 fix was merged through PR #332 at 5a22b8f.
 Its implementation evidence includes successful order
@@ -75,7 +75,7 @@ over a non-secure, non-loopback HTTP origin.
 
 Source: [S4-39 verification evidence](https://github.com/seng321-7th-team/PantryChef/issues/259#issuecomment-7892208106).
 
-Actual second-device LAN verification remains distinct
+Independent second-device LAN verification is recorded in Section 5.6 and remains distinct
 from the completed loopback desktop observations.
 
 The Sprint 3 release identity remains unchanged:
@@ -251,6 +251,51 @@ This disposition applies to the assessed backend revision.
 Final RC equivalence and applicable DevOps confirmation
 remain separate verification activities.
 
+### 5.5 Frontend Dependency Advisory Assessment
+
+On 22 December 2026, the frontend reviewer assessed the
+frontend dependency lockfile, unchanged between a202843
+and 76b9f80, using Node 24.19.0.
+
+| Assessment | Result |
+| --- | --- |
+| npm audit | 0 vulnerabilities |
+| npm audit --omit=dev | 0 vulnerabilities |
+| Frontend dependency blocker | None identified |
+
+Source: [Frontend reviewer assessment](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7964900470).
+
+Together with the backend Technical Lead assessment,
+this supports a non-blocking disposition for F-05 within
+the assessed revisions. Final RC dependency equivalence
+and applicable quality gates remain separate.
+
+### 5.6 Independent Second-device LAN Verification
+
+Date: 23 December 2026.
+Tested revision: develop c1ab597.
+Environment: isolated Docker Compose stack, iPhone 12,
+Safari 27.3, same Wi-Fi network and plain HTTP access
+through the host PC's local IP address.
+
+| ID | Verification | Result | Server evidence |
+| --- | --- | --- | --- |
+| LAN-01 | Waiter sign-in | PASS | POST /v1/auth/login 200 |
+| LAN-02 | Place Tomato Soup order | PASS | POST /v1/orders 201 |
+| LAN-03 | Cancel Pending order | PASS | PATCH /v1/orders/{id}/status 200 |
+
+Emre reported no observed phone-side errors or HTTP
+4xx/5xx responses during these scenarios.
+
+Source: [DevOps second-device verification](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7996181759).
+
+The Product Owner accepts this evidence for the targeted
+Waiter LAN workflow and S4-39 plain-HTTP compatibility.
+
+Manager and Chef mobile workflows, other browsers and
+the exact Final RC were not verified in this execution.
+These limitations remain explicitly recorded.
+
 ## 6. Screen-to-Requirement Verification Matrix
 
 | Requirement | User story | Figma reference | Evidence and disposition |
@@ -271,7 +316,7 @@ remain separate verification activities.
 | FR-14 | US-14 | scr-04a | PO-UI-02, PO-UI-03, E2E-02 |
 | FR-15 | US-17 | scr-08a | PO-UI-04, E2E-01, E2E-10, E2E-11; S4-38 interaction evidence |
 | FR-16 | US-18 | scr-02a, scr-02d, scr-05c, scr-05f, scr-05g, scr-05h, scr-07a | PO-UI-05, PO-UI-06, E2E-05, E2E-06; S4-36 interaction evidence |
-| FR-17 | US-19 | scr-02a, scr-02b, scr-02c, scr-07a | E2E-04, E2E-07 and S4-36 retry evidence; remaining variants subject to targeted reconciliation |
+| FR-17 | US-19 | scr-02a, scr-02b, scr-02c, scr-07a | E2E-04, E2E-07 and S4-36 retry evidence; four targeted recovery scenarios verified in Section 5.3; broader RC verification pending |
 
 All 17 functional requirements are represented.
 Coverage of a requirement does not imply execution of
@@ -307,7 +352,7 @@ the Product Owner decision recorded in S4-02.
 | --- | --- |
 | Staff | Desktop account and role filters observed; S4-38 supplies additional interaction, responsive and selected keyboard evidence |
 | Waiter Orders | Dedicated navigation, empty state, refresh and permission guidance observed |
-| Retry and recovery | Lost-response recovery supported by E2E-04 and S4-36; remaining recovery variants require targeted reconciliation |
+| Retry and recovery | Lost-response recovery supported by E2E-04 and S4-36; four targeted recovery scenarios verified in Section 5.3 |
 | Global low stock | Global count and independent filtering observed; paging and restock supported by E2E-02 |
 | Reservation read screens | Planned read endpoints are outside the Final scope; mandatory atomic reservation effects remain in scope |
 
@@ -329,9 +374,9 @@ verification gap, not an unconfirmed application defect.
 | F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; four targeted browser scenarios PASS and six screenshots reviewed | TARGETED VERIFICATION COMPLETE - scoped PO acceptance; independent reviewer confirmation pending |
 | F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independent confirmation pending |
 | F-04 | Formal requirements freeze dependency | High - resolved dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements and version 1.0 freeze | PASS - PR #310 and PR #339 merged | RESOLVED - approved baseline adopted |
-| F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Technical Lead assessment on 76b9f80 confirms 19 development-only advisories and zero production dependency advisories | NON-BLOCKING - Technical Lead disposition recorded; DevOps and RC reconciliation pending |
+| F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Backend assessment confirms 19 development-only advisories and zero production dependency advisories; frontend assessment reports zero advisories | NON-BLOCKING - backend and frontend dispositions recorded; applicable DevOps and Final RC reconciliation pending |
 | F-06 | Desktop screenshot publication | Low - documentation evidence | Burcu | PO-UI-01 through PO-UI-08 | Publish screenshots in PR #338 | PASS - five screenshots confirmed by the independent reviewer against eight observations | RESOLVED - observed desktop evidence accepted |
-| F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Prior PR #332 implementation evidence available; PO LAN retest not performed | OPEN - local LAN behavior not independently accepted |
+| F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Emre verified Waiter sign-in, order creation and Pending cancellation on iPhone/Safari over LAN at c1ab597; see Section 5.6 | TARGETED LAN VERIFICATION COMPLETE - scoped PO acceptance; other roles, browsers and exact RC remain unverified |
 
 Burcu is responsible for any remaining Product
 Owner keyboard checks. S4-41 (#261) covers release
