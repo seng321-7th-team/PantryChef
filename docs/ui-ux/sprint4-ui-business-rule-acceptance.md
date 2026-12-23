@@ -3,9 +3,9 @@
 **Task:** S4-04 (#282)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Tugce Cevik
-**Version:** 0.6
+**Version:** 0.7
 **Date:** 23 December 2026
-**Status:** Review candidate - independent approval pending
+**Status:** Independently reviewed documentation - formal acceptance pending
 
 ## 1. Purpose and Scope
 
@@ -41,6 +41,11 @@ against the approved requirements baseline.
 
 The documentation baseline update does not change the
 application revision actually tested on 21 December.
+
+Files under `frontend/src`, `backend/test` and `api/` changed
+after b7dfa33 through PRs #336, #340, #343 and #335;
+the historical Product Owner observations do not verify
+those subsequent changes.
 
 ## 3. Tested Revision and Environment
 
@@ -371,12 +376,12 @@ verification gap, not an unconfirmed application defect.
 | ID | Finding | Severity | Owner | Affected scope | Corrective action | Retest or verification result | Acceptance decision |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-01 | Responsive and keyboard evidence incomplete | Medium - verification gap | Burcu | NFR-09, NFR-13, Q02 | Reuse S4-36/S4-38 evidence and record remaining keyboard checks separately | PO-KB-01 and PO-KB-02 PASS; existing responsive and Staff interaction evidence identified; Final RC responsive verification pending | PARTIALLY VERIFIED - recorded keyboard checks passed; remaining accessibility and RC responsive verification pending |
-| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; four targeted browser scenarios PASS and six screenshots reviewed | TARGETED VERIFICATION COMPLETE - scoped PO acceptance; independent reviewer confirmation pending |
-| F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independent confirmation pending |
+| F-02 | Additional loading, error and recovery states | High - verification gap | Burcu / Beyzanur | FR-14 through FR-17 | Reconcile component, browser and QA evidence; target uncovered states | QA reconciliation completed against CI #959; four targeted browser scenarios PASS and six screenshots reviewed | TARGETED VERIFICATION COMPLETE - scoped PO acceptance; independently confirmed on 23 December |
+| F-03 | History and audit evidence reconciliation | Medium | Burcu / Ayse / Emre | FR-13, BR-12, BR-13 | Link implementation, inventory integration and QA evidence | Supporting sources identified in Sections 5.1, 6 and 7; no additional manual run | Evidence reconciliation complete; independently confirmed on 23 December |
 | F-04 | Formal requirements freeze dependency | High - resolved dependency | Burcu / Bilgesu | S4-02 | Reconcile approved requirements and version 1.0 freeze | PASS - PR #310 and PR #339 merged | RESOLVED - approved baseline adopted |
 | F-05 | Local backend npm installation reported 19 advisories | Undetermined release impact; 1 low and 18 moderate reported by npm | Ayse / Emre | Dependency security and quality | Triage dependency paths, production exposure and necessary remediation | Backend assessment confirms 19 development-only advisories and zero production dependency advisories; frontend assessment reports zero advisories | NON-BLOCKING - backend and frontend dispositions recorded; applicable DevOps and Final RC reconciliation pending |
 | F-06 | Desktop screenshot publication | Low - documentation evidence | Burcu | PO-UI-01 through PO-UI-08 | Publish screenshots in PR #338 | PASS - five screenshots confirmed by the independent reviewer against eight observations | RESOLVED - observed desktop evidence accepted |
-| F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Emre verified Waiter sign-in, order creation and Pending cancellation on iPhone/Safari over LAN at c1ab597; see Section 5.6 | TARGETED LAN VERIFICATION COMPLETE - scoped PO acceptance; other roles, browsers and exact RC remain unverified |
+| F-07 | Non-loopback LAN verification limitation | Medium - verification gap | Burcu / Emre | S4-39 and operational UI workflows | Distinguish prior non-secure Chromium verification from local desktop checks and second-device verification | Emre verified Waiter sign-in, order creation and Pending cancellation on iPhone/Safari over LAN at c1ab597; see Section 5.6 | TARGETED LAN VERIFICATION COMPLETE - evidence independently confirmed; scoped PO acceptance; other roles, browsers and exact RC remain unverified |
 
 Burcu is responsible for any remaining Product
 Owner keyboard checks. S4-41 (#261) covers release
@@ -385,6 +390,12 @@ at 375 px and 768 px, not the outstanding keyboard check.
 
 Tugce remains the independent S4-04 reviewer and is not
 assigned ownership of the S4-04 corrective findings.
+
+S4-41 (#261) is now closed. The [UI smoke record](sprint4-user-guide-and-smoke-record.md)
+includes 16 responsive screenshots at 375 and 768 px
+on c66e71b and application-file equivalence at the
+freeze revision d836958. Remaining accessibility checks
+and exact Final RC acceptance are not established by this evidence.
 
 The npm advisories are historical local installation
 observations, not established production vulnerabilities
@@ -410,7 +421,7 @@ S4-04 acceptance. No mandatory verification is waived.
 | S4-37 (#257) | Closed |
 | S4-38 (#258) | Closed |
 | S4-39 (#259) | Closed |
-| S4-41 (#261) | Release candidate smoke and 375/768 px responsive evidence pending |
+| S4-41 (#261) | Closed - smoke and responsive evidence recorded; exact Final RC reconciliation remains separate |
 
 ## 11. Product Owner Decision
 
@@ -419,9 +430,17 @@ are acceptable within their recorded verification scope.
 
 The S4-02 requirements freeze dependency is complete.
 
-Formal S4-04 acceptance remains subject to disposition
-of the remaining findings, applicable verification and
-independent reviewer approval.
+On 23 December 2026, Tugce Cevik approved the v0.6
+documentation in PR #338 and independently confirmed
+the F-02, F-03 and F-07 evidence.
+
+Source: https://github.com/seng321-7th-team/PantryChef/pull/338
+
+Version 0.7 records the requested revision-scope clarification.
+
+Documentation approval does not constitute formal S4-04
+or Final product acceptance. Remaining findings and
+applicable S4-05 verification must still be reconciled.
 
 Supporting implementation and QA results are accepted as
 evidence within their recorded verification scope, without
