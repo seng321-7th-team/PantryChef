@@ -145,10 +145,11 @@ jobs:
         # This is the number for the 50% unit test requirement; the step below adds the integration tests.
         run: env -u TEST_DATABASE_URL -u DATABASE_URL npm run test:unit:cov
 
-      - name: Test the report script
+      - name: Test the report scripts
         # junit-summary.mjs checks the JUnit report below: well-formed XML, whole-number counts that add up
         # and match the test cases (only the extra cases jest-junit writes for it.todo, hooks and files that did not run).
-        run: node --test ../.github/scripts/junit-summary.test.mjs
+        # sonar-findings.mjs builds the finding list of the SonarQube export (sonar-report.mjs, run by hand).
+        run: node --test ../.github/scripts/junit-summary.test.mjs ../.github/scripts/sonar-findings.test.mjs
 
       - name: PostgreSQL integration tests with report
         id: integration
