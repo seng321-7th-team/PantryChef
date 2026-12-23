@@ -5,7 +5,7 @@
 | Task | S4-42 Integration Defense & Demo Readiness ([#262](https://github.com/seng321-7th-team/PantryChef/issues/262)) |
 | Owner | Tuğçe Çevik |
 | Reviewer | Bilgesu Nacak |
-| Status | Draft. All 12 **Why\*** items are confirmed by the owner (11 on 22 December, #342 on 24 December). Section 7 and the demo verification on the final release are still pending |
+| Status | Draft. All 12 **Why\*** items are confirmed by the owner (11 on 22 December, #342 on 24 December). Section 7 is verified on release candidate `433090b` (24 December, API level and targeted UI checks); the verification on the final release is still pending |
 | Source | Descriptions of my 50 merged pull requests: 48 read on 21 and 22 December (develop a202843), #343 and #342 read on 23 December (develop a867e7f and 4d762fc) |
 
 **How to read this**
@@ -287,4 +287,46 @@
 
 ## 7. Live walkthrough
 
-*Pending. To be written after the demo steps are checked on the release candidate (24 December) and verified again on the final release (26 December), with revision, environment and result: screens and roles, API integration, stock behavior, error and recovery examples.*
+*Checked on release candidate `433090b` on 24 December 2026, at API level and with targeted UI checks. A full click-through of the demo in the UI and the verification on the final release (26 December) are still pending, so this is not yet the evidence the issue asks for.*
+
+**What was run**
+- Revision: `develop` `433090b5889fe8b30b52ea3088033ca9344c2582` (the commit after #353), checked out on its own; the images were built from it.
+- Environment: Windows 11, Docker 29.10.1, an isolated Compose stack with its own project and volumes, the real API, PostgreSQL 18.7, database `pantrychef_s4_jury_demo`, `VITE_ORDERS_MODE=http`. The jury fixture was loaded with the host-side loader (`PASS`, Tomato 1000 g). The loader ran with Node 24.19.0; `.nvmrc` says 26.14.0.
+- Method: HTTP calls to the API with the jury accounts for the scenarios, and targeted UI checks in headless Chrome. The stack was removed afterwards.
+- Starting point: 6 accounts, 54 ingredients, Tomato 1000 g on hand, no orders.
+
+**Scenarios A, B and C (API level)**. Tomato in grams: on hand / reserved / available.
+
+| Step | HTTP | Order status | Tomato |
+|---|---|---|---|
+| A: waiter creates one Tomato Soup order | 201 | PENDING | 1000 / 300 / 700 |
+| A: chef starts preparation | 200 | PREPARING | 700 / 0 / 700 |
+| A: chef marks it ready | 200 | READY | 700 / 0 / 700 |
+| B: second order | 201 | PENDING | 700 / 300 / 400 |
+| B: waiter cancels while Pending | 200 | CANCELLED | 700 / 0 / 700 |
+| C: third order | 201 | PENDING | 700 / 300 / 400 |
+| C: chef starts preparation | 200 | PREPARING | 400 / 0 / 400 |
+| C: waiter without the permission cancels | 403 `LATE_CANCEL_NOT_PERMITTED` | PREPARING | 400 / 0 / 400 |
+| C: authorized waiter cancels without a reason | 422 `CANCELLATION_REASON_REQUIRED` | PREPARING | 400 / 0 / 400 |
+| C: authorized waiter cancels with a reason | 200 | CANCELLED | 400 / 0 / 400 |
+| C: the same cancel again | 409 `INVALID_STATUS_TRANSITION` | CANCELLED | 400 / 0 / 400 |
+
+- Consumed stock is not restored by the late cancellation: Tomato stays at 400 g.
+- A waiter without the permission gets 403 also when the reason is missing (403 is checked before 422).
+- On a fourth order, a manager's late cancellation with a reason also returned 200.
+
+**Targeted UI checks (headless Chrome, http mode)**
+- A waiter without the permission sees "Ask a manager to cancel" in the row of a Ready order, with no cancel button.
+- When the permission was removed during the session, the late cancel attempt showed "You can't cancel order #5 because the kitchen has already started it. Ask a manager to cancel it." with the code `LATE_CANCEL_NOT_PERMITTED`. The order stayed Preparing.
+- An authorized waiter gets a dialog that says consumed ingredients are not returned to stock and asks for a reason of 3 to 500 characters. With a reason the cancellation succeeded (200) and the row showed Cancelled.
+- A manager opening their own account sees "Deactivate account" disabled with "You cannot deactivate your own account." The API answers the same request with `409 CANNOT_DEACTIVATE_SELF`.
+- A waiter calling `PUT /users` gets 403 `FORBIDDEN`; sending a role in the body gets 422 `VALIDATION_FAILED`.
+
+**What cannot be shown live**
+- `LAST_ACTIVE_MANAGER` cannot be shown with the jury fixture. It has one manager, and the check for the caller's own account runs first, so the answer is `CANNOT_DEACTIVATE_SELF`. The rule only decides when two managers deactivate each other at the same time. In a test with a temporary second manager the second request was refused with 401 (the account was already deactivated) and one manager stayed active. The rule is covered by the backend tests `users-http.integration.spec.ts` and `users-concurrency.integration.spec.ts`, which were not run in this check. In the defense, say it is verified by backend tests, not shown live.
+
+**Not covered yet**
+- A full click-through of scenarios A, B and C in the UI (placing the orders on screen, the kitchen board, the manager screens) on the release candidate.
+- The end-to-end suite on this revision.
+- The verification on the final release (26 December), the fallback recording and the 25 December rehearsal record.
+- Test data in the disposable database was changed during the run: Tomato was set back to 1000 g after the scenarios, a temporary manager was added for the test above, and permissions and account status were switched and restored. The stack was deleted, so none of it remains.
