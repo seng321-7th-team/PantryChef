@@ -5,7 +5,7 @@
 | Task | S4-41 Final UI Smoke & User Documentation ([#261](https://github.com/seng321-7th-team/PantryChef/issues/261)) |
 | Owner | Tuğçe Çevik |
 | Reviewer | Bilgesu Nacak |
-| Status | Full smoke tour done on `d59744c`; the main flows were repeated on develop `c66e71b` on 22 December (section 5). The freeze commit still has to be compared with `c66e71b` (section 7) |
+| Status | Full smoke tour done on `d59744c`; the main flows were repeated on develop `c66e71b` on 22 December (section 5). At the freeze (23 December, 20:08) develop `d836958` was compared with `c66e71b`: no change in `frontend/`, `backend/` or `api/` (section 7) |
 
 ## 1. Sources
 
@@ -160,6 +160,7 @@ The 16 screenshots in this table were taken on develop `c66e71b` (22 December). 
 Open points for the release candidate:
 
 - [x] Retake the two Inventory main-screen screenshots (375 and 768 px) on develop after #340 (`dcd8ae9` or later). Done on `c66e71b`; all 16 screenshots in section 6 are from that commit.
-- [ ] Compare the freeze commit with `c66e71b` for `frontend/`, `backend/` and `api/`. If they differ, repeat the affected rows of section 5.2 and retake the affected screenshots.
+- [x] Compare the freeze commit with `c66e71b` for `frontend/`, `backend/` and `api/`. If they differ, repeat the affected rows of section 5.2 and retake the affected screenshots.
   - Pre-freeze check on 23 December at 14:18 (Türkiye time), develop `a867e7f`: no file under `frontend/`, `backend/` or `api/` differs from `c66e71b`, and no open pull request changes code in these folders. This does not replace the check at the freeze (23 December, 20:00); repeat it with `gh api repos/seng321-7th-team/PantryChef/compare/c66e71bc4815fa94e104835b216d6a8746674597...develop` and look at the changed paths.
+  - Check at the freeze on 23 December at 20:08 (Türkiye time), develop `d836958`: no file under `frontend/`, `backend/` or `api/` differs from `c66e71b`. Five commits are newer than `c66e71b`; none of them changes these folders. The record stays valid for that commit, so no row was repeated.
 - [x] `frontend/README.md` said that several waiter and manager screens are not connected in http mode and that Staff permissions is not offered there. Fixed in this change; the "What works in this build" table now says where http mode differs from mock mode.
