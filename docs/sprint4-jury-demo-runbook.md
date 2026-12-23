@@ -2,8 +2,8 @@
 
 ## 1. Document Control
 
-- Version: 0.4
-- Date: December 22, 2026
+- Version: 0.5
+- Date: December 23, 2026
 - Status: Draft — planning and coordination
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
@@ -197,6 +197,23 @@ This is expected output, not a recorded rehearsal result.
 LAN compatibility correction PR #332 was reviewed and
 merged; S4-39 (#259) is closed. Non-loopback browser
 verification was reported in the PR.
+
+On December 23, Emre independently verified LAN access
+at develop revision c1ab597 using an isolated Docker
+Compose stack and an iPhone 12 with Safari 27.3.
+
+The device connected over plain HTTP on the same Wi-Fi.
+
+| Verified Waiter operation | HTTP result |
+| --- | --- |
+| Sign in | 200 |
+| Create Tomato Soup order | 201 |
+| Cancel pending order | 200 |
+
+No HTTP 4xx or 5xx responses were observed on that device.
+
+Manager and Chef screens, other browsers and the exact
+Final RC were not covered by this verification.
 
 Host-local browser execution remains the preferred fallback.
 The actual jury environment and LAN behavior must still
@@ -392,6 +409,18 @@ may be presented as Final evidence.
 Historical Sprint 3 evidence must remain separately
 identified and must not be added to Final test totals.
 
+### 10.2 December 23 — Pre-Freeze Evidence Update
+
+Develop CI #996 completed successfully with all eight
+jobs at revision c1ab597.
+
+Architecture defense PR #341 merged and S4-21 closed.
+The product defense PR #348 received independent approval.
+S4-41 PR #342 remains under documentation review.
+
+These results support rehearsal preparation, but do
+not establish verification of the exact Final release.
+
 ## 11. Fallback and Recovery Plan
 
 ### Primary Plan
@@ -433,6 +462,8 @@ Status: PLANNED — NOT EXECUTED.
 | Activity | Status |
 | --- | --- |
 | Confirm presentation duration | Pending |
+| Confirm rehearsal time and meeting format | Pending |
+| Verify LAN behavior or host-local fallback | Pending |
 | Confirm all six member responsibilities | Pending |
 | Verify release revision and environment | Pending |
 | Execute live order and inventory scenarios | Pending |
@@ -458,12 +489,12 @@ An empty register does not establish that no risks exist.
 
 | Task | Relationship | Current planning status |
 | --- | --- | --- |
-| S4-06 | Product demonstration dependency | Reconciliation pending |
+| S4-06 | Product demonstration dependency | PR #348 approved; integration and demo alignment pending |
 | S4-11 | Fixture dependency | Merged; issue closed |
-| S4-21 | Architecture defense dependency | PR #341 open; review pending |
-| S4-41 | Final implementation dependency | #340 merged; #342 draft pending RC smoke |
+| S4-21 | Architecture defense dependency | PR #341 merged; issue closed |
+| S4-41 | Final implementation dependency | #340 and #343 merged; #342 review and exact-RC verification pending |
 | S4-28 | QA presentation coordination | Pending |
-| S4-35 | Docker and fixture coordination | README and #334 walkthrough merged; clean-machine verification pending |
+| S4-35 | Docker and fixture coordination | #334, #347 and #352 merged; #353 follow-up pending |
 | S4-42 | Frontend presentation coordination | Pending |
 
 S4-11 merge revision:
@@ -504,11 +535,17 @@ Actual jury presentation: NOT YET PERFORMED.
 
 - [Merged DevOps walkthrough #334](https://github.com/seng321-7th-team/PantryChef/pull/334)
 - [API and architecture synchronization #335](https://github.com/seng321-7th-team/PantryChef/pull/335)
-- [Architecture defense candidate #341](https://github.com/seng321-7th-team/PantryChef/pull/341)
+- [Merged architecture defense #341](https://github.com/seng321-7th-team/PantryChef/pull/341)
 - [Final E2E evidence #337](https://github.com/seng321-7th-team/PantryChef/pull/337)
 - [Formal performance evidence #331](https://github.com/seng321-7th-team/PantryChef/pull/331)
 - [Independent History review #340](https://github.com/seng321-7th-team/PantryChef/pull/340#pullrequestreview-6449742180)
 - [Develop CI #961](https://github.com/seng321-7th-team/PantryChef/actions/runs/51122002607)
+
+- [Independent LAN device verification](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7996181759)
+- [Develop CI #996](https://github.com/seng321-7th-team/PantryChef/actions/runs/51344597620)
+- [Product defense approval](https://github.com/seng321-7th-team/PantryChef/pull/348#pullrequestreview-6467017678)
+- [UI smoke review](https://github.com/seng321-7th-team/PantryChef/pull/342#issuecomment-7999878910)
+- [DevOps verification follow-up](https://github.com/seng321-7th-team/PantryChef/pull/353)
 
 ## 17. Revision History
 
@@ -518,3 +555,4 @@ Actual jury presentation: NOT YET PERFORMED.
 | 0.2 | December 20, 2026 | Reconciled Docker, README and isolated fixture preparation instructions |
 | 0.3 | December 21, 2026 | Updated merged LAN correction and interim E2E CI evidence |
 | 0.4 | December 22, 2026 | Reconciled pre-freeze evidence, DevOps walkthrough and Final API scope |
+| 0.5 | December 23, 2026 | Reconciled independent LAN verification, current CI and rehearsal dependencies |
