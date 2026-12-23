@@ -68,7 +68,7 @@ Recheck each one on the release candidate.
 
 **Deployment and browsers**
 - Plain HTTP on one machine; no HTTPS in this release (IR-10, ADR-003).
-- The fix for opening the app as `http://<IP>` ([#332](https://github.com/seng321-7th-team/PantryChef/pull/332)) was checked in Chromium in Docker only. A real second device and Safari are not tested.
+- The fix for opening the app as `http://<IP>` ([#332](https://github.com/seng321-7th-team/PantryChef/pull/332)) was checked in Chromium in Docker for this record. On 23 December Emre also checked it on a real second device ([#338 comment](https://github.com/seng321-7th-team/PantryChef/pull/338#issuecomment-7996181759)): an iPhone 12 with Safari on the same Wi-Fi, opened over plain `http` with the PC's local IP, `develop` `c1ab597`. Sign-in, placing an order and cancelling it worked as `demo_waiter`. Not checked on a phone: the manager and chef screens, other browsers and the release candidate.
 - CI runs the E2E tests in Chromium and Firefox over `http://127.0.0.1`.
 - No screen reader test was run.
 
