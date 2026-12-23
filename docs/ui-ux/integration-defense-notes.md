@@ -5,11 +5,11 @@
 | Task | S4-42 Integration Defense & Demo Readiness ([#262](https://github.com/seng321-7th-team/PantryChef/issues/262)) |
 | Owner | Tuğçe Çevik |
 | Reviewer | Bilgesu Nacak |
-| Status | Draft. The 11 **Why\*** items are confirmed by the owner (22 December). Section 7 and the demo verification on the final release are still pending |
-| Source | Descriptions of my 49 merged pull requests: 48 read on 21 and 22 December (develop a202843), #343 read on 23 December (develop a867e7f) |
+| Status | Draft. All 12 **Why\*** items are confirmed by the owner (11 on 22 December, #342 on 24 December). Section 7 and the demo verification on the final release are still pending |
+| Source | Descriptions of my 50 merged pull requests: 48 read on 21 and 22 December (develop a202843), #343 and #342 read on 23 December (develop a867e7f and 4d762fc) |
 
 **How to read this**
-- **Did** and **Why** come from the pull request description. **Why\*** means the description gives no reason and I derived one. All 11 were confirmed by me on 22 December and are marked "confirmed 22 Dec".
+- **Did** and **Why** come from the pull request description. **Why\*** means the description gives no reason and I derived one. All 12 were confirmed by me (11 on 22 December, #342 on 24 December) and are marked "confirmed 22 Dec" or "confirmed 24 Dec".
 - **Alternative** is a defensible other option, written for the defense. Unless it says "decided in", it was **not** recorded as discussed at the time. Say "another option would be", not "we rejected".
 - PR numbers link as `https://github.com/seng321-7th-team/PantryChef/pull/<number>`.
 
@@ -206,7 +206,7 @@
 - Why: S4-41 smoke finding at 375 px: it was not clear that the history was open or where it appeared.
 - Alternative: scroll on every load (the page would jump after each adjustment), or leave the button as it was.
 - #343 (22 Dec) adds two tests for this, test-only, no production code: after an Adjust an open history is read again and shows the new movement without a second scroll, and closing and opening History scrolls again. The new tests were not checked against a deliberately broken scroll before the PR was opened; they pass on the current code. During review (22 Dec) Emre tried them locally against a broken scroll and both failed as expected: with a scroll on every load, the "no second scroll" test fails (2 calls instead of 1); with a scroll only on the first open, the "scrolls again" test fails (1 call instead of 2).
-- Note for the jury: Figma shows History as a separate page with tabs and filters (`scr-04j`, `scr-04k`); the app uses an inline panel. This is listed in "Differences from Figma" in the user guide, which is in pull request #342, in review and not merged to `develop` yet.
+- Note for the jury: Figma shows History as a separate page with tabs and filters (`scr-04j`, `scr-04k`); the app uses an inline panel. This is listed in "Differences from Figma" in the user guide, which was merged in pull request #342 on 23 December.
 - If asked why there is no Reservations tab: `GET /reservations` and `GET /reservations/{id}` do not exist in the backend. The Technical Lead and QA confirmed on 21 December that they are outside the Final scope (requirements freeze §8.2, comments on #310); the Product Owner froze the baseline. The reservation rules still apply and are tested; reservations show in the history as `RESERVE`, `RELEASE` and `CONSUME` rows.
 - If asked why there are no filters (ingredient, order, type, date): the API supports them (`ingredientId`, `orderId`, `type`, `from`, `to` on `GET /inventory/movements`); the screen does not use them. The S4-37 task (#257) and US-13 ask for ingredient name and unit in the history, which is done (#324), and no acceptance criterion asks for filters. I found no recorded decision that removed them, so say "not in the acceptance criteria and listed as a difference", not "we decided against". Even the Figma prototype makes only the type filter interactive.
 
@@ -265,9 +265,16 @@
 - Alternative: remove the roles to clear the 30 findings (loses table semantics on phones), or leave all 35 unreviewed.
 - Result after the merge (`d59744c`): 30 open issues, all `S6843`; 0 bugs, reliability A, quality gate passed, coverage 94.5%. Emre accepted the exception. Checked on 23 Dec on `develop` (`a867e7f`) in SonarQube Cloud: 0 open issues, the 30 findings are marked Accepted, 0 bugs, reliability A, coverage 94.5%, quality gate passed.
 
+**#342 UI smoke record and user guide**
+- Did: a user guide with the screens of the three roles, the demo steps and the known limits, and a smoke record with 375 px and 768 px screenshots (29 in all); `frontend/README.md` and `figma-links.md` now say what http mode connects. Manual tour on `d59744c` (21-22 Dec, isolated stack, real API, PostgreSQL, jury fixture): checks 1 to 7 pass, 8 and 9 partly; main flows repeated on `c66e71b`. At the freeze, no file under `frontend/`, `backend/` or `api/` differed from `c66e71b` (checked against `d836958` and `433090b`). No code change.
+- Why\* (confirmed 24 Dec): the demo and the defense need a record of what was clicked, on which revision, with what result, and an honest list of what was not checked.
+- Alternative: a checklist without revision and results, or repeating the whole tour on each later commit; the code comparison shows the record still applies.
+- Review: Bilgesu asked for two corrections before approving: the guide still said a real second device and Safari were not tested although Emre had checked an iPhone in #338, and the README said Staff permissions is not offered in http mode. Both were fixed in `873a6f3`; approved on 23 Dec, merged as `4d762fc`.
+- Not covered by the manual pass: last-manager protection, sign-out and account-list paging. This record does not replace the verification on the release candidate and the final release.
+
 ## Known differences from Figma (for jury questions)
 
-*Added on 22 December from a read-only comparison of the Figma prototype and the code; reviewed and confirmed by me on 22 December. The user guide lists them in "Differences from Figma" (pull request #342, in review). Figma stays the reference (decided in #183).*
+*Added on 22 December from a read-only comparison of the Figma prototype and the code; reviewed and confirmed by me on 22 December. The user guide lists them in "Differences from Figma" (pull request #342, merged on 23 December). Figma stays the reference (decided in #183).*
 
 - **Orders & audit, audit log:** Figma shows the entity name (Rice, Menemen) and a description ("+5000 g · reason: Purchase received"). The app shows the entity type and the first 8 characters of its id, the action code, the previous status and the reason. Why: the contract has no entity name and the keys of `details` are not specified (API limit, not a screen choice).
 - **Orders & audit, order list:** the panel is titled "Active & today's orders" (Figma: "Today's orders"): decided on 11 December in #135; an old open order must not disappear. Both lists have paging ("Load more", Newer/Older); Figma has none.
