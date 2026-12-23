@@ -1360,3 +1360,96 @@ not newly executed technical acceptance tests.
 **Record status:** December 22 closing snapshot,
 reconciled on December 23. Final RC verification,
 formal acceptance and submission remain pending.
+
+## 30. December 23 — Feature Freeze and Rehearsal Coordination
+
+### 30.1 Individual Freeze Readiness — Asynchronous Feedback
+
+Six of six member updates were collected through the team
+communication group. These are member-reported statements,
+not independently executed acceptance tests or a synchronous meeting.
+
+- Burcu (Product Owner): S4-01, S4-02 and S4-03 completed;
+  requirements freeze v1.0 approved. S4-06 merged and closed.
+  S4-04 PR #338 contains targeted visual, business-rule and
+  LAN evidence; Tugce independently approved it after the
+  reported update. S4-05 and S4-07 await RC and delivery evidence.
+  No new scope requested; ready for feature freeze.
+- Bilgesu (Scrum Master): S4-08 and S4-11 completed;
+  S4-09, S4-10, S4-12, S4-13 and S4-14 ongoing. Independent
+  reviews of #310, #339 and #348 completed. Preliminary #346
+  feedback provided; #342 reviewed, findings resolved and
+  formally approved. No new scope requested; ready for freeze.
+- Ayse (Technical Lead): S4-15 through S4-21 reported complete;
+  architecture and API 0.5.1 reconciled. Reviewed #278, #313,
+  #317, #304, #321, #325, #351, #347 and #353. Reported no
+  blocker; architecture defense Sonar table awaits RC evidence.
+- Beyzanur (QA Lead): S4-22 through S4-25 completed. Drafts
+  #344, #345 and #346 prepare RC gate, final test report and
+  QA defense, with preliminary feedback incorporated. Reported
+  no known freeze blocker; exact-RC and formal reviews pending.
+  Preliminary S4-13 audit review completed; S4-05 candidate awaited.
+- Tugce (Implementation & Integration Engineer): S4-36 through
+  S4-40 completed; no outstanding application changes reported.
+  Reviewed #352, #353 and #338. Compared c66e71b to d836958
+  at freeze and subsequently confirmed 433090b for her scope.
+  #342 documentation findings were corrected in 873a6f3;
+  Bilgesu approved it, PR merged and S4-41 closed. S4-42
+  defense notes candidate #355 is draft; exact Final release
+  demo verification and backup recording remain outstanding.
+  Reported ready for freeze, with no blocker in her area.
+- Emre (DevOps and CI/CD): S4-29 through S4-32 closed;
+  S4-35 walkthrough and trial scripts integrated; #353 merged.
+  Proposed 433090b as the RC baseline. Sonar reporting fix #354
+  opened following the missing historical baseline finding.
+  Clean-machine, backup/restore, secret scan and Sonar evidence
+  remain tied to the selected RC; release requires QA and PO
+  approval. No new features or freeze blocker reported.
+
+### 30.2 Freeze and Revision Decision Boundary
+
+All six members reported readiness for feature freeze;
+no member proposed new scope. Freeze checkpoint: December 23,
+20:00 TRT. Only documented, approved release-blocker corrections,
+verification, reporting and delivery work are planned thereafter.
+
+Proposed RC revision: 433090b5889fe8b30b52ea3088033ca9344c2582
+(after #353), with successful develop CI #1010. Tugce explicitly
+confirmed suitability for her scope. The independent comparison
+from c66e71b to 433090b found no changes under frontend/, backend/
+or api/. The later merge #342 (4d762fc) changed UI documentation,
+including frontend/README.md, not frontend application source.
+Develop CI #1015 passed. Sonar report fix #354 remains open.
+The exact RC identity, applicable evidence and formal QA/PO
+acceptance must still be confirmed; these are not inferred from
+member readiness or successful CI alone.
+
+### 30.3 Rehearsal Scheduling Decision
+
+The Scrum Master confirmed the internal rehearsal schedule:
+Friday, December 25, 2026, at 15:30 TRT. Planned format:
+Microsoft Teams; estimated duration 55–60 minutes, with the
+20-minute presentation allocation remaining a proposal.
+Burcu and Bilgesu confirmed three-minute segments; Beyzanur
+prepared approximately three minutes. Other allocations and
+actual attendance, including Emre's availability, must be checked.
+The schedule does not establish that everyone has attended or
+that the rehearsal has been performed. Record actual results,
+participants, timings, findings and actions on December 25.
+
+### 30.4 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/338
+- https://github.com/seng321-7th-team/PantryChef/pull/342#issuecomment-8003496355
+- https://github.com/seng321-7th-team/PantryChef/pull/342#pullrequestreview-6484593974
+- https://github.com/seng321-7th-team/PantryChef/issues/261
+- https://github.com/seng321-7th-team/PantryChef/pull/353
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51405019161
+- https://github.com/seng321-7th-team/PantryChef/issues/268
+
+**Record status:** Six of six asynchronous freeze updates
+collected and rehearsal scheduled. Actual rehearsal, exact-RC
+verification, Final acceptance and submission remain pending.
