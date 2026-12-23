@@ -2,14 +2,14 @@
 
 ## 1. Document Control
 
-- Version: 0.5
+- Version: 0.6
 - Date: December 23, 2026
 - Status: Draft — planning and coordination
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
 - Related issue: #268
 - Initial develop baseline: `864c62c`
-- Internal rehearsal: December 25, 2026
+- Internal rehearsal: December 25, 2026, 15:30 TRT (planned Microsoft Teams)
 - Candidate due date: December 25, 2026
 - Review due date: December 26, 2026
 
@@ -416,7 +416,12 @@ jobs at revision c1ab597.
 
 Architecture defense PR #341 merged and S4-21 closed.
 The product defense PR #348 received independent approval.
-S4-41 PR #342 remains under documentation review.
+S4-41 PR #342 was independently approved after both
+review findings were corrected and merged at 4d762fc;
+issue #261 is closed. CI #1013 and develop CI #1015 passed.
+Emre proposed RC 433090b after #353; develop CI #1010 passed.
+Tugce confirmed the revision for her scope. Exact-RC identity
+and QA/PO acceptance remain separate checkpoints.
 
 These results support rehearsal preparation, but do
 not establish verification of the exact Final release.
@@ -457,12 +462,27 @@ recovery are not established by the S4-11 runtime evidence.
 
 ## 12. Internal Rehearsal — December 25
 
-Status: PLANNED — NOT EXECUTED.
+Status: SCHEDULED — NOT EXECUTED.
+
+Friday, December 25 at 15:30 TRT, planned via Microsoft Teams.
+Estimated duration: 55–60 minutes (approximately 16:30 finish).
+Actual attendance and the final segment allocation remain to be
+confirmed. Burcu and Bilgesu accepted three-minute segments;
+Beyzanur prepared approximately three minutes.
+
+| Time (TRT) | Planned activity |
+| --- | --- |
+| 15:30–15:35 | Establish participants, exact revision and demo environment |
+| 15:35–15:55 | Six-member presentation sequence (Section 3) |
+| 15:55–16:10 | Live demo, stock/order checks, questions |
+| 16:10–16:20 | Review, retrospective feedback and findings |
+| 16:20–16:25 | Record actions, owners and deadlines |
+| 16:25–16:30 | Contingency if needed |
 
 | Activity | Status |
 | --- | --- |
 | Confirm presentation duration | Pending |
-| Confirm rehearsal time and meeting format | Pending |
+| Confirm rehearsal time and meeting format | December 25, 15:30 TRT scheduled; Teams planned |
 | Verify LAN behavior or host-local fallback | Pending |
 | Confirm all six member responsibilities | Pending |
 | Verify release revision and environment | Pending |
@@ -489,13 +509,13 @@ An empty register does not establish that no risks exist.
 
 | Task | Relationship | Current planning status |
 | --- | --- | --- |
-| S4-06 | Product demonstration dependency | PR #348 approved; integration and demo alignment pending |
+| S4-06 | Product demonstration dependency | PR #348 merged; issue closed; rehearsal alignment pending |
 | S4-11 | Fixture dependency | Merged; issue closed |
 | S4-21 | Architecture defense dependency | PR #341 merged; issue closed |
-| S4-41 | Final implementation dependency | #340 and #343 merged; #342 review and exact-RC verification pending |
+| S4-41 | Final implementation dependency | #340, #343 and #342 merged; issue closed; exact-RC verification separate |
 | S4-28 | QA presentation coordination | Pending |
-| S4-35 | Docker and fixture coordination | #334, #347 and #352 merged; #353 follow-up pending |
-| S4-42 | Frontend presentation coordination | Pending |
+| S4-35 | Docker and fixture coordination | #334, #347, #352 and #353 merged; exact-RC operational checks pending |
+| S4-42 | Frontend presentation coordination | Draft PR #355; rehearsal, fallback and exact Final release demo pending |
 
 S4-11 merge revision:
 545be84898059510add35586c1d82c38620d32bc
@@ -547,6 +567,12 @@ Actual jury presentation: NOT YET PERFORMED.
 - [UI smoke review](https://github.com/seng321-7th-team/PantryChef/pull/342#issuecomment-7999878910)
 - [DevOps verification follow-up](https://github.com/seng321-7th-team/PantryChef/pull/353)
 
+- [Formal UI smoke approval #342](https://github.com/seng321-7th-team/PantryChef/pull/342#pullrequestreview-6484593974)
+- [S4-41 issue closure](https://github.com/seng321-7th-team/PantryChef/issues/261)
+- [Develop CI #1010](https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571)
+- [Develop CI #1015](https://github.com/seng321-7th-team/PantryChef/actions/runs/51405019161)
+- [Integration defense candidate #355](https://github.com/seng321-7th-team/PantryChef/pull/355)
+
 ## 17. Revision History
 
 | Version | Date | Description |
@@ -556,3 +582,4 @@ Actual jury presentation: NOT YET PERFORMED.
 | 0.3 | December 21, 2026 | Updated merged LAN correction and interim E2E CI evidence |
 | 0.4 | December 22, 2026 | Reconciled pre-freeze evidence, DevOps walkthrough and Final API scope |
 | 0.5 | December 23, 2026 | Reconciled independent LAN verification, current CI and rehearsal dependencies |
+| 0.6 | December 23, 2026 | Record scheduled rehearsal time, meeting agenda and reviewed UI evidence |
