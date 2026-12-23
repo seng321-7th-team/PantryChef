@@ -1243,7 +1243,7 @@ Final product acceptance and release authorization remain separate.
   merged. Clean-machine verification remains pending.
 - S4-41 (#261): History correction PR #340 merged.
   UI smoke and user documentation PR #342 remains draft.
-  Additional regression tests are proposed in PR #343.
+  Additional regression tests merged through PR #343 at c66e71b.
 - S4-04 (#282): Acceptance candidate PR #338 remains draft.
 - S4-32 (#273): QA confirmed the CI and RC policy;
   issue closure remains pending.
@@ -1265,7 +1265,10 @@ Bilgesu independently reviewed PR #340:
 - PR approved and subsequently merged at dcd8ae9.
 
 The additional no-scroll-on-reload regression
-recommendation is addressed by the candidate PR #343.
+recommendation was addressed by PR #343, merged
+on December 22 at 19:28 UTC (c66e71b).
+Emre verified that both new regression tests failed
+against the broken scroll behavior before approval.
 This does not establish full S4-41 acceptance.
 
 ### 28.3 Feature Freeze Preparation
@@ -1304,3 +1307,56 @@ Final milestone: 22 closed and 20 open issues.
 **Record status:** GitHub-based pre-freeze coordination
 snapshot. No completed synchronous meeting, release
 candidate acceptance or Final product approval is asserted.
+
+## 29. December 22 — Closing Coordination and Audit Preparation
+
+### 29.1 Reviewer Feedback
+
+Tugce confirmed that her December 20 feedback in
+Section 25.7 accurately reflects the available evidence.
+
+Her clarification concerning merged regression PR #343
+has been incorporated into Section 28.
+This is a preliminary reviewer comment, not formal
+approval of PR #290.
+
+### 29.2 Progress and Independent Reviews
+
+- S4-32 (#273): issue closed following CI evidence reconciliation.
+- S4-06: Bilgesu independently reviewed PR #348.
+  Two documentation findings were addressed before approval.
+- S4-28: Bilgesu provided preliminary review feedback
+  on PR #346. The QA defense candidate was updated.
+- S4-13 (#277): preliminary consistency and contribution
+  audit established through draft PR #349.
+- S4-14 (#279): preliminary Final submission package
+  and readiness checklist established through draft PR #350.
+
+### 29.3 Audit Finding Resolution
+
+The Scrum Master identified incomplete acceptance
+checklists in the closed S4-37 and S4-39 issues.
+
+Following coordination with the responsible owner:
+
+- S4-37 (#257): 7/7 acceptance checkboxes reconciled.
+- S4-39 (#259): 6/6 acceptance checkboxes reconciled.
+
+These are documentation reconciliation outcomes,
+not newly executed technical acceptance tests.
+
+### 29.4 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/290#issuecomment-7965587532
+- https://github.com/seng321-7th-team/PantryChef/pull/343
+- https://github.com/seng321-7th-team/PantryChef/issues/273
+- https://github.com/seng321-7th-team/PantryChef/pull/348#pullrequestreview-6467017678
+- https://github.com/seng321-7th-team/PantryChef/pull/346
+- https://github.com/seng321-7th-team/PantryChef/pull/349
+- https://github.com/seng321-7th-team/PantryChef/pull/350
+- https://github.com/seng321-7th-team/PantryChef/issues/257
+- https://github.com/seng321-7th-team/PantryChef/issues/259
+
+**Record status:** December 22 closing snapshot,
+reconciled on December 23. Final RC verification,
+formal acceptance and submission remain pending.
