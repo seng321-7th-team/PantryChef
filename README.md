@@ -36,13 +36,15 @@ The Final release is the complete product: the Sprint 3 MVP with staff administr
 | Requirements freeze and requirements traceability | Burcu Ücük | [`sprint4-requirements-freeze.md`](docs/sprint4-requirements-freeze.md), [`sprint4-requirements-traceability.md`](docs/testing/sprint4-requirements-traceability.md) |
 | Manager and staff form quality | Burcu Ücük | [`sprint4-manager-staff-form-quality.md`](docs/ui-ux/sprint4-manager-staff-form-quality.md) |
 | Product demo and defense content | Burcu Ücük | [`sprint4-product-demo-defense.md`](docs/sprint4-product-demo-defense.md) |
-| UI and business rule acceptance, final product acceptance, package authorization | Burcu Ücük | [#282](https://github.com/seng321-7th-team/PantryChef/issues/282), [#285](https://github.com/seng321-7th-team/PantryChef/issues/285), [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
+| UI and business rule acceptance | Burcu Ücük | [`sprint4-ui-business-rule-acceptance.md`](docs/ui-ux/sprint4-ui-business-rule-acceptance.md) |
+| Final product acceptance, package authorization | Burcu Ücük | [#285](https://github.com/seng321-7th-team/PantryChef/issues/285), [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
 | Task register, RACI, dependency matrix and working agreement | Bilgesu Nacak | [`sprint4-task-register.md`](docs/sprint4-task-register.md), [`sprint4-raci.md`](docs/sprint4-raci.md), [`sprint4-dependency-matrix.md`](docs/sprint4-dependency-matrix.md), [`sprint4-working-agreement.md`](docs/sprint4-working-agreement.md) |
 | Final demo and test data | Bilgesu Nacak | [`sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md), [`backend/src/seed/`](backend/src/seed) |
 | Meeting notes, progress and blockers, jury demo runbook | Bilgesu Nacak | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263), [#264](https://github.com/seng321-7th-team/PantryChef/issues/264), [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
 | Consistency and contribution audit, submission package | Bilgesu Nacak | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277), [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
 | OpenAPI contract v0.5.1 | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`api/README.md`](api/README.md) |
 | Staff administration API and account checks on every request | Ayşe Dural | [`backend/src/users/`](backend/src/users), [`backend/src/auth/`](backend/src/auth) |
+| API compatibility with the contract, shared validation and negative authorization tests | Ayşe Dural | [`backend/test/negative-authorization.spec.ts`](backend/test/negative-authorization.spec.ts), [`backend/src/common/`](backend/src/common) |
 | Order lifecycle and idempotency hardening | Ayşe Dural | [`backend/src/orders/`](backend/src/orders), [`idempotency-cleanup-module.md`](docs/architecture/idempotency-cleanup-module.md) |
 | C4, UML and ER diagrams, database schema and ADR-001 to ADR-014 | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md), [`database-schema.md`](docs/architecture/database-schema.md), [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
 | Backend debt decisions and architecture defense | Ayşe Dural | [`backend-debt-register.md`](docs/architecture/backend-debt-register.md), [`architecture-defense.md`](docs/architecture/architecture-defense.md) |
@@ -53,15 +55,17 @@ The Final release is the complete product: the Sprint 3 MVP with staff administr
 | Release candidate quality gate, final test reports, QA defense | Beyzanur Alpay | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301), [#302](https://github.com/seng321-7th-team/PantryChef/issues/302), [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
 | Start with one Docker Compose command | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [Run everything with Docker](#run-everything-with-docker) |
 | SonarQube analysis and export | Emre Boz | [`sonarqube.md`](docs/devops/sonarqube.md), [`sonar-report.mjs`](.github/scripts/sonar-report.mjs) |
-| Ingredient name and unit in the stock history API | Emre Boz | [`backend/src/inventory/`](backend/src/inventory) |
+| Ingredient name and unit in the stock history API, stable inventory order, recipe idempotency | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/catalog/recipes/`](backend/src/catalog/recipes) |
 | CI: E2E job, integration report and unit-only coverage gate | Emre Boz | [`ci.yml`](.github/workflows/ci.yml) |
 | Backup and restore, clean-machine and upgrade trials | Emre Boz | [`backup-restore.md`](docs/devops/backup-restore.md), [`scripts/trials/`](scripts/trials), results in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276) |
 | Infrastructure requirements and DevOps defense walkthrough | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`defense-walkthrough.md`](docs/devops/defense-walkthrough.md) |
+| Final release, tag and evidence assets | Emre Boz | [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/final-v1.0.0), [#275](https://github.com/seng321-7th-team/PantryChef/issues/275) |
 | Waiter Orders screen and order retry | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter), [`frontend/src/features/orders/`](frontend/src/features/orders) |
 | Low stock over all ingredients, stock history and Staff permissions screens | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| Real-stack integration, use over plain HTTP in the local network | Tuğçe Çevik | [`frontend/src/api/randomUuid.ts`](frontend/src/api/randomUuid.ts), [#259](https://github.com/seng321-7th-team/PantryChef/issues/259) |
 | Frontend debt decisions | Tuğçe Çevik | [`frontend-debt-register.md`](docs/architecture/frontend-debt-register.md) |
 | User guide and UI smoke record | Tuğçe Çevik | [`sprint4-user-guide-and-smoke-record.md`](docs/ui-ux/sprint4-user-guide-and-smoke-record.md) |
-| Integration defense notes | Tuğçe Çevik | [#262](https://github.com/seng321-7th-team/PantryChef/issues/262) |
+| Integration defense notes | Tuğçe Çevik | [`integration-defense-notes.md`](docs/ui-ux/integration-defense-notes.md) |
 
 ## Sprint 1 deliverables
 
