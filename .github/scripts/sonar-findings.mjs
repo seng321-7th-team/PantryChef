@@ -44,6 +44,19 @@ export function listFindings(rawIssues, baselineTime) {
   );
 }
 
+// What is left to see on two branches with the same files: everything that is not fixed. The keys differ per branch,
+// so the place counts. Returns the findings that only one of the two lists has.
+export function differentFindings(findings, others) {
+  const left = (list) =>
+    new Set(
+      list
+        .filter((finding) => finding.decision !== 'Fixed')
+        .map(({ decision, rule, file, line }) => `${decision}: ${rule} ${file}:${line ?? '-'}`),
+    );
+  const [first, second] = [left(findings), left(others)];
+  return [...first].filter((entry) => !second.has(entry)).concat([...second].filter((entry) => !first.has(entry)));
+}
+
 // The list has to match the counts that SonarQube Cloud measured. Returns what is wrong, or undefined.
 export function countProblem(findings, measures) {
   const measured = (field) =>

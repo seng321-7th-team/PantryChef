@@ -3,9 +3,12 @@
 // Writes sonar-<commit>.json (the data) and sonar-<commit>.html (the same data to read or print as PDF).
 // The project is public, so no token is needed. SonarQube Cloud only shows the issues of the latest analysis
 // of a branch, so the script stops when that analysis belongs to another commit. Run it soon after the CI run.
+// Only develop still knows the findings that are fixed. For another branch, like main after the release, the gate and
+// the measures come from that branch and the list from develop, which must have the same files and findings.
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { countProblem, listFindings, PROJECT } from './sonar-findings.mjs';
+import { countProblem, differentFindings, listFindings, PROJECT } from './sonar-findings.mjs';
 
 // First develop analysis with coverage, see docs/devops/sonarqube.md section 5. SonarQube Cloud deletes older
 // analyses of a branch, this one too, so its values are kept in a file.
@@ -43,29 +46,34 @@ async function api(path, parameters) {
   return response.json();
 }
 
-async function latestAnalysis() {
-  const { analyses } = await api('project_analyses/search', { project: PROJECT, branch, ps: 1 });
-  if (analyses[0]?.revision !== commit)
-    stop(`The latest analysis of ${branch} is for ${analyses[0]?.revision ?? 'no commit'}, not for ${commit}.`);
-  return { key: analyses[0].key, date: analyses[0].date, branch, revision: commit };
+async function latestAnalysis(name) {
+  const { analyses } = await api('project_analyses/search', { project: PROJECT, branch: name, ps: 1 });
+  if (!analyses[0]) stop(`${name} has no analysis.`);
+  return { key: analyses[0].key, date: analyses[0].date, branch: name, revision: analyses[0].revision };
 }
 
-async function allIssues() {
+async function allIssues(name) {
   const issues = [];
   for (let page = 1; ; page += 1) {
-    const result = await api('issues/search', { componentKeys: PROJECT, branch, ps: 500, p: page });
+    const result = await api('issues/search', { componentKeys: PROJECT, branch: name, ps: 500, p: page });
     issues.push(...result.issues);
     if (issues.length >= result.paging.total) return issues;
     if (result.issues.length === 0) stop('SonarQube Cloud returned fewer issues than it counted.');
   }
 }
 
-const analysis = await latestAnalysis();
+const analysis = await latestAnalysis(branch);
+if (analysis.revision !== commit)
+  stop(`The latest analysis of ${branch} is for ${analysis.revision}, not for ${commit}.`);
+const listedFrom = branch === 'develop' ? analysis : await latestAnalysis('develop');
+if (branch !== 'develop' && spawnSync('git', ['diff', '--quiet', listedFrom.revision, commit]).status !== 0)
+  stop(`develop was analyzed at ${listedFrom.revision}. It has other files than ${commit}, or git fetch is needed.`);
+
 const metricKeys = Object.keys(METRICS).join(',');
 const [{ component }, { projectStatus }, rawIssues] = await Promise.all([
   api('measures/component', { component: PROJECT, branch, metricKeys }),
   api('qualitygates/project_status', { projectKey: PROJECT, branch }),
-  allIssues(),
+  allIssues('develop'),
 ]);
 
 const measures = Object.entries(METRICS).map(([key, name]) => ({
@@ -76,6 +84,10 @@ const measures = Object.entries(METRICS).map(([key, name]) => ({
 }));
 
 const issues = listFindings(rawIssues, Date.parse(baseline.date));
+if (branch !== 'develop') {
+  const different = differentFindings(issues, listFindings(await allIssues(branch), Date.parse(baseline.date)));
+  if (different.length > 0) stop(`develop and ${branch} do not have the same findings:\n${different.join('\n')}`);
+}
 
 const count = (test) => issues.filter(test).length;
 const summary = ['Fixed', 'Accepted', 'False positive', 'Open'].map((decision) => ({
@@ -95,6 +107,7 @@ const report = {
   qualityGate: { status: projectStatus.status, conditions: projectStatus.conditions },
   measures,
   summary,
+  issuesFrom: listedFrom,
   issues,
 };
 
@@ -150,6 +163,9 @@ ${table(
   summary.map((row) => [row.decision, row.fromBaseline, row.newer]),
 )}
 <h2>All findings (${issues.length})</h2>
+<p>From the analysis ${escape(listedFrom.key)} of ${listedFrom.branch}, commit ${escape(listedFrom.revision)}.${
+  branch === 'develop' ? '' : ` It has the same files as this commit. ${escape(branch)} does not list fixed findings.`
+}</p>
 <div class="findings">${table(
   ['Decision', 'Rule', 'Type', 'Severity', 'File:line', 'In baseline', 'Owner'],
   issues.map((issue) => [

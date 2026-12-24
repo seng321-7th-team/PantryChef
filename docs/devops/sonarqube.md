@@ -30,6 +30,8 @@ The `SonarQube analysis` job in [`ci.yml`](../../.github/workflows/ci.yml) runs 
 
 The job is not a required check. Pull requests from forks are skipped, because they cannot get the identity token. Automatic analysis is turned off in SonarQube Cloud, since it cannot read our coverage.
 
+`main` is set up as a long-lived branch in SonarQube Cloud, so the release commit gets its own full analysis and quality gate. Findings that were fixed on `develop` before are not listed there.
+
 To repeat an analysis, use **Re-run jobs** on the CI run of that commit.
 
 ## 3. Scope
