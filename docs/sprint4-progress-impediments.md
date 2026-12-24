@@ -1976,3 +1976,87 @@ only after their respective checkpoints occur.
 **Record status:** December 24 progress monitoring
 completed. S4-10 remains In Progress. Final acceptance,
 rehearsal and delivery remain pending.
+
+### 30.6 December 24 — Closing Progress and Review Monitoring
+
+| Item | Verified closing status |
+| --- | --- |
+| S4-42 (#262) | PR #355 approved and merged at 4fe7726 |
+| S4-35 (#276) | Backup trial documentation PR #360 approved and merged at ac58737 |
+| S4-13 (#277) | Contribution register PR #359 independently approved |
+| S4-34 (#275) | README PR #357 remains open; formal review pending |
+
+Both documentation findings on PR #355 were resolved.
+Bilgesu submitted formal approval at 21:48 TRT.
+CI #1032 passed on the updated revision.
+The PR merged at 22:27 TRT.
+
+PR #360 was independently approved by Tugce and merged
+at 23:03 TRT.
+
+Beyzanur independently approved PR #359 at 23:16 TRT.
+The approval covered all six members' contribution records
+across Sprint 1 through Sprint 4, with the original Sprint 1
+records preserved.
+
+Integration was conditional on updating from develop
+after PR #360 and successful verification of required checks.
+
+Review outcomes are recorded individually. No team-wide
+SLA compliance or breach is asserted without verified
+review-request intervals.
+
+### 30.7 December 25 — Post-Midnight Integration Checkpoint
+
+PR #359 was updated from develop at bfa0584.
+The independently approved contribution register remained
+unchanged, as confirmed by SHA-256 comparison.
+
+| Verification | Result |
+| --- | --- |
+| Approved content preservation | PASS |
+| PR scope | CONTRIBUTIONS.md only |
+| Whitespace validation | PASS |
+| Required GitHub checks | 9/9 PASS |
+| Sonar Quality Gate | PASS |
+| Merge conflicts | None |
+| Post-merge SHA-256 comparison | PASS |
+
+PR #359 merged into develop at 26494fa at 00:27 TRT.
+The contribution register Project Board item is Done.
+
+The contribution reconciliation dependency is resolved.
+This does not establish completion of the entire S4-13
+consistency audit or Final release acceptance.
+
+S4-09 closing coordination was recorded and pushed
+at a3c59c2.
+
+### 30.8 Remaining Dependencies and Evidence
+
+| Remaining dependency | Owner | Status |
+| --- | --- | --- |
+| README review and integration | Emre, Bilgesu | Pending |
+| Final RC quality gate | Beyzanur | Acceptance pending |
+| Final Product Owner acceptance | Burcu | Pending |
+| Sonar export reconciliation | Emre, Ayse | Pending |
+| Internal rehearsal | All members | December 25, 15:30 TRT |
+| Final consistency audit | Bilgesu | In progress |
+| Final release integration and tag | Emre | Pending authorization |
+| Final submission | Bilgesu, Burcu | Pending |
+
+Supporting evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+- https://github.com/seng321-7th-team/PantryChef/pull/360
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/359
+- https://github.com/seng321-7th-team/PantryChef/pull/359#pullrequestreview-6500692512
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51668540025
+- https://github.com/seng321-7th-team/PantryChef/commit/26494fa
+- https://github.com/seng321-7th-team/PantryChef/commit/a3c59c2
+
+**Closing status:** December 24 closing progress and the
+December 25 post-midnight integration checkpoint recorded.
+S4-10 remains In Progress. Rehearsal, exact Final revision
+verification, formal acceptance and submission remain pending.
