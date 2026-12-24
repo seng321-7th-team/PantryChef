@@ -68,4 +68,25 @@ The last command deletes the data of the undone restore. With other values for `
 | `api`, `db` and `web` killed one after the other | Each one was started again by Docker. `GET /v1/health` answered 200 after at most about 6 s. Same data |
 | `docker compose restart`, then `down` and `up` | Same data |
 
-The `Docker Compose check` in CI repeats the backup and restore on every pull request. The trial with the final version on a clean machine, with its commit SHA, is added here later (S4-35).
+**Trial 2, 23 December 2026, release candidate** `433090b5889fe8b30b52ea3088033ca9344c2582`. New, empty Docker engine (29.10.2, Compose 5.8.1, no images, volumes or containers) on the same Windows 11 PC, new clone, no `.env`. It is an empty engine, not a second computer. Script: [`clean-machine.sh`](../../scripts/trials/clean-machine.sh), with 12 orders and 22 stock movements entered through the API. Times are in UTC (Türkiye is UTC+3).
+
+| Time (UTC) | Step | Result |
+|---|---|---|
+| 17:33:36 | Backup `pantrychef-20261223-173336.dump` | 2.2 s, 52.6 KB |
+| 17:33:42 | All data deleted, then restored | Same data, 4.4 s including the API restart |
+| 17:33:45 | Damaged file | Error, current data unchanged |
+| 17:34:04 | `docker compose down -v`, new start and restore | Same data, 19.3 s for all steps |
+| 17:34:05 | Sign-in with the password from the time of the backup | Works |
+
+The time is the start of the backup, and the end of the other steps. "Same data" means the same checksum of a full `pg_dump`, as in trial 1. Some of the durations were measured while the upgrade trial was running on the same PC. The other results of this trial (first start, restarts, killed containers, upgrade from Sprint 3) are in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8002578608).
+
+**Compared with NFR-16:**
+
+| Target | Trial 2 |
+|---|---|
+| Restore in at most 30 minutes | 4.4 s after deleted data, 19.3 s after lost volumes, with a small database |
+| At most 24 hours of lost data | The backup was less than 15 seconds old when the data was deleted, and nothing was lost |
+
+The second row shows that a restore brings back everything up to the backup. It does not show a daily backup: there is no automatic schedule, because the system does not run all the time. The 24 hours depend on taking the backups as described in section 1.
+
+The `Docker Compose check` in CI repeats the backup and restore on every pull request.
