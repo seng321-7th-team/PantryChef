@@ -78,7 +78,7 @@ The last command deletes the data of the undone restore. With other values for `
 | 17:34:04 | `docker compose down -v`, new start and restore | Same data, 19.3 s for all steps |
 | 17:34:05 | Sign-in with the password from the time of the backup | Works |
 
-The time is the start of the backup, and the end of the other steps. The other results of this trial (first start, restarts, killed containers, upgrade from Sprint 3) are in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8002578608).
+The time is the start of the backup, and the end of the other steps. "Same data" means the same checksum of a full `pg_dump`, as in trial 1. Some of the durations were measured while the upgrade trial was running on the same PC. The other results of this trial (first start, restarts, killed containers, upgrade from Sprint 3) are in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8002578608).
 
 **Compared with NFR-16:**
 
