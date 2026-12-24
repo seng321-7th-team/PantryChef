@@ -1527,3 +1527,57 @@ after the session takes place.
 **Record status:** Asynchronous December 24 coordination.
 Contribution reconciliation, independent approvals,
 rehearsal and Final release acceptance remain pending.
+
+### 31.6 End-of-Day Coordination — December 24
+
+- PR #355: Both documentation review findings were
+  addressed and independently verified by Bilgesu.
+  CI #1032 passed on the updated revision.
+  Formal approval was submitted at 21:48 TRT.
+  PR #355 merged at 22:27 TRT into develop at 4fe7726.
+  Final release demo verification remains pending.
+- PR #357: Preliminary review feedback remains recorded.
+  Formal approval and integration remain pending.
+- PR #360: The release candidate backup trial documentation
+  was independently approved by Tugce and merged at
+  23:03 TRT into develop at ac58737.
+- S4-13: CONTRIBUTIONS.md was extended to cover all four
+  sprints and all six team members through PR #359.
+  The original Sprint 1 records were preserved.
+- Beyzanur independently approved the contribution register
+  at 23:16 TRT. The approval covered revision 3285192,
+  subject to updating from develop after PR #360 and
+  verifying all required checks on the updated revision.
+
+### 31.7 Post-Midnight Follow-up — December 25
+
+The contribution register branch was updated from develop
+after PR #360. Revision bfa0584 retained the approved
+CONTRIBUTIONS.md content without modification.
+
+Verification results:
+
+- SHA-256 before and after branch integration: identical.
+- PR scope: one file, 348 insertions.
+- Git whitespace validation: PASS.
+- GitHub checks: 9/9 PASS.
+- Sonar Quality Gate: PASS.
+- Merge conflicts: none.
+- PR #359 merged at 00:27 TRT into develop at 26494fa.
+- Post-merge SHA-256 comparison: PASS.
+- Contribution register Project Board status: Done.
+
+Supporting evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/360
+- https://github.com/seng321-7th-team/PantryChef/pull/359
+- https://github.com/seng321-7th-team/PantryChef/pull/359#pullrequestreview-6500692512
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51668540025
+- https://github.com/seng321-7th-team/PantryChef/commit/26494fa
+
+**Closing status:** Individual contribution reconciliation
+and integration are complete. S4-13 Final consistency audit,
+formal release acceptance, rehearsal execution and Final
+submission remain pending.
