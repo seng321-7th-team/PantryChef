@@ -1453,3 +1453,77 @@ participants, timings, findings and actions on December 25.
 **Record status:** Six of six asynchronous freeze updates
 collected and rehearsal scheduled. Actual rehearsal, exact-RC
 verification, Final acceptance and submission remain pending.
+
+## 31. December 24 — Final Coordination and Contribution Reconciliation
+
+### 31.1 Individual Contribution Coordination
+
+The DevOps engineer identified that CONTRIBUTIONS.md
+still covered Sprint 1 only, although the README
+references it as the individual contribution register.
+
+The Scrum Master confirmed that the existing file
+will be extended under S4-13 to cover all four sprints
+and all six team members.
+
+Team members were asked to provide their contribution
+summaries for reconciliation with GitHub records.
+Preliminary evidence collection has started.
+Member confirmations and independent review remain pending.
+
+### 31.2 Independent Review Coordination
+
+- PR #357: Bilgesu reconciled the team names and
+  deliverable ownership against the Final task register
+  and RACI matrix. All listed owners were correct.
+  Additional coverage was requested for S4-18, S4-31,
+  S4-39 and S4-34. CI #1023 passed all eight jobs.
+- PR #355: Bilgesu confirmed that all 50 merged PRs
+  were represented in the integration defense notes.
+  Two documentation corrections were requested regarding
+  the user update endpoint and last-manager protection.
+  CI #1021 passed all eight jobs.
+
+Both reviews were submitted as comments.
+Formal approval remains pending.
+
+### 31.3 Final Release Coordination
+
+S4-04 PR #338 merged into develop at 7b03aae.
+Issue #282 remains open pending closure reconciliation.
+
+The release candidate was formally identified by
+DevOps as 433090b5889fe8b30b52ea3088033ca9344c2582
+in issue #275 on December 23.
+
+Release PR #356 remains open. QA and Product Owner
+acceptance, documentation integration and successful
+CI are required before merging and tagging.
+
+The Final milestone contains 27 closed and 15 open
+issues. No Final release acceptance is asserted.
+
+### 31.4 Rehearsal Preparation
+
+The internal rehearsal remains scheduled for
+December 25 at 15:30 TRT through Microsoft Teams.
+
+Actual attendance, presentation timings, rehearsal
+results and corrective actions will be recorded
+after the session takes place.
+
+### 31.5 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/issues/277#issuecomment-8038524372
+- https://github.com/seng321-7th-team/PantryChef/issues/277#issuecomment-8039775976
+- https://github.com/seng321-7th-team/PantryChef/pull/357#pullrequestreview-6498993149
+- https://github.com/seng321-7th-team/PantryChef/pull/355#pullrequestreview-6499071492
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51571579456
+- https://github.com/seng321-7th-team/PantryChef/actions/runs/51458569269
+- https://github.com/seng321-7th-team/PantryChef/pull/338
+- https://github.com/seng321-7th-team/PantryChef/issues/275#issuecomment-8002576626
+- https://github.com/seng321-7th-team/PantryChef/pull/356
+
+**Record status:** Asynchronous December 24 coordination.
+Contribution reconciliation, independent approvals,
+rehearsal and Final release acceptance remain pending.
