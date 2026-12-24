@@ -1,0 +1,400 @@
+# Sprint 4 - Final Product Owner Acceptance Review
+
+**Task:** S4-05 (#285)
+**Owner:** Burcu Ucuk
+**Independent reviewer:** Beyzanur Alpay
+**Version:** 0.1
+**Date:** 24 December 2026
+**Status:** Acceptance review candidate - independent QA approval pending
+
+## 1. Purpose and Scope
+
+This document records independent Product Owner verification
+of the designated Final Release Candidate against the approved
+requirements, operational workflows and mandatory business rules.
+
+Sprint 3 regression acceptance and newly approved Final
+requirements are assessed separately.
+
+Product Owner acceptance complements independent QA verification.
+It does not replace the complete Final QA execution matrix,
+release quality gate or final package authorization.
+
+## 2. Baseline and References
+
+| Reference | Revision or evidence |
+| --- | --- |
+| Final RC | 433090b5889fe8b30b52ea3088033ca9344c2582 |
+| RC designation | #275 and PR #356 |
+| Sprint 3 release | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
+| Final scope | S4-01, #265, PR #304 |
+| Requirements freeze | S4-02, #267, PR #310 and PR #339, v1.0 |
+| UI acceptance evidence | S4-04, #282, PR #338, v0.7 |
+| API contract | OpenAPI 0.5.1 |
+| Formal independent QA gate | S4-26, #301, PR #344 |
+
+References:
+
+- [Designated RC and CI evidence](https://github.com/seng321-7th-team/PantryChef/issues/275#issuecomment-8002576626)
+- [Requirements freeze](../sprint4-requirements-freeze.md)
+- [Requirements traceability](sprint4-requirements-traceability.md)
+- [Sprint 3 acceptance review](sprint3-mvp-acceptance-review.md)
+- [UI and business-rule acceptance](../ui-ux/sprint4-ui-business-rule-acceptance.md)
+- [Final release PR](https://github.com/seng321-7th-team/PantryChef/pull/356)
+
+The Sprint 3 tag remains unchanged. The acceptance document
+does not modify the historical Sprint 3 evidence.
+
+## 3. Independent Execution Environment
+
+| Property | Observed value |
+| --- | --- |
+| Execution date | 24 December 2026 |
+| Host | Windows |
+| Application mode | Real HTTP frontend and API |
+| Docker Engine | 29.10.1 |
+| Database | PostgreSQL 18.7 |
+| Database name | pantrychef_s4_e2e |
+| Compose project | pantrychef-s405-285 |
+| Web port | 18084, loopback only |
+| API port | 18085, loopback only |
+| PostgreSQL port | 15435, loopback only |
+| Node.js | 26.14.0 |
+| Browser | Installed Chrome, Playwright Chromium project |
+| Playwright | 1.66.1 |
+| API health | UP |
+| Database health | UP |
+| Web, API and database containers | Healthy |
+| Final staff fixtures | 27 seeded additional accounts |
+| Initial Tomato stock | 30000 g |
+| Backend build | PASS |
+| E2E TypeScript check | PASS |
+| Tested worktree | Clean, detached at designated RC |
+
+The RC was built and tested in an isolated Docker Compose
+stack, separate from the previous S4-04 environment.
+No production database or shared acceptance database was used.
+
+The test fixture and subsequent API checks intentionally
+created test records in the isolated database.
+
+## 4. Independent Product Owner Execution
+
+| Verification | Result |
+| --- | --- |
+| Real browser E2E suite | 11/11 PASS |
+| Targeted API verification | 36/36 recorded checks PASS |
+| RC revision integrity | PASS |
+| Sprint 3 tag integrity | PASS |
+
+The browser suite used the existing repository tests against
+the real integrated application. The additional API checks
+were independently executed against the same RC using a
+separate ingredient and menu item.
+
+The 36 API checks include assertions of intermediate stock
+values. They are not 36 distinct QA matrix cases and must not
+be added to the 43-case Final QA matrix total.
+
+Raw local JUnit, HTML report and API verification transcript
+are retained outside Git in the isolated evidence directory.
+A sanitized result register is included in Section 11.
+
+No credentials, tokens, JWT secrets or database connection
+strings are included in committed evidence.
+
+## 5. Sprint 3 Regression Acceptance
+
+The following register reconciles the twelve original
+Product Owner criteria against new RC execution and
+separately identified supporting QA evidence.
+
+| Criterion | RC evidence and observed result | Candidate assessment |
+| --- | --- | --- |
+| PO-AC-01 Environment and baseline | Exact RC rebuilt; real HTTP stack, database, fixtures and health confirmed | PASS |
+| PO-AC-02 Authentication and authorization | Four demo identities and permissions verified; invalid credentials and selected protected operations rejected; E2E authentication and Staff restrictions passed | PASS within verified scope |
+| PO-AC-03 Waiter-only order creation | Waiter creation succeeded; Manager, Chef and unauthenticated creation rejected; order count and stock unchanged after rejected requests | PASS |
+| PO-AC-04 Atomic reservation and shortage | API stock 1000/300/700 after reservation; E2E exact-stock and insufficient-stock scenarios passed; integration suite supports broader transaction coverage | PASS |
+| PO-AC-05 Preparing and exactly-once consumption | Stock became 700/0/700; same-key replay and rejected repeated preparation did not deduct again; one CONSUME movement recorded | PASS |
+| PO-AC-06 Ready | Ready transition preserved 700/0/700; browser lifecycle also passed | PASS |
+| PO-AC-07 Cancellation | E2E Pending release and late cancellation passed; additional API denial, missing reason, authorized late cancellation and repeated cancellation verified | PASS |
+| PO-AC-08 Manager workflows | Ingredient creation, zero stock, invalid name, opening stock, duplicate opening stock, negative stock, menu creation, invalid recipe quantity, versioning and preserved order snapshot verified; broader variants rely on supporting QA/component evidence | PASS for targeted checks; wider case reconciliation pending QA |
+| PO-AC-09 Low stock and operation history | E2E 51-alert pagination/restock passed; additional history actor, timestamps and late cancellation audit verified | PASS within verified scope |
+| PO-AC-10 MVP scope compliance | Approved requirements baseline, original scope and S4-04 UI evidence reviewed; Final additions assessed separately below | PASS for scope reconciliation |
+| PO-AC-11 Findings and gaps | Findings register prepared; remaining dispositions explicitly identified | PENDING final reconciliation |
+| PO-AC-12 Final results and reviewer approval | Candidate results documented; independent QA gate and review not yet complete | PENDING |
+
+The assessments above do not assert that every negative
+role combination, concurrency race, form input or QA case
+variant was independently rerun by the Product Owner.
+
+### 5.1 Observed Stock Lifecycle
+
+| Stage | On hand (g) | Reserved (g) | Available (g) |
+| --- | ---: | ---: | ---: |
+| New ingredient | 0 | 0 | 0 |
+| Opening adjustment | 1000 | 0 | 1000 |
+| Pending | 1000 | 300 | 700 |
+| Recipe replacement while Pending | 1000 | 300 | 700 |
+| Preparing | 700 | 0 | 700 |
+| Replayed preparation | 700 | 0 | 700 |
+| Ready | 700 | 0 | 700 |
+| Authorized late cancellation | 700 | 0 | 700 |
+| Rejected repeated cancellation | 700 | 0 | 700 |
+
+The recipe changed from 300 g to 400 g per portion while
+the original order was Pending. The original order retained
+its existing recipe version and original reservation.
+
+## 6. Newly Approved Final Requirements
+
+The following acceptance register is separate from the
+Sprint 3 baseline and uses the approved S4-02 traceability.
+
+| Final requirement or refinement | RC verification | Candidate assessment |
+| --- | --- | --- |
+| FR-15 / US-17 Staff administration | E2E Manager pagination, permission grant/revoke, restricted access, signed-in Waiter deactivation and reactivation | Targeted PASS; wider negative and concurrent variants subject to QA reconciliation |
+| FR-16 / US-18 Dedicated Waiter Orders | Real order lifecycle, Pending cancellation and authorized late cancellation; API rejection of unauthorized late cancellation | Targeted PASS |
+| FR-17 / US-19 Safe retry and recovery | Browser lost-response recovery using the same Idempotency-Key produced one order; insufficient stock rejected; prior S4-04 targeted recovery states reviewed | Targeted PASS |
+| FR-03 and FR-14 inventory and low-stock refinements | Real E2E verifies 51 qualifying alerts, 50+1 page integrity, threshold and restock behavior | Targeted PASS |
+| FR-05 identical recipe PUT | Same recipe content did not create another version; changed content produced a new version without changing an existing order snapshot | Targeted PASS |
+| FR-13 history and audit refinements | Movement actor/timestamps and late cancellation audit verified on RC; earlier reviewed history evidence retained | Targeted PASS |
+
+The reduced Staff scope excludes account creation, deletion,
+password management and role changes.
+
+Planned reservation read endpoints remain outside the
+approved delivered scope. Actual atomic reservation,
+stock consumption, concurrency and audit obligations remain
+mandatory.
+
+## 7. Supporting RC CI and Quality Evidence
+
+All results in this section belong to exact RC CI #1010.
+They are attributed to CI, QA and DevOps rather than reported
+as additional local Product Owner executions.
+
+| Verification | Result |
+| --- | --- |
+| CI jobs | 8/8 PASS |
+| Backend unit-only suites | 72/72 PASS |
+| Backend unit-only tests | 1245/1245 PASS |
+| Backend unit-only line coverage | 83.04% |
+| Required minimum unit-only coverage | 50% - satisfied |
+| PostgreSQL integration suites | 40/40 PASS |
+| PostgreSQL integration tests | 379/379 PASS |
+| Backend combined suites | 121/121 PASS |
+| Backend combined tests | 1965/1965 PASS |
+| Backend combined line coverage | 96.90% |
+| Frontend test files | 63/63 PASS |
+| Frontend tests | 1197/1197 PASS |
+| Frontend line coverage | 97.35% |
+| Chromium E2E | 11/11 PASS |
+| Firefox E2E | 11/11 PASS |
+| Sonar Quality Gate | PASS |
+| Open Sonar issues | 0 |
+
+Sources:
+
+- [Exact RC CI #1010](https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571)
+- [RC reports and artifacts](https://github.com/seng321-7th-team/PantryChef/issues/275#issuecomment-8002576626)
+- [Sonar RC assessment](https://github.com/seng321-7th-team/PantryChef/issues/274#issuecomment-8002577650)
+
+Combined coverage is not substituted for unit-only coverage.
+Zero open Sonar issues does not mean that all accepted
+technical debt findings were eliminated.
+
+### 7.1 Performance Verification
+
+Formal S4-25 performance execution was performed at
+313ae8efc64cdcd4ead9ce718e83ec10608a3741.
+
+| Measurement | Observed p95 | Target | S4-25 result |
+| --- | ---: | ---: | --- |
+| GET /orders | 98.798 ms | 2000 ms | PASS |
+| GET /inventory | 92.811 ms | 2000 ms | PASS |
+| POST /orders | 124.233 ms | 3000 ms | PASS |
+
+5740/5740 measured requests succeeded. No unexpected
+responses, timeouts or inventory invariant violations were
+reported. The formal protocol used 20 virtual users, a
+60-second warm-up and a 300-second measurement window.
+
+Independent Git comparison on 24 December found no
+differences in backend/src, backend package files, both
+Dockerfiles, nginx.conf or docker-compose.yml between
+the measured revision and the designated RC.
+
+DevOps confirmed the workload-path equivalence in #275.
+No redundant performance run was performed by the PO.
+
+Formal measurement results retain their original tested SHA.
+QA confirmation of RC applicability remains pending #301.
+
+Source: [Approved performance evidence](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7960890725).
+
+### 7.2 Docker Readiness, Backup and Recovery
+
+DevOps reported exact-RC clean-engine startup, persistence,
+restart, upgrade and backup/restore verification.
+
+- Empty-engine startup: 147 seconds.
+- Backup: 2.2 seconds.
+- Restore: 4.4 seconds.
+- Restored database dump checksum matched the backup.
+- Damaged backup was refused without changing data.
+- Sprint 3 upgrade preserved historical data.
+- No real secrets identified by the recorded scan.
+
+The trial used empty Docker engines on the same Windows
+computer, not a second physical computer. Restore timing
+applies to the tested small database.
+
+Source: [Exact-RC infrastructure verification](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8002578608).
+
+### 7.3 UI, Responsive and Accessibility Evidence
+
+S4-41 recorded 16 responsive screenshots at 375 and 768 px.
+Independent comparison found no differences under frontend/,
+backend/ or api/ between c66e71b and the exact RC.
+
+This supports reuse of the documented smoke evidence.
+It does not represent new execution of every responsive,
+accessibility or mobile-device scenario.
+
+Existing keyboard observations and targeted recovery-state
+verification from S4-04 are retained at their original
+tested revisions.
+
+Source: [S4-41 smoke and RC equivalence](https://github.com/seng321-7th-team/PantryChef/issues/261#issuecomment-8003801722).
+
+### 7.4 Dependency Advisory Verification
+
+The RC backend installation reported 19 advisories
+(1 low, 18 moderate).
+
+The independent production dependency audit on the RC
+using npm audit --package-lock-only --omit=dev reported
+zero vulnerabilities. Frontend npm installation also
+reported zero vulnerabilities.
+
+The earlier Technical Lead non-blocking disposition
+is consistent with the observed production audit.
+No dependency upgrade or application change was made
+during the freeze.
+
+## 8. Findings and Disposition Register
+
+| Finding | Impact / severity | Owner | Evidence and disposition |
+| --- | --- | --- | --- |
+| F-01 UI responsive/keyboard scope | Medium verification limitation | PO / Frontend / QA | Responsive application-file equivalence confirmed; two prior PO keyboard checks passed. Exhaustive accessibility verification not established. Proposed non-blocking within approved scope, subject to QA confirmation |
+| F-02 Additional recovery states | Previously high verification gap | PO / QA | Four prior targeted visual scenarios independently confirmed; RC lost-response E2E passed. Scope limitations preserved |
+| F-03 History/audit | Medium | PO / Technical Lead | Prior evidence confirmed; RC targeted stock history and audit PASS |
+| F-04 Requirements freeze | Resolved dependency | PO | Approved requirements freeze v1.0, PR #339 |
+| F-05 Dependency advisories | Previously undetermined | Technical Lead / DevOps | Exact RC production dependency audit reports zero vulnerabilities; earlier non-blocking development dependency disposition retained |
+| F-06 Screenshot publication | Resolved | PO | Published S4-04 evidence retained |
+| F-07 LAN verification | Medium verification limitation | PO / DevOps | Existing iPhone/Safari Waiter workflow evidence accepted within its original scope. Other mobile role/browser combinations not independently verified |
+| F-08 Independent RC quality gate | Release decision dependency | QA / PO | #301 and PR #344 pending final exact-RC reconciliation and approval |
+| F-09 Final release and package | Delivery dependency | DevOps / PO | Exact final release SHA, tag, reports and S4-07 authorization remain pending |
+
+No release-blocking application defect was identified in
+the 47 recorded local browser/API results. This statement
+is limited to executed checks and does not certify that
+all Final release conditions have been satisfied.
+
+Unresolved release-blocking findings, if identified by QA
+or other required reviewers, prevent acceptance.
+
+## 9. S4-05 Acceptance Criteria Checklist
+
+| Issue #285 acceptance criterion | Candidate disposition |
+| --- | --- |
+| AC1 Exact integrated RC and environment documented | Verified |
+| AC2 Twelve Sprint 3 PO criteria and separate Final criteria | Recorded; remaining formal reconciliation pending |
+| AC3 Final requirements, rules and workflows | Targeted verification passed; wider QA matrix retained separately |
+| AC4 NFR, CI, unit-only coverage, Docker and quality evidence | Evidence reviewed; independent QA gate pending |
+| AC5 Findings, ownership, disposition and retest evidence | Register prepared; applicable reviewer confirmation pending |
+| AC6 Formal PO decision and independent QA approval | PENDING |
+
+## 10. Product Owner Recommendation
+
+The designated RC demonstrates successful targeted Product
+Owner verification, including 11 browser E2E scenarios,
+36 additional API checks, exact-revision CI and the
+recorded supporting quality evidence.
+
+**Current recommendation: acceptance candidate ready for
+independent QA review.**
+
+Final unconditional Product Owner acceptance is withheld
+until the independent RC quality gate, remaining evidence
+dispositions and assigned reviewer approval are reconciled.
+
+The existing QA HOLD recorded in PR #344 is not overridden
+by this document.
+
+No Final release merge, release tag or package authorization
+is granted by this candidate. S4-07 (#289) remains a separate
+delivery decision.
+
+## 11. Sanitized Local Execution Register
+
+The following scenario names and PASS records were extracted
+from the locally retained execution results on 24 December.
+Raw authentication data and browser session material are
+not included.
+
+### 11.1 Browser E2E results
+
+- PASS - AC1/AC5 — real health, role authentication and restricted staff access
+- PASS - AC4 A05/A06 — 51 qualifying records, 50+1 page integrity, threshold and restock
+- PASS - AC2 O01 — Waiter reservation, Chef preparing and ready, Manager inventory
+- PASS - AC3 — lost real response, same Idempotency-Key, one order
+- PASS - AC3 O06 — exact stock, second waiter rejected, pending cancel releases reservation
+- PASS - AC3 — authorized late cancellation does not restore consumed stock
+- PASS - AC3 O02 — insufficient stock without an existing reservation leaves no order
+- PASS - AC2 — kitchen deterministic polling
+- PASS - AC2 — kitchen real 20-second polling
+- PASS - AC5 — Manager staff pagination and permission grant/revoke
+- PASS - AC5 S02/S03 — deactivate a signed-in Waiter and reactivate through Manager UI
+
+### 11.2 Targeted API results
+
+- PASS | Authentication and role: demo_manager
+- PASS | Authentication and role: demo_waiter
+- PASS | Authentication and role: demo_chef
+- PASS | Authentication and role: demo_waiter_late_cancel
+- PASS | Invalid credentials rejected
+- PASS | Manager ingredient creation
+- PASS | Stock 0/0/0
+- PASS | Invalid ingredient rejected
+- PASS | Waiter ingredient creation forbidden
+- PASS | Stock 1000/0/1000
+- PASS | Duplicate opening stock rejected
+- PASS | Negative stock rejected
+- PASS | Stock 1000/0/1000
+- PASS | Manager menu and recipe creation
+- PASS | Invalid recipe quantity rejected
+- PASS | MANAGER order creation rejected
+- PASS | CHEF order creation rejected
+- PASS | Unauthenticated order creation rejected
+- PASS | Stock 1000/0/1000
+- PASS | Stock 1000/300/700
+- PASS | New recipe version published
+- PASS | Identical recipe PUT creates no duplicate version
+- PASS | Previous recipe version retained
+- PASS | Existing order recipe snapshot preserved
+- PASS | Stock 1000/300/700
+- PASS | Stock 700/0/700
+- PASS | Stock 700/0/700
+- PASS | Exactly-once consumption
+- PASS | Stock 700/0/700
+- PASS | Unauthorized late cancellation rejected
+- PASS | Missing late cancellation reason rejected
+- PASS | Stock 700/0/700
+- PASS | Stock 700/0/700
+- PASS | Repeated cancellation has no stock effect
+- PASS | Stock history and actor timestamps
+- PASS | Late cancellation audit
+
+**Total: 11 browser scenarios and 36 API checks passed.**
