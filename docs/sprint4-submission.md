@@ -8,7 +8,9 @@
 | Project | PantryChef |
 | Team | Team 7 |
 | Sprint | Sprint 4 — Final Project Delivery |
-| Document version | 0.1 — Preparation draft |
+| Document version | 0.2 — Submission readiness update |
+| Last updated | December 25, 2026 |
+| Document status | Draft — preparation in progress |
 | Owner | Bilgesu Nacak |
 | Reviewer | Burcu Ucuk |
 | Related task | S4-14 (#279) |
@@ -74,7 +76,29 @@ reconciled before submission.
 - [Docker delivery task #270](https://github.com/seng321-7th-team/PantryChef/issues/270)
 - [Operational verification task #276](https://github.com/seng321-7th-team/PantryChef/issues/276)
 
-No public deployment or successful Final startup is asserted.
+The Final README update was merged through PR #357
+at revision 9b2834b.
+
+The operational backup trial documentation was merged
+through PR #360 at revision ac58737.
+
+The December 25 team rehearsal used Docker Compose
+with an isolated jury demonstration database.
+
+The presenter confirmed a clean checkout and images
+built from rehearsal revision 9b2834b.
+
+The jury fixture loader reported PASS.
+
+This is rehearsal environment evidence, not a
+substitute for exact Final release startup verification.
+
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/360
+- https://github.com/seng321-7th-team/PantryChef/commit/2ea49c5
+
+No public deployment or successful exact Final
+release startup is asserted.
 
 ## 5. Technical Quality Evidence
 
@@ -85,13 +109,35 @@ CI #961: eight successful jobs.
 
 This is interim evidence, not the Final release identity.
 
+December 25 develop checkpoint:
+
+fc4cb473b1877a3e9b19379530faeed485b9d18f.
+
+Designated release candidate:
+
+433090b5889fe8b30b52ea3088033ca9344c2582.
+
+Final Test Reports and Traceability Index PR #345
+merged into develop at fc4cb47.
+
+The SonarQube report export implementation PR #351
+was merged at c1ab597.
+
+These integrations establish evidence availability
+and preparation progress, not formal Final acceptance.
+
+- https://github.com/seng321-7th-team/PantryChef/pull/345
+- https://github.com/seng321-7th-team/PantryChef/pull/351
+- https://github.com/seng321-7th-team/PantryChef/commit/fc4cb47
+- https://github.com/seng321-7th-team/PantryChef/commit/433090b
+
 | Evidence | Final verification |
 | --- | --- |
 | Backend unit-only coverage | Pending exact-SHA reconciliation |
-| PostgreSQL integration reports | Pending |
-| Chromium and Firefox E2E reports | Pending |
+| PostgreSQL integration reports | Final report index merged; exact release reconciliation pending |
+| Chromium and Firefox E2E reports | E2E evidence and Final report index merged; exact release reconciliation pending |
 | Formal performance evidence | Pending Final applicability reconciliation |
-| SonarQube and technical debt report | Pending |
+| SonarQube and technical debt report | Export implementation merged; Final report reconciliation pending |
 | RC quality gate | Pending |
 | Product Owner acceptance | Pending |
 
@@ -112,6 +158,18 @@ reconciled with the submitted revision.
 - https://github.com/seng321-7th-team/PantryChef/pull/335
 - https://github.com/seng321-7th-team/PantryChef/issues/294
 
+Architecture defense PR #341 was merged at a867e7f.
+
+Integration defense PR #355 was merged at 4fe7726.
+
+Both provide supporting documentation for jury
+preparation and technical explanation.
+
+Exact submitted revision reconciliation remains pending.
+
+- https://github.com/seng321-7th-team/PantryChef/pull/341
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+
 ## 7. Individual Contribution and Agile Evidence
 
 - [Sprint 4 task register](sprint4-task-register.md)
@@ -119,15 +177,134 @@ reconciled with the submitted revision.
 - [Progress and impediment records](https://github.com/seng321-7th-team/PantryChef/pull/293)
 - [Consistency and contribution audit](https://github.com/seng321-7th-team/PantryChef/pull/349)
 
-The complete individual contribution evidence index
-will be finalized under S4-13.
+The consolidated individual contribution register
+covering all four sprints was merged through PR #359
+at revision 26494fa.
+
+- [Individual contribution register](../CONTRIBUTIONS.md)
+- https://github.com/seng321-7th-team/PantryChef/pull/359
+- https://github.com/seng321-7th-team/PantryChef/commit/26494fa
+
+The December 25 consistency audit recorded:
+
+| Audit control | Recorded result |
+| --- | --- |
+| Official Final tasks | 42/42 |
+| Closed issues | 28 |
+| Open issues | 14 |
+| Closed issue checklist completeness | 28/28 |
+| Board Todo | 0 |
+| Board In Progress | 14 |
+| Board Done | 28 |
+| Issue-to-Board status discrepancies | 0 |
+
+These values represent the December 25 audit
+checkpoint, not a continuously refreshed Board state.
+
+Individual contribution integration is complete.
+The full S4-13 consistency audit and independent
+approval remain in progress.
+
+Updated coordination evidence:
+
+| Task | Revision | Recorded evidence |
+| --- | --- | --- |
+| S4-09 | 0444612 | Meeting decisions and technical confirmation |
+| S4-10 | 92af509 | Progress, impediments and runtime reconciliation |
+| S4-12 | 2ea49c5 | Jury runbook v0.8 |
+| S4-13 | a112523 | Consistency audit and runtime verification |
+
+These revisions were pushed to their respective
+feature branches. They are not represented as merged
+Final release documentation.
 
 ## 8. Jury Demonstration and Defense
 
 - [Jury runbook](https://github.com/seng321-7th-team/PantryChef/pull/327)
-- Internal rehearsal: scheduled for December 25.
-- Rehearsal results: pending.
+- Internal rehearsal: completed on December 25, 2026.
+- Actual meeting: 16:00-17:30 TRT via Microsoft Teams.
+- Duration: 90 minutes.
+- Attendance: 6/6.
+- Individual presentation rehearsals: 6/6 completed.
+- Core live demo scenarios: 3/3 reported PASS.
+- Meeting recording: captured.
+- Live demonstration presenter: Tugce Cevik.
 - Actual jury presentation: not yet completed.
+
+### 8.1 Rehearsal Runtime and Fixture Evidence
+
+| Control | Presenter-confirmed result |
+| --- | --- |
+| Rehearsal revision | 9b2834ba202d19e869d00b7173af8b89676d743f |
+| Runtime | Docker Compose |
+| Working tree | Clean, detached HEAD |
+| Database | pantrychef_s4_jury_demo |
+| Web port | 8088 |
+| Order mode | HTTP |
+| Fresh database preparation | 15:33 TRT |
+| Jury fixture loader | PASS |
+| Initial accounts | 6 |
+| Initial ingredients | 54 |
+| Initial Tomato stock (physical/reserved/available) | 1000/0/1000 g |
+| Initial orders | 0 |
+
+| Scenario | Reported actual outcome | Time (TRT) |
+| --- | --- | --- |
+| A | Order #1 reached READY | 16:58 |
+| B | Order #2 cancelled while PENDING; ORDER_CANCELLED | 17:01 |
+| C | Order #3 cancelled while PREPARING; ORDER_LATE_CANCELLED | 17:03 |
+
+Independent Git comparison between the designated RC
+433090b and rehearsal revision 9b2834b returned
+37 changed files, 1391 text insertions and 22 deletions.
+
+All differences were restricted to documentation
+and screenshot evidence.
+
+No tracked application source, Docker configuration
+or migration changes were identified.
+
+The tracked application source comparison passed.
+The two commit identities remain distinct.
+
+Detailed actual per-step and final stock measurements,
+Docker image digest equivalence and formal exact-RC
+acceptance are not established by this comparison.
+
+### 8.2 Rehearsal Findings and Decisions
+
+The ORDER_LATE_CANCELLED audit entry became visible
+after navigating away from and returning to the page.
+
+The team considered the observed refresh behavior
+non-blocking for the current operational use case.
+
+No immediate implementation change was requested.
+
+This is not a claim that automatic refresh behavior
+was technically corrected or formally accepted by QA.
+
+The team considered the interface appropriate for
+the approved Final scope.
+
+Revenue tracking, extended financial reporting,
+enhanced price presentation and restaurant-specific
+customization remain future enhancement opportunities.
+
+All six members agreed to prepare concise individual
+jury presentations covering their four-sprint contributions.
+
+Bilgesu's earlier individual macOS dry run and
+screenshot-supported PDF guide remain separate
+supporting evidence from the official team rehearsal.
+
+The Teams recording is internal supporting evidence,
+not an independently verified Final fallback video.
+
+- https://github.com/seng321-7th-team/PantryChef/commit/0444612
+- https://github.com/seng321-7th-team/PantryChef/commit/92af509
+- https://github.com/seng321-7th-team/PantryChef/commit/2ea49c5
+- https://github.com/seng321-7th-team/PantryChef/commit/a112523
 
 Individual defense materials and attributable feedback
 must be reconciled before submission.
@@ -140,8 +317,19 @@ must be reconciled before submission.
 | Exact release commit SHA | Pending |
 | Verified source archive | Pending |
 | Evidence archives and checksums | Pending |
-| S4-13 consistency audit | In progress |
+| S4-13 consistency audit | Updated at a112523; independent approval pending |
 | S4-07 Product Owner authorization | Pending |
+
+The release integration candidate is tracked in PR #356.
+
+The designated RC, rehearsal revision, current develop
+checkpoint and eventual Final release SHA must be
+recorded as distinct identities.
+
+- https://github.com/seng321-7th-team/PantryChef/pull/356
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/358
 
 Historical Sprint 1–3 artifacts and release tags
 must remain unchanged.
@@ -169,7 +357,7 @@ must remain unchanged.
 
 | Field | Status |
 | --- | --- |
-| Final package | Pending |
+| Final package | v0.2 preparation draft; not authorized for submission |
 | Product Owner authorization | Pending |
 | Submitted by | Pending |
 | Actual submission date and time | Pending |
@@ -179,3 +367,95 @@ Current decision: NOT READY FOR SUBMISSION.
 
 This preparation draft does not establish Final acceptance,
 release authorization or completed Microsoft Teams submission.
+
+## 12. December 25 Submission Readiness Checkpoint
+
+### 12.1 Integrated Supporting Evidence
+
+| Deliverable | PR | Merge revision |
+| --- | --- | --- |
+| Final architecture defense | #341 | a867e7f |
+| Final UI smoke record and user guide | #342 | 4d762fc |
+| Product Owner demo and defense | #348 | d836958 |
+| SonarQube report export implementation | #351 | c1ab597 |
+| Operational backup trial documentation | #360 | ac58737 |
+| Integration defense notes | #355 | 4fe7726 |
+| Four-sprint contribution register | #359 | 26494fa |
+| Final README | #357 | 9b2834b |
+| Final Test Reports and Traceability Index | #345 | fc4cb47 |
+
+Merged supporting documentation does not independently
+establish issue closure or Final release acceptance.
+
+### 12.2 Coordination Documentation
+
+| Task | PR | Updated branch revision |
+| --- | --- | --- |
+| S4-09 | #290 | 044461240a031619253283d9b8b14c15926fdea9 |
+| S4-10 | #293 | 92af5090445fb6860e0b181689ef42163be7190c |
+| S4-12 | #327 | 2ea49c5cb4a2b4b05abc14eca13d0706cd829eba |
+| S4-13 | #349 | a112523c429b87c8215546062a577a21a5f9fbdd |
+
+The coordination updates were pushed and their local
+and remote revision identities were reconciled.
+
+Independent reviews, current CI results and eventual
+integration remain separate verification activities.
+
+### 12.3 Outstanding Submission Dependencies
+
+| Dependency | Responsible role | Recorded status |
+| --- | --- | --- |
+| Exact RC quality gate | QA Lead | Formal acceptance not yet verified |
+| Final Product Owner acceptance | Product Owner | Not yet verified |
+| SonarQube report reconciliation | DevOps / Technical Lead | Final evidence pending |
+| Detailed rehearsal measurements | Implementation / QA | Supporting evidence pending |
+| Final consistency audit | Scrum Master / independent reviewer | In progress |
+| Coordination documentation integration | Assigned reviewers | Independent approvals pending |
+| Final release integration and tag | DevOps | Authorization and verification pending |
+| Source and evidence archive integrity | DevOps / Scrum Master | Pending |
+| Final submission package approval | Product Owner | Pending |
+| Microsoft Teams submission | Scrum Master / Product Owner | Not performed |
+
+The latest live PR and quality-gate states must be
+rechecked before release and submission decisions.
+
+### 12.4 Submission Preparation Schedule
+
+| Target | Planned activity |
+| --- | --- |
+| December 26, 12:00 TRT | Collect remaining team evidence |
+| December 26, 15:00 TRT | Complete consistency audit and reconciliation |
+| December 26, 18:00 TRT | Product Owner package review and authorization |
+| December 26, 20:00 TRT | Internal submission target |
+| December 27, 23:59 TRT | Official submission deadline |
+
+These are planning targets, not completed milestones.
+
+### 12.5 Checklist and Authorization Control
+
+The sixteen submission checklist items in Section 10
+remain subject to final evidence reconciliation.
+
+No checklist item is marked complete solely because
+a supporting document was merged or a rehearsal
+scenario was reported successful.
+
+The submission checklist must be reconciled against
+the exact authorized Final package before closure.
+
+No private recording links, credentials or secrets
+are included in this document.
+
+Current decision: NOT READY FOR SUBMISSION.
+
+The December 25 preparation update establishes
+documented progress, not formal Final acceptance,
+release authorization or completed submission.
+
+## 13. Revision History
+
+| Version | Date | Description |
+| --- | --- | --- |
+| 0.1 | December 22, 2026 | Preliminary Final submission package and checklist |
+| 0.2 | December 25, 2026 | Reconcile rehearsal, contribution register, consistency audit, integrated evidence and submission dependencies |
