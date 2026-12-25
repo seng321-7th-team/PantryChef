@@ -323,3 +323,386 @@ SLA conclusion is asserted without renewed verification.
 completed and independently approved. S4-13 remains
 IN PROGRESS. Final consistency approval and submission
 readiness remain pending.
+
+## 13. December 25 — Updated Final Consistency Audit
+
+### 13.1 Task and Acceptance Checklist Reconciliation
+
+The 42 registered Final Sprint issues were inspected
+against the existing task register and GitHub issue records.
+
+| Audit control | Observed result |
+| --- | ---: |
+| Registered Final tasks | 42/42 |
+| Closed issues | 28 |
+| Open issues | 14 |
+| Issue closure rate | 66.67% |
+| Closed issues with complete checklists | 28/28 |
+| Closed issues with unchecked criteria | 0 |
+
+These results represent issue and checklist reconciliation,
+not independently executed technical acceptance tests.
+
+| Member | Assigned | Closed | Open |
+| --- | ---: | ---: | ---: |
+| Burcu Ucuk | 7 | 4 | 3 |
+| Bilgesu Nacak | 7 | 2 | 5 |
+| Ayse Dural | 7 | 7 | 0 |
+| Beyzanur Alpay | 7 | 4 | 3 |
+| Emre Boz | 7 | 5 | 2 |
+| Tugce Cevik | 7 | 6 | 1 |
+| Total | 42 | 28 | 14 |
+
+### 13.2 Outstanding Issue Register
+
+| Task | Issue | Checked criteria |
+| --- | --- | ---: |
+| S4-04 | #282 | 0/6 |
+| S4-05 | #285 | 0/6 |
+| S4-07 | #289 | 0/6 |
+| S4-09 | #263 | 1/13 |
+| S4-10 | #264 | 0/13 |
+| S4-12 | #268 | 0/13 |
+| S4-13 | #277 | 0/16 |
+| S4-14 | #279 | 0/16 |
+| S4-26 | #301 | 0/6 |
+| S4-27 | #302 | 0/6 |
+| S4-28 | #303 | 0/6 |
+| S4-33 | #274 | 0/5 |
+| S4-34 | #275 | 0/5 |
+| S4-42 | #262 | 1/5 |
+
+Merged deliverables do not automatically establish
+completion of every associated acceptance criterion.
+
+S4-04, S4-27 and S4-42 require remaining issue-level
+acceptance and closure reconciliation.
+
+### 13.3 Project Board Reconciliation
+
+The Final Project Board was inspected on December 25
+between approximately 17:53 and 17:55 TRT.
+
+The unfiltered Final milestone view contained 58 items.
+The official task scope was isolated using:
+
+    milestone:"Final" is:issue label:task
+
+This filter returned exactly 42 official tasks.
+
+The initial filtered snapshot contained four Todo,
+ten In Progress and 28 Done tasks.
+
+Subsequent filtered inspections established the
+following updated distribution:
+
+| Board status | Official tasks |
+| --- | ---: |
+| Todo | 0 |
+| In Progress | 14 |
+| Done | 28 |
+| Total | 42 |
+
+Separate open and closed issue filters were applied.
+
+| Reconciliation control | Result |
+| --- | --- |
+| Official task coverage | 42/42 PASS |
+| Open issues in In Progress | 14/14 PASS |
+| Closed issues in Done | 28/28 PASS |
+| Open issues in Done | 0 |
+| Closed issues outside Done | 0 |
+| Issue-to-Board status discrepancies | 0 |
+
+Project Board issue-status reconciliation: PASS.
+
+The four initially observed Todo tasks were subsequently
+shown in In Progress. The actor responsible for these
+status changes was not independently verified.
+
+The Board status verification does not establish that
+every reviewer, estimate, dependency or deadline field
+has been independently revalidated.
+
+### 13.4 S4-06 Checklist Discrepancy Resolution
+
+S4-06 issue #287 was previously closed with an incomplete
+issue acceptance checklist.
+
+The existing merged PR #348 and independent review
+evidence were reconciled on December 25.
+
+The issue checklist was updated to 6/6.
+
+The current issue inspection confirms that S4-06
+is closed with all six criteria checked.
+
+Status: RESOLVED.
+
+This correction reconciles existing evidence.
+It does not represent six newly executed tests.
+
+### 13.5 Final Deliverable Integration
+
+| Deliverable | Recorded result |
+| --- | --- |
+| Individual contribution register #359 | Merged at 26494fa |
+| Final README #357 | Merged at 9b2834b |
+| Final Test Reports #345 | Merged at fc4cb47 |
+| Integration defense #355 | Merged at 4fe7726 |
+| Backup trial evidence #360 | Merged at ac58737 |
+
+Bilgesu independently approved the Final README
+PR #357 on December 25 at 12:51 TRT.
+
+The README review did not authorize the Final release.
+
+The observed develop checkpoint is:
+
+    fc4cb473b1877a3e9b19379530faeed485b9d18f
+
+The previously designated RC remains:
+
+    433090b5889fe8b30b52ea3088033ca9344c2582
+
+The develop checkpoint and designated RC must not
+be treated as interchangeable without formal
+release identity reconciliation.
+
+### 13.6 Rehearsal and Documentation Consistency
+
+The December 25 team rehearsal was completed
+via Microsoft Teams.
+
+| Control | Recorded result |
+| --- | --- |
+| Actual start | 16:00 TRT |
+| Actual end | 17:30 TRT |
+| Duration | 90 minutes |
+| Attendance | 6/6 |
+| Individual presentations | 6/6 completed |
+| Core live demo scenarios | 3/3 reported PASS |
+| Live demonstration presenter | Tugce Cevik |
+| Meeting recording | Captured |
+
+Bilgesu prepared a separate individual macOS
+dry run and screenshot-supported PDF guide.
+
+The guide was shared with the team and referenced
+during the team rehearsal.
+
+The rehearsal observation concerning the
+ORDER_LATE_CANCELLED Audit Log entry was assessed
+by the team as non-blocking.
+
+The entry was visible after reopening the page.
+No immediate implementation change was requested.
+
+This is a recorded team assessment, not a claim
+of a technical fix or formal QA acceptance.
+
+| Coordination document | Updated revision |
+| --- | --- |
+| S4-09 Meeting and Decision Evidence | c60a12f |
+| S4-10 Progress, Blockers and SLA | 22a683a |
+| S4-12 Jury Demo Runbook v0.7 | ae6126b |
+
+The recorded attendance, timing, presentation outcomes,
+demo outcomes and Audit Log observation are consistent
+across the reported coordination updates.
+
+The live demonstration presenter subsequently supplied
+the exact rehearsal revision, environment configuration,
+fixture baseline and scenario outcome timestamps.
+
+These details are recorded in Section 13.6.1.
+Detailed per-step and final inventory measurements
+remain subject to supporting evidence.
+
+Actual jury presentation has not yet been performed.
+
+#### 13.6.1 Rehearsal Runtime and Fixture Confirmation
+
+Tugce Cevik supplied the following technical confirmation
+after the December 25 team rehearsal.
+
+| Runtime control | Confirmed by presenter |
+| --- | --- |
+| Rehearsal revision | 9b2834ba202d19e869d00b7173af8b89676d743f |
+| Git working tree | Clean, detached HEAD |
+| Application environment | Docker Compose |
+| Docker image build source | Rehearsal revision 9b2834b |
+| Database | pantrychef_s4_jury_demo |
+| Web port | 8088 |
+| Frontend order mode | HTTP |
+| Fresh database preparation | 15:33 TRT |
+| Jury fixture loader | PASS |
+| Initial staff accounts | 6 |
+| Initial ingredients | 54 |
+| Initial Tomato physical stock | 1000 g |
+| Initial Tomato reserved stock | 0 g |
+| Initial Tomato available stock | 1000 g |
+| Initial orders | 0 |
+| Post-rehearsal revision changes | None reported |
+
+The local environment configuration was reported
+as Git-ignored. No credentials are recorded here.
+
+| Scenario | Reported actual outcome | Time (TRT) |
+| --- | --- | --- |
+| A | Order #1 reached READY | 16:58 |
+| B | Order #2 cancelled while PENDING; ORDER_CANCELLED | 17:01 |
+| C | Order #3 cancelled while PREPARING; ORDER_LATE_CANCELLED | 17:03 |
+
+All three core scenarios were reported successful.
+
+The exact opening fixture baseline and order lifecycle
+outcomes are now documented.
+
+The presenter confirmation is distinct from independently
+executed exact-RC QA verification.
+
+#### 13.6.2 Independent RC-to-Rehearsal Revision Comparison
+
+Bilgesu independently compared the designated RC and
+the reported rehearsal revision using Git.
+
+Designated RC:
+
+    433090b5889fe8b30b52ea3088033ca9344c2582
+
+Rehearsal revision:
+
+    9b2834ba202d19e869d00b7173af8b89676d743f
+
+Both revisions were verified as valid Git commit objects.
+
+Verification commands:
+
+    git diff --name-status 433090b 9b2834b
+    git diff --stat 433090b 9b2834b
+
+| Comparison control | Result |
+| --- | --- |
+| Changed files | 37 |
+| Text insertions | 1391 |
+| Text deletions | 22 |
+| Backend source changes | None |
+| Frontend source changes | None |
+| Docker configuration changes | None |
+| Database migration changes | None |
+| Change classification | Documentation and screenshot evidence |
+
+The changed paths are restricted to CONTRIBUTIONS.md,
+README.md, frontend/README.md and docs/.
+
+The comparison confirms identical tracked application
+source code between the designated RC and rehearsal
+revision.
+
+It does not establish identical Docker image digests,
+formal RC QA acceptance or Final release authorization.
+
+The following integration revisions were also verified
+using git show:
+
+- PR #355: 4fe7726602b184fb995f628272467878d743c7ac
+- PR #360: ac5873768e7a38a811fa687b1e7678d0b3ba0b8b
+
+Runtime revision confirmation: COMPLETED through
+presenter evidence and independent Git comparison.
+
+### 13.7 Individual Contribution Consistency
+
+The contribution register reconciliation remains
+completed for all six members across all four sprints.
+
+PR #359 was independently approved and merged.
+
+The previous integration and SHA-256 verification
+evidence remains preserved in Section 12.
+
+All six members completed their individual
+presentation rehearsals.
+
+The team agreed to prepare concise jury presentation
+texts covering contributions across all four sprints,
+using approximately two sentences per sprint.
+
+Contribution register approval does not constitute
+approval of the complete Final consistency audit.
+
+### 13.8 Remaining Final Audit Dependencies
+
+| Control | Status |
+| --- | --- |
+| Official task coverage | PASS |
+| Closed issue checklist reconciliation | PASS |
+| Issue-to-Board status reconciliation | PASS |
+| Individual contribution reconciliation | PASS |
+| S4-06 checklist discrepancy | Resolved |
+| Team rehearsal execution | Completed |
+| Rehearsal documentation | Updated |
+| Full Board metadata revalidation | Pending |
+| Exact rehearsal runtime confirmation | Presenter confirmed |
+| RC-to-rehearsal source comparison | PASS |
+| Opening fixture baseline | Presenter confirmed |
+| Core order lifecycle outcomes | 3/3 reported PASS |
+| Detailed actual inventory measurements | Pending supporting evidence |
+| Remaining issue acceptance and closure | Pending |
+| Remaining independent reviews | Pending |
+| Exact Final revision and quality evidence | Pending |
+| RC QA quality gate | Pending final confirmation |
+| Product Owner acceptance | Pending final confirmation |
+| Final SonarQube evidence | Pending final confirmation |
+| Final release identity and authorization | Pending |
+| Complete S4-13 independent approval | Pending |
+| S4-14 submission readiness | Pending |
+
+No team-wide review SLA success, exact Final release
+acceptance or submission authorization is asserted.
+
+The Final audit deadline remains December 26,
+15:00 TRT.
+
+### 13.9 Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/milestone/4
+- https://github.com/orgs/seng321-7th-team/projects/4/views/4
+- https://github.com/seng321-7th-team/PantryChef/issues/287#issuecomment-8062827328
+- https://github.com/seng321-7th-team/PantryChef/pull/359
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/357#pullrequestreview-6506452674
+- https://github.com/seng321-7th-team/PantryChef/pull/345
+- https://github.com/seng321-7th-team/PantryChef/commit/fc4cb47
+- https://github.com/seng321-7th-team/PantryChef/commit/433090b
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+- https://github.com/seng321-7th-team/PantryChef/pull/355
+- https://github.com/seng321-7th-team/PantryChef/pull/360
+- https://github.com/seng321-7th-team/PantryChef/commit/c60a12f
+- https://github.com/seng321-7th-team/PantryChef/commit/22a683a
+- https://github.com/seng321-7th-team/PantryChef/commit/ae6126b
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/358
+- https://github.com/seng321-7th-team/PantryChef/pull/356
+
+Internal supporting evidence:
+
+- December 25 Project Board screenshots.
+- Separate open and closed issue filter screenshots.
+- Microsoft Teams rehearsal record.
+- Individual macOS dry-run PDF guide.
+- Tugce Cevik's December 25 technical runtime confirmation.
+- Independent Git revision comparison terminal output.
+
+Private recording links and credentials are excluded.
+
+**Audit status:** IN PROGRESS.
+
+Task coverage, closed issue checklist reconciliation,
+individual contributions and issue-to-Board status
+reconciliation are verified at this checkpoint.
+
+Final consistency approval and submission readiness
+remain pending.
