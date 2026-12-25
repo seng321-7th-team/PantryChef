@@ -1581,3 +1581,186 @@ Supporting evidence:
 and integration are complete. S4-13 Final consistency audit,
 formal release acceptance, rehearsal execution and Final
 submission remain pending.
+
+## 32. December 25 — Final Jury Rehearsal and Team Decisions
+
+### 32.1 Meeting Information
+
+- Date: December 25, 2026.
+- Actual start: 16:00 TRT.
+- Actual end: 17:30 TRT.
+- Duration: 90 minutes.
+- Platform: Microsoft Teams.
+- Coordinator: Bilgesu Nacak, Scrum Master.
+- Attendance: 6/6 team members.
+- Meeting recording: captured.
+- Meeting status: completed.
+
+The previously scheduled 15:30 start was revised
+to 16:00 TRT. This section records the actual
+meeting rather than the earlier planning estimate.
+
+### 32.2 Attendance
+
+| Member | Role | Attendance |
+| --- | --- | --- |
+| Burcu Ucuk | Product Owner | Present |
+| Bilgesu Nacak | Scrum Master | Present |
+| Ayse Dural | Technical Lead | Present |
+| Tugce Cevik | Implementation and Integration | Present |
+| Beyzanur Alpay | QA Lead | Present |
+| Emre Boz | DevOps and CI/CD | Present |
+
+### 32.3 Demo Preparation and Execution
+
+Before the team rehearsal, Bilgesu performed an
+individual demo dry run on her macOS environment
+and prepared a screenshot-supported PDF guide.
+
+The guide was shared with the team and used as
+a reference for the official rehearsal.
+
+Tugce conducted the live application demonstration
+during the team meeting.
+
+Reported rehearsal results:
+
+| Scenario | Description | Result |
+| --- | --- | --- |
+| A | Normal order lifecycle | PASS |
+| B | Cancellation before preparation | PASS |
+| C | Late cancellation workflow | PASS |
+
+All three scenarios were successfully demonstrated,
+as confirmed by the meeting coordinator.
+
+The individual dry run and official team rehearsal
+are separate verification activities.
+
+The exact application revision and runtime environment
+used by Tugce remain subject to confirmation.
+
+### 32.4 Audit Log Refresh Observation
+
+The team discussed the observed refresh behavior
+of the ORDER_LATE_CANCELLED audit entry.
+
+The entry became visible after navigating away
+from and returning to the relevant page.
+
+The team considered this behavior non-blocking
+for the current operational use case, since managers
+can retrieve updated audit records when reopening
+the page during their operational reviews.
+
+No immediate implementation change was requested
+during the meeting.
+
+This is a team assessment of an observed behavior,
+not a claim that the behavior was technically fixed
+or that formal QA acceptance was completed.
+
+### 32.5 User Interface Evaluation
+
+The team evaluated the existing interface as clean,
+understandable, functional and appropriate for the
+defined Final project scope.
+
+The application provides a working software product
+with a demonstrable interface and extensible foundation.
+
+Potential restaurant-specific requirements can be
+addressed through future interface customization
+and product development.
+
+### 32.6 Future Enhancement Opportunities
+
+The following potential enhancements were discussed:
+
+- Restaurant revenue tracking.
+- Extended financial reporting.
+- Enhanced presentation of price information.
+- Restaurant-specific interface customization.
+
+These items represent future enhancement opportunities.
+They do not expand the approved Final scope or
+constitute commitments for the current release.
+
+### 32.7 Individual Accounts and Permissions
+
+The team reaffirmed the individual account approach
+for restaurant staff.
+
+Managers and waiters authenticate using individual
+usernames and passwords.
+
+Waiters with additional permissions receive access
+according to their assigned permissions.
+
+Individual accounts support personalized order
+visibility, role-based access and accountability.
+
+### 32.8 Individual Jury Presentation Preparation
+
+All six team members completed their individual
+presentation rehearsal.
+
+The team agreed that each member will prepare
+a concise jury presentation covering their
+contributions across all four sprints.
+
+Each sprint should be summarized in approximately
+two sentences, highlighting individual responsibilities,
+completed work and relevant technical or process
+contributions.
+
+The individual contribution register provides
+supporting evidence for this preparation.
+
+### 32.9 Additional December 25 Coordination
+
+- PR #357: Bilgesu completed the independent review
+  of the Final README documentation and formally
+  approved the corrected revision at 12:51 TRT.
+- PR #357 subsequently merged into develop at 9b2834b.
+- S4-06 (#287): The acceptance checklist was reconciled
+  from 0/6 to 6/6 using existing verified evidence.
+  This was documentation reconciliation rather than
+  newly executed technical acceptance testing.
+
+### 32.10 Follow-up Actions
+
+| Action | Owner | Status |
+| --- | --- | --- |
+| Prepare concise four-sprint jury presentation | All six members | Pending final preparation |
+| Confirm rehearsal application revision and environment | Tugce | Pending confirmation |
+| Preserve rehearsal recording and supporting evidence | Bilgesu | Recording captured |
+| Update rehearsal runbook with actual results | Bilgesu | Pending documentation |
+| Reconcile rehearsal findings with Final acceptance evidence | Relevant owners | Pending verification |
+
+### 32.11 Supporting Evidence
+
+- Microsoft Teams rehearsal, December 25, 16:00-17:30 TRT.
+- Microsoft Teams meeting recording.
+- Bilgesu's pre-rehearsal screenshot-supported PDF guide.
+- https://github.com/seng321-7th-team/PantryChef/issues/268
+- https://github.com/seng321-7th-team/PantryChef/pull/327
+- https://github.com/seng321-7th-team/PantryChef/pull/359
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/357#pullrequestreview-6506452674
+- https://github.com/seng321-7th-team/PantryChef/issues/287#issuecomment-8062827328
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+
+The meeting recording and supporting PDF are referenced
+as internal team evidence. No recording, credentials
+or private meeting access links are included here.
+
+**Record status:** Official team rehearsal completed
+with 6/6 attendance, three successful demo scenarios
+and six completed individual presentation rehearsals.
+
+The audit refresh observation was considered non-blocking
+by the team. Exact-revision verification, formal QA
+acceptance, Product Owner acceptance, independent
+documentation approval and Final release authorization
+remain separate verification and approval activities.
