@@ -2060,3 +2060,173 @@ Supporting evidence:
 December 25 post-midnight integration checkpoint recorded.
 S4-10 remains In Progress. Rehearsal, exact Final revision
 verification, formal acceptance and submission remain pending.
+
+## 31. December 25 — Final Rehearsal and Release Readiness Monitoring
+
+### 31.1 Daily Progress and Integration Checkpoint
+
+| Item | Verified status |
+| --- | --- |
+| S4-34 (#275) | Final README PR #357 merged at 9b2834b |
+| S4-27 (#302) | Final Test Reports PR #345 merged at fc4cb47 |
+| S4-06 (#287) | Acceptance checklist reconciled to 6/6 |
+| S4-09 (#263) | Rehearsal and meeting decisions recorded at c60a12f |
+| S4-12 (#268) | Team rehearsal completed; documentation update pending |
+| S4-13 (#277) | Final consistency audit in progress |
+| S4-14 (#279) | Final submission preparation in progress |
+
+The observed develop checkpoint is fc4cb47.
+
+Integration of the Final README and Final Test Reports
+represents documented progress toward release readiness.
+
+These integrations do not independently establish
+formal Final release acceptance.
+
+### 31.2 Independent Review and Checklist Reconciliation
+
+Bilgesu completed the independent review of PR #357
+and formally approved the corrected revision
+at 12:51 TRT.
+
+PR #357 subsequently merged into develop at 9b2834b.
+
+The S4-06 acceptance checklist was reconciled
+from 0/6 to 6/6 using existing verified evidence.
+
+This was a documentation consistency correction,
+not newly executed technical acceptance testing.
+
+Individual review outcomes are recorded without
+asserting unsupported team-wide SLA compliance.
+
+### 31.3 Final Jury Rehearsal Monitoring
+
+| Attribute | Recorded result |
+| --- | --- |
+| Date | December 25, 2026 |
+| Actual start | 16:00 TRT |
+| Actual end | 17:30 TRT |
+| Duration | 90 minutes |
+| Platform | Microsoft Teams |
+| Attendance | 6/6 |
+| Meeting recording | Captured |
+| Individual presentation rehearsals | 6/6 completed |
+| Live demo scenarios | 3/3 reported PASS |
+
+Tugce conducted the live application demonstration.
+
+The normal order lifecycle, cancellation before
+preparation and late cancellation scenarios were
+successfully demonstrated during the team rehearsal.
+
+Bilgesu's earlier individual macOS dry run and
+screenshot-supported PDF guide supported rehearsal
+preparation.
+
+The individual dry run and team rehearsal remain
+separate verification activities.
+
+The exact application revision and runtime environment
+used during the team rehearsal remain pending
+confirmation by Tugce.
+
+### 31.4 Observation and Impediment Assessment
+
+| Attribute | Recorded assessment |
+| --- | --- |
+| Observation ID | S4-OBS-25-01 |
+| Component | Manager Audit Log |
+| Observed behavior | ORDER_LATE_CANCELLED entry visible after page re-entry |
+| Team assessment | Non-blocking for the current operational use case |
+| Immediate implementation change | Not requested |
+| Disposition | Documented observation; no immediate corrective action agreed |
+
+The team discussed the audit log refresh behavior.
+
+Updated audit records became visible after navigating
+away from and returning to the relevant page.
+
+The team considered this acceptable for the current
+operational review workflow.
+
+This assessment does not establish that automatic
+refresh behavior was technically corrected.
+
+Formal QA and Product Owner acceptance remain
+separate approval activities.
+
+### 31.5 Scope and Jury Preparation Decisions
+
+The existing interface was considered clean,
+understandable and appropriate for the approved
+Final project scope.
+
+Revenue tracking, extended financial reporting,
+enhanced price presentation and restaurant-specific
+interface customization were discussed as potential
+future enhancements.
+
+These opportunities do not expand the approved
+Final scope.
+
+The team reaffirmed individual staff accounts,
+role-based access and assigned permissions.
+
+All six members will prepare concise individual
+jury presentations covering their contributions
+across all four sprints.
+
+### 31.6 Remaining Dependencies and Follow-up
+
+| Dependency | Owner | Status |
+| --- | --- | --- |
+| Final README integration | Emre, Bilgesu | Completed |
+| Final Test Reports integration | Beyzanur | Completed |
+| Team rehearsal execution | All members | Completed |
+| Rehearsal revision and environment confirmation | Tugce | Pending |
+| Rehearsal runbook update | Bilgesu | Pending |
+| Individual jury presentation preparation | All members | In progress |
+| Final RC quality gate | Beyzanur | Pending formal acceptance |
+| Final Product Owner acceptance | Burcu | Pending |
+| Sonar export reconciliation | Emre, Ayse | Pending |
+| Final consistency audit | Bilgesu | In progress |
+| Final release integration and tag | Emre | Pending authorization |
+| Final submission | Bilgesu, Burcu | Pending |
+
+The internal submission target remains
+December 26, 2026, at 20:00 TRT.
+
+The rehearsal observation is not treated as a
+release-blocking impediment by the team.
+
+No unsupported conclusion regarding the absence
+of all release blockers is asserted.
+
+### 31.7 Supporting Evidence
+
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/357#pullrequestreview-6506452674
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+- https://github.com/seng321-7th-team/PantryChef/pull/345
+- https://github.com/seng321-7th-team/PantryChef/commit/fc4cb47
+- https://github.com/seng321-7th-team/PantryChef/issues/287#issuecomment-8062827328
+- https://github.com/seng321-7th-team/PantryChef/commit/c60a12f
+- https://github.com/seng321-7th-team/PantryChef/pull/327
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/358
+- https://github.com/seng321-7th-team/PantryChef/pull/356
+
+Internal supporting evidence includes the Microsoft
+Teams rehearsal recording and pre-rehearsal PDF guide.
+
+**Closing status:** December 25 progress, independent
+review outcomes, team rehearsal results and the
+non-blocking audit refresh observation are recorded.
+
+S4-10 remains In Progress.
+
+Exact Final revision verification, formal acceptance,
+independent documentation approval, release authorization
+and Final submission remain pending.
