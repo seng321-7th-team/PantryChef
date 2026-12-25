@@ -3,8 +3,8 @@
 **Task:** S4-05 (#285)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Beyzanur Alpay
-**Version:** 0.1
-**Date:** 24 December 2026
+**Version:** 0.2
+**Date:** 25 December 2026
 **Status:** Acceptance review candidate - independent QA approval pending
 
 ## 1. Purpose and Scope
@@ -121,7 +121,7 @@ separately identified supporting QA evidence.
 | PO-AC-08 Manager workflows | Ingredient creation, zero stock, invalid name, opening stock, duplicate opening stock, negative stock, menu creation, invalid recipe quantity, versioning and preserved order snapshot verified; broader variants rely on supporting QA/component evidence | PASS for targeted checks; wider case reconciliation pending QA |
 | PO-AC-09 Low stock and operation history | E2E 51-alert pagination/restock passed; additional history actor, timestamps and late cancellation audit verified | PASS within verified scope |
 | PO-AC-10 MVP scope compliance | Approved requirements baseline, original scope and S4-04 UI evidence reviewed; Final additions assessed separately below | PASS for scope reconciliation |
-| PO-AC-11 Findings and gaps | Findings register prepared; remaining dispositions explicitly identified | PENDING final reconciliation |
+| PO-AC-11 Findings and gaps | Findings updated with manual RC observations and PO dispositions | PENDING remaining mandatory-scope confirmation |
 | PO-AC-12 Final results and reviewer approval | Candidate results documented; independent QA gate and review not yet complete | PENDING |
 
 The assessments above do not assert that every negative
@@ -229,7 +229,7 @@ DevOps confirmed the workload-path equivalence in #275.
 No redundant performance run was performed by the PO.
 
 Formal measurement results retain their original tested SHA.
-QA confirmation of RC applicability remains pending #301.
+QA accepted RC applicability under #301, PR #344, revision e184276 (R7). No new performance execution is required for this RC unless material changes invalidate equivalence.
 
 Source: [Approved performance evidence](https://github.com/seng321-7th-team/PantryChef/issues/300#issuecomment-7960890725).
 
@@ -251,6 +251,24 @@ computer, not a second physical computer. Restore timing
 applies to the tested small database.
 
 Source: [Exact-RC infrastructure verification](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8002578608).
+
+Recovery and independent environment reconciliation:
+
+- #276 closed as Completed, 6/6.
+- RTO <= 30 minutes and RPO <= 24 hours were met in the documented trials.
+- Backup started at 17:33:36 UTC on 23 December.
+- Restore after deletion completed at 17:33:42 UTC.
+- Fresh-volume recovery completed at 17:34:04 UTC.
+- Both restored database checksums matched.
+- Independent environment evidence accepted by Tugce using the local trials and separate Linux CI runner.
+- Automatic daily backup scheduling was not demonstrated.
+- Pre-demonstration backup remains a separate operational requirement.
+
+Evidence:
+- [#276 closure](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8045658068)
+- [Recovery timing](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8044522721)
+- [Independent environment decision](https://github.com/seng321-7th-team/PantryChef/issues/276#issuecomment-8044952234)
+- [QA assessment](https://github.com/seng321-7th-team/PantryChef/pull/344)
 
 ### 7.3 UI, Responsive and Accessibility Evidence
 
@@ -287,14 +305,14 @@ during the freeze.
 
 | Finding | Impact / severity | Owner | Evidence and disposition |
 | --- | --- | --- | --- |
-| F-01 UI responsive/keyboard scope | Medium verification limitation | PO / Frontend / QA | Responsive application-file equivalence confirmed; two prior PO keyboard checks passed. Exhaustive accessibility verification not established. Proposed non-blocking within approved scope, subject to QA confirmation |
+| F-01 UI responsive/keyboard scope | Medium verification limitation | PO / Frontend / QA | Responsive application-file equivalence confirmed; two prior PO keyboard checks passed. Exhaustive accessibility verification not established. PO proposes scoped non-blocking disposition, conditional on QA confirming that no mandatory accessibility or responsive checks remain outstanding |
 | F-02 Additional recovery states | Previously high verification gap | PO / QA | Four prior targeted visual scenarios independently confirmed; RC lost-response E2E passed. Scope limitations preserved |
-| F-03 History/audit | Medium | PO / Technical Lead | Prior evidence confirmed; RC targeted stock history and audit PASS |
+| F-03 History/audit | Medium | PO / Technical Lead | Prior evidence confirmed; RC targeted stock history and audit PASS. Additional manual audit observation recorded in Section 12 |
 | F-04 Requirements freeze | Resolved dependency | PO | Approved requirements freeze v1.0, PR #339 |
-| F-05 Dependency advisories | Previously undetermined | Technical Lead / DevOps | Exact RC production dependency audit reports zero vulnerabilities; earlier non-blocking development dependency disposition retained |
+| F-05 Dependency advisories | Previously undetermined | Technical Lead / DevOps | PO accepts non-blocking disposition: exact RC production audit reports zero vulnerabilities; 19 development advisories remain documented |
 | F-06 Screenshot publication | Resolved | PO | Published S4-04 evidence retained |
 | F-07 LAN verification | Medium verification limitation | PO / DevOps | Existing iPhone/Safari Waiter workflow evidence accepted within its original scope. Other mobile role/browser combinations not independently verified |
-| F-08 Independent RC quality gate | Release decision dependency | QA / PO | #301 and PR #344 pending final exact-RC reconciliation and approval |
+| F-08 Independent RC quality gate | Release decision dependency | QA / PO | #301 QA HOLD acknowledged; PO feedback provided on 25 December. Formal review and remaining scope reconciliation pending |
 | F-09 Final release and package | Delivery dependency | DevOps / PO | Exact final release SHA, tag, reports and S4-07 authorization remain pending |
 
 No release-blocking application defect was identified in
@@ -304,6 +322,58 @@ all Final release conditions have been satisfied.
 
 Unresolved release-blocking findings, if identified by QA
 or other required reviewers, prevent acceptance.
+
+### 8.1 PO Disposition Update - 25 December 2026
+
+The PO accepts the documented RC performance equivalence,
+recovery evidence and non-blocking dependency disposition.
+
+Additional Staff pagination, self-deactivation, sign-out
+and audit observations are recorded in Section 12.
+
+F-01 remains conditional on confirmation that no mandatory
+accessibility or responsive checks are outstanding.
+Conditional sign-out confirmation coverage is not established.
+
+No mandatory security, authorization, data-integrity or
+acceptance requirement is waived.
+
+The QA HOLD remains in effect. Formal independent QA
+approval and unconditional product acceptance remain pending.
+
+### 8.2 Historical Sprint 3 Findings Reconciliation
+
+Reviewed on 25 December 2026 against the designated RC
+433090b5889fe8b30b52ea3088033ca9344c2582.
+
+| Historical finding or limitation | Final RC evidence | Disposition |
+| --- | --- | --- |
+| Dedicated Waiter Orders page | FR-16 / US-18 implemented; real browser order lifecycle and cancellation verified | Delivered and verified within tested scope |
+| Idempotency error presentation | FR-17 / US-19; prior targeted duplicate-warning evidence and exact-RC lost-response E2E PASS | Supporting evidence accepted within scope; not every presentation variant manually rerun |
+| Staff administration excluded from MVP | FR-15 / US-17 approved reduced scope; RC Staff E2E and additional manual observations | Delivered within approved Final scope |
+| Negative authorization coverage | Targeted PO API checks and exact-RC automated authorization evidence | No recurrence observed within executed scope |
+| Formal performance verification | S4-25 measured PASS; QA accepted RC equivalence | Accepted for designated RC |
+
+Historical Sprint 3 findings and release evidence remain
+unchanged. The Final RC assessment does not imply exhaustive
+manual regression of every historical scenario.
+
+Source: [Sprint 3 acceptance review](sprint3-mvp-acceptance-review.md),
+Sections 22 and 23.
+
+### 8.3 Dated Product Owner Decision
+
+Date: 25 December 2026.
+Decision owner: Burcu Ucuk.
+
+The PO recommends continued independent QA review based on
+the recorded RC verification and scoped dispositions.
+
+Unconditional acceptance remains withheld pending mandatory
+scope reconciliation and formal independent QA approval.
+
+PO-AC-12 remains PENDING. No Final release or submission
+authorization is granted.
 
 ## 9. S4-05 Acceptance Criteria Checklist
 
@@ -398,3 +468,44 @@ not included.
 - PASS | Late cancellation audit
 
 **Total: 11 browser scenarios and 36 API checks passed.**
+
+## 12. Additional Manual RC Verification - 25 December 2026
+
+Owner: Burcu Ucuk (Product Owner).
+
+Baseline: 433090b5889fe8b30b52ea3088033ca9344c2582.
+Environment: Existing isolated Windows S4-05 Docker stack,
+Chrome, frontend port 18084.
+
+| Check | Observed result | Assessment |
+| --- | --- | --- |
+| Sign-out | Login screen displayed; protected Manager route inaccessible after logout | PASS within tested scope |
+| Sign-out confirmation | No confirmation dialog observed in the tested Manager flow | Conditional dialog coverage not established |
+| Self-deactivation | Only active Manager could not deactivate own account; disabled action and explanatory message displayed | PASS |
+| Staff pagination | 31 accounts across two pages; navigation to second page verified | PASS within observed scope |
+| Order creation | Order #8, table QA25, one Tomato Soup | PASS |
+| Preparing transition | Chef moved order #8 from Pending to Preparing | PASS |
+| Authorized late cancellation | Authorized Waiter cancelled order #8 | PASS |
+| Audit refresh | Manager displayed the new cancellation record without manual browser reload, as reported by PO | PASS within observed scope |
+
+The audit entry recorded the authorized Waiter, timestamp,
+PREPARING as the previous status and the reason
+"S4-05 RC manual audit refresh verification".
+
+The cancellation occurred at 16:21 TRT and the Manager
+screenshot was captured at 16:34 TRT. Exact refresh latency
+was not measured.
+
+The earlier audit refresh issue did not recur in this scenario.
+
+Last-manager concurrency protection remains supported by
+existing RC integration evidence rather than a new manual
+concurrency test.
+
+These observations supplement the existing 11 browser E2E
+scenarios and 36 API checks. They do not change the formal
+QA matrix totals.
+
+QA HOLD and independent review requirements remain applicable.
+No unconditional product acceptance or release authorization
+is granted by this update.
