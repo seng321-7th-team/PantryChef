@@ -2,20 +2,22 @@
 
 ## 1. Document Control
 
-- Version: 0.6
-- Date: December 23, 2026
-- Status: Draft — planning and coordination
+- Version: 0.7
+- Date: December 25, 2026
+- Status: Draft — rehearsal completed; verification and review pending
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
 - Related issue: #268
 - Initial develop baseline: `864c62c`
-- Internal rehearsal: December 25, 2026, 15:30 TRT (planned Microsoft Teams)
+- Internal rehearsal: December 25, 2026, 16:00–17:30 TRT (completed via Microsoft Teams)
 - Candidate due date: December 25, 2026
 - Review due date: December 26, 2026
 
-This document defines the proposed demonstration plan.
-It does not claim completed rehearsal, jury presentation
-or Final product acceptance.
+This document defines the jury demonstration plan
+and records the completed December 25 team rehearsal.
+
+Actual jury presentation, exact Final revision verification
+and formal product acceptance remain separate activities.
 
 ## 2. Objectives
 
@@ -30,7 +32,7 @@ or Final product acceptance.
 
 The following 20-minute allocation is a planning proposal.
 The official presentation duration and team confirmation
-must be verified before rehearsal.
+remain subject to confirmation for the actual jury presentation.
 
 | Order | Member | Responsibility | Minutes |
 | --- | --- | --- | ---: |
@@ -49,7 +51,8 @@ The merged DevOps walkthrough (#334) proposes about
 six minutes, while this draft allocates three minutes.
 Confirm the official presentation duration and agree
 on the final allocation with all six members before
-the rehearsal. No timing change is authorized yet.
+the actual jury presentation. Exact individual rehearsal
+segment durations were not recorded here.
 
 ## 4. Individual Contribution Demonstration
 
@@ -62,8 +65,15 @@ the rehearsal. No timing change is authorized yet.
 | Beyzanur | QA acceptance matrix, test reports and measured quality results |
 | Emre | Docker startup, CI workflows, static analysis and release artifacts |
 
-Each member must confirm their own evidence and
-demonstration responsibilities before rehearsal.
+All six members completed their individual presentation
+rehearsals on December 25.
+
+Each member will prepare a concise jury presentation
+covering their contributions across all four sprints,
+using approximately two sentences per sprint.
+
+The final presentation allocation and supporting evidence
+remain subject to final coordination.
 
 ## 5. Environment Preparation
 
@@ -300,7 +310,8 @@ Continue with a third one-portion order.
 | Authorized cancellation | CANCELLED | 400 | 0 | 400 |
 
 Verify that unauthorized late cancellation is rejected.
-Use the authorized waiter and a valid cancellation reason.
+Use an authorized Manager or a Waiter with the
+ORDER_LATE_CANCEL permission and a valid cancellation reason.
 
 Consumed stock must not be automatically restored.
 
@@ -462,75 +473,216 @@ recovery are not established by the S4-11 runtime evidence.
 
 ## 12. Internal Rehearsal — December 25
 
-Status: SCHEDULED — NOT EXECUTED.
+Status: EXECUTED — TEAM REHEARSAL COMPLETED.
 
-Friday, December 25 at 15:30 TRT, planned via Microsoft Teams.
-Estimated duration: 55–60 minutes (approximately 16:30 finish).
-Actual attendance and the final segment allocation remain to be
-confirmed. Burcu and Bilgesu accepted three-minute segments;
-Beyzanur prepared approximately three minutes.
+### 12.1 Actual Meeting Information
 
-| Time (TRT) | Planned activity |
+| Attribute | Recorded result |
 | --- | --- |
-| 15:30–15:35 | Establish participants, exact revision and demo environment |
-| 15:35–15:55 | Six-member presentation sequence (Section 3) |
-| 15:55–16:10 | Live demo, stock/order checks, questions |
-| 16:10–16:20 | Review, retrospective feedback and findings |
-| 16:20–16:25 | Record actions, owners and deadlines |
-| 16:25–16:30 | Contingency if needed |
+| Date | December 25, 2026 |
+| Platform | Microsoft Teams |
+| Actual start | 16:00 TRT |
+| Actual end | 17:30 TRT |
+| Duration | 90 minutes |
+| Coordinator | Bilgesu Nacak |
+| Attendance | 6/6 |
+| Meeting recording | Captured |
+| Individual presentations | 6/6 completed |
+| Live demonstration | Conducted by Tugce |
 
-| Activity | Status |
+The previously planned 15:30 start was revised
+to 16:00 TRT.
+
+The actual meeting duration was 90 minutes.
+Individual segment durations were not recorded here.
+
+### 12.2 Attendance
+
+| Member | Role | Attendance |
+| --- | --- | --- |
+| Burcu Ucuk | Product Owner | Present |
+| Bilgesu Nacak | Scrum Master | Present |
+| Ayse Dural | Technical Lead | Present |
+| Tugce Cevik | Implementation and Integration | Present |
+| Beyzanur Alpay | QA Lead | Present |
+| Emre Boz | DevOps and CI/CD | Present |
+
+### 12.3 Individual Pre-Rehearsal Verification
+
+Before the team meeting, Bilgesu conducted an
+individual application dry run on macOS.
+
+The individual demo worktree was prepared at
+revision 26494fa.
+
+A screenshot-supported PDF guide was prepared
+and shared with the team.
+
+The guide was used as a reference for the official
+team rehearsal conducted by Tugce.
+
+Individual dry-run observations included:
+
+- Normal order progression through preparation and readiness.
+- Pending order cancellation.
+- Manager-authorized late cancellation with a reason.
+- Tomato inventory remaining at 400 g physical,
+  0 g reserved and 400 g available after late cancellation.
+- Normal Waiter UI restriction on late cancellation.
+- Manager Audit Log entries visible after refreshing
+  or reopening the relevant view.
+
+The individual dry run is separate from the team rehearsal.
+
+The worktree revision alone does not establish the exact
+revision of every running application component.
+
+The individual dry run does not establish successful
+late cancellation by the specially authorized Waiter.
+
+### 12.4 Actual Team Demonstration Results
+
+| Scenario | Expected behavior | Reported result |
+| --- | --- | --- |
+| A | Normal order lifecycle and inventory consumption | PASS |
+| B | Pending cancellation and reservation release | PASS |
+| C | Authorized late cancellation without automatic restock | PASS |
+
+All three scenarios were reported successful by
+the meeting coordinator.
+
+The exact application revision, runtime environment,
+opening fixture counts and detailed per-step measurements
+for Tugce's live demonstration remain pending confirmation.
+
+The numerical tables in Sections 6 and 7 remain
+expected fixture and scenario reference values.
+
+The team rehearsal results are not a substitute
+for formal exact-RC or Final release verification.
+
+### 12.5 Individual Presentation Rehearsal
+
+All six members completed their individual presentations.
+
+The team agreed to prepare concise jury presentation
+texts covering individual contributions across all
+four sprints.
+
+Each sprint should be summarized in approximately
+two sentences.
+
+The merged contribution register provides supporting
+evidence for this preparation.
+
+### 12.6 Product and Interface Decisions
+
+The team considered the current interface clean,
+understandable and appropriate for the approved
+Final project scope.
+
+Potential future improvements include:
+
+- Restaurant revenue tracking.
+- Enhanced presentation of price information.
+- Restaurant-specific interface customization.
+
+These are future enhancement opportunities,
+not additional Final release requirements.
+
+The team reaffirmed individual staff accounts,
+role-based access and assigned permissions.
+
+### 12.7 Rehearsal Activity Tracking
+
+| Activity | Recorded status |
 | --- | --- |
-| Confirm presentation duration | Pending |
-| Confirm rehearsal time and meeting format | December 25, 15:30 TRT scheduled; Teams planned |
-| Verify LAN behavior or host-local fallback | Pending |
-| Confirm all six member responsibilities | Pending |
-| Verify release revision and environment | Pending |
-| Execute live order and inventory scenarios | Pending |
-| Verify approved Final features | Pending |
-| Present architecture and quality evidence | Pending |
-| Practice architectural defense | Pending |
-| Verify fallback recording | Pending |
-| Record findings and corrective actions | Pending |
+| Confirm rehearsal time and platform | Completed |
+| Confirm actual attendance | 6/6 |
+| Execute core live scenarios | 3/3 reported PASS |
+| Conduct individual presentations | 6/6 completed |
+| Record meeting | Captured |
+| Record findings and team decisions | Completed |
+| Confirm exact rehearsal revision and runtime | Pending |
+| Verify detailed fixture baseline and stock measurements | Pending |
+| Confirm additional Final feature demonstrations | Pending evidence |
+| Confirm architectural defense coverage | Pending evidence |
+| Verify dedicated fallback recording | Pending evidence |
+| Confirm official jury presentation duration | Pending |
 | Obtain independent reviewer approval | Pending |
 
-Record actual participants, start and end times,
-tested revision, observed results and evidence links.
+The Teams meeting recording is supporting evidence.
+It is not automatically classified as a verified
+Final-revision fallback demonstration.
 
 ## 13. Rehearsal Findings Register
 
-| ID | Finding | Owner | Priority | Status | Evidence |
+| ID | Finding | Owner / follow-up | Assessment | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| — | No rehearsal findings recorded yet | — | — | Pending rehearsal | — |
+| S4-OBS-25-01 | ORDER_LATE_CANCELLED audit entry visible after page re-entry | Tugce / QA / PO coordination if required | Team-assessed non-blocking | Recorded; no immediate change requested | December 25 rehearsal and S4-09 |
 
-An empty register does not establish that no risks exist.
+The team considered the observed refresh behavior
+acceptable for the current operational review workflow.
+
+Managers can retrieve updated audit entries when
+reopening the relevant page.
+
+No immediate implementation change was requested.
+
+This is a team assessment, not a claim that automatic
+refresh behavior was technically corrected.
+
+Formal QA and Product Owner acceptance remain separate.
 
 ## 14. Dependency and Coordination Register
 
-| Task | Relationship | Current planning status |
+| Task | Relationship | Current recorded status |
 | --- | --- | --- |
-| S4-06 | Product demonstration dependency | PR #348 merged; issue closed; rehearsal alignment pending |
+| S4-06 | Product demonstration dependency | PR #348 merged; issue closed; checklist reconciled to 6/6 |
 | S4-11 | Fixture dependency | Merged; issue closed |
 | S4-21 | Architecture defense dependency | PR #341 merged; issue closed |
-| S4-41 | Final implementation dependency | #340, #343 and #342 merged; issue closed; exact-RC verification separate |
-| S4-28 | QA presentation coordination | Pending |
-| S4-35 | Docker and fixture coordination | #334, #347, #352 and #353 merged; exact-RC operational checks pending |
-| S4-42 | Frontend presentation coordination | Draft PR #355; rehearsal, fallback and exact Final release demo pending |
+| S4-41 | Final implementation dependency | #340, #343 and #342 merged; issue closed |
+| S4-28 | QA presentation coordination | Individual rehearsal completed; final evidence pending |
+| S4-35 | Docker and fixture coordination | PR #360 merged; exact Final verification separate |
+| S4-42 | Frontend presentation coordination | PR #355 merged; live rehearsal completed; exact revision pending |
+| S4-27 | Final test reports | PR #345 merged at fc4cb47 |
+| S4-34 | Final README and release | PR #357 merged; release PR #356 pending |
+| S4-13 | Contribution and consistency evidence | PR #359 merged; full audit pending |
+| S4-09 | Meeting and decision evidence | Rehearsal recorded at c60a12f |
+| S4-10 | Progress and impediment evidence | Rehearsal monitoring recorded at 22a683a |
 
 S4-11 merge revision:
+
 545be84898059510add35586c1d82c38620d32bc
 
+The observed develop checkpoint is fc4cb47.
+
+The designated RC and exact rehearsal runtime
+must not be assumed to be identical.
+
 ## 15. Acceptance Tracking
+
+The December 25 team rehearsal has been completed
+with 6/6 attendance, 6/6 individual presentations
+and 3/3 reported successful core demo scenarios.
+
+The runbook, expected scenario values, fallback strategy,
+meeting findings and supporting evidence are documented.
 
 All 13 acceptance criteria remain subject to final
 reconciliation against issue #268.
 
-The current draft establishes the initial runbook,
-proposed responsibilities, expected demonstration
-results, question bank and fallback strategy.
+Outstanding verification includes:
 
-Actual runtime verification, team confirmation,
-rehearsal and independent approval remain pending.
+- Exact rehearsal application revision and environment.
+- Detailed actual fixture and scenario measurements.
+- Additional Final feature and defense evidence.
+- Official jury presentation duration.
+- Verified fallback demonstration availability.
+- Independent reviewer approval.
+- Applicable exact Final release verification.
+
+Formal QA and Product Owner acceptance remain separate.
 
 Actual jury presentation: NOT YET PERFORMED.
 
@@ -573,6 +725,26 @@ Actual jury presentation: NOT YET PERFORMED.
 - [Develop CI #1015](https://github.com/seng321-7th-team/PantryChef/actions/runs/51405019161)
 - [Integration defense candidate #355](https://github.com/seng321-7th-team/PantryChef/pull/355)
 
+### December 25 Rehearsal Evidence
+
+- [Meeting and decision record](https://github.com/seng321-7th-team/PantryChef/commit/c60a12f)
+- [Progress and impediment record](https://github.com/seng321-7th-team/PantryChef/commit/22a683a)
+- [Individual dry-run worktree revision](https://github.com/seng321-7th-team/PantryChef/commit/26494fa)
+- [Merged integration defense](https://github.com/seng321-7th-team/PantryChef/pull/355)
+- [Merged backup trial documentation](https://github.com/seng321-7th-team/PantryChef/pull/360)
+- [Merged contribution register](https://github.com/seng321-7th-team/PantryChef/pull/359)
+- [Merged Final README](https://github.com/seng321-7th-team/PantryChef/pull/357)
+- [Merged Final Test Reports](https://github.com/seng321-7th-team/PantryChef/pull/345)
+- [S4-06 checklist reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/287#issuecomment-8062827328)
+
+Internal evidence:
+
+- Microsoft Teams meeting, December 25, 16:00–17:30 TRT.
+- Microsoft Teams meeting recording.
+- Bilgesu's screenshot-supported pre-rehearsal PDF guide.
+
+Private recording links and credentials are not included.
+
 ## 17. Revision History
 
 | Version | Date | Description |
@@ -583,3 +755,4 @@ Actual jury presentation: NOT YET PERFORMED.
 | 0.4 | December 22, 2026 | Reconciled pre-freeze evidence, DevOps walkthrough and Final API scope |
 | 0.5 | December 23, 2026 | Reconciled independent LAN verification, current CI and rehearsal dependencies |
 | 0.6 | December 23, 2026 | Record scheduled rehearsal time, meeting agenda and reviewed UI evidence |
+| 0.7 | December 25, 2026 | Record actual team rehearsal, individual dry run, findings and remaining verification dependencies |
