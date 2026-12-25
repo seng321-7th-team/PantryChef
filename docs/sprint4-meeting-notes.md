@@ -1638,7 +1638,9 @@ The individual dry run and official team rehearsal
 are separate verification activities.
 
 The exact application revision and runtime environment
-used by Tugce remain subject to confirmation.
+were subsequently confirmed by Tugce.
+
+See Section 32.12 for the technical follow-up evidence.
 
 ### 32.4 Audit Log Refresh Observation
 
@@ -1733,9 +1735,9 @@ supporting evidence for this preparation.
 | Action | Owner | Status |
 | --- | --- | --- |
 | Prepare concise four-sprint jury presentation | All six members | Pending final preparation |
-| Confirm rehearsal application revision and environment | Tugce | Pending confirmation |
+| Confirm rehearsal application revision and environment | Tugce | Presenter confirmed; Git comparison completed |
 | Preserve rehearsal recording and supporting evidence | Bilgesu | Recording captured |
-| Update rehearsal runbook with actual results | Bilgesu | Pending documentation |
+| Update rehearsal runbook with actual results | Bilgesu | v0.7 recorded at ae6126b; technical follow-up documented separately |
 | Reconcile rehearsal findings with Final acceptance evidence | Relevant owners | Pending verification |
 
 ### 32.11 Supporting Evidence
@@ -1760,7 +1762,72 @@ with 6/6 attendance, three successful demo scenarios
 and six completed individual presentation rehearsals.
 
 The audit refresh observation was considered non-blocking
-by the team. Exact-revision verification, formal QA
-acceptance, Product Owner acceptance, independent
-documentation approval and Final release authorization
-remain separate verification and approval activities.
+by the team. Rehearsal revision confirmation is
+documented in Section 32.12.
+
+Exact Final revision verification, formal QA acceptance,
+Product Owner acceptance, independent documentation
+approval and Final release authorization remain separate
+verification and approval activities.
+
+### 32.12 Post-Rehearsal Technical Confirmation
+
+Tugce Cevik supplied the post-rehearsal technical
+confirmation on December 25, 2026.
+
+| Runtime control | Presenter-confirmed result |
+| --- | --- |
+| Rehearsal revision | 9b2834ba202d19e869d00b7173af8b89676d743f |
+| Working tree | Clean, detached HEAD |
+| Runtime environment | Docker Compose |
+| Docker image build source | 9b2834b |
+| Database | pantrychef_s4_jury_demo |
+| Web port | 8088 |
+| Order mode | HTTP |
+| Fresh database preparation | 15:33 TRT |
+| Jury fixture loader | PASS |
+| Initial accounts | 6 |
+| Initial ingredients | 54 |
+| Initial Tomato stock (physical/reserved/available) | 1000/0/1000 g |
+| Initial orders | 0 |
+| Post-rehearsal revision changes | None reported |
+
+| Scenario | Reported actual outcome | Time (TRT) |
+| --- | --- | --- |
+| A | Order #1 reached READY | 16:58 |
+| B | Order #2 cancelled while PENDING; ORDER_CANCELLED | 17:01 |
+| C | Order #3 cancelled while PREPARING; ORDER_LATE_CANCELLED | 17:03 |
+
+Bilgesu independently compared the designated RC
+433090b5889fe8b30b52ea3088033ca9344c2582
+with rehearsal revision
+9b2834ba202d19e869d00b7173af8b89676d743f.
+
+Both revisions were verified as valid Git commits.
+
+The comparison returned 37 changed files,
+1391 text insertions and 22 text deletions.
+
+All changed paths were restricted to CONTRIBUTIONS.md,
+README.md, frontend/README.md and docs/.
+
+No backend or frontend application source,
+Docker configuration or migration changes were found.
+
+The tracked application source code comparison passed.
+The commit identities remain distinct.
+
+Detailed actual per-step and final stock measurements
+remain pending supporting evidence.
+
+Docker image digest equivalence, formal exact-RC QA
+acceptance, Product Owner acceptance and Final release
+authorization are not established by this comparison.
+
+Supporting audit evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/commit/433090b
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+- https://github.com/seng321-7th-team/PantryChef/commit/a112523
+
+No credentials or private meeting access links are recorded.
