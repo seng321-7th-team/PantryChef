@@ -2,9 +2,9 @@
 
 ## 1. Document Control
 
-- Version: 0.7
+- Version: 0.8
 - Date: December 25, 2026
-- Status: Draft — rehearsal completed; verification and review pending
+- Status: Draft — rehearsal completed; runtime confirmed; remaining verification and review pending
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
 - Related issue: #268
@@ -551,15 +551,82 @@ late cancellation by the specially authorized Waiter.
 All three scenarios were reported successful by
 the meeting coordinator.
 
-The exact application revision, runtime environment,
-opening fixture counts and detailed per-step measurements
-for Tugce's live demonstration remain pending confirmation.
+The exact application revision, runtime environment
+and opening fixture counts were subsequently confirmed
+by Tugce.
+
+Detailed actual per-step and final stock measurements
+remain pending supporting evidence.
+
+See Section 12.4.1 for the technical confirmation.
 
 The numerical tables in Sections 6 and 7 remain
 expected fixture and scenario reference values.
 
 The team rehearsal results are not a substitute
 for formal exact-RC or Final release verification.
+
+#### 12.4.1 Technical Runtime and Fixture Confirmation
+
+Tugce Cevik supplied the post-rehearsal technical
+confirmation on December 25, 2026.
+
+| Runtime control | Presenter-confirmed result |
+| --- | --- |
+| Rehearsal revision | 9b2834ba202d19e869d00b7173af8b89676d743f |
+| Working tree | Clean, detached HEAD |
+| Runtime environment | Docker Compose |
+| Docker image build source | 9b2834b |
+| Database | pantrychef_s4_jury_demo |
+| Web port | 8088 |
+| Order mode | HTTP |
+| Fresh database preparation | 15:33 TRT |
+| Jury fixture loader | PASS |
+| Initial accounts | 6 |
+| Initial ingredients | 54 |
+| Initial Tomato stock (physical/reserved/available) | 1000/0/1000 g |
+| Initial orders | 0 |
+| Post-rehearsal revision changes | None reported |
+
+| Scenario | Reported actual outcome | Time (TRT) |
+| --- | --- | --- |
+| A | Order #1 reached READY | 16:58 |
+| B | Order #2 cancelled while PENDING; ORDER_CANCELLED | 17:01 |
+| C | Order #3 cancelled while PREPARING; ORDER_LATE_CANCELLED | 17:03 |
+
+Bilgesu independently compared the designated RC
+433090b5889fe8b30b52ea3088033ca9344c2582
+with rehearsal revision
+9b2834ba202d19e869d00b7173af8b89676d743f.
+
+Both revisions were verified as valid Git commits.
+
+The comparison returned 37 changed files,
+1391 text insertions and 22 text deletions.
+
+All changed paths were restricted to CONTRIBUTIONS.md,
+README.md, frontend/README.md and docs/.
+
+No backend or frontend application source,
+Docker configuration or migration changes were found.
+
+The tracked application source code comparison passed.
+The commit identities remain distinct.
+
+Detailed actual per-step and final stock measurements
+remain pending supporting evidence.
+
+Docker image digest equivalence, formal exact-RC QA
+acceptance, Product Owner acceptance and Final release
+authorization are not established by this comparison.
+
+Supporting audit evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/commit/433090b
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+- https://github.com/seng321-7th-team/PantryChef/commit/a112523
+
+No credentials or private meeting access links are recorded.
 
 ### 12.5 Individual Presentation Rehearsal
 
@@ -603,8 +670,9 @@ role-based access and assigned permissions.
 | Conduct individual presentations | 6/6 completed |
 | Record meeting | Captured |
 | Record findings and team decisions | Completed |
-| Confirm exact rehearsal revision and runtime | Pending |
-| Verify detailed fixture baseline and stock measurements | Pending |
+| Confirm exact rehearsal revision and runtime | Presenter confirmed; Git comparison PASS |
+| Confirm opening fixture baseline | Presenter confirmed |
+| Verify detailed actual per-step and final stock measurements | Pending supporting evidence |
 | Confirm additional Final feature demonstrations | Pending evidence |
 | Confirm architectural defense coverage | Pending evidence |
 | Verify dedicated fallback recording | Pending evidence |
@@ -644,10 +712,10 @@ Formal QA and Product Owner acceptance remain separate.
 | S4-41 | Final implementation dependency | #340, #343 and #342 merged; issue closed |
 | S4-28 | QA presentation coordination | Individual rehearsal completed; final evidence pending |
 | S4-35 | Docker and fixture coordination | PR #360 merged; exact Final verification separate |
-| S4-42 | Frontend presentation coordination | PR #355 merged; live rehearsal completed; exact revision pending |
+| S4-42 | Frontend presentation coordination | PR #355 merged; live rehearsal completed; runtime confirmed |
 | S4-27 | Final test reports | PR #345 merged at fc4cb47 |
 | S4-34 | Final README and release | PR #357 merged; release PR #356 pending |
-| S4-13 | Contribution and consistency evidence | PR #359 merged; full audit pending |
+| S4-13 | Contribution and consistency evidence | PR #359 merged; updated audit a112523; independent approval pending |
 | S4-09 | Meeting and decision evidence | Rehearsal recorded at c60a12f |
 | S4-10 | Progress and impediment evidence | Rehearsal monitoring recorded at 22a683a |
 
@@ -657,8 +725,15 @@ S4-11 merge revision:
 
 The observed develop checkpoint is fc4cb47.
 
-The designated RC and exact rehearsal runtime
-must not be assumed to be identical.
+The designated RC and rehearsal revision have
+distinct commit identities.
+
+Independent Git comparison confirmed identical tracked
+application source code. The differences consist of
+documentation and screenshot evidence.
+
+Formal exact-RC and Final release verification remain
+separate activities.
 
 ## 15. Acceptance Tracking
 
@@ -674,8 +749,8 @@ reconciliation against issue #268.
 
 Outstanding verification includes:
 
-- Exact rehearsal application revision and environment.
-- Detailed actual fixture and scenario measurements.
+- Detailed actual per-step and final stock measurements.
+- Supporting evidence for individual scenario assertions.
 - Additional Final feature and defense evidence.
 - Official jury presentation duration.
 - Verified fallback demonstration availability.
@@ -735,6 +810,9 @@ Actual jury presentation: NOT YET PERFORMED.
 - [Merged contribution register](https://github.com/seng321-7th-team/PantryChef/pull/359)
 - [Merged Final README](https://github.com/seng321-7th-team/PantryChef/pull/357)
 - [Merged Final Test Reports](https://github.com/seng321-7th-team/PantryChef/pull/345)
+- [Designated RC revision](https://github.com/seng321-7th-team/PantryChef/commit/433090b)
+- [Team rehearsal revision](https://github.com/seng321-7th-team/PantryChef/commit/9b2834b)
+- [Updated consistency audit](https://github.com/seng321-7th-team/PantryChef/commit/a112523)
 - [S4-06 checklist reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/287#issuecomment-8062827328)
 
 Internal evidence:
@@ -742,6 +820,8 @@ Internal evidence:
 - Microsoft Teams meeting, December 25, 16:00–17:30 TRT.
 - Microsoft Teams meeting recording.
 - Bilgesu's screenshot-supported pre-rehearsal PDF guide.
+- Tugce Cevik's post-rehearsal technical confirmation.
+- Independent Git revision comparison output.
 
 Private recording links and credentials are not included.
 
@@ -756,3 +836,4 @@ Private recording links and credentials are not included.
 | 0.5 | December 23, 2026 | Reconciled independent LAN verification, current CI and rehearsal dependencies |
 | 0.6 | December 23, 2026 | Record scheduled rehearsal time, meeting agenda and reviewed UI evidence |
 | 0.7 | December 25, 2026 | Record actual team rehearsal, individual dry run, findings and remaining verification dependencies |
+| 0.8 | December 25, 2026 | Reconcile presenter-confirmed runtime, fixture baseline, scenario outcomes and independent RC source comparison |
