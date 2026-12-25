@@ -2071,8 +2071,8 @@ verification, formal acceptance and submission remain pending.
 | S4-27 (#302) | Final Test Reports PR #345 merged at fc4cb47 |
 | S4-06 (#287) | Acceptance checklist reconciled to 6/6 |
 | S4-09 (#263) | Rehearsal and meeting decisions recorded at c60a12f |
-| S4-12 (#268) | Team rehearsal completed; documentation update pending |
-| S4-13 (#277) | Final consistency audit in progress |
+| S4-12 (#268) | Team rehearsal completed; runbook v0.7 recorded at ae6126b |
+| S4-13 (#277) | Updated audit recorded at a112523; independent approval pending |
 | S4-14 (#279) | Final submission preparation in progress |
 
 The observed develop checkpoint is fc4cb47.
@@ -2127,9 +2127,11 @@ preparation.
 The individual dry run and team rehearsal remain
 separate verification activities.
 
-The exact application revision and runtime environment
-used during the team rehearsal remain pending
-confirmation by Tugce.
+The rehearsal revision and runtime environment
+were subsequently confirmed by Tugce.
+
+See Section 31.8 for the technical evidence and
+independent RC-to-rehearsal comparison.
 
 ### 31.4 Observation and Impediment Assessment
 
@@ -2184,8 +2186,8 @@ across all four sprints.
 | Final README integration | Emre, Bilgesu | Completed |
 | Final Test Reports integration | Beyzanur | Completed |
 | Team rehearsal execution | All members | Completed |
-| Rehearsal revision and environment confirmation | Tugce | Pending |
-| Rehearsal runbook update | Bilgesu | Pending |
+| Rehearsal revision and environment confirmation | Tugce | Presenter confirmed; Git comparison PASS |
+| Rehearsal runbook update | Bilgesu | v0.7 recorded; technical follow-up documented separately |
 | Individual jury presentation preparation | All members | In progress |
 | Final RC quality gate | Beyzanur | Pending formal acceptance |
 | Final Product Owner acceptance | Burcu | Pending |
@@ -2230,3 +2232,90 @@ S4-10 remains In Progress.
 Exact Final revision verification, formal acceptance,
 independent documentation approval, release authorization
 and Final submission remain pending.
+
+### 31.8 Post-Rehearsal Technical Verification
+
+Tugce Cevik supplied the post-rehearsal technical
+confirmation on December 25, 2026.
+
+| Runtime control | Presenter-confirmed result |
+| --- | --- |
+| Rehearsal revision | 9b2834ba202d19e869d00b7173af8b89676d743f |
+| Working tree | Clean, detached HEAD |
+| Runtime environment | Docker Compose |
+| Docker image build source | 9b2834b |
+| Database | pantrychef_s4_jury_demo |
+| Web port | 8088 |
+| Order mode | HTTP |
+| Fresh database preparation | 15:33 TRT |
+| Jury fixture loader | PASS |
+| Initial accounts | 6 |
+| Initial ingredients | 54 |
+| Initial Tomato stock (physical/reserved/available) | 1000/0/1000 g |
+| Initial orders | 0 |
+| Post-rehearsal revision changes | None reported |
+
+| Scenario | Reported actual outcome | Time (TRT) |
+| --- | --- | --- |
+| A | Order #1 reached READY | 16:58 |
+| B | Order #2 cancelled while PENDING; ORDER_CANCELLED | 17:01 |
+| C | Order #3 cancelled while PREPARING; ORDER_LATE_CANCELLED | 17:03 |
+
+Bilgesu independently compared the designated RC
+433090b5889fe8b30b52ea3088033ca9344c2582
+with rehearsal revision
+9b2834ba202d19e869d00b7173af8b89676d743f.
+
+Both revisions were verified as valid Git commits.
+
+The comparison returned 37 changed files,
+1391 text insertions and 22 text deletions.
+
+All changed paths were restricted to CONTRIBUTIONS.md,
+README.md, frontend/README.md and docs/.
+
+No backend or frontend application source,
+Docker configuration or migration changes were found.
+
+The tracked application source code comparison passed.
+The commit identities remain distinct.
+
+Detailed actual per-step and final stock measurements
+remain pending supporting evidence.
+
+Docker image digest equivalence, formal exact-RC QA
+acceptance, Product Owner acceptance and Final release
+authorization are not established by this comparison.
+
+Supporting audit evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/commit/433090b
+- https://github.com/seng321-7th-team/PantryChef/commit/9b2834b
+- https://github.com/seng321-7th-team/PantryChef/commit/a112523
+
+No credentials or private meeting access links are recorded.
+
+The December 25 consistency audit additionally recorded:
+
+| Audit control | Result |
+| --- | --- |
+| Official Final tasks | 42/42 |
+| Closed issues | 28 |
+| Open issues | 14 |
+| Closed issue checklist completeness | 28/28 |
+| Board Todo | 0 |
+| Board In Progress | 14 |
+| Board Done | 28 |
+| Issue-to-Board status discrepancies | 0 |
+
+These are the observed December 25 audit checkpoint
+results, not a continuously refreshed Board snapshot.
+
+The complete Board metadata review and remaining
+independent approvals are separate outstanding controls.
+
+Rehearsal runtime confirmation is no longer pending.
+
+S4-10 remains In Progress. No team-wide SLA success,
+formal Final acceptance or release authorization
+is asserted.
