@@ -8,9 +8,9 @@
 | Project | PantryChef |
 | Team | Team 7 |
 | Sprint | Sprint 4 — Final Project Delivery |
-| Document version | 0.2 — Submission readiness update |
-| Last updated | December 25, 2026 |
-| Document status | Draft — preparation in progress |
+| Document version | 0.3 — Independent review reconciliation |
+| Last updated | December 26, 2026 |
+| Document status | Draft — NOT READY FOR SUBMISSION |
 | Owner | Bilgesu Nacak |
 | Reviewer | Burcu Ucuk |
 | Related task | S4-14 (#279) |
@@ -138,8 +138,8 @@ and preparation progress, not formal Final acceptance.
 | Chromium and Firefox E2E reports | E2E evidence and Final report index merged; exact release reconciliation pending |
 | Formal performance evidence | Pending Final applicability reconciliation |
 | SonarQube and technical debt report | Export implementation merged; Final report reconciliation pending |
-| RC quality gate | Pending |
-| Product Owner acceptance | Pending |
+| RC quality gate | QA HOLD; PR #344 at ecf11df |
+| Product Owner acceptance | PR #358 v0.3 at 8fd5f51; pending |
 
 Sources:
 
@@ -317,7 +317,7 @@ must be reconciled before submission.
 | Exact release commit SHA | Pending |
 | Verified source archive | Pending |
 | Evidence archives and checksums | Pending |
-| S4-13 consistency audit | Updated at a112523; independent approval pending |
+| S4-13 consistency audit | Updated at 8b9a788; independent approval pending |
 | S4-07 Product Owner authorization | Pending |
 
 The release integration candidate is tracked in PR #356.
@@ -357,7 +357,7 @@ must remain unchanged.
 
 | Field | Status |
 | --- | --- |
-| Final package | v0.2 preparation draft; not authorized for submission |
+| Final package | v0.3 preparation draft; not authorized for submission |
 | Product Owner authorization | Pending |
 | Submitted by | Pending |
 | Actual submission date and time | Pending |
@@ -459,3 +459,84 @@ release authorization or completed submission.
 | --- | --- | --- |
 | 0.1 | December 22, 2026 | Preliminary Final submission package and checklist |
 | 0.2 | December 25, 2026 | Reconcile rehearsal, contribution register, consistency audit, integrated evidence and submission dependencies |
+| 0.3 | December 26, 2026 | Reconcile independent review findings and all 16 submission controls |
+
+## 14. December 26 — Independent Submission Review Reconciliation
+
+### 14.1 Submission Checklist Assessment
+
+| ID | Submission control | Current assessment |
+| --- | --- | --- |
+| AC-01 | Team information and responsibilities | Documented in Sections 1-2 and the task register |
+| AC-02 | Final tag and exact SHA | Pending authorized release |
+| AC-03 | Functional application and Docker delivery | README and RC trial evidence available; exact Final verification pending |
+| AC-04 | Integration and E2E reports | PR #345 merged; Final SHA reconciliation pending |
+| AC-05 | Unit coverage and CI | RC evidence available; exact Final CI pending |
+| AC-06 | SonarQube and technical debt | Export implementation merged; PR #354 and Final analysis pending |
+| AC-07 | Architecture and technical documentation | PRs #335 and #341 merged; exact Final reconciliation pending |
+| AC-08 | Individual contributions | All six members covered by merged PR #359 |
+| AC-09 | Issue, PR and review evidence | S4-13 evidence index updated; final link verification pending |
+| AC-10 | Agile coordination records | Updated in PRs #290 and #293; independent approvals pending |
+| AC-11 | Jury preparation and presentation status | Rehearsal completed; runbook v0.9 updated; actual jury not performed |
+| AC-12 | Applicable running system links | Local startup documented; exact Final runtime verification pending |
+| AC-13 | Final consistency audit | PR #349 updated; independent approval pending |
+| AC-14 | Submission files and evidence integrity | Final SHA, archive and checksum verification pending |
+| AC-15 | Product Owner package authorization | S4-07 (#289) pending |
+| AC-16 | Microsoft Teams submission | Not performed; actual confirmation pending |
+
+These assessments distinguish completed preparation
+from outstanding Final release and submission verification.
+
+### 14.2 Updated QA and Coordination Evidence
+
+| Record | PR | Revision | Status |
+| --- | --- | --- | --- |
+| RC quality gate | #344 | ecf11df | QA HOLD |
+| Product Owner acceptance v0.3 | #358 | 8fd5f51 | Independent acceptance pending |
+| Meeting and retrospective | #290 | 4b090ee | Updated; review pending |
+| Progress and review SLA | #293 | 7b07c4f | Updated; review pending |
+| Jury runbook v0.9 | #327 | 3b25f49 | Updated; review pending |
+| Final consistency audit | #349 | 8b9a788 | Updated; review pending |
+
+The latest QA assessment records conditional sign-out
+verification as resolved. Mandatory F-01/Q02 stable
+browser and keyboard-only critical journey evidence,
+review of the QA update and separate Product Owner
+acceptance remain outstanding.
+
+The designated RC automation results do not establish
+Final release acceptance.
+
+The December 25 rehearsal remains recorded as completed.
+Detailed actual stock measurements and dedicated fallback
+video verification remain pending. The actual jury
+presentation has not yet occurred.
+
+### 14.3 Final Release and Submission Controls
+
+| Control | Status |
+| --- | --- |
+| Final release tag and full SHA | Pending |
+| Exact Final CI and test artifacts | Pending |
+| Exact Final SonarQube evidence | Pending |
+| Source and evidence archive SHA-256 verification | Pending |
+| Independent consistency audit approval | Pending |
+| S4-07 package authorization | Pending |
+| Actual Microsoft Teams receipt | Not yet available |
+
+S4-07 authorization must be obtained before submission.
+S4-14 records actual submission confirmation only after
+the authorized package has been submitted.
+
+Current decision: NOT READY FOR SUBMISSION.
+
+Supporting evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/350
+- https://github.com/seng321-7th-team/PantryChef/commit/ecf11df
+- https://github.com/seng321-7th-team/PantryChef/commit/8fd5f51
+- https://github.com/seng321-7th-team/PantryChef/commit/4b090ee
+- https://github.com/seng321-7th-team/PantryChef/commit/7b07c4f
+- https://github.com/seng321-7th-team/PantryChef/commit/3b25f49
+- https://github.com/seng321-7th-team/PantryChef/commit/8b9a788
+- https://github.com/seng321-7th-team/PantryChef/issues/289
