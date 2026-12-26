@@ -30,6 +30,8 @@ The `SonarQube analysis` job in [`ci.yml`](../../.github/workflows/ci.yml) runs 
 
 The job is not a required check. Pull requests from forks are skipped, because they cannot get the identity token. Automatic analysis is turned off in SonarQube Cloud, since it cannot read our coverage.
 
+`main` is set up as a long-lived branch in SonarQube Cloud, so the release commit gets its own full analysis and quality gate. Findings that were fixed on `develop` before are not listed there.
+
 To repeat an analysis, use **Re-run jobs** on the CI run of that commit.
 
 ## 3. Scope
@@ -65,7 +67,7 @@ The agreement is about the rules. It does not approve the release candidate or t
 
 ## 5. Baseline
 
-First analysis of `develop` with the settings above, 16 December 2026, commit `40b2a50ab831ac73bc40e987079de531555af217` ([CI run 49780557533](https://github.com/seng321-7th-team/PantryChef/actions/runs/49780557533)). The final report (S4-33) is compared with these numbers.
+First analysis of `develop` with the settings above, 16 December 2026, commit `40b2a50ab831ac73bc40e987079de531555af217` ([CI run 49780557533](https://github.com/seng321-7th-team/PantryChef/actions/runs/49780557533)). The final report (S4-33) is compared with these numbers. SonarQube Cloud no longer keeps this analysis, so its values are saved in [`sonar-baseline.json`](../../.github/scripts/sonar-baseline.json).
 
 | Measure | Value |
 |---|---|
@@ -87,7 +89,7 @@ First analysis of `develop` with the settings above, 16 December 2026, commit `4
 | CI workflow, Dockerfiles | 10 | Emre |
 | `api/openapi.yaml` | 1 | S4-20 (Ayşe) |
 
-The three blockers are two throwaway passwords of the CI test database and the word "Token" in the API contract. They look like false positives. They are still open, and the decision on each one follows in the triage (S4-20 and S4-33).
+The three blockers are two throwaway passwords of the CI test database and the word "Token" in the API contract. The CI database has no password since [#316](https://github.com/seng321-7th-team/PantryChef/pull/316), and the finding in the contract is marked as a false positive (S4-20).
 
 The automatic analysis of 14 December (`404e4b4`, 53 issues) looked at the whole repository without coverage, so it is not used for the comparison.
 

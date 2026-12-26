@@ -4,7 +4,7 @@
 **Team:** 7
 **Document Owner:** Bilgesu Nacak (Scrum Master)
 **Prepared with:** Emre Boz (DevOps), who also owns branch protection and CI
-**Status:** Draft, Sprint 1
+**Status:** In use since Sprint 1, updated for the Final release
 
 This is how we use branches, issues and pull requests in this repo. Most of the rules below are enforced with GitHub rulesets, so GitHub blocks anything that doesn't follow them.
 
@@ -114,6 +114,8 @@ npx @redocly/cli@2.64.1 lint api/openapi.yaml
    git push origin sprint-1
    ```
 4. Create a GitHub Release from the tag with links to the deliverables, issues and PRs.
+
+The Final is released the same way with the tag `final-v1.0.0`. The tag is created only after CI and SonarQube have passed on the merge commit in `main`, because a release tag can't be moved or deleted later. The source ZIP and the reports are attached to the GitHub Release.
 
 ## 8. Hotfix
 
