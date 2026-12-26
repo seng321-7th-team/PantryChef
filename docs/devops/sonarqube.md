@@ -45,7 +45,7 @@ Coverage is the same as in the CI jobs. The backend number combines unit and Pos
 
 ## 4. Quality gate
 
-Proposal: the built-in gate `Sonar way`. To be agreed with QA (S4-22). It checks only new code:
+The built-in gate `Sonar way`, agreed by QA and DevOps on [#271](https://github.com/seng321-7th-team/PantryChef/issues/271#issuecomment-7875011948) on 19 Dec 2026 (S4-22). It checks only new code:
 
 | Condition on new code | Limit |
 |---|---|
@@ -54,7 +54,14 @@ Proposal: the built-in gate `Sonar way`. To be agreed with QA (S4-22). It checks
 | Coverage | at least 80% |
 | Duplicated lines | at most 3% |
 
-A failed gate is reported and not hidden. It does not block a merge by itself.
+How it is used:
+
+- On pull requests the gate is advisory. A failed gate is reported and not hidden, but it does not block a merge by itself.
+- The release candidate (S4-26) needs a passed gate. A failed condition is accepted only with a written exception that QA has reviewed, recorded in the final debt report (S4-33).
+- An exception cannot accept a critical security finding, a data integrity failure or a failed mandatory Final test. These block the release.
+- The 50% backend unit-only line coverage stays a separate required CI check (`test:unit:cov`). Sonar's overall and new-code coverage are other numbers and do not replace it.
+
+The agreement is about the rules. It does not approve the release candidate or the final release.
 
 ## 5. Baseline
 
@@ -84,4 +91,4 @@ The three blockers are two throwaway passwords of the CI test database and the w
 
 The automatic analysis of 14 December (`404e4b4`, 53 issues) looked at the whole repository without coverage, so it is not used for the comparison.
 
-The S4-20 decisions on the backend and API findings are in the [backend debt register](../architecture/backend-debt-register.md).
+The S4-20 decisions on the backend and API findings are in the [backend debt register](../architecture/backend-debt-register.md). The S4-40 decisions on the frontend findings are in the [frontend debt register](../architecture/frontend-debt-register.md).
