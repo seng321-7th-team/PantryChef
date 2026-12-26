@@ -969,3 +969,52 @@ Final consistency audit status: IN PROGRESS.
 Final release identity, exact Final test results,
 submission authorization and full independent audit
 approval remain pending verification.
+
+### 14.7 December 26 — Independent QA Approval Follow-up
+
+The independent QA reviewer approved the pre-release
+audit at revision 8b9a788. The approval is limited
+to the reviewed pre-release audit.
+
+Two non-blocking follow-up items were identified.
+
+#### Demo Recording Evidence
+
+Tugce reported successful execution of scenarios A,
+B and C on revision fc4cb47 on December 26.
+
+The reported closing Tomato stock was 400/0/400 g
+(physical/reserved/available).
+
+A dedicated 4-minute 12-second recording is linked
+in issue #262.
+
+Exact Final-tag comparison of application code,
+runtime configuration and dependencies remains pending.
+Independent playback verification is not claimed.
+
+#### Remaining QA HOLD Scope
+
+B03 remains open for mandatory F-01/Q02 verification:
+
+- Critical Waiter, Chef and Manager journeys mapped
+  to stable Chrome and Firefox evidence, including
+  success, access denial, insufficient stock and
+  stale-state recovery.
+- Keyboard-only critical journeys with visible focus
+  and usable controls.
+
+Conditional sign-out verification was resolved.
+Review of the updated QA assessment and separate
+Product Owner acceptance remain outstanding.
+
+Evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/349#pullrequestreview-6514481758
+- https://github.com/seng321-7th-team/PantryChef/issues/262#issuecomment-8093008791
+- https://github.com/seng321-7th-team/PantryChef/commit/ecf11df
+
+S4-13 remains open for post-tag reconciliation,
+remaining independent approvals and submission authorization.
+This pre-release approval does not authorize Final release
+or Microsoft Teams submission.
