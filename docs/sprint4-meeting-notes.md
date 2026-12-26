@@ -3,7 +3,7 @@
 **Course:** BM321 — Software Engineering
 **Team:** Team 7 (6 members)
 **Sprint:** Sprint 4 — Final Project Delivery
-**Version:** 1.0 — Draft
+**Version:** 1.1 — Ready for Independent Review
 **Document owner:** Bilgesu Nacak
 **Independent reviewer:** Tugce Cevik
 **Related issue:** [S4-09 — #263](https://github.com/seng321-7th-team/PantryChef/issues/263)
@@ -160,6 +160,10 @@ actual participation or attributable written confirmation.
 
 ## 7. Capacity and Agreement Confirmation
 
+Historical snapshot — December 14, 2026.
+Subsequent confirmations and coordination evidence
+are recorded in Sections 17–32.
+
 | Member | Capacity | Working agreement | Evidence |
 | --- | --- | --- | --- |
 | Burcu | Pending | Pending | Pending |
@@ -288,6 +292,11 @@ Historical records must not be rewritten to imply
 that pending activities were already completed.
 
 ## 16. Verification and Approval Status
+
+Historical snapshot — December 14, 2026.
+Later planning, daily coordination, decisions, review,
+rehearsal and retrospective evidence are recorded
+in Sections 17–32. Independent approval remains pending.
 
 - Initial planning preparation record: prepared.
 - Initial evidence links: documented.
@@ -750,7 +759,7 @@ the reviewed evidence remain unverified.
 
 ### 22.3 S4-11 fixture coordination
 
-- QA Beyza confirmed initial E2E Tomato capacity 30000 g,
+- QA Beyzanur confirmed initial E2E Tomato capacity 30000 g,
   performance capacity 540000 g, and a 500 READY
   reference-order dataset.
 - DevOps Emre confirmed host-side Docker fixture
@@ -773,7 +782,7 @@ the reviewed evidence remain unverified.
 
 | Action or decision | Owner / evidence | Status |
 | --- | --- | --- |
-| QA capacity planning for current fixture workload | Beyza, #266 | Confirmed; recalculation required if workload changes |
+| QA capacity planning for current fixture workload | Beyzanur, #266 | Confirmed; recalculation required if workload changes |
 | Host-side Docker loader and dedicated environment configuration | Emre, #266 | Compatibility confirmed for 9de89d6 |
 | Final candidate revision review | Tugce, PR #296 | Pending current-head confirmation |
 | Automated E2E handoff | S4-32 owner, PR #315 | In progress; no formal E2E result claimed |
@@ -988,7 +997,7 @@ verified GitHub issue and PR states.
 - After feature freeze: Final Review, Retrospective,
   rehearsal, S4-13 audit and S4-14 submission preparation.
 
-### 25.4 Ayse — Technical Lead and Software Architect
+### 25.4 Ayse — Lead Software Architect & Technical Lead
 
 - S4-15 (#280, PR #305), S4-16 (#283, PR #306),
   S4-17 (#286, PR #311) and S4-18 (#288, PR #323):
@@ -1737,7 +1746,7 @@ supporting evidence for this preparation.
 | Prepare concise four-sprint jury presentation | All six members | Pending final preparation |
 | Confirm rehearsal application revision and environment | Tugce | Presenter confirmed; Git comparison completed |
 | Preserve rehearsal recording and supporting evidence | Bilgesu | Recording captured |
-| Update rehearsal runbook with actual results | Bilgesu | v0.7 recorded at ae6126b; technical follow-up documented separately |
+| Update rehearsal runbook with actual results | Bilgesu | v0.7 recorded at ae6126b; technical confirmation incorporated in v0.8 at 2ea49c5 |
 | Reconcile rehearsal findings with Final acceptance evidence | Relevant owners | Pending verification |
 
 ### 32.11 Supporting Evidence
