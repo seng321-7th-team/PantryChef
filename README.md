@@ -17,6 +17,56 @@ PantryChef links customer orders to recipe-based ingredient reservations and sto
 
 Individual contributions are listed in [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
 
+## Final release
+
+The Final release is the complete product: the Sprint 3 MVP with staff administration, the separate Orders screen for waiters, low stock counted over all ingredients, a start with one command, and automated integration and browser tests. All Final issues and pull requests are in the [Final milestone](https://github.com/seng321-7th-team/PantryChef/milestone/4).
+
+| What | Where |
+|---|---|
+| Submitted version | Tag `final-v1.0.0`, [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/final-v1.0.0) with the source ZIP and the reports |
+| How to run it | `docker compose up -d`, see [Run everything with Docker](#run-everything-with-docker). It runs locally, there is no public deployment |
+| Architecture diagrams | [C4, UML, ER and deployment view](docs/architecture/README.md) |
+| Integration and E2E test reports | Attached to the GitHub Release. Every [CI run](https://github.com/seng321-7th-team/PantryChef/actions/workflows/ci.yml?query=branch%3Adevelop) also keeps `integration-test-report`, `e2e-report-chromium` and `e2e-report-firefox` as artifacts |
+| Coverage | Attached to the GitHub Release. CI fails below 50% line coverage for the frontend, the backend, and the backend unit tests alone |
+| SonarQube and technical debt | Export attached to the GitHub Release, [project on SonarQube Cloud](https://sonarcloud.io/project/overview?id=seng321-7th-team_PantryChef), [setup, quality gate and baseline](docs/devops/sonarqube.md) |
+
+| Deliverable | Owner | Location |
+|---|---|---|
+| Final scope and decision register | Burcu Ücük | [`sprint4-scope-decision-register.md`](docs/sprint4-scope-decision-register.md) |
+| Requirements freeze and requirements traceability | Burcu Ücük | [`sprint4-requirements-freeze.md`](docs/sprint4-requirements-freeze.md), [`sprint4-requirements-traceability.md`](docs/testing/sprint4-requirements-traceability.md) |
+| Manager and staff form quality | Burcu Ücük | [`sprint4-manager-staff-form-quality.md`](docs/ui-ux/sprint4-manager-staff-form-quality.md) |
+| Product demo and defense content | Burcu Ücük | [`sprint4-product-demo-defense.md`](docs/sprint4-product-demo-defense.md) |
+| UI and business rule acceptance | Burcu Ücük | [`sprint4-ui-business-rule-acceptance.md`](docs/ui-ux/sprint4-ui-business-rule-acceptance.md) |
+| Final product acceptance, package authorization | Burcu Ücük | [#285](https://github.com/seng321-7th-team/PantryChef/issues/285), [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
+| Task register, RACI, dependency matrix and working agreement | Bilgesu Nacak | [`sprint4-task-register.md`](docs/sprint4-task-register.md), [`sprint4-raci.md`](docs/sprint4-raci.md), [`sprint4-dependency-matrix.md`](docs/sprint4-dependency-matrix.md), [`sprint4-working-agreement.md`](docs/sprint4-working-agreement.md) |
+| Final demo and test data | Bilgesu Nacak | [`sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md), [`backend/src/seed/`](backend/src/seed) |
+| Meeting notes, progress and blockers, jury demo runbook | Bilgesu Nacak | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263), [#264](https://github.com/seng321-7th-team/PantryChef/issues/264), [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
+| Consistency and contribution audit, submission package | Bilgesu Nacak | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277), [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
+| OpenAPI contract v0.5.1 | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`api/README.md`](api/README.md) |
+| Staff administration API and account checks on every request | Ayşe Dural | [`backend/src/users/`](backend/src/users), [`backend/src/auth/`](backend/src/auth) |
+| API compatibility with the contract, shared validation and negative authorization tests | Ayşe Dural | [`backend/test/negative-authorization.spec.ts`](backend/test/negative-authorization.spec.ts), [`backend/src/common/`](backend/src/common) |
+| Order lifecycle and idempotency hardening | Ayşe Dural | [`backend/src/orders/`](backend/src/orders), [`idempotency-cleanup-module.md`](docs/architecture/idempotency-cleanup-module.md) |
+| C4, UML and ER diagrams, database schema and ADR-001 to ADR-014 | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md), [`database-schema.md`](docs/architecture/database-schema.md), [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| Backend debt decisions and architecture defense | Ayşe Dural | [`backend-debt-register.md`](docs/architecture/backend-debt-register.md), [`architecture-defense.md`](docs/architecture/architecture-defense.md) |
+| Final test plan and acceptance matrix | Beyzanur Alpay | [`final-test-plan.md`](docs/testing/final-test-plan.md), [`final-acceptance-matrix.md`](docs/testing/final-acceptance-matrix.md) |
+| PostgreSQL integration regression | Beyzanur Alpay | [`final-integration-regression.md`](docs/testing/final-integration-regression.md), [`backend/test/integration/`](backend/test/integration) |
+| Browser E2E tests with Playwright | Beyzanur Alpay | [`final-e2e-testing.md`](docs/testing/final-e2e-testing.md), [`frontend/e2e/`](frontend/e2e) |
+| Performance verification | Beyzanur Alpay | [`final-performance-verification.md`](docs/testing/final-performance-verification.md), [`tests/performance/`](tests/performance) |
+| Release candidate quality gate, final test reports, QA defense | Beyzanur Alpay | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301), [#302](https://github.com/seng321-7th-team/PantryChef/issues/302), [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
+| Start with one Docker Compose command | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [Run everything with Docker](#run-everything-with-docker) |
+| SonarQube analysis and export | Emre Boz | [`sonarqube.md`](docs/devops/sonarqube.md), [`sonar-report.mjs`](.github/scripts/sonar-report.mjs) |
+| Ingredient name and unit in the stock history API, stable inventory order, recipe idempotency | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/catalog/recipes/`](backend/src/catalog/recipes) |
+| CI: E2E job, integration report and unit-only coverage gate | Emre Boz | [`ci.yml`](.github/workflows/ci.yml) |
+| Backup and restore, clean-machine and upgrade trials | Emre Boz | [`backup-restore.md`](docs/devops/backup-restore.md), [`scripts/trials/`](scripts/trials), results in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276) |
+| Infrastructure requirements and DevOps defense walkthrough | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`defense-walkthrough.md`](docs/devops/defense-walkthrough.md) |
+| Final release, tag and evidence assets | Emre Boz | [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/final-v1.0.0), [#275](https://github.com/seng321-7th-team/PantryChef/issues/275) |
+| Waiter Orders screen and order retry | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter), [`frontend/src/features/orders/`](frontend/src/features/orders) |
+| Low stock over all ingredients, stock history and Staff permissions screens | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| Real-stack integration, use over plain HTTP in the local network | Tuğçe Çevik | [`frontend/src/api/randomUuid.ts`](frontend/src/api/randomUuid.ts), [#259](https://github.com/seng321-7th-team/PantryChef/issues/259) |
+| Frontend debt decisions | Tuğçe Çevik | [`frontend-debt-register.md`](docs/architecture/frontend-debt-register.md) |
+| User guide and UI smoke record | Tuğçe Çevik | [`sprint4-user-guide-and-smoke-record.md`](docs/ui-ux/sprint4-user-guide-and-smoke-record.md) |
+| Integration defense notes | Tuğçe Çevik | [`integration-defense-notes.md`](docs/ui-ux/integration-defense-notes.md) |
+
 ## Sprint 1 deliverables
 
 | Deliverable | Owner | Location |
@@ -53,9 +103,9 @@ Sprint 2 covers the requirements and the architecture. The table below links to 
 | Frontend UI skeleton (React + TypeScript, mock data, stretch goal) | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
 | C4 (context, container, component), UML (use case, sequence, state, class) and ER diagrams | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Database schema | Ayşe Dural | [`docs/architecture/database-schema.md`](docs/architecture/database-schema.md) |
-| Architecture decision records (ADR-001 to ADR-011 in Sprint 2, now up to ADR-013) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| Architecture decision records (ADR-001 to ADR-011 in Sprint 2, now up to ADR-014) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
 | Architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`docs/architecture/consistency-review.md`](docs/architecture/consistency-review.md) |
-| OpenAPI contract (v0.2.1 in Sprint 2, now v0.4.0) | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
+| OpenAPI contract (v0.2.1 in Sprint 2, now v0.5.1) | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
 | Infrastructure and deployment requirements, deployment view | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`deployment-view.png`](docs/architecture/deployment-view.png) |
 | Sprint 3 CI/CD and Docker readiness | Emre Boz | [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
 | Repository setup for Sprint 2 and docs link check | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -117,14 +167,16 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 api/                OpenAPI contract (api/openapi.yaml)
 docs/               Project documents
 docs/diagrams/      Diagram files (Sprint 1 diagrams are in docs/system-vision.md)
-docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2 and 3)
-docs/testing/       Test plan, test cases and quality metrics (Sprint 2 and 3)
-docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2 and 3)
-docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
-backend/            NestJS API (Sprint 3, see backend/README.md)
+docs/architecture/  C4, UML, database schema, ADRs, infrastructure requirements and debt registers
+docs/testing/       Test plans, test cases, quality metrics and performance evidence
+docs/ui-ux/         Figma links, user flows, user guide and screen exports
+docs/devops/        SonarQube, backup and restore, CI/CD notes
+backend/            NestJS API (see backend/README.md)
 frontend/           React + TypeScript frontend (see frontend/README.md)
-.github/            Issue and pull request templates, CI workflows
-docker-compose.yml  Starts web, api and db (Sprint 3, see Local development)
+tests/performance/  k6 performance test
+scripts/            Database backup, clean-machine and upgrade trials
+.github/            Issue and pull request templates, CI workflows and report scripts
+docker-compose.yml  Starts web, api and db (see Local development)
 .env.example        Environment variables with dummy values, copy to .env (optional with Docker)
 ```
 
