@@ -4,7 +4,7 @@
 **Team:** 7
 **Document Owner:** Bilgesu Nacak (Scrum Master)
 **Prepared with:** Emre Boz (DevOps), who also owns branch protection and CI
-**Status:** Draft, Sprint 1
+**Status:** In use since Sprint 1, updated for the Final release
 
 This is how we use branches, issues and pull requests in this repo. Most of the rules below are enforced with GitHub rulesets, so GitHub blocks anything that doesn't follow them.
 
@@ -78,20 +78,25 @@ Configured in Settings → Rules → Rulesets. Active rulesets: [Protect main br
 | `OpenAPI lint` check must pass | ✓ | ✓ |
 | `Frontend build and test` check must pass (since Sprint 3) | ✓ | ✓ |
 | `Backend build and test` check must pass (since Sprint 3) | ✓ | ✓ |
+| Branch must be up to date with `develop` before merging (since Final, S4-32) | | ✓ |
 | No force push, branch can't be deleted | ✓ | ✓ |
 | Merge commit only | ✓ | |
 
-`sprint-*` and `v*` tags can't be deleted or moved. Nobody is on the bypass list, admins included. Everyone uses their own GitHub account.
+**Up to date before merging.** Two PRs can each pass CI alone and still break `develop` together, as #174 and #175 did in Sprint 3. So a PR whose branch is behind `develop` can't be merged: press "Update branch" on the PR (or merge `develop` into the branch), wait until the required checks are green again, then merge.
+
+`sprint-*`, `final-*` and `v*` tags can't be deleted or moved. Nobody is on the bypass list, admins included. Everyone uses their own GitHub account.
 
 ## 6. CI
 
 `.github/workflows/ci.yml` runs on every PR and push to `main` and `develop`. The **OpenAPI lint** job checks `api/openapi.yaml` with Redocly CLI, using the `minimal` rules from `redocly.yaml`. Real errors like invalid fields or broken `$ref`s fail the check, style issues only show up as warnings. If `api/openapi.yaml` doesn't exist yet, the job is skipped.
 
-The **Frontend build and test** job runs `npm ci`, `npm run lint`, the Vitest unit tests and `npm run build` in `frontend/`. It is a required check, so a PR whose branch is older than this job has to be updated from `develop` first ("Update branch" button on the PR).
+The **Frontend build and test** job runs `npm ci`, `npm run lint`, the Vitest unit tests and `npm run build` in `frontend/`. It is a required check.
 
-The **Backend build and test** job runs `npm ci`, `npm run lint`, `npm run build` and the Jest tests in `backend/`, with a PostgreSQL 18 service container for the integration tests (`TEST_DATABASE_URL`). Then it starts the built API and waits for `GET /v1/health`, so the migrations are checked on a real database too. It is also a required check; the same rule about older branches applies.
+The **Backend build and test** job runs `npm ci`, `npm run lint`, `npm run build` and the Jest tests in `backend/`, with a PostgreSQL 18 service container for the integration tests (`TEST_DATABASE_URL`). Then it starts the built API and waits for `GET /v1/health`, so the migrations are checked on a real database too. It is also a required check.
 
-To run the same check locally (needs Node.js):
+`Docs link check`, `Docker Compose check`, `E2E tests (chromium)`, `E2E tests (firefox)` and `SonarQube analysis` run on every PR too, but they are not required. The full list with the reports each job keeps is in [`docs/devops/sprint3-readiness.md`](devops/sprint3-readiness.md) §3. Every action in `ci.yml` is pinned to a full commit SHA with its version in a comment; change both together when updating an action.
+
+To run the OpenAPI lint locally (needs Node.js):
 
 ```bash
 npx @redocly/cli@2.64.1 lint api/openapi.yaml
@@ -109,6 +114,8 @@ npx @redocly/cli@2.64.1 lint api/openapi.yaml
    git push origin sprint-1
    ```
 4. Create a GitHub Release from the tag with links to the deliverables, issues and PRs.
+
+The Final is released the same way with the tag `final-v1.0.0`. The tag is created only after CI and SonarQube have passed on the merge commit in `main`, because a release tag can't be moved or deleted later. The source ZIP and the reports are attached to the GitHub Release.
 
 ## 8. Hotfix
 

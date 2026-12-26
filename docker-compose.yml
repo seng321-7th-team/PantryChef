@@ -1,13 +1,56 @@
 # PantryChef containers (S3-29, ADR-011): web (nginx + React build), api (NestJS) and db (PostgreSQL).
 #
-# Usage: copy .env.example to .env, then
-#   docker compose up -d --build     the whole system on http://localhost (WEB_PORT)
+# Usage:
+#   docker compose up                the whole system with demo data on http://localhost (IR-01, IR-02)
+#   docker compose up -d --build     the same in the background, rebuilt after a code change
 #   docker compose up -d db          only the database, to run the API with npm (README)
-# Every compose command needs POSTGRES_PASSWORD and JWT_SECRET in .env, also when only db is started.
+# No .env is needed: "setup" generates the passwords and the signing key on the first start. To choose
+# your own values or other ports, copy .env.example to .env.
 
 name: pantrychef
 
 services:
+  # Runs once before the others and exits. Writes the values from .env to the secrets volume and
+  # generates the missing ones, so no real or default password is in the repository (IR-05).
+  # A generated value is kept until `docker compose down -v`.
+  setup:
+    # Same image as db, so there is nothing extra to download.
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-pantrychef}
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_SEED_PASSWORD: ${DEMO_SEED_PASSWORD:-}
+    entrypoint: ["sh", "-euc"]
+    command:
+      - |
+        umask 077
+        cd /secrets
+        # save <file> <value from .env> <random bytes to generate when both are missing>
+        save() {
+          if [ -n "$$2" ]; then
+            printf '%s' "$$2" > "$$1"
+          elif [ ! -s "$$1" ]; then
+            od -An -v -tx1 -N "$$3" /dev/urandom | tr -d ' \n' > "$$1"
+            echo "Generated $$1"
+          fi
+        }
+        save postgres_password "$$POSTGRES_PASSWORD" 24
+        save jwt_secret "$$JWT_SECRET" 48
+        save demo_seed_password "$$DEMO_SEED_PASSWORD" 6
+        printf 'postgresql://%s:%s@db:5432/%s' \
+          "$$POSTGRES_USER" "$$(cat postgres_password)" "$$POSTGRES_DB" > database_url
+        # The api container runs as the node user (1000) and reads only these three.
+        chown 1000:1000 database_url jwt_secret demo_seed_password
+    network_mode: none
+    volumes:
+      - secrets:/secrets
+    tmpfs:
+      # The image declares a data volume here; without this every run would leave an empty one behind.
+      - /var/lib/postgresql
+    restart: "no"
+
   web:
     build:
       context: ./frontend
@@ -27,14 +70,16 @@ services:
     build:
       context: ./backend
     environment:
-      # The api reaches the database by its service name, so this URL is built here and not taken
-      # from DATABASE_URL in .env, which is for running the API on the host.
-      DATABASE_URL: postgresql://${POSTGRES_USER:-pantrychef}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}@db:5432/${POSTGRES_DB:-pantrychef}
       PORT: 8080
-      # Required by the API from S3-40 (#144). No default; set it in .env.
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
-      # Only for `docker compose exec api npm run seed` (S3-11). The API starts without it.
-      DEMO_SEED_PASSWORD: ${DEMO_SEED_PASSWORD:-}
+      # Written by setup. The URL uses the service name db; DATABASE_URL in .env is only for running
+      # the API on the host.
+      DATABASE_URL_FILE: /app/secrets/database_url
+      JWT_SECRET_FILE: /app/secrets/jwt_secret
+      DEMO_SEED_PASSWORD_FILE: /app/secrets/demo_seed_password
+      # Loads the demo accounts and menu (S3-11) when the database has no users yet.
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - secrets:/app/secrets:ro
     depends_on:
       db:
         condition: service_healthy
@@ -49,7 +94,7 @@ services:
     image: postgres:18.7
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_password
       POSTGRES_DB: ${POSTGRES_DB:-pantrychef}
       TZ: UTC
       PGTZ: UTC
@@ -59,6 +104,10 @@ services:
     volumes:
       # PostgreSQL 18 images keep their data under /var/lib/postgresql/18, so the volume goes one level up.
       - pgdata:/var/lib/postgresql
+      - secrets:/secrets:ro
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
@@ -66,5 +115,25 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Not started by "up". Backs up and restores the database (IR-08, docs/devops/backup-restore.md):
+  #   docker compose run --rm backup
+  #   docker compose run --rm backup restore <file>
+  backup:
+    image: postgres:18.7
+    profiles: ["backup"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pantrychef}
+      POSTGRES_DB: ${POSTGRES_DB:-pantrychef}
+    entrypoint: ["bash", "/scripts/db-backup.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      # A normal folder, so the backups survive `docker compose down -v`.
+      - ./backups:/backups
+      - secrets:/secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  secrets:

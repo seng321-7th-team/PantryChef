@@ -53,6 +53,7 @@ export type AuditAction =
   | 'STOCK_ADJUSTED'
   | 'RECIPE_UPDATED'
   | 'USER_PERMISSIONS_CHANGED'
+  | 'USER_STATUS_CHANGED'
   | 'INGREDIENT_DEACTIVATED'
   | 'INGREDIENT_REACTIVATED';
 export type AuditEntityType = 'ORDER' | 'INGREDIENT' | 'MENU_ITEM' | 'USER';
@@ -184,6 +185,8 @@ export interface StockMovementsTable {
   order_id: string | null;
   reservation_id: string | null;
   type: StockMovementType;
+  /** Unit of the quantities below at the time of the movement; later unit changes do not touch it. */
+  unit_snapshot: Unit;
   quantity: Numeric;
   on_hand_after: Numeric;
   reserved_after: Numeric;

@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import type { OrdersService } from '../../api/ordersService';
+import { randomUuid } from '../../api/randomUuid';
 import type { Order, OrderCreate } from '../../api/types';
 import {
   isDefiniteRejection,
   isNoOrderAnswer,
+  isOrderExistsAnswer,
+  orderExistsView,
   recoveredView,
   rejectionView,
   retryRejectedView,
@@ -34,7 +37,12 @@ export type SubmissionResult =
    * key. `body` is the draft that was sent, so the screen can offer it again. Any other rejected
    * Retry never ends up here (see `retry`).
    */
-  | { kind: 'rejected'; view: OutcomeView; body: OrderCreate };
+  | { kind: 'rejected'; view: OutcomeView; body: OrderCreate }
+  /**
+   * `422 IDEMPOTENCY_KEY_REUSED`: an order exists for the key. The attempt is settled, and the screen
+   * doesn't offer `body` again, so one more click can't create a second order.
+   */
+  | { kind: 'exists'; view: OutcomeView; body: OrderCreate };
 
 export type SubmissionState =
   /** The draft can be changed. `result` is the outcome of the last send, if any. */
@@ -103,8 +111,8 @@ export interface OrderSubmissionStoreOptions {
  *   draft is unlocked like after a rejected first send and its stored attempt is forgotten. Any
  *   other rejected Retry (401, 403, 400, `422 VALIDATION_FAILED`, ...) says nothing about the
  *   earlier request, which may still have created the order, so it keeps the attempt unclear and
- *   locked; so does `422 IDEMPOTENCY_KEY_REUSED`, which means an order exists (showing it as such
- *   is a later step). The server keeps a key at least 24 hours from when it starts processing the
+ *   locked. `422 IDEMPOTENCY_KEY_REUSED` means an order exists for the key: the attempt is
+ *   settled and forgotten, and the result is `exists`. The server keeps a key at least 24 hours from when it starts processing the
  *   request that stores it, and an earlier request that only arrives after a Retry was answered
  *   isn't covered. So a Retry is not guaranteed to be free of duplicates;
  * - leaving an unclear attempt for a new one needs `askNewAttempt` and then `startNewAttempt`
@@ -174,7 +182,7 @@ export function createOrderSubmissionStore(
   service: Pick<OrdersService, 'createOrder'>,
   options: OrderSubmissionStoreOptions = {},
 ): OrderSubmissionStore {
-  const createKey = options.createIdempotencyKey ?? (() => crypto.randomUUID());
+  const createKey = options.createIdempotencyKey ?? (() => randomUuid());
   const unloadTarget = options.unloadTarget === undefined ? defaultUnloadTarget() : options.unloadTarget;
   const now = options.now ?? Date.now;
   const timers = options.timers ?? defaultTimers;
@@ -266,11 +274,14 @@ export function createOrderSubmissionStore(
     } catch (error) {
       // A rejected first send created nothing; a Retry answered with 409 INSUFFICIENT_STOCK or 422
       // MENU_ITEM_UNAVAILABLE shows that no order exists for the key. Either way nothing is left to recover.
-      const settledAsRejected = isDefiniteRejection(error) && (!retry || isNoOrderAnswer(error));
-      if (settledAsRejected) forget(ownUser, attempt.key);
+      const orderExists = isOrderExistsAnswer(error);
+      const settledAsRejected = !orderExists && isDefiniteRejection(error) && (!retry || isNoOrderAnswer(error));
+      if (orderExists || settledAsRejected) forget(ownUser, attempt.key);
       if (own !== generation) return;
       let state: SubmissionState;
-      if (!isDefiniteRejection(error)) {
+      if (orderExists) {
+        state = { phase: 'editing', result: { kind: 'exists', view: orderExistsView(), body: attempt.body } };
+      } else if (!isDefiniteRejection(error)) {
         state = uncertain(attempt, uncertainView(error));
       } else if (retry && !settledAsRejected) {
         // The earlier request is still unresolved: keep its body, key and lock.

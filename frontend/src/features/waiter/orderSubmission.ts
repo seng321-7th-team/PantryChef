@@ -45,13 +45,31 @@ export function isDefiniteRejection(error: unknown): boolean {
  * `422 MENU_ITEM_UNAVAILABLE`. The server claims the key before the menu and stock checks and a
  * failed request stores nothing, so such an answer settles every earlier attempt with the key
  * (API contract 0.3.0, #158). Other answers to a Retry are inconclusive, and `422
- * IDEMPOTENCY_KEY_REUSED` means an order exists.
+ * IDEMPOTENCY_KEY_REUSED` means an order exists (see `isOrderExistsAnswer`).
  */
 export function isNoOrderAnswer(error: unknown): boolean {
   return (
     error instanceof ApiProblemError &&
     ((error.status === 409 && error.code === 'INSUFFICIENT_STOCK') || (error.status === 422 && error.code === 'MENU_ITEM_UNAVAILABLE'))
   );
+}
+
+/**
+ * `422 IDEMPOTENCY_KEY_REUSED`: an order already exists for the key, created with a different body
+ * (API contract, "Duplicate-request protection"). Nothing is left to send for this key.
+ */
+export function isOrderExistsAnswer(error: unknown): boolean {
+  return error instanceof ApiProblemError && error.status === 422 && error.code === 'IDEMPOTENCY_KEY_REUSED';
+}
+
+export function orderExistsView(): OutcomeView {
+  return {
+    title: 'An order already exists for this send',
+    detail:
+      'The server already has an order for it, possibly with different dishes. Nothing new was sent. Check Orders before you take it again.',
+    code: 'IDEMPOTENCY_KEY_REUSED',
+    lines: [],
+  };
 }
 
 /** scr-02b and the other definite rejections of a first send: it created nothing, the draft stays editable. */

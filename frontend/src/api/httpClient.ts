@@ -1,5 +1,6 @@
 import { ApiProblemError, NetworkError, RequestAbortedError, UnexpectedResponseError } from './errors';
 import type { Problem } from './types';
+import { trimTrailingSlashes } from '../trimTrailingSlashes';
 
 export interface HttpClientOptions {
   /** Base path of the API, for example "/v1". */
@@ -59,7 +60,7 @@ function mediaType(response: Response): string {
 }
 
 export function createHttpClient(options: HttpClientOptions): HttpClient {
-  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const baseUrl = trimTrailingSlashes(options.baseUrl);
   const fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
 
   async function request<T>(

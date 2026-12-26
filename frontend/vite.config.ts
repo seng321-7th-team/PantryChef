@@ -44,7 +44,8 @@ export default defineConfig(({ command, mode }) => ({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
-      reporter: ['text', 'json-summary', 'html'],
+      // lcov.info is for SonarQube (S4-30), with paths from the repository root.
+      reporter: ['text', 'json-summary', 'html', ['lcovonly', { projectRoot: '..' }]],
       reportsDirectory: './coverage',
       thresholds: {
         lines: 50,

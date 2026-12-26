@@ -2,7 +2,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { signTestToken } from '../../test/support/auth-fixtures';
+import { signTestToken, TOKEN_CLAIMS_ACCOUNTS } from '../../test/support/auth-fixtures';
+import { AccountAccessService } from '../auth/account-access.service';
 import { reachableKysely } from '../../test/support/fake-kysely';
 import { AppModule } from '../app.module';
 import { configureApp } from '../app.setup';
@@ -39,6 +40,8 @@ describe('OrderStatusController (HTTP)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(KYSELY)
       .useValue(reachableKysely())
+      .overrideProvider(AccountAccessService)
+      .useValue(TOKEN_CLAIMS_ACCOUNTS)
       .overrideProvider(OrderStatusService)
       .useValue({ updateStatus })
       .compile();
@@ -118,6 +121,21 @@ describe('OrderStatusController (HTTP)', () => {
     expect(response.status).toBe(200);
     expect(response.headers['idempotent-replayed']).toBe('true');
     expect(response.body).toEqual(ORDER);
+  });
+
+  /** What Express and Node add to every JSON answer; none of them comes from the controller. */
+  const TRANSPORT_HEADERS = ['connection', 'content-length', 'content-type', 'date', 'etag'];
+
+  it.each<[string, boolean, string[]]>([
+    ['the first request', false, []],
+    ['a replay', true, ['idempotent-replayed']],
+  ])('sends no header besides Idempotent-Replayed on %s', async (_case, replayed, own) => {
+    updateStatus.mockResolvedValue(ok(replayed));
+
+    const response = await patch({ headers: { 'Idempotency-Key': KEY } });
+
+    expect(response.status).toBe(200);
+    expect(new Set(Object.keys(response.headers))).toEqual(new Set([...TRANSPORT_HEADERS, ...own]));
   });
 
   it.each<Role>(['WAITER', 'CHEF', 'MANAGER'])('lets %s reach the service: the target decides the role check', async (role) => {
