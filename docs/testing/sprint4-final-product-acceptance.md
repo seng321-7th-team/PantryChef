@@ -3,8 +3,8 @@
 **Task:** S4-05 (#285)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Beyzanur Alpay
-**Version:** 0.2
-**Date:** 25 December 2026
+**Version:** 0.3
+**Date:** 26 December 2026
 **Status:** Acceptance review candidate - independent QA approval pending
 
 ## 1. Purpose and Scope
@@ -121,7 +121,7 @@ separately identified supporting QA evidence.
 | PO-AC-08 Manager workflows | Ingredient creation, zero stock, invalid name, opening stock, duplicate opening stock, negative stock, menu creation, invalid recipe quantity, versioning and preserved order snapshot verified; broader variants rely on supporting QA/component evidence | PASS for targeted checks; wider case reconciliation pending QA |
 | PO-AC-09 Low stock and operation history | E2E 51-alert pagination/restock passed; additional history actor, timestamps and late cancellation audit verified | PASS within verified scope |
 | PO-AC-10 MVP scope compliance | Approved requirements baseline, original scope and S4-04 UI evidence reviewed; Final additions assessed separately below | PASS for scope reconciliation |
-| PO-AC-11 Findings and gaps | Findings updated with manual RC observations and PO dispositions | PENDING remaining mandatory-scope confirmation |
+| PO-AC-11 Findings and gaps | Findings reconciled with additional native browser, responsive and conditional sign-out evidence in Section 13 | PENDING remaining mandatory Q02 scope and independent QA confirmation |
 | PO-AC-12 Final results and reviewer approval | Candidate results documented; independent QA gate and review not yet complete | PENDING |
 
 The assessments above do not assert that every negative
@@ -305,14 +305,14 @@ during the freeze.
 
 | Finding | Impact / severity | Owner | Evidence and disposition |
 | --- | --- | --- | --- |
-| F-01 UI responsive/keyboard scope | Medium verification limitation | PO / Frontend / QA | Responsive application-file equivalence confirmed; two prior PO keyboard checks passed. Exhaustive accessibility verification not established. PO proposes scoped non-blocking disposition, conditional on QA confirming that no mandatory accessibility or responsive checks remain outstanding |
+| F-01 UI responsive/keyboard scope | Medium verification limitation | PO / Frontend / QA | Additional exact-RC native Chrome and Firefox observations, Staff responsive checks and partial keyboard evidence recorded in Section 13. Mandatory Q02 coverage remains subject to reconciliation; no unconditional non-blocking disposition granted |
 | F-02 Additional recovery states | Previously high verification gap | PO / QA | Four prior targeted visual scenarios independently confirmed; RC lost-response E2E passed. Scope limitations preserved |
 | F-03 History/audit | Medium | PO / Technical Lead | Prior evidence confirmed; RC targeted stock history and audit PASS. Additional manual audit observation recorded in Section 12 |
 | F-04 Requirements freeze | Resolved dependency | PO | Approved requirements freeze v1.0, PR #339 |
 | F-05 Dependency advisories | Previously undetermined | Technical Lead / DevOps | PO accepts non-blocking disposition: exact RC production audit reports zero vulnerabilities; 19 development advisories remain documented |
 | F-06 Screenshot publication | Resolved | PO | Published S4-04 evidence retained |
 | F-07 LAN verification | Medium verification limitation | PO / DevOps | Existing iPhone/Safari Waiter workflow evidence accepted within its original scope. Other mobile role/browser combinations not independently verified |
-| F-08 Independent RC quality gate | Release decision dependency | QA / PO | #301 QA HOLD acknowledged; PO feedback provided on 25 December. Formal review and remaining scope reconciliation pending |
+| F-08 Independent RC quality gate | Release decision dependency | QA / PO | #301 QA HOLD acknowledged. Updated QA assessment at 086d886 and review of PR #358 addressed through Section 13. B03 and formal independent QA approval remain pending |
 | F-09 Final release and package | Delivery dependency | DevOps / PO | Exact final release SHA, tag, reports and S4-07 authorization remain pending |
 
 No release-blocking application defect was identified in
@@ -333,7 +333,7 @@ and audit observations are recorded in Section 12.
 
 F-01 remains conditional on confirmation that no mandatory
 accessibility or responsive checks are outstanding.
-Conditional sign-out confirmation coverage is not established.
+At the 25 December checkpoint, conditional sign-out confirmation coverage was not established. See Section 13.4 for the 26 December automated verification and remaining scope limitations.
 
 No mandatory security, authorization, data-integrity or
 acceptance requirement is waived.
@@ -509,3 +509,178 @@ QA matrix totals.
 QA HOLD and independent review requirements remain applicable.
 No unconditional product acceptance or release authorization
 is granted by this update.
+
+## 13. Additional RC Evidence and QA Review Response - 26 December 2026
+
+Owner: Burcu Ucuk (Product Owner).
+
+Exact RC: 433090b5889fe8b30b52ea3088033ca9344c2582.
+
+The detached RC worktree was verified clean before and after
+the targeted automated execution. The existing isolated
+S4-05 Docker stack was healthy. No application source changes
+were made.
+
+### 13.1 Native Browser Environment
+
+| Property | Observed value |
+| --- | --- |
+| Host | Windows 11 26H2 |
+| Google Chrome Stable | 159.0.8154.113, 64-bit |
+| Installed Mozilla Firefox | 162.0.2 |
+| Frontend | http://localhost:18084 |
+| Compose project | pantrychef-s405-285 |
+| Verification date | 26 December 2026 |
+
+Native browser observations are distinct from the
+Playwright-managed Chromium and Firefox executions in CI.
+Chrome Stable channel was confirmed from chrome://version.
+Firefox version was recorded from about:support.
+
+### 13.2 Native Firefox Critical Role Observations
+
+| Scenario | Observed result | Assessment |
+| --- | --- | --- |
+| Manager inventory | Stock balances readable | Scoped PASS |
+| Manager Orders and Audit | Screens and records accessible | Scoped PASS |
+| Manager Staff | Filters, pagination and Manage controls reported functional | Scoped PASS |
+| Manager self-deactivation | Own-account deactivation unavailable | Scoped PASS |
+| Waiter order creation | One Tomato Soup, table QA26-FF, submitted successfully | PASS |
+| Chef lifecycle | Preparing and Ready transitions reported successful | PASS |
+| Manager stock readback | Tomato on-hand 29400 g, reserved 0 g, available 29400 g | Scoped PASS |
+| Negative role access | Waiter denied direct access to #/manager/staff | PASS |
+| Keyboard interaction | Partial Tab-based interaction during role workflows | Partial coverage |
+
+The role-denial screen explicitly identified the signed-in
+Waiter role and stated that the screen was unavailable.
+
+The final Tomato balances are consistent with the stock
+invariant. No immediate pre-order stock baseline was recorded
+for this manual run; therefore the readback alone does not
+establish the exact consumption delta.
+
+### 13.3 Staff Responsive and Keyboard Observations
+
+| Check | Observed result | Assessment |
+| --- | --- | --- |
+| Chrome 375 x 812 | Staff cards, filters and Manage controls readable; no visible horizontal overflow | Scoped PASS |
+| Chrome 375 x 812 Manage | Dialog fits viewport; self-deactivation disabled with explanatory message | Scoped PASS |
+| Chrome 375 x 812 pagination | 31 accounts across two pages; Next and Previous verified | PASS |
+| Chrome 768 x 1024 | Staff layout readable; long usernames wrap; no visible horizontal overflow | Scoped PASS |
+| Chrome 768 x 1024 Manage | Dialog fits viewport; self-deactivation disabled | Scoped PASS |
+| Chrome 768 x 1024 pagination | Separate complete navigation sequence not confirmed | Not established |
+| Staff keyboard navigation | Tab navigation, visible focus and Enter activation reported successful | Scoped PASS |
+| Dialog keyboard dismissal | Dismissal reported successful | Scoped PASS |
+| Complete focus trap and restoration | Not independently established for Staff dialog | Pending |
+
+These are browser viewport observations, not exhaustive
+physical-device or accessibility certification.
+
+### 13.4 Conditional Sign-out Verification
+
+The exact-RC SessionShell implementation distinguishes
+normal editing from an order submission that is in progress
+or whose outcome is unclear.
+
+Normal sign-out does not require a confirmation dialog.
+Confirmation is required while an order is being sent or
+its submission outcome remains unclear.
+
+The normal Manager logout observed on 25 December is
+therefore consistent with the implemented conditional
+behavior rather than evidence of a missing dialog.
+
+Targeted execution:
+
+- File: frontend/src/session/SessionShell.test.tsx
+- Command: npm.cmd test -- src/session/SessionShell.test.tsx --reporter=verbose
+- Node.js: 26.14.0
+- npm: 11.21.3
+- Vitest: 5.1.1
+- Test files: 1/1 PASS
+- Tests: 53/53 PASS
+- Duration: 15.08 seconds
+- Execution start: 14:16:12 TRT
+
+| Relevant scenario | Result |
+| --- | --- |
+| Unclear submission prompts confirmation; Sign out anyway clears the attempt | PASS |
+| Stay preserves the session and unclear order | PASS |
+| Simulated browser dialog closure follows Stay behavior | PASS |
+| In-progress submission prompts confirmation | PASS |
+| No in-progress or unclear submission signs out directly | PASS |
+| Session expiry preserves the unclear order | PASS |
+| Restored session displays the user's own unclear order | PASS |
+| Different user cannot see the previous user's unclear order | PASS |
+
+These are automated component/session tests using simulated
+API responses. The dialog-close test does not constitute a
+physical Escape-key browser execution.
+
+Earlier S4-04 targeted recovery-state visual evidence remains
+applicable only within its recorded revision and scope.
+
+A new native-browser execution of the conditional confirmation
+dialog on the exact RC was not performed. Independent QA
+must determine whether the combined automated and prior
+visual evidence satisfies the approved mandatory scope.
+
+### 13.5 Q02 / NFR-09, NFR-10 and NFR-13 Evidence Mapping
+
+| Required area | Available evidence | Remaining limitation |
+| --- | --- | --- |
+| Stable Chrome critical role journeys | Sections 11 and 12; prior S4-04 and S4-41 evidence; native Chrome observations | Complete native Chrome matrix not independently rerun |
+| Installed Firefox critical role journeys | Section 13.2, exact RC | Targeted success and denial observations; full matrix not executed |
+| Waiter, Chef and Manager success paths | Exact-RC E2E lifecycle and native role observations | Scoped verification |
+| Role denial | Exact-RC E2E/API evidence and native Firefox direct-route denial | Full native negative-role matrix not rerun |
+| Insufficient stock | Exact-RC E2E shortage and exact-stock scenarios in Section 11; CI #1010 | Separate native-browser shortage presentation not established |
+| Stale state and recovery | Exact-RC polling and lost-response E2E; prior S4-04 recovery-state evidence | Full native stale-state presentation coverage not established |
+| Keyboard-only critical journeys | Prior S4-04 observations, Staff checks and partial Firefox keyboard interaction | Complete keyboard-only role journeys not established |
+| Staff at 375 and 768 px | Section 13.3 and prior responsive evidence | Complete 768 px pagination sequence not confirmed |
+| Conditional sign-out | Section 13.4 and prior recovery-state visual evidence | Independent QA scope confirmation pending |
+
+Supporting references:
+
+- [Final acceptance matrix](final-acceptance-matrix.md)
+- [Automated browser regression](final-e2e-testing.md)
+- [Exact RC CI #1010](https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571)
+- [S4-04 UI acceptance PR #338](https://github.com/seng321-7th-team/PantryChef/pull/338)
+- [S4-41 smoke evidence](https://github.com/seng321-7th-team/PantryChef/issues/261)
+- [Updated independent QA assessment](https://github.com/seng321-7th-team/PantryChef/pull/344#issuecomment-8068752717)
+- [Independent review of v0.2](https://github.com/seng321-7th-team/PantryChef/pull/358#pullrequestreview-6508456019)
+
+The exact-RC CI browser results remain 11/11 Chromium
+and 11/11 Firefox. The new 53 component/session test
+executions are a separate targeted rerun and are not added
+to the number of distinct Final acceptance matrix cases.
+
+### 13.6 Updated PO Disposition - 26 December 2026
+
+The additional evidence strengthens confidence in the
+critical role journeys, responsive Staff layout and
+conditional sign-out behavior.
+
+No new application defect was identified within the
+executed scope.
+
+F-01 remains a verification limitation. The PO does not
+classify outstanding mandatory Q02 checks as optional.
+Any optional limitation accepted subsequently must have
+its impact and acceptance rationale explicitly recorded.
+
+The remaining limitation is incomplete evidence of full
+native-browser and keyboard-only coverage, rather than
+a demonstrated failure of the executed role workflows.
+
+PO-AC-11 remains pending mandatory-scope reconciliation.
+PO-AC-12 remains pending independent QA approval and
+the final dated Product Owner decision.
+
+B03 and QA HOLD remain open.
+
+The PO requests independent review of this v0.3 evidence,
+including confirmation of which mandatory checks remain
+outstanding. No mandatory requirement is waived.
+
+No unconditional product acceptance, Final release merge,
+release tag or S4-07 package authorization is granted.
