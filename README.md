@@ -40,8 +40,8 @@ The Final release is the complete product: the Sprint 3 MVP with staff administr
 | Final product acceptance, package authorization | Burcu Ücük | [#285](https://github.com/seng321-7th-team/PantryChef/issues/285), [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
 | Task register, RACI, dependency matrix and working agreement | Bilgesu Nacak | [`sprint4-task-register.md`](docs/sprint4-task-register.md), [`sprint4-raci.md`](docs/sprint4-raci.md), [`sprint4-dependency-matrix.md`](docs/sprint4-dependency-matrix.md), [`sprint4-working-agreement.md`](docs/sprint4-working-agreement.md) |
 | Final demo and test data | Bilgesu Nacak | [`sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md), [`backend/src/seed/`](backend/src/seed) |
-| Meeting notes, progress and blockers, jury demo runbook | Bilgesu Nacak | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263), [#264](https://github.com/seng321-7th-team/PantryChef/issues/264), [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
-| Consistency and contribution audit, submission package | Bilgesu Nacak | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277), [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
+| Meeting notes, progress and blockers, jury demo runbook | Bilgesu Nacak | [`sprint4-meeting-notes.md`](docs/sprint4-meeting-notes.md), [`sprint4-progress-impediments.md`](docs/sprint4-progress-impediments.md), [`sprint4-jury-demo-runbook.md`](docs/sprint4-jury-demo-runbook.md) |
+| Consistency and contribution audit, submission package | Bilgesu Nacak | [`sprint4-deliverables-consistency-review.md`](docs/sprint4-deliverables-consistency-review.md), [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md), [`sprint4-submission.md`](docs/sprint4-submission.md) |
 | OpenAPI contract v0.5.1 | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`api/README.md`](api/README.md) |
 | Staff administration API and account checks on every request | Ayşe Dural | [`backend/src/users/`](backend/src/users), [`backend/src/auth/`](backend/src/auth) |
 | API compatibility with the contract, shared validation and negative authorization tests | Ayşe Dural | [`backend/test/negative-authorization.spec.ts`](backend/test/negative-authorization.spec.ts), [`backend/src/common/`](backend/src/common) |
@@ -52,7 +52,8 @@ The Final release is the complete product: the Sprint 3 MVP with staff administr
 | PostgreSQL integration regression | Beyzanur Alpay | [`final-integration-regression.md`](docs/testing/final-integration-regression.md), [`backend/test/integration/`](backend/test/integration) |
 | Browser E2E tests with Playwright | Beyzanur Alpay | [`final-e2e-testing.md`](docs/testing/final-e2e-testing.md), [`frontend/e2e/`](frontend/e2e) |
 | Performance verification | Beyzanur Alpay | [`final-performance-verification.md`](docs/testing/final-performance-verification.md), [`tests/performance/`](tests/performance) |
-| Release candidate quality gate, final test reports, QA defense | Beyzanur Alpay | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301), [#302](https://github.com/seng321-7th-team/PantryChef/issues/302), [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
+| Final test reports and traceability index | Beyzanur Alpay | [`final-test-reports.md`](docs/testing/final-test-reports.md) |
+| Release candidate quality gate, QA defense | Beyzanur Alpay | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301), [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
 | Start with one Docker Compose command | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [Run everything with Docker](#run-everything-with-docker) |
 | SonarQube analysis and export | Emre Boz | [`sonarqube.md`](docs/devops/sonarqube.md), [`sonar-report.mjs`](.github/scripts/sonar-report.mjs) |
 | Ingredient name and unit in the stock history API, stable inventory order, recipe idempotency | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/catalog/recipes/`](backend/src/catalog/recipes) |
