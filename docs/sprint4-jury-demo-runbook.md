@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- Version: 0.9
+- Version: 0.10
 - Date: December 26, 2026
 - Status: Draft — reviewer findings reconciled; Final verification and formal approval pending
 - Owner: Bilgesu Nacak
@@ -710,7 +710,7 @@ application scenarios.
 | Architecture defense | PR #341 merged | Full live coverage not independently verified |
 | Individual presentations | 6/6 completed | Exact segment durations not recorded |
 | Teams meeting recording | Captured | Restricted internal rehearsal evidence |
-| Dedicated fallback video | Pending delivery by Tugce (S4-42, #262) | Video availability, recorded revision and playback verification pending |
+| Dedicated fallback video | Recording linked in #262 by Tugce; revision fc4cb47 | Independent playback and exact Final-tag comparison pending |
 | Official jury duration | Not confirmed | Proposed speaking times remain provisional |
 
 The dedicated fallback demonstration video is
@@ -727,6 +727,27 @@ The actual jury presentation has not yet occurred.
 Formal QA, Product Owner acceptance and exact Final
 release verification remain separate activities.
 
+### 12.6.2 December 26 — Dedicated Demo Recording Update
+
+Tugce reported successful execution of scenarios A,
+B and C on revision fc4cb47 using Docker Compose
+and an isolated jury database.
+
+Reported opening Tomato stock: 1000/0/1000 g.
+Reported closing Tomato stock: 400/0/400 g
+(physical/reserved/available).
+
+A dedicated 4-minute 12-second recording is linked
+in the following evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/issues/262#issuecomment-8093008791
+
+This recording concerns the separate December 26
+verification, not the December 25 team rehearsal.
+
+Independent playback verification and comparison
+against the eventual Final release tag remain pending.
+
 ### 12.7 Rehearsal Activity Tracking
 
 | Activity | Recorded status |
@@ -742,7 +763,7 @@ release verification remain separate activities.
 | Verify detailed actual per-step and final stock measurements | Pending supporting evidence |
 | Confirm additional Final feature demonstrations | Pending evidence |
 | Confirm architectural defense coverage | Pending evidence |
-| Verify dedicated fallback recording | Pending evidence |
+| Verify dedicated fallback recording | Recording reported and linked in #262; independent playback and Final-tag verification pending |
 | Confirm official jury presentation duration | Pending |
 | Obtain independent reviewer approval | Pending |
 
@@ -845,7 +866,7 @@ of runbook v0.8 at revision 2ea49c5.
 | AC-06 | Approved Final product scope coverage | Partially supported | Section 8 defines approved feature coverage. Core scenarios reported PASS; additional feature demonstration evidence remains pending. |
 | AC-07 | Architecture, testing, CI, Docker and SonarQube evidence | Supported for presentation planning | Sections 9-10 and 16 identify supporting evidence. Actual rehearsal coverage and exact Final evidence remain separate. |
 | AC-08 | Architectural defense question bank | Supported | Section 9 contains 18 questions; architecture defense PR #341 provides additional evidence. |
-| AC-09 | Local and recorded fallback plans | Supported for planning | Section 11 documents fallback strategies. Dedicated fallback recording availability remains unverified. |
+| AC-09 | Local and recorded fallback plans | Supported; recording linked | Section 11 and #262. Recording revision fc4cb47; independent playback and exact Final verification pending. |
 | AC-10 | December 25 rehearsal conducted and recorded | Supported | Sections 12.1-12.7; 90-minute Teams meeting, 6/6 attendance, recording captured and 3/3 core scenarios reported PASS. |
 | AC-11 | Findings, corrective actions and outstanding risks | Supported | Sections 13-14 record the audit refresh observation, team disposition and remaining dependencies. No technical correction is claimed. |
 | AC-12 | Actual jury status distinguished from rehearsal | Supported | Sections 12 and 15 distinguish completed internal rehearsal from the jury presentation, which has not yet occurred. |
@@ -957,3 +978,4 @@ verification, playback validation or formal approval.
 | 0.7 | December 25, 2026 | Record actual team rehearsal, individual dry run, findings and remaining verification dependencies |
 | 0.8 | December 25, 2026 | Reconcile presenter-confirmed runtime, fixture baseline, scenario outcomes and independent RC source comparison |
 | 0.9 | December 26, 2026 | Reconcile 13 acceptance criteria, observed stock evidence boundaries, additional demonstration coverage, architecture and fallback video ownership following independent review |
+| 0.10 | December 26, 2026 | Reconcile dedicated demo recording and revision verification boundaries |
