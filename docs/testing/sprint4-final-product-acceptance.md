@@ -3,9 +3,9 @@
 **Task:** S4-05 (#285)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Beyzanur Alpay
-**Version:** 0.5
+**Version:** 0.6
 **Date:** 26 December 2026
-**Status:** Acceptance review candidate - independent QA approval pending
+**Status:** Designated RC accepted by Product Owner - Final release and submission authorization pending
 
 ## 1. Purpose and Scope
 
@@ -940,7 +940,7 @@ order #11 from Section 14.3 was Cancelled.
 | Finding | Frontend/backend order-line quantity-limit mismatch |
 | Severity | Low - usability |
 | Classification | Accepted non-blocking limitation |
-| Responsible owner | Frontend Lead - Tugce Cevik |
+| Responsible owner | Implementation & Integration Engineer - Tugce Cevik |
 | Affected scope | Waiter order entry and API quantity validation |
 | Impact | Frontend can allow a quantity above the API maximum of 50 when sufficient stock exists |
 | Backend protection | Invalid submission is rejected; no inventory is reserved |
@@ -1016,3 +1016,125 @@ remain preserved.
 
 No Final release or S4-07 submission authorization
 is granted by this update.
+
+## 16. Formal Product Owner Acceptance - 26 December 2026
+
+### 16.1 Independent Review and QA Gate
+
+The Product Owner has reviewed the completed independent
+QA assessment and the applicable acceptance evidence.
+
+| Evidence | Final RC disposition |
+| --- | --- |
+| PO acceptance v0.5, abe1587 | Independently approved by Beyzanur Alpay |
+| RC QA assessment, 48f6335 | Independently approved by Burcu Ucuk |
+| F-01 / Q02 | RESOLVED |
+| B03 | RESOLVED |
+| Conditional sign-out | RESOLVED |
+| B04 recovery and environment | RESOLVED |
+| RC CI #1010 | 8/8 PASS |
+| Backend unit-only coverage | 83.04%, required minimum 50% |
+| RC Sonar Quality Gate | PASS |
+| QA recommendation | RC PASS / GO |
+| S4-04 independent acceptance | Confirmed by Tugce Cevik |
+
+Review references:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/358#pullrequestreview-6516558788
+- https://github.com/seng321-7th-team/PantryChef/pull/344#pullrequestreview-6516761029
+- https://github.com/seng321-7th-team/PantryChef/pull/344#issuecomment-8101278723
+- https://github.com/seng321-7th-team/PantryChef/pull/358#issuecomment-8101155607
+
+QA approved the v0.5 acceptance evidence within its
+documented scope and limitations. The updated QA assessment
+at 48f6335 records B03 resolved and AC1-AC6 evidenced.
+
+The Implementation & Integration Engineer confirmed
+formal S4-04 acceptance and ownership of the quantity-limit
+follow-up. Section 15.3 has been corrected to reflect
+the official project role.
+
+### 16.2 Final Sprint 3 Regression Acceptance Reconciliation
+
+This register supersedes the earlier candidate assessments
+in Section 5 without altering historical observations.
+
+| Criterion | Final RC disposition |
+| --- | --- |
+| PO-AC-01 | PASS - environment and baseline |
+| PO-AC-02 | PASS within verified authorization scope |
+| PO-AC-03 | PASS - Waiter-only order creation |
+| PO-AC-04 | PASS - atomic reservation and shortage |
+| PO-AC-05 | PASS - exactly-once consumption |
+| PO-AC-06 | PASS - Ready transition |
+| PO-AC-07 | PASS - cancellation rules |
+| PO-AC-08 | PASS within targeted PO and supporting QA scope |
+| PO-AC-09 | PASS within verified low-stock and history scope |
+| PO-AC-10 | PASS - approved MVP scope reconciliation |
+| PO-AC-11 | PASS - findings disposition and mandatory Q02 reconciliation |
+| PO-AC-12 | PASS - documented results, independent evidence approval and dated PO decision |
+
+All twelve original PO acceptance criteria are accepted
+within the combined documented verification scope.
+
+This decision does not assert that every individual test
+variant was independently rerun by the Product Owner.
+Supporting QA, CI and component evidence remains separately
+attributed.
+
+### 16.3 Final Requirements and Findings
+
+The newly approved Final requirements remain separately
+recorded in Section 6.
+
+The Product Owner accepts the applicable Final functional
+requirements and business rules within the documented
+verification scope, supported by the independent RC QA
+assessment and the additional evidence in Sections 12-15.
+
+The quantity-limit inconsistency remains an accepted
+low-severity, non-blocking usability limitation.
+
+The audit panel's lack of live polling remains a known
+non-blocking limitation.
+
+The previously documented F-05 disposition remains
+applicable. No unresolved mandatory RC verification
+blocker or gate exception is recorded.
+
+No unexecuted scenario is represented as a successful
+independent execution. No application defect is described
+as corrected without implementation and retest evidence.
+
+### 16.4 Dated Product Owner Decision
+
+- Decision date: 26 December 2026.
+- Product Owner: Burcu Ucuk.
+- Designated RC: 433090b5889fe8b30b52ea3088033ca9344c2582.
+- Independent QA evidence approval: abe1587.
+- Independently approved RC QA assessment: 48f6335.
+- Decision: RC ACCEPTED - PRODUCT OWNER APPROVAL.
+
+The Product Owner accepts the designated RC against
+the approved Sprint 3 regression baseline and applicable
+Final requirements within the documented verification scope.
+
+The earlier QA HOLD is superseded for this RC by the
+independently reviewed RC PASS / GO recommendation.
+
+This decision supports progression to the controlled
+Final release process, subject to the remaining release
+integration and verification prerequisites.
+
+The Final tag, exact Final SHA, post-merge CI, Final
+Sonar evidence, source archive and package integrity
+remain subject to separate verification.
+
+S4-07 submission authorization under #289 is not granted
+by this decision.
+
+The v0.6 decision record is submitted for independent
+review confirmation before closing S4-05.
+
+No application code has been changed. The Sprint 3
+release and historical verification records are preserved.
