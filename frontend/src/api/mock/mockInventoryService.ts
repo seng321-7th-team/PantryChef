@@ -37,7 +37,7 @@ function pageOf<T>(rows: T[], query: { page: number; size: number }): { items: T
 }
 
 /**
- * In-memory stand-in for `GET /inventory` and `GET /inventory/movements`. It applies the contract's
+ * In-memory stand-in for `GET /inventory`, `GET /inventory/movements` and the low-stock alerts. It applies the contract's
  * filters (`active`, `lowStock`; movement `ingredientId`, `orderId`, `type`, `from`, `to`) before
  * paging and keeps the rows in the given order; movements are returned newest first. It doesn't model
  * reservations or adjustments, and its answers are not evidence of the real API.
@@ -58,6 +58,12 @@ export function createMockInventoryService(options: MockInventoryServiceOptions)
           (query.lowStock !== true || (item.ingredientActive && item.lowStock)),
       );
       return pageOf(rows, query);
+    },
+
+    async listLowStockAlerts(requestOptions?: RequestOptions) {
+      await wait(latency, requestOptions?.signal);
+      const rows = items.filter((item) => item.ingredientActive && item.lowStock).sort((a, b) => a.available - b.available);
+      return { items: structuredClone(rows), generatedAt: new Date().toISOString() };
     },
 
     async listMovements(query: ListMovementsQuery, requestOptions?: RequestOptions) {

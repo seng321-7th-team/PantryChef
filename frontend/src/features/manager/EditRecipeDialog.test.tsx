@@ -179,6 +179,7 @@ describe('Edit recipe (http mode)', () => {
         return { items, page: { number: 1, size: query.size, totalItems: items.length, totalPages: 1 } };
       },
       listMovements: () => Promise.reject(new Error('not used')),
+      listLowStockAlerts: () => Promise.reject(new Error('not used')),
     };
     const { service, failNext } = services({ inventory });
     const { user, dialog } = await openEditor(service, inventory);
@@ -304,6 +305,7 @@ describe('S3-05 ingredient list availability', () => {
         () => new Promise<Awaited<ReturnType<InventoryService['listInventory']>>>(() => {}),
       ),
       listMovements: () => Promise.reject(new Error('not used')),
+      listLowStockAlerts: () => Promise.reject(new Error('not used')),
     };
 
     const { service } = services({ inventory });
@@ -337,6 +339,7 @@ describe('S3-05 ingredient list availability', () => {
         throw new NetworkError();
       }),
       listMovements: () => Promise.reject(new Error('not used')),
+      listLowStockAlerts: () => Promise.reject(new Error('not used')),
     };
 
     const { service } = services({ inventory });

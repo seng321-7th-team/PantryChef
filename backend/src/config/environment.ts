@@ -1,3 +1,5 @@
+import { readVariableOrFile } from './file-variable';
+
 /**
  * Environment variables read by the API. Validated once at startup so that a
  * missing or malformed value stops the process with a readable message instead
@@ -50,12 +52,25 @@ function readPort(raw: unknown, problems: string[]): number {
   return port;
 }
 
+/** Trimmed value from the variable or its `_FILE`, or null when the file cannot be read. */
+function readText(raw: Record<string, unknown>, name: string, problems: string[]): string | null {
+  try {
+    return readVariableOrFile(raw, name).trim();
+  } catch {
+    problems.push(`${name}_FILE points to a file that cannot be read.`);
+    return null;
+  }
+}
+
 /**
  * Messages name the variable and the rule only. They never repeat the value or
  * any part of it, so a misconfigured secret does not end up in logs.
  */
-function readJwtSecret(raw: unknown, problems: string[]): string {
-  const secret = typeof raw === 'string' ? raw.trim() : '';
+function readJwtSecret(raw: Record<string, unknown>, problems: string[]): string {
+  const secret = readText(raw, 'JWT_SECRET', problems);
+  if (secret === null) {
+    return '';
+  }
   if (secret === '') {
     problems.push(
       `JWT_SECRET is required: a random value of at least ${MIN_JWT_SECRET_BYTES} bytes. ` +
@@ -86,24 +101,24 @@ function readJwtExpiresIn(raw: unknown, problems: string[]): number {
 export function validateEnvironment(raw: Record<string, unknown>): EnvironmentVariables {
   const problems: string[] = [];
 
-  const databaseUrl = typeof raw.DATABASE_URL === 'string' ? raw.DATABASE_URL.trim() : '';
+  const databaseUrl = readText(raw, 'DATABASE_URL', problems);
   if (databaseUrl === '') {
     problems.push(
       'DATABASE_URL is required, for example postgresql://user:password@localhost:5432/pantrychef.',
     );
-  } else if (!POSTGRES_URL.test(databaseUrl)) {
+  } else if (databaseUrl !== null && !POSTGRES_URL.test(databaseUrl)) {
     problems.push('DATABASE_URL must start with postgres:// or postgresql://.');
   }
 
   const port = readPort(raw.PORT, problems);
-  const jwtSecret = readJwtSecret(raw.JWT_SECRET, problems);
+  const jwtSecret = readJwtSecret(raw, problems);
   const jwtExpiresIn = readJwtExpiresIn(raw.JWT_EXPIRES_IN_SECONDS, problems);
 
   if (problems.length > 0) {
     throw new EnvironmentValidationError(problems);
   }
   return {
-    DATABASE_URL: databaseUrl,
+    DATABASE_URL: databaseUrl ?? '',
     PORT: port,
     JWT_SECRET: jwtSecret,
     JWT_EXPIRES_IN_SECONDS: jwtExpiresIn,

@@ -65,7 +65,7 @@ function unclear(title: string, error: unknown): EditFailure {
     reload: true,
     notice: {
       title,
-      detail: 'No clear answer came back. The stock levels were loaded again: check the ingredient before you try again.',
+      detail: 'No clear answer came back. A stock refresh has been requested. Check the current ingredient details before you try again.',
       code: error instanceof ApiProblemError ? error.code : undefined,
     },
   };

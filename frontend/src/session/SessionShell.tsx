@@ -9,6 +9,8 @@ import { createHttpInventoryService } from '../api/httpInventoryService';
 import { createHttpMenuService } from '../api/httpMenuService';
 import { createHttpOrdersService } from '../api/httpOrdersService';
 import { createHttpRecipesService } from '../api/httpRecipesService';
+import { createHttpUsersService } from '../api/httpUsersService';
+import type { UsersService } from '../api/usersService';
 import type { IngredientsService } from '../api/ingredientsService';
 import type { InventoryService } from '../api/inventoryService';
 import type { MenuService } from '../api/menuService';
@@ -25,7 +27,7 @@ import {
   type OrderSubmissionStoreOptions,
 } from '../features/waiter/orderSubmissionStore';
 import { PageContent, type IngredientsDeps } from '../navigation/PageContent';
-import { href, parseRoute, ROLE_NAV, startPath, type PageId, type Route, type RoleNav } from '../navigation/routes';
+import { href, parseRoute, ROLE_NAV, startPath, type Route } from '../navigation/routes';
 import { useHashRoute } from '../navigation/useHashRoute';
 import { canLateCancel as mayLateCancel } from './canLateCancel';
 import { safeReturnPath } from './returnPath';
@@ -53,6 +55,7 @@ interface Services {
   ingredients: IngredientsService | null;
   recipes: RecipesService;
   auditLog: AuditLogService;
+  users: UsersService;
 }
 
 /**
@@ -100,26 +103,14 @@ function createServices({ apiBaseUrl, fetchImpl, tokenStore, submissionOptions }
     ingredients: createIngredientsService('http', clientOptions),
     recipes: createHttpRecipesService(clientOptions),
     auditLog: createHttpAuditLogService(clientOptions),
+    users: createHttpUsersService(clientOptions),
   };
-}
-
-/**
- * Screens of the demo that are not part of the Sprint 3 MVP API, so http mode neither lists nor
- * opens them. Staff management is login-only in the MVP (#124 option A): there is no users API
- * until the Final stage. The mock demo keeps the screen.
- */
-const NOT_IN_MVP: ReadonlySet<PageId> = new Set<PageId>(['manager-staff']);
-
-/** The role's menu without the screens that http mode doesn't offer. */
-function httpRoleNav(role: Role): RoleNav {
-  const nav = ROLE_NAV[role];
-  return { ...nav, items: nav.items.filter((item) => !NOT_IN_MVP.has(item.page)) };
 }
 
 /** The page to open after sign-in: the intended one if this role may open it, otherwise the role's start page. */
 function landingPath(intended: string | null, role: Role): string {
   const route = intended === null ? null : parseRoute(href(intended));
-  return route?.kind === 'page' && route.role === role && !NOT_IN_MVP.has(route.item.page)
+  return route?.kind === 'page' && route.role === role
     ? (route.sub?.path ?? route.item.path)
     : startPath(role);
 }
@@ -246,7 +237,7 @@ export function SessionShell(props: SessionShellProps) {
   }
 
   const { user } = state;
-  const roleNav = httpRoleNav(user.role);
+  const roleNav = ROLE_NAV[user.role];
   const signOutNow = () => {
     setSignOutWarningFor(null);
     navigate('/');
@@ -301,21 +292,6 @@ export function SessionShell(props: SessionShellProps) {
         />
       </main>
     );
-  } else if (NOT_IN_MVP.has(route.item.page)) {
-    content = (
-      <main className="page">
-        <StateMessage
-          tone="neutral"
-          title="This screen isn't part of this version."
-          detail={`${route.item.title} is planned for the Final stage. In this version, staff accounts and permissions come from the seed data.`}
-          action={
-            <a className="btn btn--outline-quiet state-message__link" href={href(startPath(user.role))}>
-              Go to your start page
-            </a>
-          }
-        />
-      </main>
-    );
   } else {
     // The key remounts a screen when the route changes, so the kitchen board stops polling on leave.
     content = (
@@ -330,6 +306,7 @@ export function SessionShell(props: SessionShellProps) {
           recipes={services.recipes}
           menu={services.menu}
           auditLog={services.auditLog}
+          staff={{ service: services.users, currentUserId: user.id }}
           canLateCancel={canLateCancel}
           mode="http"
         />
@@ -338,7 +315,7 @@ export function SessionShell(props: SessionShellProps) {
   }
 
   const shownPath =
-    route.kind === 'page' && route.role === user.role && !NOT_IN_MVP.has(route.item.page) ? route.item.path : null;
+    route.kind === 'page' && route.role === user.role ? route.item.path : null;
 
   return (
     <>
