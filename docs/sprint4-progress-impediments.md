@@ -186,6 +186,49 @@ No SLA compliance percentage is claimed at this stage.
 | SLA status | Within target, exceeded, pending or unavailable |
 | Evidence | Review or comment permalink |
 
+### 6.4 December 26 — Independent Review SLA Reconciliation
+
+Emre independently reviewed the Sprint 4 monitoring
+records at revision 92af509 and supplied review timing
+measurements covering PRs #278 through #360.
+
+The measurement starts at the formal review request
+or the ready-for-review timestamp, whichever is later.
+Draft preparation time is excluded.
+
+| Metric | Recorded result |
+| --- | --- |
+| Review requests examined | 61 |
+| First response within 12 hours | 45/61 (73.77%) |
+| Decision within 24 hours | 55/61 (90.16%) |
+| Completed decisions exceeding 24 hours | 4 |
+| Outstanding decisions | 2 |
+
+The completed decisions exceeding 24 hours relate to
+PRs #278, #284, #316 and #325.
+
+PRs #354 and #356 remained outstanding at the
+reviewer's measurement checkpoint. PR #356 is
+dependent on the applicable release conditions.
+
+For PR #340, the formal review request at 22:08 UTC
+and approval at 22:31 UTC establish a 23-minute
+review interval.
+
+The detailed request-level timing register and
+measurement evidence are available in the independent
+reviewer's comment:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/293#pullrequestreview-6513995003
+
+These results are attributed to the independent
+reviewer and have not been independently recalculated
+by the document owner.
+
+The recorded results demonstrate SLA monitoring,
+not universal SLA compliance. Outstanding decisions
+and exceeded targets remain explicitly documented.
+
 ## 7. Dependency and Schedule Monitoring
 
 The initial S4-08 dependency analysis identified:
@@ -260,6 +303,45 @@ Confirmed impediments will be recorded using:
 
 Potential risks and reported blockers are maintained
 as separate categories.
+
+### 9.2 December 26 — Impediment Register Reconciliation
+
+The initial Section 9 snapshot is preserved as
+historical evidence. The following items were
+identified through subsequent Sprint 4 records and
+the independent review of PR #293.
+
+| ID | Impediment | Owner / coordination | Status |
+| --- | --- | --- | --- |
+| S4-IMP-01 | Cross-device order requests over plain HTTP (#259) | Tugce / integration team | Resolved through PR #332 |
+| S4-IMP-02 | Deleted SonarQube baseline analysis, reported December 23 at 17:07 UTC (#274) | Emre / Ayse | Corrective work in PR #354; final acceptance pending |
+| S4-IMP-03 | Final QA HOLD affecting product acceptance and release (#344, #358) | Beyzanur / Burcu | Open; mandatory evidence and independent decisions pending |
+
+The HTTP integration impediment was resolved through
+the documented real-browser integration work.
+
+The SonarQube incident has a recorded report time,
+but a separate initial identification timestamp
+and two-hour notification interval have not been
+independently established here.
+
+The QA HOLD remains an active release dependency.
+Its removal requires the applicable independent
+QA and Product Owner acceptance decisions.
+
+Source evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/issues/259
+- https://github.com/seng321-7th-team/PantryChef/pull/332
+- https://github.com/seng321-7th-team/PantryChef/issues/274
+- https://github.com/seng321-7th-team/PantryChef/pull/354
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/358
+- https://github.com/seng321-7th-team/PantryChef/pull/293#pullrequestreview-6513995003
+
+No unverified detection, notification or escalation
+timestamps are inferred. The register does not
+assert universal blocker-notification compliance.
 
 ## 10. PR and Integration Monitoring
 
@@ -362,6 +444,56 @@ PR cards must not be counted as additional primary tasks.
 - Independent reviewer approval: pending.
 
 S4-10 remains In Progress throughout the Final Sprint.
+
+### 15.1 December 26 — Final Progress and Risk Reconciliation
+
+The initial verification status above is retained as a
+historical planning snapshot. Subsequent daily records
+document actual monitoring activities and outcomes.
+
+| Checkpoint | Reconciled outcome |
+| --- | --- |
+| Scope and requirements freeze | Approved requirements freeze; implementation evidence tracked separately |
+| Feature freeze | December 23 coordination and exceptions recorded in Sections 28-29 |
+| Final RC candidate | 433090b; formal exact-RC acceptance pending |
+| Final README | PR #357 merged at 9b2834b |
+| Final Test Reports | PR #345 merged at fc4cb47 |
+| Team rehearsal | December 25, 16:00-17:30 TRT; 6/6 attendees and 3/3 demo scenarios reported PASS |
+| Final audit | December 25 checkpoint: 42 tasks, 28 closed and 14 open; December 26 final review ongoing |
+| QA acceptance | QA HOLD remains applicable |
+| Product Owner acceptance | PR #358 under independent review |
+| Final release tag | Pending authorized release integration |
+| Microsoft Teams submission | Not yet completed or verified |
+
+The following risks remain under active monitoring:
+
+| Risk | December 26 assessment | Coordination owner |
+| --- | --- | --- |
+| S4-RISK-03 | Dependency handoffs progressed through the feature freeze and rehearsal; remaining review and release handoffs are open | Bilgesu / task owners |
+| S4-RISK-05 | Exact Final revision, QA/PO approval, release tag and artifacts remain critical-path dependencies | Emre / Beyzanur / Bilgesu |
+| S4-RISK-06 | Review SLA measurements reconciled in Section 6.4; exceeded targets and open decisions remain documented | Bilgesu / reviewers |
+
+The retrospective and final rehearsal records are
+documented in S4-09 and S4-12, respectively.
+
+The deadline targets in Section 13 are not presented
+as actual completion timestamps.
+
+Formal QA acceptance, Product Owner authorization,
+release tagging and final submission must be
+independently verified before being marked complete.
+
+Supporting evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/339
+- https://github.com/seng321-7th-team/PantryChef/pull/357
+- https://github.com/seng321-7th-team/PantryChef/pull/345
+- https://github.com/seng321-7th-team/PantryChef/pull/290
+- https://github.com/seng321-7th-team/PantryChef/pull/327
+- https://github.com/seng321-7th-team/PantryChef/pull/349
+- https://github.com/seng321-7th-team/PantryChef/pull/344
+- https://github.com/seng321-7th-team/PantryChef/pull/358
+- https://github.com/seng321-7th-team/PantryChef/pull/356
 
 ## 16. Progress Record — 15 December 2026
 
@@ -1111,7 +1243,7 @@ Evidence:
 | S4-39 #259 | Issue #259 | Open |
 | S4-35 #276 | PR #326 | PR open |
 | S4-32 | PR #315 | PR open |
-| S4-30 #271 | PR #316 | PR closed; issue open |
+| S4-30 #271 | PR #316 | Merged at 43d6657; issue open at snapshot |
 | S4-24 #299 | Issue #299 | Open; updated |
 
 S4-11 post-merge CI run 50387695469 succeeded.
@@ -1637,8 +1769,10 @@ Independent verification:
 
 The PR was subsequently merged. The interval from
 PR creation to approval was approximately 32 minutes.
-The exact formal review-request timestamp was not
-established; no team-wide SLA compliance is asserted.
+The formal review-request timestamp was subsequently
+confirmed by Emre as December 21 at 22:08 UTC.
+The measured request-to-approval interval was 23 minutes,
+within both review SLA targets.
 
 ### 27.4 Schedule and Dependency Monitoring
 
@@ -1994,6 +2128,9 @@ The PR merged at 22:27 TRT.
 PR #360 was independently approved by Tugce and merged
 at 23:03 TRT.
 
+S4-35 (#276) was subsequently closed on December 24
+at 23:37 TRT, as confirmed by the independent reviewer.
+
 Beyzanur independently approved PR #359 at 23:16 TRT.
 The approval covered all six members' contribution records
 across Sprint 1 through Sprint 4, with the original Sprint 1
@@ -2187,7 +2324,7 @@ across all four sprints.
 | Final Test Reports integration | Beyzanur | Completed |
 | Team rehearsal execution | All members | Completed |
 | Rehearsal revision and environment confirmation | Tugce | Presenter confirmed; Git comparison PASS |
-| Rehearsal runbook update | Bilgesu | v0.7 recorded; technical follow-up documented separately |
+| Rehearsal runbook update | Bilgesu | v0.8 recorded at 2ea49c5; technical follow-up reconciled |
 | Individual jury presentation preparation | All members | In progress |
 | Final RC quality gate | Beyzanur | Pending formal acceptance |
 | Final Product Owner acceptance | Burcu | Pending |
