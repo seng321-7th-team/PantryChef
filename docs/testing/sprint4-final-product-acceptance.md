@@ -3,7 +3,7 @@
 **Task:** S4-05 (#285)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Beyzanur Alpay
-**Version:** 0.4
+**Version:** 0.5
 **Date:** 26 December 2026
 **Status:** Acceptance review candidate - independent QA approval pending
 
@@ -486,7 +486,7 @@ Chrome, frontend port 18084.
 | Order creation | Order #8, table QA25, one Tomato Soup | PASS |
 | Preparing transition | Chef moved order #8 from Pending to Preparing | PASS |
 | Authorized late cancellation | Authorized Waiter cancelled order #8 | PASS |
-| Audit refresh | Manager displayed the new cancellation record without manual browser reload, as reported by PO | PASS within observed scope |
+| Audit visibility | Manager displayed the cancellation record after page navigation; live polling is not supported | PASS within observed scope; known non-blocking limitation |
 
 The audit entry recorded the authorized Waiter, timestamp,
 PREPARING as the previous status and the reason
@@ -496,7 +496,7 @@ The cancellation occurred at 16:21 TRT and the Manager
 screenshot was captured at 16:34 TRT. Exact refresh latency
 was not measured.
 
-The earlier audit refresh issue did not recur in this scenario.
+The audit panel loads when the Orders & audit page opens or its page number changes. It does not refresh live. The entry was observed at 16:34 TRT; the exact intervening navigation sequence was not independently recorded. This observation does not establish live refresh or resolution of the known non-blocking limitation.
 
 Last-manager concurrency protection remains supported by
 existing RC integration evidence rather than a new manual
@@ -890,3 +890,129 @@ is waived.
 
 No unconditional product acceptance, Final release merge,
 release tag or S4-07 package authorization is granted.
+
+## 15. Final Q02 Reconciliation and PO Finding Disposition - 26 December 2026
+
+### 15.1 Verification Environment
+
+- Exact RC: 433090b5889fe8b30b52ea3088033ca9344c2582.
+- Detached RC working tree: clean.
+- Docker Web, API and PostgreSQL: 3/3 healthy.
+- Native Firefox: 162.0.2, 64-bit.
+- Update channel: release (Stable).
+- Build ID: 20261218144139.
+- Windows build: 26300.
+- Application URL: http://localhost:18084.
+- Verification performed by the Product Owner.
+
+### 15.2 Native Firefox Keyboard-Only Critical Journeys
+
+Order #13, table QA26-KB-FF2, one Tomato Soup,
+was created at 17:50 TRT.
+
+| Role | Verification | Result |
+| --- | --- | --- |
+| Waiter | Keyboard navigation, order creation and Pending status | PASS - operator confirmed; Pending screenshot available |
+| Chef | Keyboard navigation, Pending to Preparing to Ready | PASS - operator confirmed; initial Pending screenshot available |
+| Manager | Keyboard navigation, Ready status and inventory balance review | PASS - operator confirmed |
+
+The Product Owner confirmed keyboard-only completion,
+visible focus and usable controls for all three roles.
+
+The supplied screenshots establish order creation and
+initial role visibility. Final Chef and Manager outcomes
+are operator-confirmed rather than independently captured
+in the supplied screenshots. Exact final stock quantities
+are not asserted.
+
+Order #12 was excluded from the complete Firefox-only
+journey because its Preparing transition occurred in Chrome.
+Its Firefox Ready transition and visible focus were observed
+at 17:46 TRT.
+
+The later Orders screenshots also confirm that recovery
+order #11 from Section 14.3 was Cancelled.
+
+### 15.3 Quantity-Limit Finding - PO Acceptance Decision
+
+| Field | Disposition |
+| --- | --- |
+| Finding | Frontend/backend order-line quantity-limit mismatch |
+| Severity | Low - usability |
+| Classification | Accepted non-blocking limitation |
+| Responsible owner | Frontend Lead - Tugce Cevik |
+| Affected scope | Waiter order entry and API quantity validation |
+| Impact | Frontend can allow a quantity above the API maximum of 50 when sufficient stock exists |
+| Backend protection | Invalid submission is rejected; no inventory is reserved |
+| Workaround | Reduce the quantity to 50 or less and submit an additional order if required |
+| Future corrective action | Align frontend quantity cap with the API contract and add boundary regression coverage |
+| Retest evidence | Exact-RC rejection documented in Section 14.5; frontend correction not implemented or retested |
+
+PO decision: accept this limitation as non-blocking for
+the designated RC, subject to independent QA reconciliation.
+
+Acceptance rationale:
+
+- Backend validation enforces the contractual maximum.
+- No invalid order or inventory reservation was observed.
+- A practical workaround is available.
+- QA, Frontend and DevOps assessments support retaining
+  the existing RC.
+- A late application change would require additional
+  regression and release verification.
+
+This is an explicit acceptance of a documented usability
+limitation, not a waiver of mandatory requirements or a
+claim that the frontend defect has been corrected.
+
+### 15.4 Audit Visibility Clarification
+
+Section 12 has been corrected to distinguish audit entry
+visibility from live refresh behavior.
+
+The audit panel loads on page entry and pagination.
+Live polling is not supported. Reopening the Orders &
+audit page provides the updated audit information.
+
+The known non-blocking audit refresh limitation remains
+consistent with the user guide, jury runbook and meeting
+records.
+
+### 15.5 Updated Acceptance Checkpoint
+
+The independent QA review of v0.4 confirmed that the
+existing evidence is sufficient for the other requested
+Q02 scenarios and identified native Stable Firefox
+keyboard-only critical journeys as the remaining
+mandatory verification gap.
+
+The additional Firefox evidence is now recorded in
+Sections 15.1 and 15.2 for independent QA assessment.
+
+The quantity-limit finding has received an explicit
+non-blocking PO disposition in Section 15.3.
+
+The S4-04 reviewer wording correction is addressed
+in Section 12 and Section 15.4.
+
+References:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/358#pullrequestreview-6514886949
+- https://github.com/seng321-7th-team/PantryChef/pull/358#issuecomment-8095608005
+- https://github.com/seng321-7th-team/PantryChef/issues/282#issuecomment-8095653796
+
+PO-AC-11: updated evidence and finding disposition
+submitted for independent QA reconciliation.
+
+PO-AC-12: pending formal independent QA approval
+and final dated PO acceptance.
+
+B03 and QA HOLD remain open until independent QA
+confirms the mandatory acceptance conditions.
+
+No application code was changed. No unexecuted scenario
+is marked PASS. Historical verification checkpoints
+remain preserved.
+
+No Final release or S4-07 submission authorization
+is granted by this update.
