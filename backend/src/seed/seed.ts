@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import type { Database } from '../database/database.types';
-import { Logger } from '@nestjs/common';
+import { Logger, type INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
+import { readVariableOrFile } from '../config/file-variable';
 import { MigrationRunner } from '../database/migrator';
 import { DatabaseService } from '../database/database.service';
 import { hashPassword } from '../auth/password-hash';
@@ -146,6 +147,43 @@ export async function seedDemoData(
   });
 }
 
+/**
+ * Seeds only a database that has no users yet (IR-02). A restart therefore never brings back demo
+ * records that were renamed or removed in the meantime. Returns whether the data was loaded.
+ */
+export async function seedEmptyDatabase(
+  db: Kysely<Database>,
+  inventoryService: InventoryService,
+  recipesService: RecipesService,
+  demoPassword: string,
+): Promise<boolean> {
+  const user = await db.selectFrom('users').select('id').limit(1).executeTakeFirst();
+
+  if (user) {
+    return false;
+  }
+
+  await seedDemoData(db, inventoryService, recipesService, demoPassword);
+  return true;
+}
+
+/** Called by main.ts after the migrations when SEED_DEMO_DATA is true (docker compose). */
+export async function seedOnFirstStart(app: INestApplicationContext): Promise<void> {
+  const seeded = await seedEmptyDatabase(
+    app.get(DatabaseService).db,
+    app.get(InventoryService),
+    app.get(RecipesService),
+    readVariableOrFile(process.env, 'DEMO_SEED_PASSWORD'),
+  );
+
+  Logger.log(
+    seeded
+      ? 'First start: demo data loaded. The README shows the demo accounts and their password.'
+      : 'The database already has data, demo seed skipped.',
+    'Seed',
+  );
+}
+
 async function seed(): Promise<void> {
   const app = await NestFactory.createApplicationContext(AppModule);
 
@@ -156,11 +194,7 @@ async function seed(): Promise<void> {
     const inventoryService = app.get(InventoryService);
     const recipesService = app.get(RecipesService);
 
-    const demoPassword = process.env.DEMO_SEED_PASSWORD;
-
-    if (!demoPassword) {
-      throw new Error('DEMO_SEED_PASSWORD is required to create demo accounts.');
-    }
+    const demoPassword = readVariableOrFile(process.env, 'DEMO_SEED_PASSWORD');
 
     await seedDemoData(db, inventoryService, recipesService, demoPassword);
 

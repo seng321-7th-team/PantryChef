@@ -41,7 +41,8 @@ export type AuditEntry =
       entityType: 'INGREDIENT';
     })
   | (AuditEntryBase & {
-      // No writer in the Sprint 3 MVP (#124, option A); kept because the contract and the CHECK list have it.
-      action: 'USER_PERMISSIONS_CHANGED';
+      // PUT /users/{userId} (contract 0.5.0, S4-16): `USER_STATUS_CHANGED` for a change of `active`,
+      // `USER_PERMISSIONS_CHANGED` for a change of `permissions`; `details` has the old and new values.
+      action: 'USER_STATUS_CHANGED' | 'USER_PERMISSIONS_CHANGED';
       entityType: 'USER';
     });

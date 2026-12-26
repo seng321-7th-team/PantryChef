@@ -30,6 +30,8 @@ export interface ActiveTodayOrdersState {
 export interface UseActiveTodayOrdersOptions {
   pollIntervalMs?: number;
   pageSize?: number;
+  /** Only this user's orders (`createdBy`); left out, the orders of every user. */
+  createdBy?: string;
   /** The current time, for the restaurant day of the `today` group. Tests pass a fixed clock. */
   now?: () => Date;
 }
@@ -61,6 +63,7 @@ const systemClock = () => new Date();
 export function useActiveTodayOrders(service: ActiveTodayOrdersService, options: UseActiveTodayOrdersOptions = {}) {
   const pollIntervalMs = options.pollIntervalMs ?? ACTIVE_TODAY_POLL_INTERVAL_MS;
   const pageSize = options.pageSize ?? ACTIVE_TODAY_PAGE_SIZE;
+  const { createdBy } = options;
   const now = options.now ?? systemClock;
 
   const [state, setState] = useState<ActiveTodayOrdersState>(INITIAL);
@@ -90,8 +93,11 @@ export function useActiveTodayOrders(service: ActiveTodayOrdersService, options:
       const at = nowRef.current();
 
       const loadPage = async (group: OrderGroup, page: number, into: GroupData) => {
-        const result = await service.listOrders(groupQuery(group, page, pageSize, at), { signal: ownController.signal });
-        into.orders.push(...result.items);
+        const query = groupQuery(group, page, pageSize, at, createdBy);
+        const result = await service.listOrders(query, { signal: ownController.signal });
+        // Another user's order is never shown, even if a response contains one.
+        const own = createdBy?.toLowerCase();
+        into.orders.push(...result.items.filter((order) => own === undefined || order.createdBy.id.toLowerCase() === own));
         into.totalItems = result.page.totalItems;
         into.totalPages = result.page.totalPages;
         into.pagesLoaded = page;
@@ -146,7 +152,7 @@ export function useActiveTodayOrders(service: ActiveTodayOrdersService, options:
         }
       }
     },
-    [service, pageSize, pollIntervalMs],
+    [service, pageSize, pollIntervalMs, createdBy],
   );
 
   useEffect(() => {

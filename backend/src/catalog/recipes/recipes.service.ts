@@ -54,6 +54,10 @@ export class RecipesService {
   /**
    * `PUT /recipes/{menuItemId}`: publishes a new current version with all new lines and writes a
    * `RECIPE_UPDATED` audit entry, in one transaction.
+   *
+   * Lines that equal the current version change nothing: no version, no audit entry, and the
+   * current version is returned, even if one of its ingredients is inactive by now. So a retry of
+   * the same request never publishes a second version (contract 0.5.0).
    */
   async replaceRecipe(menuItemId: string, input: RecipeInput, actorId: string): Promise<Recipe> {
     assertValidLines(input);
@@ -66,6 +70,11 @@ export class RecipesService {
         .executeTakeFirst();
       if (menuItem === undefined) {
         throw menuItemNotFound(menuItemId);
+      }
+      // Checked under the menu item lock, so two equal requests cannot both publish.
+      const unchanged = await this.findCurrentVersionWithLines(tx, menuItemId, input);
+      if (unchanged !== undefined) {
+        return this.loadOne(tx, { menuItemId, version: unchanged });
       }
       await this.lockActiveIngredients(tx, input);
 
@@ -281,6 +290,22 @@ export class RecipesService {
         detail: `A recipe can only use existing, active ingredients. Not usable: ${rejected.join(', ')}.`,
       });
     }
+  }
+
+  /** The current version number if its lines equal the input, in any line order; otherwise undefined. */
+  private async findCurrentVersionWithLines(
+    tx: Transaction<Database>,
+    menuItemId: string,
+    input: RecipeInput,
+  ): Promise<number | undefined> {
+    const current = (await this.getCurrentRecipesForOrder(tx, [menuItemId])).get(menuItemId.toLowerCase());
+    if (current === undefined || current.lines.length !== input.lines.length) {
+      return undefined;
+    }
+    // recipe_lines.quantity is numeric without a scale, so it reads back as the number that was sent.
+    const quantities = new Map(current.lines.map((line) => [line.ingredientId, Number(line.quantity)]));
+    const same = input.lines.every((line) => quantities.get(line.ingredientId.toLowerCase()) === line.quantity);
+    return same ? current.version : undefined;
   }
 
   private async insertVersion(

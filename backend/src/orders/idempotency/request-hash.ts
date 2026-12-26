@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { compareCodeUnits } from '../../common/sort/compare-code-units';
 
 /**
  * Canonical JSON text of a validated request body (S3-16 plan §4, decision K5):
@@ -40,7 +41,7 @@ function serialize(value: unknown, inArray: boolean): string | undefined {
   }
   const record = json as Record<string, unknown>;
   const members: string[] = [];
-  for (const key of Object.keys(record).sort()) {
+  for (const key of Object.keys(record).sort(compareCodeUnits)) {
     const member = serialize(record[key], false);
     if (member !== undefined) {
       members.push(`${JSON.stringify(key)}:${member}`);

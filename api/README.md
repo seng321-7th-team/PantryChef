@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Contract | [`api/openapi.yaml`](openapi.yaml) — OpenAPI **3.1.0**, API version `0.4.0` |
+| Contract | [`api/openapi.yaml`](openapi.yaml) — OpenAPI **3.1.0**, API version `0.5.1` |
 | Owner (A/R) | Ayşe Dural — Lead Software Architect and Technical Lead |
 | Consulted | Burcu Ücük (requirements), Beyzanur Alpay (testability), Emre Boz (CI), Tuğçe Çevik (integration) |
 | Sprint tasks | S3-14 (#142); earlier S1-08, S1-09, S1-10, S1-25 (API part) — see `docs/sprint1-task-board.md` |
 | Sources | `docs/srs.md`, `docs/non-functional-requirements.md`, `docs/architecture/architecture-decisions.md`, `docs/architecture/consistency-review.md` §8, S3-01 scope decision (#124); earlier `docs/project-proposal.md`, `docs/system-vision.md`, decision D-12 |
-| Status | Sprint 3 MVP contract — merged in PR #158 (S3-14, #142; `03d8796`) |
+| Status | Final contract 0.5.1 (S4-15, #280; S4-19, #291), merged to `develop`: 0.5.0 in PR #305 (`38d582c`), 0.5.1 in PR #335; the Sprint 3 MVP contract was merged in PR #158 (S3-14, #142; `03d8796`) |
 
 ---
 
@@ -26,14 +26,14 @@ npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml
 npx --yes @redocly/cli@2.64.1 lint api/openapi.yaml --extends recommended
 ```
 
-Result on 2026-12-04 (v0.4.0): **valid with both rulesets — 0 errors, 0 warnings**, no lint-ignore file.
+Result on 2026-12-21 (v0.5.1): **valid with both rulesets — 0 errors, 0 warnings**, no lint-ignore file.
 All request and response examples are validated against their schemas, also with the stricter
 example rules described in `docs/architecture/consistency-review.md` §8.1.
 
 | Metric | Value |
 |---|---|
 | Paths | 23 |
-| Operations | 33 (4 of them `x-mvp-scope: final`, not implemented in the MVP) |
+| Operations | 33 (4 of them `x-mvp-scope: final`, not implemented in the MVP; 3 of them `x-pantrychef-status: planned`, not implemented in the Final release) |
 | Schemas | 52 |
 | Parameters | 20 |
 | Tags | 10 |
@@ -148,7 +148,7 @@ System Vision §13 numbers (Sprint 1, FR-01 to FR-20) so that older references s
 | FR-10 | Order completion | `updateOrderStatus` (`READY`) | FR-08 |
 | FR-11 | Pending order cancellation | `updateOrderStatus` (`CANCELLED` from `PENDING`), `RELEASED` reservations, `ORDER_CANCELLED` audit entry | FR-09 |
 | FR-12 | Exceptional cancellation | `updateOrderStatus` → `403 LATE_CANCEL_NOT_PERMITTED`, `422 CANCELLATION_REASON_REQUIRED`; `Order.cancellation`, `ORDER_LATE_CANCELLED`; no stock restore, corrections with `createStockAdjustment` | FR-10, FR-11, FR-18 |
-| FR-13 | Operation history | `listStockMovements`, `listAuditLogs`, `Order.statusHistory`, `listReservations` | FR-14 |
+| FR-13 | Operation history | `listStockMovements`, `listAuditLogs`, `Order.statusHistory` | FR-14 |
 | FR-14 | Low-stock alerts | `listLowStockAlerts`, `listInventory?lowStock=true`, `InventoryItem.lowStock` | FR-13 |
 
 System Vision FR-17 (reject invalid transitions) is a business rule in the SRS (BR-10) rather
@@ -205,3 +205,5 @@ System Vision FR-01 to FR-20 therefore appears above or in this note.
 | 0.2.1 | 2026-11-20 | Ayşe Dural | Wording only, no schema change (QA review on PR #82, D-04, D-06, D-11): one reservation per order item and ingredient; keys scoped per user and operation; a same-key request in flight waits and receives the saved response; a missing `Idempotency-Key` on `POST /orders` returns `400` |
 | 0.3.0 | 2026-12-02 | Ayşe Dural | S3-14 (#142), consistency review §8. Phase 1: new general codes `BAD_REQUEST`, `CLIENT_ERROR`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE` (22 codes in all) with shared 413/415/429/500/503 responses; `additionalProperties: false` on request bodies (unknown field → `422`); error precedence for `PATCH /orders/{orderId}/status`; repeated `status` filter on `GET /orders`; idempotency stores and replays only `2xx`; `ORDER_CANCELLED` audit on Pending cancellation; `StockMovement.quantity` sign rules; `INITIAL_STOCK` needs a positive delta; one archived state for menu items (`PUT active:false` follows the `DELETE` rule); `expiresIn` ≤ 3600; §4.1 re-mapped to SRS FR-01 to FR-14. Phase 2: S3-01 decisions (#124: login-only staff scope, `/users` marked `x-mvp-scope: final`, WAITER role creates orders); validation status rule (#149: body `422`, query/path `400 VALIDATION_FAILED`, `400` on operations with path parameters); an `Idempotency-Key` outside 8–64 characters returns `400 VALIDATION_FAILED` (`field`: `Idempotency-Key`), a missing one still `400 BAD_REQUEST`; an empty `lines` or a repeated `ingredientId` returns `422 VALIDATION_FAILED` with `errors[]`; `availablePortions` is `0` for archived menu items; `POST /menu-items` has no `409` (names are not unique), and `409` on `PUT /menu-items/{menuItemId}` means only `RESOURCE_IN_USE` (#119, #140); name trimming (#135); `createdBy` filter on `GET /orders` (#156); description and README status updated. Phase 3 (#158 review): case-insensitive ingredient names (CR3-17); at most one `INITIAL_STOCK` adjustment per ingredient, a second one returns `409 DUPLICATE_RESOURCE` (CR3-25b, decided); `SERVICE_UNAVAILABLE` states that the result is unknown when the connection is lost during the commit (CR3-32). Phase 4 (#158, Tuğçe's questions for S3-32): which responses to a retried `POST /orders` settle earlier attempts, and the start of the 24-hour key retention (CR3-33); `INTERNAL_ERROR` no longer says that nothing was committed (CR3-34); CR3-25b decided by Burcu and confirmed by Emre (#158) |
 | 0.4.0 | 2026-12-04 | Ayşe Dural | S3-16 (#145): `maximum: 9999999999.99` on the `price` of `MenuItemCreate`, `MenuItemUpdate` and `MenuItem`, the `numeric(12,2)` limit of `menu_items.price`; this is a schema change, not wording: a larger price used to be valid in the contract but cannot be stored, and the menu item service (#175) rejects it with `422 VALIDATION_FAILED`, so the accepted range of a request field narrows (minor version). `422 MENU_ITEM_UNAVAILABLE` on `POST /orders` also covers a `menuItemId` that does not exist (it stays a settled response returned after the key is claimed, CR3-33). `Order.items` are returned in the sequence of the `POST /orders` request body |
+| 0.5.0 | 2026-12-16 | Ayşe Dural | S4-15 (#280): `StockMovement` gains the required `ingredientName` (current name) and `unit` (unit at the time of the movement, with a compatibility note for older rows), `GET /inventory` guarantees the order `lower(name)`, `name`, `id`, `GET /users` order, every `401` documents `WWW-Authenticate` and `POST /auth/login` and `GET /auth/me` document `Cache-Control: no-store` (#218), `PUT /recipes/{menuItemId}` creates no new version when the lines equal the current version (compared with the version current when the request is processed; requests for the same menu item are applied one at a time, so concurrent identical requests create at most one version), and `PUT /users/{userId}` (Manager only) changes only `active` and `permissions` with `409 CANNOT_DEACTIVATE_SELF`, `409 LAST_ACTIVE_MANAGER`, `ORDER_LATE_CANCEL` for waiters only and effect on the next request, while `POST /users` is marked not implemented in the Final release (`x-pantrychef-status: planned`, S4-01, #265) |
+| 0.5.1 | 2026-12-21 | Ayşe Dural | S4-19 (#291): `GET /reservations` and `GET /reservations/{reservationId}` are marked not implemented in the Final release (`x-pantrychef-status: planned`, with a note in their description). Metadata only: no schema, parameter, response or behaviour change |

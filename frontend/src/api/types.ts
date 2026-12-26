@@ -222,6 +222,18 @@ export interface User {
   createdAt: string;
 }
 
+/** `UserPage`: response of `GET /users`, ordered by `username`. */
+export interface UserPage {
+  items: User[];
+  page: PageMeta;
+}
+
+/** Body of `PUT /users/{userId}`: at least one field; `permissions` replaces the whole list. */
+export interface UserUpdate {
+  active?: boolean;
+  permissions?: Permission[];
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -313,6 +325,13 @@ export interface InventoryItemPage {
   page: PageMeta;
 }
 
+/** `LowStockAlertList`: response of `GET /inventory/low-stock-alerts`, not paged. */
+export interface LowStockAlertList {
+  /** Every active ingredient at or below its threshold, lowest available first. */
+  items: InventoryItem[];
+  generatedAt: string;
+}
+
 /** `StockMovementType` in api/openapi.yaml. */
 export type StockMovementType = 'RESERVE' | 'RELEASE' | 'CONSUME' | 'ADJUSTMENT';
 
@@ -339,6 +358,10 @@ export interface StockAdjustmentInput {
 export interface StockMovement {
   id: string;
   ingredientId: string;
+  /** Current name of the ingredient: after a rename, older movements show the new name (contract 0.5.0). */
+  ingredientName: string;
+  /** Unit of `quantity`, `onHandAfter` and `reservedAfter` when the movement was recorded (contract 0.5.0). */
+  unit: Unit;
   type: StockMovementType;
   /** Signed; never 0. */
   quantity: number;
@@ -366,6 +389,7 @@ export type AuditAction =
   | 'STOCK_ADJUSTED'
   | 'RECIPE_UPDATED'
   | 'USER_PERMISSIONS_CHANGED'
+  | 'USER_STATUS_CHANGED'
   | 'INGREDIENT_DEACTIVATED'
   | 'INGREDIENT_REACTIVATED';
 

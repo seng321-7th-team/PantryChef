@@ -195,29 +195,14 @@ describeWithDatabase('initial schema migration on PostgreSQL', () => {
     });
 
     it('requires a valid reason on ADJUSTMENT movements (ck_stock_movements_reason)', async () => {
-      const adjustment = {
-        ingredient_id: ingredientId,
-        type: 'ADJUSTMENT' as const,
-        quantity: 500,
-        on_hand_after: 500,
-        reserved_after: 120,
-        performed_by: userId,
-      };
-
-      await expectRejected(
-        db.insertInto('stock_movements').values({ ...adjustment, reason: null }).execute(),
-        '23514',
-        'ck_stock_movements_reason',
-      );
-      await expectRejected(
+      // Raw SQL: the Kysely types already include `unit_snapshot`, which the table does not have yet.
+      const insertAdjustment = (reason: string | null) =>
         sql`INSERT INTO stock_movements (ingredient_id, type, quantity, on_hand_after, reserved_after, reason, performed_by)
-            VALUES (${ingredientId}, 'ADJUSTMENT', 500, 500, 120, 'BROKEN_REASON', ${userId})`.execute(db),
-        '23514',
-        'ck_stock_movements_reason',
-      );
-      await expect(
-        db.insertInto('stock_movements').values({ ...adjustment, reason: 'INITIAL_STOCK' }).execute(),
-      ).resolves.toBeDefined();
+            VALUES (${ingredientId}, 'ADJUSTMENT', 500, 500, 120, ${reason}, ${userId})`.execute(db);
+
+      await expectRejected(insertAdjustment(null), '23514', 'ck_stock_movements_reason');
+      await expectRejected(insertAdjustment('BROKEN_REASON'), '23514', 'ck_stock_movements_reason');
+      await expect(insertAdjustment('INITIAL_STOCK')).resolves.toBeDefined();
     });
 
     it('rejects deleting a referenced row (ON DELETE RESTRICT)', async () => {

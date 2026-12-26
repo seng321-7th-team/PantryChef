@@ -1,5 +1,6 @@
 import { ApiProblemError, NetworkError, UnexpectedResponseError } from '../errors';
 import type { OrdersService, RequestOptions } from '../ordersService';
+import { randomUuid } from '../randomUuid';
 import type {
   FieldError,
   ListOrdersQuery,
@@ -101,7 +102,7 @@ export function createMockOrdersService(options: MockOrdersServiceOptions): Mock
   // Only successful answers are kept (contract 0.3.0 in #158): after an error the key is processed again.
   const createReplays = new Map<string, { body: string; result: Order }>();
   const menu = new Map((options.menuItems ?? []).map((item) => [item.id, clone(item)]));
-  const createId = options.createId ?? (() => crypto.randomUUID());
+  const createId = options.createId ?? (() => randomUuid());
   let nextOrderNumber = Math.max(0, ...options.orders.map((order) => order.orderNumber)) + 1;
   const calls: MockOrdersService['calls'] = { list: [], update: [], create: [] };
 

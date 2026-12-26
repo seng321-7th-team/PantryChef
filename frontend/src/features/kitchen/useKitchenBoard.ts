@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiProblemError, isAbortError, isUncertainOutcome } from '../../api/errors';
 import type { OrdersService } from '../../api/ordersService';
+import { randomUuid } from '../../api/randomUuid';
 
 /** The part of `OrdersService` the kitchen board uses. */
 export type KitchenOrdersService = Pick<OrdersService, 'listOrders' | 'updateOrderStatus'>;
@@ -67,7 +68,7 @@ type ColumnPages = Record<BoardStatus, number>;
 const FIRST_PAGES: ColumnPages = { PENDING: 1, PREPARING: 1, READY: 1 };
 const NOT_LOADING: Record<BoardStatus, boolean> = { PENDING: false, PREPARING: false, READY: false };
 
-const randomKey = () => crypto.randomUUID();
+const randomKey = () => randomUuid();
 const systemClock = () => new Date();
 
 const initialState: KitchenBoardState = {

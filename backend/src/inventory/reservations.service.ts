@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Transaction } from 'kysely';
+import { compareCodeUnits } from '../common/sort/compare-code-units';
 import type { Database, Unit } from '../database/database.types';
 import type { StockRow } from './inventory.types';
 
@@ -9,7 +10,7 @@ export interface ReservationLine {
   ingredientId: string;
   /** Saved as `reservations.ingredient_name_snapshot`. */
   ingredientName: string;
-  /** Saved as `reservations.unit_snapshot`. */
+  /** Saved as `reservations.unit_snapshot`; every movement of the reservation copies it. */
   unit: Unit;
   /** The recipe line's quantity for one portion: `recipe_lines.quantity` as exact `numeric` text. */
   quantityPerPortion: string;
@@ -110,8 +111,8 @@ export class ReservationsService {
 
     const movements = await sql`
       INSERT INTO stock_movements
-          (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by)
-      SELECT r.ingredient_id, r.order_id, r.id, 'RESERVE', r.quantity, inv.on_hand,
+          (ingredient_id, order_id, reservation_id, type, unit_snapshot, quantity, on_hand_after, reserved_after, performed_by)
+      SELECT r.ingredient_id, r.order_id, r.id, 'RESERVE', r.unit_snapshot, r.quantity, inv.on_hand,
              inv.reserved + sum(r.quantity) OVER (
                  PARTITION BY r.ingredient_id ORDER BY oi.line_no
                  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW),
@@ -184,8 +185,8 @@ export class ReservationsService {
     const onHandAfter = resolution.deductsOnHand ? sql`inv.on_hand - sum(r.quantity) OVER running` : sql`inv.on_hand`;
     const movements = await sql`
       INSERT INTO stock_movements
-          (ingredient_id, order_id, reservation_id, type, quantity, on_hand_after, reserved_after, performed_by, created_at)
-      SELECT r.ingredient_id, r.order_id, r.id, ${sql.lit(resolution.movement)}, -r.quantity,
+          (ingredient_id, order_id, reservation_id, type, unit_snapshot, quantity, on_hand_after, reserved_after, performed_by, created_at)
+      SELECT r.ingredient_id, r.order_id, r.id, ${sql.lit(resolution.movement)}, r.unit_snapshot, -r.quantity,
              ${onHandAfter},
              inv.reserved - sum(r.quantity) OVER running,
              cast(${input.performedBy} as uuid),
@@ -239,7 +240,7 @@ function assertResolvable(orderId: string, reservations: ReadonlyArray<{ ingredi
   }
   const notLocked = [...new Set(reservations.map((reservation) => reservation.ingredient_id))].filter((id) => !locked.has(id));
   if (notLocked.length > 0) {
-    throw new Error(`The stock rows of ingredients ${notLocked.sort().join(', ')} were not locked before their reservations changed.`);
+    throw new Error(`The stock rows of ingredients ${notLocked.sort(compareCodeUnits).join(', ')} were not locked before their reservations changed.`);
   }
 }
 
@@ -267,7 +268,7 @@ function assertValidInput({ lines, lockedStock }: ReserveForOrderInput): void {
     }
   }
   if (notLocked.size > 0) {
-    throw new Error(`The stock rows of ingredients ${[...notLocked].sort().join(', ')} are not locked by the caller.`);
+    throw new Error(`The stock rows of ingredients ${[...notLocked].sort(compareCodeUnits).join(', ')} are not locked by the caller.`);
   }
 }
 

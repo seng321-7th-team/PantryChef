@@ -1439,3 +1439,339 @@ Final unconditional MVP acceptance is not yet claimed.
 
 Issue #155 remains In Progress pending reviewer
 confirmation and final release reconciliation.
+
+
+## 23. Final Release Acceptance Reconciliation
+
+Date: 13 December 2026.
+
+This section records the final release reconciliation,
+independent coverage verification, authorization evidence
+review and proposed final Product Owner assessment.
+
+Historical Sections 1 through 22 remain unchanged.
+Original execution revisions and evidence limitations
+remain separately identified.
+
+### 23.1 Final Release Baseline
+
+| Property | Verified value |
+|---|---|
+| Release tag | sprint-3 |
+| Release revision | 67f488acf0f612342e2ba98a01d5db366b6b9a6d |
+| Release integration | PR #245 |
+| Integration branch | main |
+| Develop integration baseline | cab188f |
+| Final release CI | #745 |
+| Final CI result | PASS, 5/5 checks |
+| Focused live application revision | a9c98c6 |
+| Backend differences | 0 |
+| Frontend differences | 0 |
+| API differences | 0 |
+
+The sprint-3 tag resolves to the verified release commit.
+
+Independent Git comparison confirmed that the backend,
+frontend and API directories are unchanged between
+the focused live-tested revision and the tagged release.
+
+The original live execution revision remains a9c98c6.
+The release reconciliation does not represent a new
+execution of the complete live acceptance suite.
+
+References:
+
+- [Sprint 3 release](https://github.com/seng321-7th-team/PantryChef/releases/tag/sprint-3)
+- [Release integration PR #245](https://github.com/seng321-7th-team/PantryChef/pull/245)
+- [Final release CI #745](https://github.com/seng321-7th-team/PantryChef/actions/runs/49052912343)
+
+### 23.2 Documentation and Requirements Integrity
+
+The previously approved acceptance report was preserved
+without modification in the tagged Sprint 3 release.
+
+| Verification | Result |
+|---|---|
+| Historical acceptance report length | 1441/1441 lines |
+| Acceptance report blob identity | PASS |
+| Figma consistency report length | 968/968 lines |
+| Figma consistency report blob identity | PASS |
+| PR #249 approved patch integrity | PASS |
+| PR #249 documentation corrections | 7/7 preserved |
+| PR #249 changed files | 3 |
+| PR #249 release documentation differences | 0 |
+| PR #249 post-merge CI #741 | PASS |
+
+Historical acceptance report blob:
+
+bd9176eaf4d3892abcf2990acf24c61d88076a61
+
+Approved Figma consistency report blob:
+
+6192588dae825a4cf54da701676fbd9e838c284b
+
+PR #249 reconciled seven outdated implementation status
+references without changing approved requirements,
+user story identifiers or API operation mappings.
+
+The reconciliation was independently approved by
+the frontend owner and DevOps engineer.
+
+The current approved API contract remains OpenAPI 0.4.0.
+
+References:
+
+- [Requirements reconciliation PR #249](https://github.com/seng321-7th-team/PantryChef/pull/249)
+- [Final documentation integrity verification](https://github.com/seng321-7th-team/PantryChef/pull/249#issuecomment-7669998175)
+- [Post-merge CI #741](https://github.com/seng321-7th-team/PantryChef/actions/runs/49052681079)
+
+### 23.3 Independent Release Coverage Verification
+
+The three coverage archives attached to the Sprint 3
+GitHub Release were independently downloaded and inspected.
+
+| Measurement | Reported line coverage |
+|---|---:|
+| Backend unit-only | 84.27% |
+| Backend combined | 97.78% |
+| Frontend | 97.29% |
+
+Backend unit-only execution evidence:
+
+- Release revision: 67f488acf0f612342e2ba98a01d5db366b6b9a6d.
+- Environment: Windows 11, Node 26.14.0.
+- Unit test suites: 55/55 passed.
+- Unit tests: 989/989 passed.
+- Required minimum line coverage: 50%.
+- Verified line coverage: 84.27%.
+- Coverage requirement: PASS.
+
+The unit-only execution log and coverage summary were
+inspected separately from the combined CI coverage.
+
+The combined backend and frontend coverage figures were
+confirmed from their respective coverage reports.
+Their test counts remain attributed to CI and DevOps evidence.
+
+Combined backend coverage includes PostgreSQL integration
+tests and is not used as a substitute for the mandatory
+standalone backend unit-only measurement.
+
+References:
+
+- [DevOps release evidence](https://github.com/seng321-7th-team/PantryChef/issues/155#issuecomment-7663935429)
+- [Independent coverage verification](https://github.com/seng321-7th-team/PantryChef/issues/155#issuecomment-7670093850)
+
+### 23.4 Authentication and Authorization Evidence
+
+PO-AC-02 was previously assessed as PARTIAL because
+the focused live sessions did not independently exercise
+comprehensive negative authorization scenarios.
+
+The final release authorization implementation and its
+existing automated test evidence were subsequently reviewed.
+
+The approved requirements are FR-01, role-based authorization,
+and NFR-06, authorization enforcement.
+
+The review confirmed that JwtAuthGuard and RolesGuard
+are registered globally through APP_GUARD.
+
+Authentication is evaluated before role authorization.
+
+Protected controller operations declare applicable roles,
+while state-dependent late cancellation permissions
+are enforced within the order services.
+
+| Evidence area | Verified evidence |
+|---|---|
+| Authentication | Four previously verified live demo accounts |
+| Identity and roles | Live profile and role-specific navigation |
+| Missing or invalid credentials | Automated 401 rejection evidence |
+| Invalid role | Automated role guard rejection evidence |
+| Waiter-only creation | CHEF and MANAGER receive 403 |
+| Order creation protection | Creation service is not invoked for denied requests |
+| Ingredient management | Unauthorized writes rejected; selected persisted data checks |
+| Menu management | Unauthorized creation, update and archive rejected; persisted data checks |
+| Recipe management | HTTP role restriction tests |
+| Inventory management | HTTP role restriction tests |
+| Audit and stock history | Manager-only access restriction tests |
+| Order status changes | Role and transition restriction tests |
+| Late cancellation | State-dependent permission and reason validation tests |
+| Cancellation data protection | Order, stock and database record preservation checks |
+
+The reviewed source evidence includes:
+
+- backend/src/auth/auth.module.ts
+- backend/src/auth/jwt-auth.guard.ts
+- backend/src/auth/roles.guard.ts
+- backend/src/auth/roles.guard.spec.ts
+- backend/test/http-pipeline.spec.ts
+- backend/src/orders/order-creation.controller.spec.ts
+- backend/src/orders/order-transitions.spec.ts
+- backend/test/integration/orders-create-http.integration.spec.ts
+- backend/test/integration/orders-status-http.integration.spec.ts
+- backend/test/integration/orders-status-cancel.integration.spec.ts
+- backend/test/integration/catalog-endpoints.integration.spec.ts
+- backend/test/stock-recipe-endpoints.spec.ts
+
+Selected PostgreSQL integration tests explicitly verify
+that rejected operations do not modify protected data.
+
+Cancellation rejection checks cover orders, order items,
+status history, reservations, stock movements,
+idempotency records and audit logs.
+
+The stock and recipe HTTP role tests use a test
+database substitute and are not represented as independent
+PostgreSQL no-mutation verification for every operation.
+
+The source review was performed against the sprint-3 tag.
+Automated execution evidence is supported by final CI #745
+and the release-specific unit-only test report.
+
+A new exhaustive live negative authorization suite
+was not executed during this reconciliation.
+
+Proposed PO-AC-02 assessment: PASS, subject to assigned
+reviewer confirmation of the combined evidence scope.
+
+### 23.5 Final Scope and Dependency Reconciliation
+
+| Dependency | Reference | Status |
+|---|---|---|
+| MVP scope definition | #124 | CLOSED |
+| Product Backlog refinement | #125 | CLOSED |
+| FR/NFR refinement | #129 | CLOSED |
+| Figma consistency review | #153 | CLOSED |
+| Manager form validation | #154 | CLOSED |
+| MVP seed and demo scenario | #150 | CLOSED |
+| QA smoke verification | #199 | CLOSED |
+
+S3-04 final release reconciliation confirmed that the
+approved Figma consistency report is preserved in the
+tagged release and all nine issue acceptance criteria
+have been satisfied.
+
+PR #207 has nineteen completed review checklist items.
+The assigned reviewer approval is recorded.
+
+The approved scope, requirements, user story traceability
+and previously verified integrated application behavior
+remain consistent with the tagged release.
+
+No new application differences were identified in
+the backend, frontend or API directories.
+
+The dedicated Waiter Orders page remains an accepted
+follow-up rather than implemented MVP functionality.
+
+The documented IDEMPOTENCY_KEY_REUSED presentation
+limitation remains separately identified.
+
+Out-of-scope staff administration and dynamic permission
+management are not represented as implemented.
+
+Proposed PO-AC-10 assessment: PASS within the approved
+MVP scope and documented verification limitations.
+
+References:
+
+- [S3-04 completed review PR #207](https://github.com/seng321-7th-team/PantryChef/pull/207)
+- [S3-04 final reconciliation](https://github.com/seng321-7th-team/PantryChef/issues/153#issuecomment-7670003451)
+- [S3-04 completed issue #153](https://github.com/seng321-7th-team/PantryChef/issues/153)
+- [Approved requirements reconciliation PR #249](https://github.com/seng321-7th-team/PantryChef/pull/249)
+
+### 23.6 Proposed Final Acceptance Assessment
+
+The proposed assessment combines the historical Product
+Owner observations, separately attributed QA evidence,
+final release integrity checks and coverage verification.
+
+| Criterion | Proposed assessment | Supporting evidence |
+|---|---|---|
+| PO-AC-01 | PASS | Application revision, release tag, environment and health evidence identified |
+| PO-AC-02 | PASS | Live authentication, global authorization guards and automated positive and negative authorization evidence |
+| PO-AC-03 | PASS | Waiter-only order creation and negative role tests |
+| PO-AC-04 | PASS | Atomic reservation, availability and insufficient-stock rejection evidence |
+| PO-AC-05 | PASS | Exactly-once stock consumption and replay evidence |
+| PO-AC-06 | PASS | Preparing to Ready verification without additional deduction |
+| PO-AC-07 | PASS | Normal and exceptional late cancellation evidence |
+| PO-AC-08 | PASS | Ingredient, recipe and inventory workflows; S3-05 completion |
+| PO-AC-09 | PASS | Low-stock alerts, stock history and audit evidence |
+| PO-AC-10 | PASS | Approved MVP scope, S3-04 closure and final release reconciliation |
+| PO-AC-11 | PASS | All three acceptance findings dispositioned |
+| PO-AC-12 | PENDING | Formal final acceptance documentation and assigned reviewer approval |
+
+| Assessment | Count |
+|---|---:|
+| PASS | 11 |
+| PARTIAL | 0 |
+| BLOCKED | 0 |
+| PENDING | 1 |
+| FAIL | 0 |
+| Total | 12 |
+
+The previous assessment of 9 PASS, 2 PARTIAL and
+1 PENDING remains preserved in Section 22.
+
+The proposed changes to PO-AC-02 and PO-AC-10 require
+assigned reviewer confirmation.
+
+PO-AC-12 must not be marked PASS before formal approval.
+
+### 23.7 Remaining Limitations and Follow-ups
+
+The final release reconciliation does not claim:
+
+- A newly executed exhaustive live regression suite.
+- Independent live testing of every negative role combination.
+- PostgreSQL no-mutation verification for every protected route.
+- Implementation of the dedicated Waiter Orders page.
+- Resolution of the documented presentation follow-up.
+- Execution of the formal performance verification protocol.
+
+Previously recorded observations and limitations remain
+unchanged.
+
+Product Owner acceptance does not replace QA verification
+or establish that every non-functional target has been
+independently measured.
+
+### 23.8 Product Owner Acceptance Recommendation
+
+The tagged Sprint 3 MVP has sufficient supporting evidence
+to recommend acceptance within the approved product scope
+and documented verification limitations.
+
+The previously identified acceptance findings have
+documented resolutions or accepted follow-up dispositions.
+
+Final release integrity, applicable CI and the mandatory
+backend unit-only line coverage requirement are satisfied.
+
+Proposed Product Owner decision:
+
+RECOMMENDED FOR ACCEPTANCE, subject to formal assigned
+reviewer confirmation.
+
+Reviewer: @beyzanuralpayy.
+
+Requested reviewer checks:
+
+- Confirm the final release and CI evidence.
+- Confirm the independent unit-only coverage verification.
+- Confirm the combined authorization evidence for PO-AC-02.
+- Confirm the final scope reconciliation for PO-AC-10.
+- Confirm preservation of historical evidence and limitations.
+- Confirm the proposed 11 PASS and 1 PENDING assessment.
+- Record the formal final acceptance review decision.
+
+Final unconditional acceptance is not yet claimed.
+
+Issue #155 remains In Progress until assigned reviewer
+approval and formal acceptance closure are recorded.
+
+This section is post-release verification documentation.
+It does not modify the tagged Sprint 3 application,
+release commit or original execution evidence.

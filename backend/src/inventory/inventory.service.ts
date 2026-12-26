@@ -5,7 +5,7 @@ import { pageOf, pageOffset, type PageRequest } from '../common/pagination/page'
 import { ErrorCode } from '../common/problem/error-code';
 import { ProblemException } from '../common/problem/problem-details';
 import { DatabaseService } from '../database/database.service';
-import type { Database, StockAdjustmentReason, StockMovementType } from '../database/database.types';
+import type { Database, StockAdjustmentReason, StockMovementType, Unit } from '../database/database.types';
 import { readSnapshot } from '../database/snapshot';
 import { runInTransaction } from '../database/transaction';
 import type {
@@ -141,16 +141,23 @@ export class InventoryService {
 
       const movement = await tx
         .insertInto('stock_movements')
-        .values({
+        .values((eb) => ({
           ingredient_id: before.ingredientId,
           type: 'ADJUSTMENT',
+          // Read after the stock row lock, which a unit change needs too (isStockInUse).
+          unit_snapshot: eb
+            .selectFrom('ingredients')
+            .select('ingredients.unit')
+            .where('ingredients.id', '=', before.ingredientId)
+            .$asScalar()
+            .$notNull(),
           quantity: input.quantityDelta,
           on_hand_after: after.on_hand,
           reserved_after: after.reserved,
           reason: input.reason,
           note: input.note ?? null,
           performed_by: actorId,
-        })
+        }))
         .returning('id')
         .executeTakeFirstOrThrow();
 
@@ -291,12 +298,17 @@ function stockLevels(db: Kysely<Database>) {
 }
 
 function movements(db: Kysely<Database>) {
-  return db.selectFrom('stock_movements as sm').innerJoin('users as u', 'u.id', 'sm.performed_by');
+  return db
+    .selectFrom('stock_movements as sm')
+    .innerJoin('users as u', 'u.id', 'sm.performed_by')
+    .innerJoin('ingredients as i', 'i.id', 'sm.ingredient_id');
 }
 
 const MOVEMENT_COLUMNS = [
   'sm.id',
   'sm.ingredient_id',
+  'i.name as ingredient_name',
+  'sm.unit_snapshot',
   'sm.type',
   'sm.quantity',
   'sm.on_hand_after',
@@ -314,6 +326,8 @@ const MOVEMENT_COLUMNS = [
 function toStockMovement(row: {
   id: string;
   ingredient_id: string;
+  ingredient_name: string;
+  unit_snapshot: Unit;
   type: StockMovementType;
   quantity: string;
   on_hand_after: string;
@@ -330,6 +344,8 @@ function toStockMovement(row: {
   return {
     id: row.id,
     ingredientId: row.ingredient_id,
+    ingredientName: row.ingredient_name,
+    unit: row.unit_snapshot,
     type: row.type,
     quantity: Number(row.quantity),
     onHandAfter: Number(row.on_hand_after),

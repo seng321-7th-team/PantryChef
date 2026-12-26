@@ -12,7 +12,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { MaxCodePoints } from '../../inventory/stock-adjustment-input.dto';
+import { MaxCodePoints } from '../../common/validation/character-length';
 
 /** Limits of `OrderCreate` and `OrderItemInput` in api/openapi.yaml 0.4.0. */
 export const ORDER_ITEMS_MIN = 1;

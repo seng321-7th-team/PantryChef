@@ -55,7 +55,7 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
 
   describe('adjustStock', () => {
     it('adds opening stock with an ADJUSTMENT movement and a STOCK_ADJUSTED audit entry', async () => {
-      const ingredientId = await insertIngredient(database.db);
+      const ingredientId = await insertIngredient(database.db, { name: 'Opening Milk', unit: 'ml' });
 
       const movement = await inventory.adjustStock(
         { ingredientId, quantityDelta: 5000, reason: 'INITIAL_STOCK', note: 'Opening stock count' },
@@ -65,6 +65,8 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
       expect(movement).toEqual({
         id: expect.any(String),
         ingredientId,
+        ingredientName: 'Opening Milk',
+        unit: 'ml',
         type: 'ADJUSTMENT',
         quantity: 5000,
         onHandAfter: 5000,
@@ -324,6 +326,12 @@ describeWithDatabase('InventoryService on PostgreSQL', () => {
       expect(active.items.map((item) => item.ingredientId)).toEqual([alpha, beta]);
       const low = await inventory.listInventory({ page: 1, size: 20, search: 'zlist', lowStock: true });
       expect(low.items.map((item) => item.ingredientId)).toEqual([alpha]);
+
+      // Names are unique without case, so one row per page walks the same order as one big page.
+      const single = await Promise.all(
+        [1, 2, 3].map((page) => inventory.listInventory({ page, size: 1, search: 'zlist ' })),
+      );
+      expect(single.flatMap((page) => page.items.map((item) => item.ingredientId))).toEqual([alpha, beta, gamma]);
 
       // % and _ are matched as plain characters.
       const literal = await inventory.listInventory({ page: 1, size: 20, search: '_100%' });

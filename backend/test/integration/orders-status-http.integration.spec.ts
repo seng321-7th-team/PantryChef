@@ -28,6 +28,8 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
   let app: NestExpressApplication;
   let server: App;
   const users: Record<Role, string> = { WAITER: '', CHEF: '', MANAGER: '' };
+  /** A waiter who holds ORDER_LATE_CANCEL in the database (role and permissions are read there on every request). */
+  let lateCancelWaiter: string;
   let flour: string;
   let pizza: string;
   let keys = 0;
@@ -40,6 +42,8 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
     users.WAITER = await insertUser(db, 'WAITER');
     users.CHEF = await insertUser(db, 'CHEF');
     users.MANAGER = await insertUser(db, 'MANAGER');
+    lateCancelWaiter = await insertUser(db, 'WAITER');
+    await db.insertInto('user_permissions').values({ user_id: lateCancelWaiter, permission: 'ORDER_LATE_CANCEL' }).execute();
 
     flour = await insertIngredient(db, { name: 'Flour', unit: 'g', onHand: 100_000 });
     pizza = await insertOrderableMenuItem(db, {
@@ -58,8 +62,8 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
     return `http-status-key-${String(keys).padStart(4, '0')}`;
   }
 
-  async function bearer(role: Role, permissions: Permission[] = []): Promise<string> {
-    return `Bearer ${await signTestToken({ sub: users[role], role, permissions })}`;
+  async function bearer(role: Role, permissions: Permission[] = [], sub: string = users[role]): Promise<string> {
+    return `Bearer ${await signTestToken({ sub, role, permissions })}`;
   }
 
   async function createOrder(): Promise<Order> {
@@ -76,10 +80,12 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
     role?: Role;
     permissions?: Permission[];
     key?: string;
+    /** The token subject; defaults to the user of `role`. */
+    as?: string;
   }
 
-  async function patch(orderId: string, body: object, { role = 'CHEF', permissions = [], key }: Patch = {}): Promise<request.Response> {
-    let pending = request(server).patch(`/v1/orders/${orderId}/status`).set('Authorization', await bearer(role, permissions));
+  async function patch(orderId: string, body: object, { role = 'CHEF', permissions = [], key, as }: Patch = {}): Promise<request.Response> {
+    let pending = request(server).patch(`/v1/orders/${orderId}/status`).set('Authorization', await bearer(role, permissions, as));
     if (key !== undefined) {
       pending = pending.set('Idempotency-Key', key);
     }
@@ -204,7 +210,7 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
       expect(Number(before.reserved) - Number(after.reserved)).toBe(400);
     });
 
-    it('late: a manager → 200; a waiter with ORDER_LATE_CANCEL in the token → 200; consumed stock is not restored', async () => {
+    it('late: a manager → 200; a waiter with ORDER_LATE_CANCEL in the database → 200; consumed stock is not restored', async () => {
       const first = await createOrder();
       const second = await createOrder();
       for (const order of [first, second]) {
@@ -214,13 +220,13 @@ describeWithDatabase('PATCH /v1/orders/{orderId}/status on PostgreSQL (HTTP)', (
       const stock = await stockOf(db, flour);
 
       const byManager = await patch(first.id, { status: 'CANCELLED', reason: 'Customer left' }, { role: 'MANAGER' });
-      const byWaiter = await patch(second.id, { status: 'CANCELLED', reason: 'Dropped the plate' }, { role: 'WAITER', permissions: ['ORDER_LATE_CANCEL'] });
+      const byWaiter = await patch(second.id, { status: 'CANCELLED', reason: 'Dropped the plate' }, { role: 'WAITER', as: lateCancelWaiter });
 
       expect(byManager.status).toBe(200);
       expect(orderSchemaViolations(byManager.body)).toEqual([]);
       expect(byManager.body).toMatchObject({ cancellation: { previousStatus: 'PREPARING', late: true, reason: 'Customer left' } });
       expect(byWaiter.status).toBe(200);
-      expect(byWaiter.body).toMatchObject({ cancellation: { previousStatus: 'READY', late: true, cancelledBy: { id: users.WAITER } } });
+      expect(byWaiter.body).toMatchObject({ cancellation: { previousStatus: 'READY', late: true, cancelledBy: { id: lateCancelWaiter } } });
       expect(byWaiter.body).toEqual(await get(second.id));
       expect(await stockOf(db, flour)).toEqual(stock);
     });

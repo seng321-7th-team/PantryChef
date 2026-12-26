@@ -1,6 +1,7 @@
 import type { RequestOptions } from './ordersService';
 import type {
   InventoryItemPage,
+  LowStockAlertList,
   StockAdjustmentInput,
   StockMovement,
   StockMovementPage,
@@ -37,6 +38,8 @@ export interface ListMovementsQuery {
 export interface InventoryService {
   listInventory(query: ListInventoryQuery, options?: RequestOptions): Promise<InventoryItemPage>;
   listMovements(query: ListMovementsQuery, options?: RequestOptions): Promise<StockMovementPage>;
+  /** `GET /inventory/low-stock-alerts` (MANAGER): all current alerts, independent of paging and filters. */
+  listLowStockAlerts(options?: RequestOptions): Promise<LowStockAlertList>;
   /**
    * `POST /inventory/adjustments` (MANAGER): answers with the recorded `ADJUSTMENT` movement. Only the
    * HTTP adapter has it; the in-memory mock doesn't model adjustments, so the screen keeps Adjust

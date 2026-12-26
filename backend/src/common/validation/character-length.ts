@@ -1,4 +1,4 @@
-import { ValidateBy, type ValidationOptions } from 'class-validator';
+import { registerDecorator, ValidateBy, type ValidationArguments, type ValidationOptions } from 'class-validator';
 
 /**
  * Number of characters as JSON Schema `minLength`/`maxLength` (and so api/openapi.yaml) count them:
@@ -31,4 +31,42 @@ export function CharacterLength(min: number, max: number, validationOptions?: Va
     },
     validationOptions,
   );
+}
+
+/**
+ * At most `max` characters, counted as in `characterCount`, like the contract's `maxLength` and
+ * PostgreSQL `varchar(n)`. A value that is not a string passes; `IsString` reports it.
+ */
+export function MaxCodePoints(max: number): PropertyDecorator {
+  return (target, propertyName) => {
+    registerDecorator({
+      name: 'maxCodePoints',
+      target: target.constructor,
+      propertyName: propertyName as string,
+      constraints: [max],
+      validator: {
+        validate: (value: unknown) => typeof value !== 'string' || characterCount(value) <= max,
+        defaultMessage: (args?: ValidationArguments) => `${args?.property} must be at most ${max} characters`,
+      },
+    });
+  };
+}
+
+/**
+ * At least `min` characters, counted as in `characterCount`, like the contract's `minLength` and
+ * PostgreSQL `char_length`. A value that is not a string passes; `IsString` reports it.
+ */
+export function MinCodePoints(min: number): PropertyDecorator {
+  return (target, propertyName) => {
+    registerDecorator({
+      name: 'minCodePoints',
+      target: target.constructor,
+      propertyName: propertyName as string,
+      constraints: [min],
+      validator: {
+        validate: (value: unknown) => typeof value !== 'string' || characterCount(value) >= min,
+        defaultMessage: (args?: ValidationArguments) => `${args?.property} must be at least ${min} characters`,
+      },
+    });
+  };
 }

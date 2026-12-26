@@ -1,4 +1,5 @@
 import type { Role } from '../api/types';
+import { trimTrailingSlashes } from '../trimTrailingSlashes';
 
 // Screens of this build. One route per screen; dialogs, errors and results from the Figma frames
 // are states of these screens, not separate routes.
@@ -86,7 +87,7 @@ export function startPath(role: Role): string {
 
 /** Reads the route from a location hash such as "#/manager/inventory". */
 export function parseRoute(hash: string): Route {
-  const path = hash.replace(/^#/, '').replace(/\/+$/, '') || '/';
+  const path = trimTrailingSlashes(hash.replace(/^#/, '')) || '/';
   if (path === '/') return { kind: 'role-select' };
   for (const role of ROLES) {
     const item = ROLE_NAV[role].items.find((candidate) => candidate.path === path);

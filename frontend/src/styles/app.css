@@ -1007,6 +1007,11 @@ button {
   gap: 8px 12px;
 }
 
+/* The unsaved late-cancel change on a staff account stands apart from the hint above it. */
+.dialog__status--unsaved {
+  margin-top: 12px;
+}
+
 .field__hint {
   color: var(--color-text-muted);
 }
@@ -1829,36 +1834,26 @@ button {
   }
 }
 
-/* Order cards: number and status on the first line, then table, items and actions. */
+/*
+ * Order cards: number and status on the first line, then every other cell on its own line in column
+ * order. A list with the created time or creator has more lines than the sample table.
+ */
 @media (max-width: 640px) {
   .table--orders tbody tr {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'title status'
-      'table table'
-      'items items'
-      'actions actions';
     gap: 8px 16px;
   }
 
+  .table--orders tbody td {
+    grid-column: 1 / -1;
+  }
+
   .table--orders tbody th.table__title {
-    grid-area: title;
+    grid-area: 1 / 1;
   }
 
-  .table--orders .table__status {
-    grid-area: status;
-  }
-
-  .table--orders .table__inline {
-    grid-area: table;
-  }
-
-  .table--orders .table__wide {
-    grid-area: items;
-  }
-
-  .table--orders .table__action {
-    grid-area: actions;
+  .table--orders tbody td.table__status {
+    grid-area: 1 / 2;
   }
 
   /* The status badge names itself; its field label is not repeated next to the order number. */
@@ -2031,4 +2026,263 @@ button {
 
 .app-header__sign-out:hover {
   text-decoration: underline;
+}
+
+/* The time of the last read stays clear of the Refresh button beside it (order lists). */
+.title-row__refresh {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/*
+ * Menu panel on narrow screens: the user, the data source and Sign out on one line, Sign out at its
+ * end.
+ */
+@media (max-width: 900px) {
+  .app-header__menu[data-open='true'] .app-header__sign-out {
+    min-height: 44px;
+    margin-left: auto;
+  }
+}
+
+/*
+ * Waiter screens (New order and Orders, #256): a denser point-of-sale look. Every rule is scoped to
+ * .page--waiter, so the kitchen and manager screens don't change.
+ */
+.page--waiter {
+  /* Order numbers, times and counts line up and don't shift when they change. */
+  font-variant-numeric: tabular-nums;
+}
+
+.page--waiter .panel {
+  box-shadow: 0 1px 2px rgb(27 31 36 / 6%);
+}
+
+/* Status pills */
+.page--waiter .badge {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* Buttons: Add, Send to kitchen and Show order lead; Refresh stays quiet. */
+.page--waiter .menu-card .btn--outline {
+  background: var(--color-nav-selected-bg);
+}
+
+.page--waiter .menu-card .btn--outline:hover:not(:disabled) {
+  background: var(--color-button-primary);
+  color: #ffffff;
+}
+
+.page--waiter .btn--primary {
+  box-shadow: 0 1px 2px rgb(27 31 36 / 20%);
+}
+
+.page--waiter .btn--primary:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+.page--waiter .order-summary__toggle {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--color-button-primary);
+  border-radius: var(--radius-control);
+  background: var(--color-button-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.page--waiter .btn--outline-quiet {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.page--waiter .btn--outline-quiet:hover:not(:disabled) {
+  background: var(--color-table-head);
+}
+
+/* Cancel and Late cancel on a row: calm until pointed at or focused. */
+.page--waiter .row-list__action .btn:hover:not(:disabled),
+.page--waiter .row-list__action .btn:focus-visible,
+.page--waiter .table__action .btn:hover:not(:disabled),
+.page--waiter .table__action .btn:focus-visible {
+  border-color: var(--color-alert-border);
+  background: var(--color-alert-bg);
+  color: var(--color-danger-text);
+}
+
+/* My open orders: number, table, items, status and action in fixed columns. */
+.page--waiter .row-list__row {
+  display: grid;
+  grid-template-columns: 48px 80px minmax(0, 1fr) 96px 168px;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+.page--waiter .row-list__row > .badge {
+  justify-self: start;
+}
+
+.page--waiter .row-list__action {
+  justify-self: end;
+  margin-left: 0;
+  text-align: right;
+}
+
+.page--waiter .table__action {
+  vertical-align: middle;
+}
+
+/* A cancelled order stays readable and steps back. */
+.page--waiter .table--orders tbody tr:has(.badge--cancelled) > :not(.table__status) {
+  color: var(--color-text-muted);
+}
+
+.page--waiter .row-list__row:focus-within,
+.page--waiter .table--orders tbody tr:focus-within {
+  background: var(--color-table-head);
+}
+
+@media (hover: hover) and (min-width: 901px) {
+  .page--waiter .row-list__row:hover,
+  .page--waiter .table--orders tbody tr:hover {
+    background: var(--color-table-head);
+  }
+}
+
+/* Tablets and phones: larger targets for a handheld. */
+@media (max-width: 900px) {
+  .page--waiter .btn {
+    min-height: 48px;
+  }
+
+  .page--waiter .qty-btn {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Phones: an order row becomes a small card; the last-read time gets its own line. */
+@media (max-width: 640px) {
+  .page--waiter .title-row__refresh {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .page--waiter .row-list__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'number table status'
+      'items items items'
+      'action action action';
+    padding: 12px 0;
+  }
+
+  .page--waiter .row-list__row > strong {
+    grid-area: number;
+    font-size: 16px;
+  }
+
+  .page--waiter .row-list__row > .muted:not(.row-list__action) {
+    grid-area: table;
+  }
+
+  .page--waiter .row-list__row > .row-list__grow {
+    grid-area: items;
+  }
+
+  .page--waiter .row-list__row > .badge {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .page--waiter .row-list__action {
+    grid-area: action;
+  }
+
+  .page--waiter .table--orders .table__action {
+    justify-content: flex-end;
+  }
+}
+
+/* Cancel order: the reason label, the typed text and its hint sit in the middle. */
+.field--centered,
+.field--centered .field__input {
+  text-align: center;
+}
+
+/* Phones: Refresh sits beside the title and the last-read time; each open order is its own card. */
+@media (max-width: 640px) {
+  .page--waiter .panel__title-row:has(.title-row__refresh) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+
+  .page--waiter .panel__title-row .title-row__refresh {
+    display: contents;
+  }
+
+  .page--waiter .title-row__refresh .btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .page--waiter .row-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .page--waiter .row-list__row,
+  .page--waiter .row-list__row:first-child {
+    grid-template-areas:
+      'number table status'
+      'rule rule rule'
+      'items items action';
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--color-divider);
+    border-radius: 12px;
+  }
+
+  /* A line between who the order is for and what is on it. */
+  .page--waiter .row-list__row::before {
+    content: '';
+    grid-area: rule;
+    border-top: 1px solid var(--color-divider);
+  }
+
+  /* Cancel and Late cancel remove an order, so they look unlike Refresh and the status. */
+  .page--waiter .row-list__row .row-list__action .btn {
+    border-color: var(--color-alert-border);
+    background: var(--color-alert-bg);
+    color: var(--color-danger-text);
+    font-weight: 600;
+  }
+
+  .page--waiter .row-list__row .row-list__action .btn:disabled {
+    opacity: 0.6;
+  }
+
+  /* Without a button the items take the whole line, and a note such as "Ask a manager to cancel"
+     sits under them. */
+  .page--waiter .row-list__row:not(:has(.row-list__action .btn)) > .row-list__grow {
+    grid-column: 1 / -1;
+  }
+
+  .page--waiter .row-list__row > .row-list__action:not(:has(.btn)) {
+    grid-area: auto;
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
 }

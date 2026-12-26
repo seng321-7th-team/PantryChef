@@ -190,7 +190,7 @@ export function CancelOrderDialog({
         )}
         {notice ? <Banner role="alert" title={notice.title} detail={notice.detail} code={notice.code} /> : null}
 
-        <div className="field">
+        <div className="field field--centered">
           <label className="field__label" htmlFor={`${id}-reason`}>
             {late ? 'Reason (required, 3–500 characters)' : 'Reason (optional)'}
           </label>

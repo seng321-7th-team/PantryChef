@@ -12,6 +12,8 @@ interface OrdersTableProps {
   viewer: 'waiter' | 'manager';
   /** Created time, creator and total as extra columns (the manager's list from the API). */
   showDetails?: boolean;
+  /** The created time alone, for a list of one user's orders from different days. */
+  showCreated?: boolean;
   /** The action of each row. Without it, the sample screens' disabled cancel buttons are shown. */
   actionFor?: (order: Order) => ReactNode;
 }
@@ -28,7 +30,7 @@ function lineText(line: Order['items'][number], withVersions: boolean): string {
  * Order table of scr-05a / scr-05c. The sample screens show the cancel actions disabled; the
  * manager's list from the API passes `actionFor` and `showDetails`.
  */
-export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDetails = false, actionFor }: OrdersTableProps) {
+export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDetails = false, showCreated = showDetails, actionFor }: OrdersTableProps) {
   return (
     // Explicit roles keep the table semantics when narrow screens show the rows as cards.
     <table className="table table--stack table--orders" role="table">
@@ -37,7 +39,7 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDe
           <th scope="col" role="columnheader">
             Order
           </th>
-          {showDetails ? (
+          {showCreated ? (
             <th scope="col" role="columnheader">
               Created
             </th>
@@ -72,7 +74,7 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDe
             <th scope="row" role="rowheader" className="table__title">
               #{order.orderNumber}
             </th>
-            {showDetails ? (
+            {showCreated ? (
               <td role="cell" className="muted table__inline">
                 <CellLabel>Created</CellLabel>
                 <time dateTime={order.createdAt}>{createdFormat.format(new Date(order.createdAt))}</time>
@@ -86,7 +88,8 @@ export function OrdersTable({ orders, showRecipeVersions = false, viewer, showDe
             ) : null}
             <td role="cell" className="muted table__inline">
               <CellLabel>Table</CellLabel>
-              {order.tableLabel}
+              {/* The waiter's list says so, like My open orders; the manager's lists stay as they were. */}
+              {order.tableLabel || (viewer === 'waiter' ? 'No table' : null)}
             </td>
             <td role="cell" className="table__wide">
               <CellLabel>Items</CellLabel>

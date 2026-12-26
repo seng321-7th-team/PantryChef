@@ -271,6 +271,91 @@ describeWithDatabase('RecipesService on PostgreSQL', () => {
       expect((await recipes.getCurrentRecipe(menuItemId)).version).toBe(2);
     });
 
+    it('publishes nothing when the lines equal the current version, in any line order and letter case', async () => {
+      const flour = await insertIngredient(database.db);
+      const milk = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({
+        lines: [
+          { ingredientId: flour, quantity: 0.1 },
+          { ingredientId: milk, quantity: 120.5 },
+        ],
+      });
+      const before = await recipes.getCurrentRecipe(menuItemId);
+
+      const same = await recipes.replaceRecipe(
+        menuItemId.toUpperCase(),
+        {
+          lines: [
+            { ingredientId: milk.toUpperCase(), quantity: 120.5 },
+            { ingredientId: flour, quantity: 0.1 },
+          ],
+        },
+        await insertUser(database.db, 'MANAGER'),
+      );
+
+      expect(same).toEqual(before);
+      expect(await versionsOf(menuItemId)).toEqual([{ version: 1, is_current: true }]);
+      const audit = await database.db.selectFrom('audit_logs').select('id').where('entity_id', '=', menuItemId).execute();
+      expect(audit).toEqual([]);
+    });
+
+    it('publishes a version for any difference: a quantity, a line less, a line more, another ingredient', async () => {
+      const [a, b, c] = [
+        await insertIngredient(database.db),
+        await insertIngredient(database.db),
+        await insertIngredient(database.db),
+      ];
+      const menuItemId = await menuItemWithRecipe({
+        lines: [
+          { ingredientId: a, quantity: 1 },
+          { ingredientId: b, quantity: 2 },
+        ],
+      });
+      const put = async (...lines: Array<[string, number]>) =>
+        (await recipes.replaceRecipe(menuItemId, { lines: lines.map(([ingredientId, quantity]) => ({ ingredientId, quantity })) }, manager))
+          .version;
+
+      expect(await put([a, 1], [b, 2.001])).toBe(2);
+      expect(await put([a, 1])).toBe(3);
+      expect(await put([a, 1], [b, 2])).toBe(4);
+      expect(await put([a, 1], [c, 2])).toBe(5);
+      // Equal to the old version 4, but not to the current one.
+      expect(await put([a, 1], [b, 2])).toBe(6);
+      expect(await put([b, 2], [a, 1])).toBe(6);
+    });
+
+    it('returns the current version for equal lines even if an ingredient was deactivated since', async () => {
+      const retired = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({ lines: [{ ingredientId: retired, quantity: 1 }] });
+      await database.db.updateTable('ingredients').set({ active: false }).where('id', '=', retired).execute();
+
+      expect(
+        await recipes.replaceRecipe(menuItemId, { lines: [{ ingredientId: retired, quantity: 1 }] }, manager),
+      ).toMatchObject({ version: 1, current: true });
+      expect(
+        await problemOf(recipes.replaceRecipe(menuItemId, { lines: [{ ingredientId: retired, quantity: 2 }] }, manager)),
+      ).toMatchObject({ status: 422, code: 'INGREDIENT_INACTIVE' });
+      expect(await versionsOf(menuItemId)).toEqual([{ version: 1, is_current: true }]);
+    });
+
+    it('publishes one version for two equal requests at the same time', async () => {
+      const first = await insertIngredient(database.db);
+      const second = await insertIngredient(database.db);
+      const menuItemId = await menuItemWithRecipe({ lines: [{ ingredientId: first, quantity: 1 }] });
+      const input = { lines: [{ ingredientId: second, quantity: 1 }] };
+
+      const results = await Promise.all([
+        recipes.replaceRecipe(menuItemId, input, manager),
+        recipes.replaceRecipe(menuItemId, input, manager),
+      ]);
+
+      expect(results.map((recipe) => recipe.version)).toEqual([2, 2]);
+      expect(await versionsOf(menuItemId)).toEqual([
+        { version: 1, is_current: false },
+        { version: 2, is_current: true },
+      ]);
+    });
+
     it('runs two changes of the same recipe one after the other', async () => {
       const first = await insertIngredient(database.db);
       const second = await insertIngredient(database.db);

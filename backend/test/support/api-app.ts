@@ -5,20 +5,30 @@ import type { Kysely } from 'kysely';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
+import { AccountAccessService } from '../../src/auth/account-access.service';
 import { KYSELY } from '../../src/database/database.constants';
 import type { Database, Role } from '../../src/database/database.types';
-import { signTestToken } from './auth-fixtures';
+import { signTestToken, TOKEN_CLAIMS_ACCOUNTS } from './auth-fixtures';
 
-/**
- * The whole application (guards, validation, Problem Details) over the given database.
- * `imports` adds modules next to AppModule; AppModule imports every module of the API, so the
- * current tests pass none.
- */
-export async function startApi(db: Kysely<Database>, imports: NonNullable<ModuleMetadata['imports']> = []): Promise<NestExpressApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule, ...imports] })
+export interface StartApiOptions {
+  /** Modules next to AppModule; AppModule imports every module of the API, so the current tests pass none. */
+  imports?: NonNullable<ModuleMetadata['imports']>;
+  /**
+   * For a fake database without a `users` table: the per-request account check accepts the token's
+   * role and permissions (TOKEN_CLAIMS_ACCOUNTS). Tests on PostgreSQL leave it out.
+   */
+  trustTokenClaims?: boolean;
+}
+
+/** The whole application (guards, validation, Problem Details) over the given database. */
+export async function startApi(db: Kysely<Database>, { imports = [], trustTokenClaims = false }: StartApiOptions = {}): Promise<NestExpressApplication> {
+  let builder = Test.createTestingModule({ imports: [AppModule, ...imports] })
     .overrideProvider(KYSELY)
-    .useValue(db)
-    .compile();
+    .useValue(db);
+  if (trustTokenClaims) {
+    builder = builder.overrideProvider(AccountAccessService).useValue(TOKEN_CLAIMS_ACCOUNTS);
+  }
+  const moduleRef = await builder.compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>({ logger: false }));
   return app.init();
 }

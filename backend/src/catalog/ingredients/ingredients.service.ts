@@ -3,6 +3,7 @@ import { sql, type Transaction } from 'kysely';
 import { pageOf, pageOffset } from '../../common/pagination/page';
 import { ErrorCode } from '../../common/problem/error-code';
 import { ProblemException } from '../../common/problem/problem-details';
+import { compareCodeUnits } from '../../common/sort/compare-code-units';
 import { DatabaseService } from '../../database/database.service';
 import type { Database } from '../../database/database.types';
 import { runInTransaction } from '../../database/transaction';
@@ -102,7 +103,7 @@ export class IngredientsService {
     tx: Transaction<Database>,
     ingredientIds: readonly string[],
   ): Promise<Map<string, IngredientForOrder>> {
-    const ids = [...new Set(ingredientIds.map((id) => id.toLowerCase()))].sort();
+    const ids = [...new Set(ingredientIds.map((id) => id.toLowerCase()))].sort(compareCodeUnits);
     if (ids.length === 0) {
       return new Map();
     }

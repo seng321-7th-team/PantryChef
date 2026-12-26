@@ -86,7 +86,6 @@ describe('createOrderSubmissionStore', () => {
     ['401 UNAUTHENTICATED', () => problem(401, 'UNAUTHENTICATED')],
     ['403 FORBIDDEN', () => problem(403, 'FORBIDDEN')],
     ['422 VALIDATION_FAILED', () => problem(422, 'VALIDATION_FAILED')],
-    ['422 IDEMPOTENCY_KEY_REUSED (an order exists)', () => problem(422, 'IDEMPOTENCY_KEY_REUSED')],
     ['404 without Problem Details', () => new ApiProblemError(404)],
   ])('keeps the attempt unclear and locked when a Retry is answered with %s', async (_name, rejection) => {
     const { store, requests } = setup();
@@ -104,6 +103,26 @@ describe('createOrderSubmissionStore', () => {
     expect(state.phase === 'uncertain' && state.attempt.body).toBe(requests[0]!.body);
     expect(state.phase === 'uncertain' && state.view.title).toBe("We still couldn't confirm the order.");
     expect(store.getSnapshot().settledCount).toBe(2);
+  });
+
+  it.each([
+    ['a first send', false],
+    ['a Retry', true],
+  ])('settles the attempt when %s is answered with 422 IDEMPOTENCY_KEY_REUSED: an order exists', async (_name, retry) => {
+    const { store, requests } = setup();
+    store.send(body);
+    if (retry) {
+      requests[0]!.reject(new NetworkError());
+      await settle();
+      store.retry();
+    }
+    requests.at(-1)!.reject(problem(422, 'IDEMPOTENCY_KEY_REUSED'));
+    await settle();
+
+    expect(store.getSnapshot().state).toMatchObject({
+      phase: 'editing',
+      result: { kind: 'exists', view: { title: 'An order already exists for this send' } },
+    });
   });
 
   it.each([

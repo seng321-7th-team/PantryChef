@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ErrorView } from '../kitchen/kitchenModel';
 import type { OrdersService } from '../../api/ordersService';
+import { randomUuid } from '../../api/randomUuid';
 import type { Order } from '../../api/types';
 import { Banner } from '../../components/Banner';
 import { cancelKindOf, type CancelNotice } from '../waiter/cancelOrder';
@@ -13,9 +14,14 @@ export interface CancelSupport {
   canLateCancel: boolean;
   /** One key per cancel request; tests pass their own. */
   createIdempotencyKey?: () => string;
+  /**
+   * A cancel answer changed, or may have changed, an order (the same answers that read the list
+   * again), so a caller can reload what depends on orders, such as the menu portions.
+   */
+  onOrdersChanged?: () => void;
 }
 
-const randomKey = () => crypto.randomUUID();
+const randomKey = () => randomUuid();
 
 /**
  * A refresh the list asked for after a cancel answer. It is answered by the next refresh that ends
@@ -167,12 +173,16 @@ export function useOrderCancelFlow({
           setCancelMessage(`Order #${order.orderNumber} cancelled.`);
           setCancelling(null);
           requestRefresh();
+          cancel.onOrdersChanged?.();
         }}
         onPanelAlert={(alert) => {
           setCancelAlert(alert);
           setCancelling(null);
         }}
-        onRefresh={(unconfirmed) => requestRefresh(unconfirmed ? cancelling : undefined)}
+        onRefresh={(unconfirmed) => {
+          requestRefresh(unconfirmed ? cancelling : undefined);
+          cancel.onOrdersChanged?.();
+        }}
       />
     ) : null;
 

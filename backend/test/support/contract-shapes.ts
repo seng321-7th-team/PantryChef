@@ -1,9 +1,12 @@
 /**
  * Small structural checks of response bodies against schemas of api/openapi.yaml 0.4.0 (`Order`,
- * `Problem` and what they contain), for tests that call the API over HTTP. Each check lists the
+ * `Problem` and what they contain) and 0.5.0 (`User`, `UserPage`), for tests that call the API over HTTP. Each check lists the
  * schema's required and optional properties and their types and formats; a property the schema
- * does not declare is reported too. No JSON Schema library is used (no new dependency).
+ * does not declare is reported too. No JSON Schema library is used (no new dependency). The
+ * `code` of a `Problem` must be one of `ErrorCode` as api/openapi.yaml lists them.
  */
+
+import { contractErrorCodes } from './contract-operations';
 
 type Check = (value: unknown, path: string, errors: string[]) => void;
 
@@ -100,6 +103,21 @@ const UNITS = ['g', 'ml', 'piece'];
 
 const userSummary = object({ id: uuid, username: string, fullName: string });
 
+/** `User` (contract 0.5.0). `permissions` must also be unique; see userSchemaViolations. */
+const user = object({
+  id: uuid,
+  username: string,
+  fullName: string,
+  role: oneOf(['WAITER', 'CHEF', 'MANAGER']),
+  permissions: arrayOf(oneOf(['ORDER_LATE_CANCEL'])),
+  active: boolean,
+  createdAt: dateTime,
+});
+
+const pageMeta = object({ number: integer(1), size: integer(1), totalItems: integer(0), totalPages: integer(0) });
+
+const userPage = object({ items: arrayOf(user), page: pageMeta });
+
 const orderItem = object(
   {
     id: uuid,
@@ -140,7 +158,7 @@ const order = object(
 const stockShortage = object({ ingredientId: uuid, ingredientName: string, unit: oneOf(UNITS), required: number(), available: number() });
 
 const problem = object(
-  { type: string, title: string, status: integer(400, 599), code: string },
+  { type: string, title: string, status: integer(400, 599), code: oneOf(contractErrorCodes()) },
   {
     detail: string,
     instance: string,
@@ -149,6 +167,78 @@ const problem = object(
     shortages: arrayOf(stockShortage),
   },
 );
+
+const nonZeroNumber: Check = (value, path, errors) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value === 0) {
+    errors.push(`${path} is not a non-zero number`);
+  }
+};
+
+const positiveNumber: Check = (value, path, errors) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    errors.push(`${path} is not a number > 0`);
+  }
+};
+
+function nonEmptyArrayOf(items: Check): Check {
+  return (value, path, errors) => {
+    if (Array.isArray(value) && value.length === 0) {
+      errors.push(`${path} is empty`);
+    }
+    arrayOf(items)(value, path, errors);
+  };
+}
+
+const unit = oneOf(UNITS);
+
+/** `StockMovement` (contract 0.5.0, with `ingredientName` and `unit` from S4-15/S4-31). */
+const stockMovement = object(
+  {
+    id: uuid,
+    ingredientId: uuid,
+    ingredientName: string,
+    unit,
+    type: oneOf(['RESERVE', 'RELEASE', 'CONSUME', 'ADJUSTMENT']),
+    quantity: nonZeroNumber,
+    onHandAfter: number(0),
+    reservedAfter: number(0),
+    performedBy: userSummary,
+    createdAt: dateTime,
+  },
+  {
+    orderId: uuid,
+    reservationId: uuid,
+    reason: oneOf(['INITIAL_STOCK', 'PURCHASE_RECEIVED', 'PHYSICAL_COUNT_CORRECTION', 'WASTE', 'LATE_CANCELLATION_CORRECTION', 'OTHER']),
+    note: string,
+  },
+);
+
+const inventoryItem = object({
+  ingredientId: uuid,
+  ingredientName: string,
+  ingredientActive: boolean,
+  unit,
+  onHand: number(0),
+  reserved: number(0),
+  available: number(0),
+  lowStockThreshold: number(0),
+  lowStock: boolean,
+  updatedAt: dateTime,
+});
+
+const recipe = object(
+  {
+    menuItemId: uuid,
+    menuItemName: string,
+    version: integer(1),
+    current: boolean,
+    lines: nonEmptyArrayOf(object({ ingredientId: uuid, ingredientName: string, unit, quantity: positiveNumber })),
+    updatedAt: dateTime,
+  },
+  { updatedBy: userSummary },
+);
+
+const pageOf = (items: Check): Check => object({ items: arrayOf(items), page: pageMeta });
 
 function violations(check: Check, value: unknown): string[] {
   const errors: string[] = [];
@@ -161,7 +251,47 @@ export function orderSchemaViolations(body: unknown): string[] {
   return violations(order, body);
 }
 
+/** Ways in which `body` breaks the `User` schema of contract 0.5.0, `uniqueItems` of `permissions` included; empty when it conforms. */
+export function userSchemaViolations(body: unknown): string[] {
+  const errors = violations(user, body);
+  const permissions = (body as { permissions?: unknown } | null)?.permissions;
+  if (Array.isArray(permissions) && new Set(permissions).size !== permissions.length) {
+    errors.push('$.permissions has duplicate items');
+  }
+  return errors;
+}
+
+/** Ways in which `body` breaks the `UserPage` schema of contract 0.5.0; empty when it conforms. */
+export function userPageSchemaViolations(body: unknown): string[] {
+  return violations(userPage, body);
+}
+
 /** Ways in which `body` breaks the `Problem` schema (with `StockShortage` and `FieldError`); empty when it conforms. */
 export function problemSchemaViolations(body: unknown): string[] {
   return violations(problem, body);
+}
+
+/** Ways in which `body` breaks the `StockMovement` schema of contract 0.5.0; empty when it conforms. */
+export function stockMovementSchemaViolations(body: unknown): string[] {
+  return violations(stockMovement, body);
+}
+
+/** Ways in which `body` breaks the `StockMovementPage` schema of contract 0.5.0; empty when it conforms. */
+export function stockMovementPageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(stockMovement), body);
+}
+
+/** Ways in which `body` breaks the `InventoryItemPage` schema; empty when it conforms. */
+export function inventoryItemPageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(inventoryItem), body);
+}
+
+/** Ways in which `body` breaks the `Recipe` schema; empty when it conforms. */
+export function recipeSchemaViolations(body: unknown): string[] {
+  return violations(recipe, body);
+}
+
+/** Ways in which `body` breaks the `RecipePage` schema; empty when it conforms. */
+export function recipePageSchemaViolations(body: unknown): string[] {
+  return violations(pageOf(recipe), body);
 }

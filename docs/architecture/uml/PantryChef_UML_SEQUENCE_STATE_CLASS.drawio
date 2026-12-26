@@ -1,11 +1,11 @@
-<mxfile host="app.diagrams.net" pages="4">
+<mxfile host="app.diagrams.net" pages="7">
   <diagram name="1 - Use Case" id="8_Y67k6st-e4KcHy9D1A">
     <mxGraphModel dx="1262" dy="997" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="boundary" parent="1" style="swimlane;startSize=40;fillColor=#f8fafc;strokeColor=#123047;fontSize=24;fontStyle=1;" value="PantryChef" vertex="1">
-          <mxGeometry height="1700" width="780" x="220" y="30" as="geometry" />
+          <mxGeometry height="1800" width="780" x="220" y="30" as="geometry" />
         </mxCell>
         <mxCell id="w" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=15;" value="Waiter" vertex="1">
           <mxGeometry height="95" width="55" x="50" y="290" as="geometry" />
@@ -43,7 +43,7 @@
         <mxCell id="ready" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Mark Order Ready" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="900" as="geometry" />
         </mxCell>
-        <mxCell id="users" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;dashed=1;dashPattern=8 4;" value="Manage Users (Final stage)" vertex="1">
+        <mxCell id="users" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Manage Staff Accounts (list, active status, ORDER_LATE_CANCEL)" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="1000" as="geometry" />
         </mxCell>
         <mxCell id="ingredients" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Manage Ingredients" vertex="1">
@@ -58,20 +58,20 @@
         <mxCell id="stock" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="Adjust Inventory" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="1400" as="geometry" />
         </mxCell>
-        <mxCell id="alerts" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="View Low-Stock Alerts" vertex="1">
+        <mxCell id="alerts" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="View Low-Stock Alerts (all ingredients)" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="1500" as="geometry" />
         </mxCell>
         <mxCell id="audit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="View Audit Logs" vertex="1">
           <mxGeometry height="60" width="280" x="420" y="1600" as="geometry" />
         </mxCell>
         <mxCell id="legend" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#f1f5f9;strokeColor=#64748b;fontSize=15;" value="Blue: Waiter | Teal: Chef | Purple: Restaurant Manager. Shared segments simplify routing; actor permissions remain unchanged." vertex="1">
-          <mxGeometry height="65" width="780" x="220" y="1770" as="geometry" />
+          <mxGeometry height="65" width="780" x="220" y="1870" as="geometry" />
         </mxCell>
         <mxCell id="lateNote" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Late cancellation: MANAGER or WAITER with ORDER_LATE_CANCEL. Reason required; consumed stock is not restored." vertex="1">
-          <mxGeometry height="65" width="780" x="220" y="1850" as="geometry" />
+          <mxGeometry height="65" width="780" x="220" y="1950" as="geometry" />
         </mxCell>
-        <mxCell id="pre" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Protected operations require an authenticated session. Log In is separate; it is not an include on every operation." vertex="1">
-          <mxGeometry height="65" width="780" x="220" y="1930" as="geometry" />
+        <mxCell id="pre" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Protected operations require an authenticated session; the account's active status, role and permissions are checked on every request (ADR-014). Log In is separate; it is not an include on every operation." vertex="1">
+          <mxGeometry height="65" width="780" x="220" y="2030" as="geometry" />
         </mxCell>
         <mxCell id="wTrunk" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#2563eb;strokeWidth=3;jumpStyle=arc;jumpSize=10;">
           <mxGeometry relative="1" as="geometry">
@@ -166,7 +166,7 @@
         <mxCell id="mSpine" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=3;jumpStyle=arc;jumpSize=10;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="800" y="130" as="sourcePoint" />
-            <mxPoint x="800" y="1630" as="targetPoint" />
+            <mxPoint x="800" y="1730" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="mBranchlogin" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;">
@@ -199,7 +199,7 @@
             <mxPoint x="700" y="630" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="mBranchusers" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=8 4;">
+        <mxCell id="mBranchusers" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="800" y="1030" as="sourcePoint" />
             <mxPoint x="700" y="1030" as="targetPoint" />
@@ -241,8 +241,17 @@
             <mxPoint x="700" y="1630" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="scopeNote" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Manage Users (dashed) is planned for the Final stage. In the Sprint 3 MVP, accounts, roles and ORDER_LATE_CANCEL come from seed data; the manager does not manage staff (S3-01, #124)." vertex="1">
-          <mxGeometry height="65" width="780" x="220" y="2010" as="geometry" />
+        <mxCell id="scopeNote" parent="1" style="shape=note;whiteSpace=wrap;fillColor=#fef3c7;strokeColor=#d97706;fontSize=15;" value="Final release on develop: the manager lists staff accounts, deactivates or reactivates them and grants or removes ORDER_LATE_CANCEL (S4-16, #306; Staff permissions screen, S4-38). Accounts are not created and roles and passwords do not change (S4-01, #265). The waiter's Orders screen lists the waiter's own orders (S4-36); low stock is counted across all ingredients and the stock history shows each movement's ingredient name and unit (S4-37)." vertex="1">
+          <mxGeometry height="110" width="780" x="220" y="2110" as="geometry" />
+        </mxCell>
+      <mxCell id="history" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=16;" value="View Stock Movement History" vertex="1">
+          <mxGeometry height="60" width="280" x="420" y="1700" as="geometry" />
+        </mxCell>
+      <mxCell id="mBranchhistory" edge="1" parent="1" style="endArrow=none;startArrow=none;strokeColor=#7c3aed;strokeWidth=2.5;jumpStyle=arc;jumpSize=10;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="1730" as="sourcePoint" />
+            <mxPoint x="700" y="1730" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
@@ -1164,6 +1173,52 @@
             </mxGeometry>
           </mxCell>
         </UserObject>
+        <UserObject label="&lt;b&gt;Staff account (User.active), S4-16 (#306)&lt;/b&gt;" id="acct-title">
+          <mxCell parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontColor=#28253D;strokeColor=none;fillColor=none;" vertex="1">
+            <mxGeometry height="30" width="620" x="860" y="40" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="" id="acct-initial">
+          <mxCell parent="1" style="ellipse;html=1;fillColor=#000000;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;strokeWidth=1;shadow=1;shadowColor=#000000;shadowOffsetX=2;shadowOffsetY=2;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="14" width="14" x="820" y="213" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Active" id="acct-active">
+          <mxCell parent="1" style="rounded=1;absoluteArcSize=1;arcSize=10;html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="37" width="150" x="870" y="201" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Inactive" id="acct-inactive">
+          <mxCell parent="1" style="rounded=1;absoluteArcSize=1;arcSize=10;html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="37" width="150" x="1330" y="201" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="" id="acct-e-initial">
+          <mxCell edge="1" parent="1" source="acct-initial" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=classic;endSize=5;fillColor=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;targetPerimeterSpacing=3.5;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="acct-active">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"></Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="PUT /users/{userId} active: false&lt;br&gt;[not the caller's own account;&lt;br&gt;another active MANAGER remains]&lt;br&gt;audit USER_STATUS_CHANGED" id="acct-e-deactivate">
+          <mxCell edge="1" parent="1" source="acct-active" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=classic;endSize=5;fillColor=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;targetPerimeterSpacing=3.5;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" target="acct-inactive">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="945" y="130" /><mxPoint x="1405" y="130" /></Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="PUT /users/{userId} active: true&lt;br&gt;audit USER_STATUS_CHANGED" id="acct-e-reactivate">
+          <mxCell edge="1" parent="1" source="acct-inactive" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=classic;endSize=5;fillColor=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;targetPerimeterSpacing=3.5;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" target="acct-active">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1405" y="310" /><mxPoint x="945" y="310" /></Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="Accounts come from seed data; account creation (POST /users) is not part of the Final release, and accounts are never deleted (ADR-008).&lt;br&gt;Inactive: sign-in gets 401 INVALID_CREDENTIALS; a token issued before the deactivation gets 401 UNAUTHENTICATED on its next request.&lt;br&gt;Rejected, nothing changes: own account 409 CANNOT_DEACTIVATE_SELF; the last active manager 409 LAST_ACTIVE_MANAGER.&lt;br&gt;Granting or removing ORDER_LATE_CANCEL (WAITER only) keeps the state, is audited as USER_PERMISSIONS_CHANGED and applies on the next request." id="acct-note">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=center;spacingLeft=8;spacingRight=8;fillColor=#fff5ad;strokeColor=#28253D;strokeWidth=2;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="440" width="620" x="860" y="350" as="geometry" />
+          </mxCell>
+        </UserObject>
       </root>
     </mxGraphModel>
   </diagram>
@@ -1172,7 +1227,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject label="" mermaidData="{&#10;  &quot;data&quot;: &quot;classDiagram\n direction TB\n class MenuItem {\n UUID id\n string name\n decimal price\n boolean active\n }\n class Recipe {\n UUID menuItemId\n int version\n boolean current\n }\n class RecipeLine {\n UUID ingredientId\n decimal quantity\n }\n class Ingredient {\n UUID id\n string name\n Unit unit\n decimal lowStockThreshold\n boolean active\n }\n class InventoryItem {\n UUID ingredientId\n decimal onHand\n decimal reserved\n decimal available\n }\n class Order {\n UUID id\n int orderNumber\n string tableLabel?\n string note?\n OrderStatus status\n decimal totalPrice\n UserSummary createdBy\n datetime createdAt\n datetime preparationStartedAt?\n datetime readyAt?\n Cancellation cancellation?\n }\n class OrderItem {\n UUID id\n UUID menuItemId\n string menuItemName\n int quantity\n decimal unitPrice\n int recipeVersion\n string note?\n }\n class Reservation {\n UUID id\n UUID orderId\n UUID orderItemId\n UUID ingredientId\n string ingredientName\n Unit unit\n decimal quantity\n ReservationStatus status\n datetime createdAt\n datetime resolvedAt?\n }\n class OrderStatus {\n &lt;&lt;enumeration&gt;&gt;\n PENDING\n PREPARING\n READY\n CANCELLED\n }\n class ReservationStatus {\n &lt;&lt;enumeration&gt;&gt;\n ACTIVE\n CONSUMED\n RELEASED\n }\n class Unit {\n &lt;&lt;enumeration&gt;&gt;\n g\n ml\n piece\n }\n MenuItem \&quot;1\&quot; -- \&quot;1..*\&quot; Recipe : has versions\n Recipe \&quot;1\&quot; *-- \&quot;1..*\&quot; RecipeLine : contains\n RecipeLine \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Ingredient : requires\n Ingredient \&quot;1\&quot; -- \&quot;1\&quot; InventoryItem : has stock\n Order \&quot;1\&quot; *-- \&quot;1..*\&quot; OrderItem : contains\n OrderItem \&quot;0..*\&quot; --&gt; \&quot;1\&quot; MenuItem : references\n OrderItem \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Recipe : uses version\n Order \&quot;1\&quot; -- \&quot;1..*\&quot; Reservation : creates\n OrderItem \&quot;1\&quot; -- \&quot;1..*\&quot; Reservation : requires\n Reservation \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Ingredient : reserves\n Order ..&gt; OrderStatus : status\n Reservation ..&gt; ReservationStatus : status\n Ingredient ..&gt; Unit : unit\n note for InventoryItem \&quot;available is derived: onHand - reserved\nonHand &gt;= reserved &gt;= 0\&quot;\n note for OrderItem \&quot;Recipe reference: menuItemId + recipeVersion\nSnapshot remains unchanged after creation\nItems keep the request order (contract 0.4.0, #209)\&quot;\n note for Reservation \&quot;Retained history: ACTIVE / CONSUMED / RELEASED\nresolvedAt is optional while ACTIVE\&quot;\n note for Recipe \&quot;Conceptual domain model aligned with OpenAPI\nDetailed database schema is a separate deliverable\nname? marks an optional field\&quot;\n note for Ingredient \&quot;Name is unique ignoring case (CR3-17)\&quot;&quot;,&#10;  &quot;config&quot;: null,&#10;  &quot;version&quot;: &quot;12&quot;&#10;}" id="rB1BSObfLjhmQYBfNHfA-1">
+        <UserObject label="" mermaidData="{&#10;  &quot;data&quot;: &quot;classDiagram\n direction TB\n class MenuItem {\n UUID id\n string name\n decimal price\n boolean active\n }\n class Recipe {\n UUID menuItemId\n int version\n boolean current\n }\n class RecipeLine {\n UUID ingredientId\n decimal quantity\n }\n class Ingredient {\n UUID id\n string name\n Unit unit\n decimal lowStockThreshold\n boolean active\n }\n class InventoryItem {\n UUID ingredientId\n decimal onHand\n decimal reserved\n decimal available\n }\n class Order {\n UUID id\n int orderNumber\n string tableLabel?\n string note?\n OrderStatus status\n decimal totalPrice\n UserSummary createdBy\n datetime createdAt\n datetime preparationStartedAt?\n datetime readyAt?\n Cancellation cancellation?\n }\n class OrderItem {\n UUID id\n UUID menuItemId\n string menuItemName\n int quantity\n decimal unitPrice\n int recipeVersion\n string note?\n }\n class Reservation {\n UUID id\n UUID orderId\n UUID orderItemId\n UUID ingredientId\n string ingredientName\n Unit unit\n decimal quantity\n ReservationStatus status\n datetime createdAt\n datetime resolvedAt?\n }\n class OrderStatus {\n &lt;&lt;enumeration&gt;&gt;\n PENDING\n PREPARING\n READY\n CANCELLED\n }\n class ReservationStatus {\n &lt;&lt;enumeration&gt;&gt;\n ACTIVE\n CONSUMED\n RELEASED\n }\n class Unit {\n &lt;&lt;enumeration&gt;&gt;\n g\n ml\n piece\n }\n class User {\n UUID id\n string username\n string fullName\n Role role\n Permission[] permissions\n boolean active\n datetime createdAt\n }\n class Role {\n &lt;&lt;enumeration&gt;&gt;\n WAITER\n CHEF\n MANAGER\n }\n class Permission {\n &lt;&lt;enumeration&gt;&gt;\n ORDER_LATE_CANCEL\n }\n class StockMovement {\n UUID id\n UUID ingredientId\n string ingredientName\n Unit unit\n string type\n decimal quantity\n decimal onHandAfter\n decimal reservedAfter\n UUID orderId?\n UUID reservationId?\n string reason?\n string note?\n UserSummary performedBy\n datetime createdAt\n }\n MenuItem \&quot;1\&quot; -- \&quot;1..*\&quot; Recipe : has versions\n Recipe \&quot;1\&quot; *-- \&quot;1..*\&quot; RecipeLine : contains\n RecipeLine \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Ingredient : requires\n Ingredient \&quot;1\&quot; -- \&quot;1\&quot; InventoryItem : has stock\n Order \&quot;1\&quot; *-- \&quot;1..*\&quot; OrderItem : contains\n OrderItem \&quot;0..*\&quot; --&gt; \&quot;1\&quot; MenuItem : references\n OrderItem \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Recipe : uses version\n Order \&quot;1\&quot; -- \&quot;1..*\&quot; Reservation : creates\n OrderItem \&quot;1\&quot; -- \&quot;1..*\&quot; Reservation : requires\n Reservation \&quot;0..*\&quot; --&gt; \&quot;1\&quot; Ingredient : reserves\n Order ..&gt; OrderStatus : status\n Reservation ..&gt; ReservationStatus : status\n Ingredient ..&gt; Unit : unit\n Order \&quot;0..*\&quot; --&gt; \&quot;1\&quot; User : created by\n User ..&gt; Role : role\n User ..&gt; Permission : permissions\n InventoryItem \&quot;1\&quot; -- \&quot;0..*\&quot; StockMovement : movements\n StockMovement ..&gt; Unit : unit\n note for InventoryItem \&quot;available is derived: onHand - reserved\nonHand &gt;= reserved &gt;= 0\&quot;\n note for OrderItem \&quot;Recipe reference: menuItemId + recipeVersion\nSnapshot remains unchanged after creation\nItems keep the request order (contract 0.4.0, #209)\&quot;\n note for Reservation \&quot;Retained history: ACTIVE / CONSUMED / RELEASED\nresolvedAt is optional while ACTIVE\&quot;\n note for Recipe \&quot;Conceptual domain model aligned with OpenAPI\nDetailed database schema is a separate deliverable\nname? marks an optional field\&quot;\n note for Ingredient \&quot;Name is unique ignoring case (CR3-17)\&quot;\n note for User \&quot;Read from the database on every request (ADR-014)\nORDER_LATE_CANCEL only for a WAITER\nManagers change active and permissions;\naccounts are never deleted\&quot;\n note for StockMovement \&quot;unit: the unit at the time of the movement\n(stock_movements.unit_snapshot, S4-31)\ningredientName: the current name\&quot;&quot;,&#10;  &quot;config&quot;: null,&#10;  &quot;version&quot;: &quot;12&quot;&#10;}" id="rB1BSObfLjhmQYBfNHfA-1">
           <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
             <mxGeometry as="geometry" />
           </mxCell>
@@ -1713,6 +1768,1197 @@
         <UserObject label="" mermaidId="e:_note_4-&gt;Ingredient#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeWidth=2;dashPattern=2 2;fixDash=1;" mermaidBaseValue="" id="cls-note-ingredient-edge">
           <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-note-ingredient" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSize=12;startSize=8;endSize=8;" target="rB1BSObfLjhmQYBfNHfA-17">
             <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="&lt;b&gt;User&lt;/b&gt;" id="cls-user">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="swimlane;html=1;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;horizontal=1;childLayout=stackLayout;startSize=45;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginTop=12;marginBottom=12;stackSpacing=0;swimlaneFillColor=#F0FDF4;whiteSpace=wrap;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;fontFamily=Recursive;strokeWidth=2;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="240" width="250" x="860" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-user-r0" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UUID id" vertex="1">
+          <mxGeometry height="21" width="250" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r1" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string username" vertex="1">
+          <mxGeometry height="21" width="250" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r2" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string fullName" vertex="1">
+          <mxGeometry height="21" width="250" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r3" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Role role" vertex="1">
+          <mxGeometry height="21" width="250" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r4" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Permission[] permissions" vertex="1">
+          <mxGeometry height="21" width="250" y="141" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r5" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="boolean active" vertex="1">
+          <mxGeometry height="21" width="250" y="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-r6" parent="cls-user" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="datetime createdAt" vertex="1">
+          <mxGeometry height="21" width="250" y="183" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-user-line" parent="cls-user" style="line;strokeWidth=2;fillColor=none;spacingLeft=3;spacingRight=3;rotatable=0;points=[];strokeColor=inherit;" vertex="1">
+          <mxGeometry height="24" width="250" y="204" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;b&gt;Role&lt;/b&gt;" id="cls-role">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="swimlane;html=1;fontStyle=1;fontSize=14;align=center;verticalAlign=bottom;spacingBottom=8;horizontal=1;childLayout=stackLayout;startSize=66;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginTop=12;marginBottom=12;stackSpacing=0;swimlaneFillColor=#EEF2FF;whiteSpace=wrap;spacingTop=24;fillColor=#EEF2FF;strokeColor=#818CF8;fontColor=#28253D;fontFamily=Recursive;strokeWidth=2;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="177" width="160" x="1180" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-role-st" parent="cls-role" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;movable=0;resizable=0;rotatable=0;points=[];fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="«enumeration»" vertex="1">
+          <mxGeometry height="24" width="160" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-role-r0" parent="cls-role" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="WAITER" vertex="1">
+          <mxGeometry height="21" width="160" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-role-r1" parent="cls-role" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="CHEF" vertex="1">
+          <mxGeometry height="21" width="160" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-role-r2" parent="cls-role" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="MANAGER" vertex="1">
+          <mxGeometry height="21" width="160" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-role-line" parent="cls-role" style="line;strokeWidth=2;fillColor=none;spacingLeft=3;spacingRight=3;rotatable=0;points=[];strokeColor=inherit;" vertex="1">
+          <mxGeometry height="24" width="160" y="141" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;b&gt;Permission&lt;/b&gt;" id="cls-permission">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="swimlane;html=1;fontStyle=1;fontSize=14;align=center;verticalAlign=bottom;spacingBottom=8;horizontal=1;childLayout=stackLayout;startSize=66;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginTop=12;marginBottom=12;stackSpacing=0;swimlaneFillColor=#EEF2FF;whiteSpace=wrap;spacingTop=24;fillColor=#EEF2FF;strokeColor=#818CF8;fontColor=#28253D;fontFamily=Recursive;strokeWidth=2;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="135" width="200" x="1180" y="260" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-permission-st" parent="cls-permission" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;movable=0;resizable=0;rotatable=0;points=[];fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="«enumeration»" vertex="1">
+          <mxGeometry height="24" width="200" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-permission-r0" parent="cls-permission" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="ORDER_LATE_CANCEL" vertex="1">
+          <mxGeometry height="21" width="200" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-permission-line" parent="cls-permission" style="line;strokeWidth=2;fillColor=none;spacingLeft=3;spacingRight=3;rotatable=0;points=[];strokeColor=inherit;" vertex="1">
+          <mxGeometry height="24" width="200" y="99" as="geometry" />
+        </mxCell>
+        <UserObject label="Read from the database on every request (ADR-014)&#10;ORDER_LATE_CANCEL only for a WAITER&#10;Managers change active and permissions;&#10;accounts are never deleted" id="cls-note-user">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;spacingRight=8;fillColor=#fff5ad;strokeColor=#FACC15;strokeWidth=2;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="104" width="300" x="860" y="310" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="" id="cls-note-user-edge">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-note-user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=none;strokeColor=#000000;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSize=12;" target="cls-user">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="role" id="cls-user-role">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=classic;endSize=9;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#ffffff;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cls-role">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="permissions" id="cls-user-permission">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=classic;endSize=9;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#ffffff;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cls-permission">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="created by" id="cls-order-user">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="rB1BSObfLjhmQYBfNHfA-29" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#ffffff;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;startSize=8;endSize=8;" target="cls-user">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-order-user-m1" parent="cls-order-user" style="edgeLabel;resizable=0;labelBackgroundColor=none;fontSize=12;spacing=8;align=right;verticalAlign=top;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="-1" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-order-user-m2" parent="cls-order-user" style="edgeLabel;resizable=0;labelBackgroundColor=none;fontSize=12;spacing=8;align=left;verticalAlign=bottom;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry relative="1" x="1" as="geometry" />
+        </mxCell>
+        <UserObject label="&lt;b&gt;StockMovement&lt;/b&gt;" id="cls-stock-movement">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="swimlane;html=1;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;horizontal=1;childLayout=stackLayout;startSize=45;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginTop=12;marginBottom=12;stackSpacing=0;swimlaneFillColor=#F0FDF4;whiteSpace=wrap;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;fontFamily=Recursive;strokeWidth=2;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="387" width="260" x="170" y="2540" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-stock-movement-r0" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UUID id" vertex="1">
+          <mxGeometry height="21" width="260" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r1" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UUID ingredientId" vertex="1">
+          <mxGeometry height="21" width="260" y="78" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r2" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string ingredientName" vertex="1">
+          <mxGeometry height="21" width="260" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r3" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Unit unit" vertex="1">
+          <mxGeometry height="21" width="260" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r4" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string type" vertex="1">
+          <mxGeometry height="21" width="260" y="141" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r5" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="decimal quantity" vertex="1">
+          <mxGeometry height="21" width="260" y="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r6" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="decimal onHandAfter" vertex="1">
+          <mxGeometry height="21" width="260" y="183" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r7" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="decimal reservedAfter" vertex="1">
+          <mxGeometry height="21" width="260" y="204" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r8" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UUID orderId?" vertex="1">
+          <mxGeometry height="21" width="260" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r9" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UUID reservationId?" vertex="1">
+          <mxGeometry height="21" width="260" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r10" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string reason?" vertex="1">
+          <mxGeometry height="21" width="260" y="267" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r11" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="string note?" vertex="1">
+          <mxGeometry height="21" width="260" y="288" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r12" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="UserSummary performedBy" vertex="1">
+          <mxGeometry height="21" width="260" y="309" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-r13" parent="cls-stock-movement" style="text;fontSize=14;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=12;spacingBottom=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="datetime createdAt" vertex="1">
+          <mxGeometry height="21" width="260" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-stock-movement-line" parent="cls-stock-movement" style="line;strokeWidth=2;fillColor=none;spacingLeft=3;spacingRight=3;rotatable=0;points=[];strokeColor=inherit;" vertex="1">
+          <mxGeometry height="24" width="260" y="351" as="geometry" />
+        </mxCell>
+        <UserObject label="unit: the unit at the time of the movement&#10;(stock_movements.unit_snapshot, S4-31)&#10;ingredientName: the current name" id="cls-note-movement">
+          <mxCell parent="rB1BSObfLjhmQYBfNHfA-1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;spacingRight=8;fillColor=#fff5ad;strokeColor=#FACC15;strokeWidth=2;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="84" width="300" x="470" y="2790" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="" id="cls-note-movement-edge">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-note-movement" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=none;strokeColor=#000000;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSize=12;" target="cls-stock-movement">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="movements" id="cls-inventory-movement">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="rB1BSObfLjhmQYBfNHfA-23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=none;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#ffffff;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;startSize=8;endSize=8;" target="cls-stock-movement">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="cls-inventory-movement-m1" parent="cls-inventory-movement" style="edgeLabel;resizable=0;labelBackgroundColor=none;fontSize=12;spacing=8;align=right;verticalAlign=top;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry relative="1" x="-1" as="geometry" />
+        </mxCell>
+        <mxCell id="cls-inventory-movement-m2" parent="cls-inventory-movement" style="edgeLabel;resizable=0;labelBackgroundColor=none;fontSize=12;spacing=8;align=left;verticalAlign=bottom;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="0..*" vertex="1">
+          <mxGeometry relative="1" x="1" as="geometry" />
+        </mxCell>
+        <UserObject label="unit" id="cls-movement-unit">
+          <mxCell edge="1" parent="rB1BSObfLjhmQYBfNHfA-1" source="cls-stock-movement" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;startArrow=none;endArrow=classic;endSize=9;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#ffffff;fontFamily=Recursive;fontColor=#28253D;strokeWidth=2;dashPattern=2 2;fixDash=1;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="rB1BSObfLjhmQYBfNHfA-66">
+            <mxGeometry relative="1" as="geometry" />
+          </mxCell>
+        </UserObject>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="seq5AccountCheck0001" name="5 - Sequence: account check">
+    <mxGraphModel dx="2400" dy="1600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="seq5-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#28253D;strokeColor=none;fillColor=none;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Per-request account check (ADR-013, ADR-014; S4-16, #306)" vertex="1">
+          <mxGeometry height="40" width="1790" x="30" y="-30" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidData="{&#10;  &quot;data&quot;: &quot;sequenceDiagram\n autonumber\n actor U as Staff user\n participant UI as React UI\n participant G as JwtAuthGuard\n participant AA as AccountAccessService\n participant US as UsersService\n participant RG as RolesGuard\n participant CT as Controller /&lt;br/&gt;service\n participant DB as PostgreSQL\n U-&gt;&gt;UI: Any protected action\n UI-&gt;&gt;G: Request with&lt;br/&gt;Authorization: Bearer &lt;token&gt;\n Note over G,DB: Global guards (APP_GUARD): JwtAuthGuard, then RolesGuard. @Public() routes (sign-in, health) skip the check.\n alt No bearer token, a bad signature, an expired token, an algorithm other than HS256, or claims that do not parse\n  G--&gt;&gt;UI: 401 UNAUTHENTICATED\n else Token verified\n  G-&gt;&gt;AA: currentUser(verified token)\n  AA-&gt;&gt;US: findAccessById(token subject)\n  US-&gt;&gt;DB: SELECT users LEFT JOIN user_permissions&lt;br/&gt;WHERE users.id = subject\n  DB--&gt;&gt;US: id, role, active, permissions\n  US--&gt;&gt;AA: Account, or undefined\n  alt No such account, or active = false\n   AA--&gt;&gt;G: undefined\n   G--&gt;&gt;UI: 401 UNAUTHENTICATED&lt;br/&gt;(same as an invalid token)\n  else Active account\n   AA--&gt;&gt;G: Stored id, role, permissions&lt;br/&gt;(token claims not used)\n   G-&gt;&gt;RG: request.user set, next guard\n   alt Route has @Roles and the stored role is not listed\n    RG--&gt;&gt;UI: 403 FORBIDDEN\n   else Role allowed, or a route without @Roles\n    RG-&gt;&gt;CT: Handle the request with the stored role and permissions\n    CT--&gt;&gt;UI: Response\n   end\n  end\n end\n Note over G,DB: A deactivation or a permission change applies from the next request, without signing in again.&lt;br/&gt;One extra read per request; a database error is not caught by the check.&quot;,&#10;  &quot;config&quot;: null,&#10;  &quot;version&quot;: &quot;12&quot;&#10;}" id="seq5-group">
+          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
+            <mxGeometry as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Staff user" id="seq5-p-U">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;participant=seqActorStick;verticalAlign=bottom;align=center;spacingBottom=4;size=90;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="150" x="30" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="React UI" id="seq5-p-UI">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FFF7ED;strokeColor=#FB923C;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="150" x="240" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="JwtAuthGuard" id="seq5-p-G">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="170" x="450" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="AccountAccessService" id="seq5-p-AA">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="210" x="680" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="UsersService" id="seq5-p-US">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="170" x="950" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="RolesGuard" id="seq5-p-RG">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="170" x="1180" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Controller /&#10;service" id="seq5-p-CT">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="170" x="1410" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="PostgreSQL" id="seq5-p-DB">
+          <mxCell parent="seq5-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FEF2F2;strokeColor=#F87171;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1566" width="150" x="1640" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="alt" id="seq5-f1120">
+          <mxCell parent="seq5-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="260" width="1574" x="228" y="1128" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-f1120-c0" parent="seq5-f1120" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Route has @Roles and the stored role is not listed]" vertex="1">
+          <mxGeometry height="20" width="1494" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f1120-s1" parent="seq5-f1120" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1574" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f1120-c1" parent="seq5-f1120" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Role allowed, or a route without @Roles]" vertex="1">
+          <mxGeometry height="20" width="1554" x="10" y="114" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq5-f776">
+          <mxCell parent="seq5-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="630" width="1598" x="216" y="784" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-f776-c0" parent="seq5-f776" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[No such account, or active = false]" vertex="1">
+          <mxGeometry height="20" width="1518" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f776-s1" parent="seq5-f776" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1598" y="178" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f776-c1" parent="seq5-f776" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Active account]" vertex="1">
+          <mxGeometry height="20" width="1578" x="10" y="184" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq5-f352">
+          <mxCell parent="seq5-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1080" width="1622" x="204" y="360" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-f352-c0" parent="seq5-f352" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[No bearer token, a bad signature, an expired token, an algorithm other than HS256, or claims that do not parse]" vertex="1">
+          <mxGeometry height="20" width="1542" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f352-s1" parent="seq5-f352" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1622" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="seq5-f352-c1" parent="seq5-f352" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Token verified]" vertex="1">
+          <mxGeometry height="20" width="1602" x="10" y="114" as="geometry" />
+        </mxCell>
+        <UserObject label="Any protected action" id="seq5-m1">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-U" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="210" y="198" /></Array>
+              <mxPoint x="105" y="198" as="sourcePoint" />
+              <mxPoint x="315" y="198" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m1-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry height="20" width="20" x="95" y="188" as="geometry" />
+        </mxCell>
+        <UserObject label="Request with&#10;Authorization: Bearer &lt;token&gt;" id="seq5-m2">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-UI" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-G">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="425" y="268" /></Array>
+              <mxPoint x="315" y="268" as="sourcePoint" />
+              <mxPoint x="535" y="268" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m2-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="2" vertex="1">
+          <mxGeometry height="20" width="20" x="305" y="258" as="geometry" />
+        </mxCell>
+        <UserObject label="Global guards (APP_GUARD): JwtAuthGuard, then RolesGuard. @Public() routes (sign-in, health) skip the check." id="seq5-n2-300">
+          <mxCell parent="seq5-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="38" width="1360" x="440" y="300" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="401 UNAUTHENTICATED" id="seq5-m3">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-G" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="425" y="432" /></Array>
+              <mxPoint x="535" y="432" as="sourcePoint" />
+              <mxPoint x="315" y="432" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m3-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="3" vertex="1">
+          <mxGeometry height="20" width="20" x="525" y="422" as="geometry" />
+        </mxCell>
+        <UserObject label="currentUser(verified token)" id="seq5-m4">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-G" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-AA">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="660" y="534" /></Array>
+              <mxPoint x="535" y="534" as="sourcePoint" />
+              <mxPoint x="785" y="534" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m4-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="4" vertex="1">
+          <mxGeometry height="20" width="20" x="525" y="524" as="geometry" />
+        </mxCell>
+        <UserObject label="findAccessById(token subject)" id="seq5-m5">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-AA" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-US">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="910" y="584" /></Array>
+              <mxPoint x="785" y="584" as="sourcePoint" />
+              <mxPoint x="1035" y="584" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m5-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="5" vertex="1">
+          <mxGeometry height="20" width="20" x="775" y="574" as="geometry" />
+        </mxCell>
+        <UserObject label="SELECT users LEFT JOIN user_permissions&#10;WHERE users.id = subject" id="seq5-m6">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-US" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1375" y="654" /></Array>
+              <mxPoint x="1035" y="654" as="sourcePoint" />
+              <mxPoint x="1715" y="654" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m6-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="6" vertex="1">
+          <mxGeometry height="20" width="20" x="1025" y="644" as="geometry" />
+        </mxCell>
+        <UserObject label="id, role, active, permissions" id="seq5-m7">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-DB" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-US">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1375" y="704" /></Array>
+              <mxPoint x="1715" y="704" as="sourcePoint" />
+              <mxPoint x="1035" y="704" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m7-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="7" vertex="1">
+          <mxGeometry height="20" width="20" x="1705" y="694" as="geometry" />
+        </mxCell>
+        <UserObject label="Account, or undefined" id="seq5-m8">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-US" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-AA">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="910" y="754" /></Array>
+              <mxPoint x="1035" y="754" as="sourcePoint" />
+              <mxPoint x="785" y="754" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m8-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="8" vertex="1">
+          <mxGeometry height="20" width="20" x="1025" y="744" as="geometry" />
+        </mxCell>
+        <UserObject label="undefined" id="seq5-m9">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-AA" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-G">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="660" y="856" /></Array>
+              <mxPoint x="785" y="856" as="sourcePoint" />
+              <mxPoint x="535" y="856" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m9-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="9" vertex="1">
+          <mxGeometry height="20" width="20" x="775" y="846" as="geometry" />
+        </mxCell>
+        <UserObject label="401 UNAUTHENTICATED&#10;(same as an invalid token)" id="seq5-m10">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-G" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="425" y="926" /></Array>
+              <mxPoint x="535" y="926" as="sourcePoint" />
+              <mxPoint x="315" y="926" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m10-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="10" vertex="1">
+          <mxGeometry height="20" width="20" x="525" y="916" as="geometry" />
+        </mxCell>
+        <UserObject label="Stored id, role, permissions&#10;(token claims not used)" id="seq5-m11">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-AA" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-G">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="660" y="1048" /></Array>
+              <mxPoint x="785" y="1048" as="sourcePoint" />
+              <mxPoint x="535" y="1048" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m11-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="11" vertex="1">
+          <mxGeometry height="20" width="20" x="775" y="1038" as="geometry" />
+        </mxCell>
+        <UserObject label="request.user set, next guard" id="seq5-m12">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-G" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-RG">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="900" y="1098" /></Array>
+              <mxPoint x="535" y="1098" as="sourcePoint" />
+              <mxPoint x="1265" y="1098" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m12-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="12" vertex="1">
+          <mxGeometry height="20" width="20" x="525" y="1088" as="geometry" />
+        </mxCell>
+        <UserObject label="403 FORBIDDEN" id="seq5-m13">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-RG" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="790" y="1200" /></Array>
+              <mxPoint x="1265" y="1200" as="sourcePoint" />
+              <mxPoint x="315" y="1200" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m13-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="13" vertex="1">
+          <mxGeometry height="20" width="20" x="1255" y="1190" as="geometry" />
+        </mxCell>
+        <UserObject label="Handle the request with the stored role and permissions" id="seq5-m14">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-RG" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-CT">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1380" y="1302" /></Array>
+              <mxPoint x="1265" y="1302" as="sourcePoint" />
+              <mxPoint x="1495" y="1302" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m14-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="14" vertex="1">
+          <mxGeometry height="20" width="20" x="1255" y="1292" as="geometry" />
+        </mxCell>
+        <UserObject label="Response" id="seq5-m15">
+          <mxCell edge="1" parent="seq5-group" source="seq5-p-CT" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq5-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="905" y="1352" /></Array>
+              <mxPoint x="1495" y="1352" as="sourcePoint" />
+              <mxPoint x="315" y="1352" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq5-m15-n" parent="seq5-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="15" vertex="1">
+          <mxGeometry height="20" width="20" x="1485" y="1342" as="geometry" />
+        </mxCell>
+        <UserObject label="A deactivation or a permission change applies from the next request, without signing in again.&lt;br&gt;One extra read per request; a database error is not caught by the check." id="seq5-n15-1462">
+          <mxCell parent="seq5-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="60" width="1360" x="440" y="1462" as="geometry" />
+          </mxCell>
+        </UserObject>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="seq6StaffUpdate00001" name="6 - Sequence: staff update">
+    <mxGraphModel dx="2400" dy="1600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="seq6-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#28253D;strokeColor=none;fillColor=none;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="PUT /users/{userId}: staff update and lock order (S4-16, #306)" vertex="1">
+          <mxGeometry height="40" width="1320" x="30" y="-30" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidData="{&#10;  &quot;data&quot;: &quot;sequenceDiagram\n autonumber\n actor M as Restaurant Manager\n participant UI as React UI&lt;br/&gt;(staff screen)\n participant UC as UsersController\n participant SS as StaffService\n participant AU as AuditService\n participant DB as PostgreSQL\n M-&gt;&gt;UI: Deactivate or reactivate an account,&lt;br/&gt;or grant or remove ORDER_LATE_CANCEL\n UI-&gt;&gt;UC: PUT /v1/users/{userId}&lt;br/&gt;{ active?, permissions? }\n Note over UC,DB: Before the controller: account check and @Roles(MANAGER) (401, 403), Content-Type (415), body (422 VALIDATION_FAILED)\n UC-&gt;&gt;SS: updateUser(userId, input, caller id)\n rect rgb(225,240,250)\n  Note over SS,DB: runInTransaction: any error rolls back everything; a deadlock or serialization failure&lt;br/&gt;reruns the transaction, at most 3 attempts in all, then 503 SERVICE_UNAVAILABLE\n  opt active: false\n   SS-&gt;&gt;DB: SELECT id FROM users WHERE role = MANAGER AND active&lt;br/&gt;ORDER BY id FOR UPDATE\n   DB--&gt;&gt;SS: IDs of the active managers (locked)\n  end\n  SS-&gt;&gt;DB: SELECT the target user FOR UPDATE&lt;br/&gt;(already held when it is one of the locked managers)\n  SS-&gt;&gt;DB: Read the target's permissions\n  alt No such user\n   SS--&gt;&gt;UI: ROLLBACK; 404 RESOURCE_NOT_FOUND\n  else ORDER_LATE_CANCEL for a user who is not a WAITER\n   SS--&gt;&gt;UI: ROLLBACK; 422 VALIDATION_FAILED on permissions\n  else active: false for the caller's own account\n   SS--&gt;&gt;UI: ROLLBACK; 409 CANNOT_DEACTIVATE_SELF\n  else The target is an active MANAGER being deactivated and no other locked manager stays active\n   SS--&gt;&gt;UI: ROLLBACK; 409 LAST_ACTIVE_MANAGER\n  else Valid request\n   opt active changes\n    SS-&gt;&gt;DB: UPDATE users SET active\n    SS-&gt;&gt;AU: record USER_STATUS_CHANGED\n    AU-&gt;&gt;DB: INSERT audit_logs&lt;br/&gt;(previousActive, active)\n   end\n   opt The permission set changes\n    SS-&gt;&gt;DB: DELETE removed, INSERT new user_permissions\n    SS-&gt;&gt;AU: record USER_PERMISSIONS_CHANGED\n    AU-&gt;&gt;DB: INSERT audit_logs&lt;br/&gt;(previousPermissions, permissions)\n   end\n   SS-&gt;&gt;DB: COMMIT (a request that changes nothing writes nothing)\n   SS--&gt;&gt;UC: User profile\n   UC--&gt;&gt;UI: 200 OK\n  end\n end\n Note over UC,DB: Two managers who deactivate each other at the same time: both lock the active managers in id order,&lt;br/&gt;so the second waits for the first, then no longer counts the first one's target as active&lt;br/&gt;(READ COMMITTED re-checks the row): no deadlock, and one active manager always remains.&quot;,&#10;  &quot;config&quot;: null,&#10;  &quot;version&quot;: &quot;12&quot;&#10;}" id="seq6-group">
+          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
+            <mxGeometry as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-r426" parent="seq6-group" style="html=1;rounded=0;strokeColor=none;fillColor=#e1f0fa;fillOpacity=100;pointerEvents=0;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1550" width="1128" x="226" y="426" as="geometry" />
+        </mxCell>
+        <UserObject label="Restaurant Manager" id="seq6-p-M">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;participant=seqActorStick;verticalAlign=bottom;align=center;spacingBottom=4;size=90;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="170" x="30" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="React UI&#10;(staff screen)" id="seq6-p-UI">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FFF7ED;strokeColor=#FB923C;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="160" x="260" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="UsersController" id="seq6-p-UC">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="170" x="480" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="StaffService" id="seq6-p-SS">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="170" x="710" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="AuditService" id="seq6-p-AU">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="170" x="940" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="PostgreSQL" id="seq6-p-DB">
+          <mxCell parent="seq6-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FEF2F2;strokeColor=#F87171;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2120" width="150" x="1170" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="opt" id="seq6-f516">
+          <mxCell parent="seq6-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="178" width="634" x="698" y="524" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-f516-c0" parent="seq6-f516" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[active: false]" vertex="1">
+          <mxGeometry height="20" width="554" x="70" y="8" as="geometry" />
+        </mxCell>
+        <UserObject label="opt" id="seq6-f1294">
+          <mxCell parent="seq6-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="228" width="634" x="698" y="1302" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-f1294-c0" parent="seq6-f1294" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[active changes]" vertex="1">
+          <mxGeometry height="20" width="554" x="70" y="8" as="geometry" />
+        </mxCell>
+        <UserObject label="opt" id="seq6-f1542">
+          <mxCell parent="seq6-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="228" width="634" x="698" y="1550" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-f1542-c0" parent="seq6-f1542" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[The permission set changes]" vertex="1">
+          <mxGeometry height="20" width="554" x="70" y="8" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq6-f834">
+          <mxCell parent="seq6-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1112" width="1108" x="236" y="842" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-f834-c0" parent="seq6-f834" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[No such user]" vertex="1">
+          <mxGeometry height="20" width="1028" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-s1" parent="seq6-f834" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1108" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-c1" parent="seq6-f834" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[ORDER_LATE_CANCEL for a user who is not a WAITER]" vertex="1">
+          <mxGeometry height="20" width="1088" x="10" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-s2" parent="seq6-f834" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1108" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-c2" parent="seq6-f834" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[active: false for the caller's own account]" vertex="1">
+          <mxGeometry height="20" width="1088" x="10" y="216" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-s3" parent="seq6-f834" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1108" y="312" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-c3" parent="seq6-f834" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[The target is an active MANAGER being deactivated and no other locked manager stays active]" vertex="1">
+          <mxGeometry height="20" width="1088" x="10" y="318" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-s4" parent="seq6-f834" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1108" y="414" as="geometry" />
+        </mxCell>
+        <mxCell id="seq6-f834-c4" parent="seq6-f834" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Valid request]" vertex="1">
+          <mxGeometry height="20" width="1088" x="10" y="420" as="geometry" />
+        </mxCell>
+        <UserObject label="Deactivate or reactivate an account,&#10;or grant or remove ORDER_LATE_CANCEL" id="seq6-m1">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-M" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="227.5" y="218" /></Array>
+              <mxPoint x="115" y="218" as="sourcePoint" />
+              <mxPoint x="340" y="218" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m1-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry height="20" width="20" x="105" y="208" as="geometry" />
+        </mxCell>
+        <UserObject label="PUT /v1/users/{userId}&#10;{ active?, permissions? }" id="seq6-m2">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-UI" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UC">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="452.5" y="288" /></Array>
+              <mxPoint x="340" y="288" as="sourcePoint" />
+              <mxPoint x="565" y="288" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m2-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="2" vertex="1">
+          <mxGeometry height="20" width="20" x="330" y="278" as="geometry" />
+        </mxCell>
+        <UserObject label="Before the controller: account check and @Roles(MANAGER) (401, 403), Content-Type (415), body (422 VALIDATION_FAILED)" id="seq6-n2-320">
+          <mxCell parent="seq6-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="38" width="860" x="470" y="320" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="updateUser(userId, input, caller id)" id="seq6-m3">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-UC" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-SS">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="680" y="400" /></Array>
+              <mxPoint x="565" y="400" as="sourcePoint" />
+              <mxPoint x="795" y="400" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m3-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="3" vertex="1">
+          <mxGeometry height="20" width="20" x="555" y="390" as="geometry" />
+        </mxCell>
+        <UserObject label="runInTransaction: any error rolls back everything; a deadlock or serialization failure&lt;br&gt;reruns the transaction, at most 3 attempts in all, then 503 SERVICE_UNAVAILABLE" id="seq6-n3-442">
+          <mxCell parent="seq6-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="60" width="630" x="700" y="442" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="SELECT id FROM users WHERE role = MANAGER AND active&#10;ORDER BY id FOR UPDATE" id="seq6-m4">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="616" /></Array>
+              <mxPoint x="795" y="616" as="sourcePoint" />
+              <mxPoint x="1245" y="616" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m4-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="4" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="606" as="geometry" />
+        </mxCell>
+        <UserObject label="IDs of the active managers (locked)" id="seq6-m5">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-DB" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-SS">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="666" /></Array>
+              <mxPoint x="1245" y="666" as="sourcePoint" />
+              <mxPoint x="795" y="666" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m5-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="5" vertex="1">
+          <mxGeometry height="20" width="20" x="1235" y="656" as="geometry" />
+        </mxCell>
+        <UserObject label="SELECT the target user FOR UPDATE&#10;(already held when it is one of the locked managers)" id="seq6-m6">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="762" /></Array>
+              <mxPoint x="795" y="762" as="sourcePoint" />
+              <mxPoint x="1245" y="762" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m6-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="6" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="752" as="geometry" />
+        </mxCell>
+        <UserObject label="Read the target's permissions" id="seq6-m7">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="812" /></Array>
+              <mxPoint x="795" y="812" as="sourcePoint" />
+              <mxPoint x="1245" y="812" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m7-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="7" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="802" as="geometry" />
+        </mxCell>
+        <UserObject label="ROLLBACK; 404 RESOURCE_NOT_FOUND" id="seq6-m8">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="567.5" y="914" /></Array>
+              <mxPoint x="795" y="914" as="sourcePoint" />
+              <mxPoint x="340" y="914" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m8-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="8" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="904" as="geometry" />
+        </mxCell>
+        <UserObject label="ROLLBACK; 422 VALIDATION_FAILED on permissions" id="seq6-m9">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="567.5" y="1016" /></Array>
+              <mxPoint x="795" y="1016" as="sourcePoint" />
+              <mxPoint x="340" y="1016" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m9-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="9" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1006" as="geometry" />
+        </mxCell>
+        <UserObject label="ROLLBACK; 409 CANNOT_DEACTIVATE_SELF" id="seq6-m10">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="567.5" y="1118" /></Array>
+              <mxPoint x="795" y="1118" as="sourcePoint" />
+              <mxPoint x="340" y="1118" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m10-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="10" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1108" as="geometry" />
+        </mxCell>
+        <UserObject label="ROLLBACK; 409 LAST_ACTIVE_MANAGER" id="seq6-m11">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="567.5" y="1220" /></Array>
+              <mxPoint x="795" y="1220" as="sourcePoint" />
+              <mxPoint x="340" y="1220" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m11-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="11" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1210" as="geometry" />
+        </mxCell>
+        <UserObject label="UPDATE users SET active" id="seq6-m12">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="1374" /></Array>
+              <mxPoint x="795" y="1374" as="sourcePoint" />
+              <mxPoint x="1245" y="1374" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m12-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="12" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1364" as="geometry" />
+        </mxCell>
+        <UserObject label="record USER_STATUS_CHANGED" id="seq6-m13">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-AU">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="910" y="1424" /></Array>
+              <mxPoint x="795" y="1424" as="sourcePoint" />
+              <mxPoint x="1025" y="1424" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m13-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="13" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1414" as="geometry" />
+        </mxCell>
+        <UserObject label="INSERT audit_logs&#10;(previousActive, active)" id="seq6-m14">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-AU" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1135" y="1494" /></Array>
+              <mxPoint x="1025" y="1494" as="sourcePoint" />
+              <mxPoint x="1245" y="1494" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m14-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="14" vertex="1">
+          <mxGeometry height="20" width="20" x="1015" y="1484" as="geometry" />
+        </mxCell>
+        <UserObject label="DELETE removed, INSERT new user_permissions" id="seq6-m15">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="1622" /></Array>
+              <mxPoint x="795" y="1622" as="sourcePoint" />
+              <mxPoint x="1245" y="1622" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m15-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="15" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1612" as="geometry" />
+        </mxCell>
+        <UserObject label="record USER_PERMISSIONS_CHANGED" id="seq6-m16">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-AU">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="910" y="1672" /></Array>
+              <mxPoint x="795" y="1672" as="sourcePoint" />
+              <mxPoint x="1025" y="1672" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m16-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="16" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1662" as="geometry" />
+        </mxCell>
+        <UserObject label="INSERT audit_logs&#10;(previousPermissions, permissions)" id="seq6-m17">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-AU" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1135" y="1742" /></Array>
+              <mxPoint x="1025" y="1742" as="sourcePoint" />
+              <mxPoint x="1245" y="1742" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m17-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="17" vertex="1">
+          <mxGeometry height="20" width="20" x="1015" y="1732" as="geometry" />
+        </mxCell>
+        <UserObject label="COMMIT (a request that changes nothing writes nothing)" id="seq6-m18">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-DB">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1020" y="1818" /></Array>
+              <mxPoint x="795" y="1818" as="sourcePoint" />
+              <mxPoint x="1245" y="1818" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m18-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="18" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1808" as="geometry" />
+        </mxCell>
+        <UserObject label="User profile" id="seq6-m19">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-SS" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UC">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="680" y="1868" /></Array>
+              <mxPoint x="795" y="1868" as="sourcePoint" />
+              <mxPoint x="565" y="1868" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m19-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="19" vertex="1">
+          <mxGeometry height="20" width="20" x="785" y="1858" as="geometry" />
+        </mxCell>
+        <UserObject label="200 OK" id="seq6-m20">
+          <mxCell edge="1" parent="seq6-group" source="seq6-p-UC" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq6-p-UI">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="452.5" y="1918" /></Array>
+              <mxPoint x="565" y="1918" as="sourcePoint" />
+              <mxPoint x="340" y="1918" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq6-m20-n" parent="seq6-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="20" vertex="1">
+          <mxGeometry height="20" width="20" x="555" y="1908" as="geometry" />
+        </mxCell>
+        <UserObject label="Two managers who deactivate each other at the same time: both lock the active managers in id order,&lt;br&gt;so the second waits for the first, then no longer counts the first one's target as active&lt;br&gt;(READ COMMITTED re-checks the row): no deadlock, and one active manager always remains." id="seq6-n20-1994">
+          <mxCell parent="seq6-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="82" width="860" x="470" y="1994" as="geometry" />
+          </mxCell>
+        </UserObject>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="seq7HttpPipeline0001" name="7 - Sequence: request pipeline">
+    <mxGraphModel dx="2400" dy="1600" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="seq7-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#28253D;strokeColor=none;fillColor=none;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="HTTP request pipeline (configureApp in app.setup.ts; 415 from S4-18, #323)" vertex="1">
+          <mxGeometry height="40" width="1700" x="30" y="-30" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidData="{&#10;  &quot;data&quot;: &quot;sequenceDiagram\n autonumber\n actor C as Client\n participant BP as Express&lt;br/&gt;body parser\n participant G as JwtAuthGuard\n participant RG as RolesGuard\n participant IC as JsonContentType&lt;br/&gt;Interceptor\n participant VP as ValidationPipe\n participant H as Controller /&lt;br/&gt;service\n participant F as ProblemDetailsFilter\n C-&gt;&gt;BP: POST, PUT or PATCH /v1/...&lt;br/&gt;with a body\n alt Malformed JSON, a body over the limit, or application/json in an unsupported charset\n  BP-&gt;&gt;F: Parser error\n  F--&gt;&gt;C: 400 BAD_REQUEST, 413 PAYLOAD_TOO_LARGE or 415\n else Body read\n  BP-&gt;&gt;G: Route found: guards run first\n  alt No valid token, or the account is unknown or inactive\n   G-&gt;&gt;F: throw 401 UNAUTHENTICATED\n   F--&gt;&gt;C: 401 + WWW-Authenticate\n  else Authenticated\n   G-&gt;&gt;RG: next guard\n   alt @Roles does not list the stored role\n    RG-&gt;&gt;F: throw 403 FORBIDDEN\n    F--&gt;&gt;C: 403\n   else Role allowed\n    RG-&gt;&gt;IC: intercept\n    alt Content-Type present and not application/json\n     IC-&gt;&gt;F: throw 415 UNSUPPORTED_MEDIA_TYPE\n     F--&gt;&gt;C: 415\n    else application/json, or no Content-Type\n     IC-&gt;&gt;VP: transform and validate the DTOs\n     alt Invalid or undeclared body field; invalid query or path parameter\n      VP-&gt;&gt;F: throw VALIDATION_FAILED\n      F--&gt;&gt;C: 422 (body) or 400 (query, path)\n     else Valid input\n      VP-&gt;&gt;H: Handle the request\n      alt Business rule fails (404, 409, 422 ...)\n       H-&gt;&gt;F: throw ProblemException\n       F--&gt;&gt;C: application/problem+json with code\n      else Success\n       H--&gt;&gt;C: 2xx response\n      end\n     end\n    end\n   end\n  end\n end\n Note over C,F: Order of the checks: 401, then 403, then 415, then 422. A request without a token never reaches&lt;br/&gt;the media type or body checks; every error is RFC 9457 Problem Details with a code.&quot;,&#10;  &quot;config&quot;: null,&#10;  &quot;version&quot;: &quot;12&quot;&#10;}" id="seq7-group">
+          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
+            <mxGeometry as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Client" id="seq7-p-C">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;participant=seqActorStick;verticalAlign=bottom;align=center;spacingBottom=4;size=90;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="130" x="30" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Express&#10;body parser" id="seq7-p-BP">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#EFF6FF;strokeColor=#60A5FA;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="150" x="220" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="JwtAuthGuard" id="seq7-p-G">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="160" x="430" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="RolesGuard" id="seq7-p-RG">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="150" x="650" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="JsonContentType&#10;Interceptor" id="seq7-p-IC">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#EFF6FF;strokeColor=#60A5FA;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="170" x="860" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="ValidationPipe" id="seq7-p-VP">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#EFF6FF;strokeColor=#60A5FA;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="150" x="1090" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Controller /&#10;service" id="seq7-p-H">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="150" x="1300" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="ProblemDetailsFilter" id="seq7-p-F">
+          <mxCell parent="seq7-group" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#EFF6FF;strokeColor=#60A5FA;fontColor=#28253D;size=85;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="2034" width="190" x="1510" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="alt" id="seq7-f1510">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="260" width="1694" x="18" y="1518" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f1510-c0" parent="seq7-f1510" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Business rule fails (404, 409, 422 ...)]" vertex="1">
+          <mxGeometry height="20" width="1614" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1510-s1" parent="seq7-f1510" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1694" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1510-c1" parent="seq7-f1510" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Success]" vertex="1">
+          <mxGeometry height="20" width="1674" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq7-f1256">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="540" width="1718" x="6" y="1264" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f1256-c0" parent="seq7-f1256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Invalid or undeclared body field; invalid query or path parameter]" vertex="1">
+          <mxGeometry height="20" width="1638" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1256-s1" parent="seq7-f1256" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1718" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1256-c1" parent="seq7-f1256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Valid input]" vertex="1">
+          <mxGeometry height="20" width="1698" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq7-f1002">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="820" width="1742" x="-6" y="1010" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f1002-c0" parent="seq7-f1002" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Content-Type present and not application/json]" vertex="1">
+          <mxGeometry height="20" width="1662" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1002-s1" parent="seq7-f1002" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1742" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f1002-c1" parent="seq7-f1002" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[application/json, or no Content-Type]" vertex="1">
+          <mxGeometry height="20" width="1722" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq7-f748">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1100" width="1766" x="-18" y="756" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f748-c0" parent="seq7-f748" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[@Roles does not list the stored role]" vertex="1">
+          <mxGeometry height="20" width="1686" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f748-s1" parent="seq7-f748" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1766" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f748-c1" parent="seq7-f748" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Role allowed]" vertex="1">
+          <mxGeometry height="20" width="1746" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq7-f494">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1380" width="1790" x="-30" y="502" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f494-c0" parent="seq7-f494" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[No valid token, or the account is unknown or inactive]" vertex="1">
+          <mxGeometry height="20" width="1710" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f494-s1" parent="seq7-f494" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1790" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f494-c1" parent="seq7-f494" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Authenticated]" vertex="1">
+          <mxGeometry height="20" width="1770" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="alt" id="seq7-f240">
+          <mxCell parent="seq7-group" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=60;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1660" width="1814" x="-42" y="248" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-f240-c0" parent="seq7-f240" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Malformed JSON, a body over the limit, or application/json in an unsupported charset]" vertex="1">
+          <mxGeometry height="20" width="1734" x="70" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f240-s1" parent="seq7-f240" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;strokeColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="" vertex="1">
+          <mxGeometry height="1" width="1814" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="seq7-f240-c1" parent="seq7-f240" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontColor=#28253D;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Body read]" vertex="1">
+          <mxGeometry height="20" width="1794" x="10" y="164" as="geometry" />
+        </mxCell>
+        <UserObject label="POST, PUT or PATCH /v1/...&#10;with a body" id="seq7-m1">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-C" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-BP">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="195" y="218" /></Array>
+              <mxPoint x="95" y="218" as="sourcePoint" />
+              <mxPoint x="295" y="218" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m1-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry height="20" width="20" x="85" y="208" as="geometry" />
+        </mxCell>
+        <UserObject label="Parser error" id="seq7-m2">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-BP" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="950" y="320" /></Array>
+              <mxPoint x="295" y="320" as="sourcePoint" />
+              <mxPoint x="1605" y="320" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m2-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="2" vertex="1">
+          <mxGeometry height="20" width="20" x="285" y="310" as="geometry" />
+        </mxCell>
+        <UserObject label="400 BAD_REQUEST, 413 PAYLOAD_TOO_LARGE or 415" id="seq7-m3">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="370" /></Array>
+              <mxPoint x="1605" y="370" as="sourcePoint" />
+              <mxPoint x="95" y="370" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m3-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="3" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="360" as="geometry" />
+        </mxCell>
+        <UserObject label="Route found: guards run first" id="seq7-m4">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-BP" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-G">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="402.5" y="472" /></Array>
+              <mxPoint x="295" y="472" as="sourcePoint" />
+              <mxPoint x="510" y="472" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m4-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="4" vertex="1">
+          <mxGeometry height="20" width="20" x="285" y="462" as="geometry" />
+        </mxCell>
+        <UserObject label="throw 401 UNAUTHENTICATED" id="seq7-m5">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-G" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1057.5" y="574" /></Array>
+              <mxPoint x="510" y="574" as="sourcePoint" />
+              <mxPoint x="1605" y="574" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m5-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="5" vertex="1">
+          <mxGeometry height="20" width="20" x="500" y="564" as="geometry" />
+        </mxCell>
+        <UserObject label="401 + WWW-Authenticate" id="seq7-m6">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="624" /></Array>
+              <mxPoint x="1605" y="624" as="sourcePoint" />
+              <mxPoint x="95" y="624" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m6-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="6" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="614" as="geometry" />
+        </mxCell>
+        <UserObject label="next guard" id="seq7-m7">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-G" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-RG">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="617.5" y="726" /></Array>
+              <mxPoint x="510" y="726" as="sourcePoint" />
+              <mxPoint x="725" y="726" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m7-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="7" vertex="1">
+          <mxGeometry height="20" width="20" x="500" y="716" as="geometry" />
+        </mxCell>
+        <UserObject label="throw 403 FORBIDDEN" id="seq7-m8">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-RG" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1165" y="828" /></Array>
+              <mxPoint x="725" y="828" as="sourcePoint" />
+              <mxPoint x="1605" y="828" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m8-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="8" vertex="1">
+          <mxGeometry height="20" width="20" x="715" y="818" as="geometry" />
+        </mxCell>
+        <UserObject label="403" id="seq7-m9">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="878" /></Array>
+              <mxPoint x="1605" y="878" as="sourcePoint" />
+              <mxPoint x="95" y="878" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m9-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="9" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="868" as="geometry" />
+        </mxCell>
+        <UserObject label="intercept" id="seq7-m10">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-RG" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-IC">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="835" y="980" /></Array>
+              <mxPoint x="725" y="980" as="sourcePoint" />
+              <mxPoint x="945" y="980" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m10-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="10" vertex="1">
+          <mxGeometry height="20" width="20" x="715" y="970" as="geometry" />
+        </mxCell>
+        <UserObject label="throw 415 UNSUPPORTED_MEDIA_TYPE" id="seq7-m11">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-IC" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1275" y="1082" /></Array>
+              <mxPoint x="945" y="1082" as="sourcePoint" />
+              <mxPoint x="1605" y="1082" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m11-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="11" vertex="1">
+          <mxGeometry height="20" width="20" x="935" y="1072" as="geometry" />
+        </mxCell>
+        <UserObject label="415" id="seq7-m12">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="1132" /></Array>
+              <mxPoint x="1605" y="1132" as="sourcePoint" />
+              <mxPoint x="95" y="1132" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m12-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="12" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="1122" as="geometry" />
+        </mxCell>
+        <UserObject label="transform and validate the DTOs" id="seq7-m13">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-IC" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-VP">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1055" y="1234" /></Array>
+              <mxPoint x="945" y="1234" as="sourcePoint" />
+              <mxPoint x="1165" y="1234" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m13-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="13" vertex="1">
+          <mxGeometry height="20" width="20" x="935" y="1224" as="geometry" />
+        </mxCell>
+        <UserObject label="throw VALIDATION_FAILED" id="seq7-m14">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-VP" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1385" y="1336" /></Array>
+              <mxPoint x="1165" y="1336" as="sourcePoint" />
+              <mxPoint x="1605" y="1336" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m14-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="14" vertex="1">
+          <mxGeometry height="20" width="20" x="1155" y="1326" as="geometry" />
+        </mxCell>
+        <UserObject label="422 (body) or 400 (query, path)" id="seq7-m15">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="1386" /></Array>
+              <mxPoint x="1605" y="1386" as="sourcePoint" />
+              <mxPoint x="95" y="1386" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m15-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="15" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="1376" as="geometry" />
+        </mxCell>
+        <UserObject label="Handle the request" id="seq7-m16">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-VP" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-H">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1270" y="1488" /></Array>
+              <mxPoint x="1165" y="1488" as="sourcePoint" />
+              <mxPoint x="1375" y="1488" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m16-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="16" vertex="1">
+          <mxGeometry height="20" width="20" x="1155" y="1478" as="geometry" />
+        </mxCell>
+        <UserObject label="throw ProblemException" id="seq7-m17">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-H" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-F">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="1490" y="1590" /></Array>
+              <mxPoint x="1375" y="1590" as="sourcePoint" />
+              <mxPoint x="1605" y="1590" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m17-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="17" vertex="1">
+          <mxGeometry height="20" width="20" x="1365" y="1580" as="geometry" />
+        </mxCell>
+        <UserObject label="application/problem+json with code" id="seq7-m18">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-F" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="850" y="1640" /></Array>
+              <mxPoint x="1605" y="1640" as="sourcePoint" />
+              <mxPoint x="95" y="1640" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m18-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="18" vertex="1">
+          <mxGeometry height="20" width="20" x="1595" y="1630" as="geometry" />
+        </mxCell>
+        <UserObject label="2xx response" id="seq7-m19">
+          <mxCell edge="1" parent="seq7-group" source="seq7-p-H" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="seq7-p-C">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points"><mxPoint x="735" y="1742" /></Array>
+              <mxPoint x="1375" y="1742" as="sourcePoint" />
+              <mxPoint x="95" y="1742" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="seq7-m19-n" parent="seq7-group" style="ellipse;aspect=fixed;fillColor=#28253D;align=center;verticalAlign=middle;fontColor=#ffffff;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="19" vertex="1">
+          <mxGeometry height="20" width="20" x="1365" y="1732" as="geometry" />
+        </mxCell>
+        <UserObject label="Order of the checks: 401, then 403, then 415, then 422. A request without a token never reaches&lt;br&gt;the media type or body checks; every error is RFC 9457 Problem Details with a code." id="seq7-n19-1930">
+          <mxCell parent="seq7-group" style="html=1;whiteSpace=wrap;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="60" width="1690" x="20" y="1930" as="geometry" />
           </mxCell>
         </UserObject>
       </root>

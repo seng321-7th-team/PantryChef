@@ -2,6 +2,8 @@
 node_modules
 dist
 coverage
+coverage-unit
+test-report
 test
 *.tsbuildinfo
 .env

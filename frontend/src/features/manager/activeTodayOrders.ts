@@ -15,9 +15,12 @@ export const GROUP_STATUSES: Record<OrderGroup, readonly OrderStatus[]> = {
   today: ['READY', 'CANCELLED'],
 };
 
-/** One page of a group, newest first (`-createdAt`), as `GET /orders` sorts it. */
-export function groupQuery(group: OrderGroup, page: number, size: number, now: Date): ListOrdersQuery {
-  const query: ListOrdersQuery = { status: GROUP_STATUSES[group], sort: '-createdAt', page, size };
+/**
+ * One page of a group, newest first (`-createdAt`), as `GET /orders` sorts it. With `createdBy`,
+ * only that user's orders (the waiter's Orders screen, #256).
+ */
+export function groupQuery(group: OrderGroup, page: number, size: number, now: Date, createdBy?: string): ListOrdersQuery {
+  const query: ListOrdersQuery = { status: GROUP_STATUSES[group], sort: '-createdAt', page, size, ...(createdBy ? { createdBy } : {}) };
   return group === 'today' ? { ...query, from: restaurantDayStart(now) } : query;
 }
 

@@ -513,6 +513,7 @@ describe('NewOrderPage, retry window and recovery (#156)', () => {
     expect(within(order()).queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(alert).toHaveTextContent("It's too late to send this order again.");
     expect(alert).toHaveTextContent('It may still have reached the kitchen: check your open orders before you take it again.');
+    expect(within(alert).getByRole('link', { name: 'Open Orders' })).toHaveAttribute('href', '#/waiter/orders');
     expect(alert).not.toHaveTextContent(/was not created|wasn't created|not in the kitchen/i);
     expect(sendButton()).toBeNull();
     const startNew = within(order()).getByRole('button', { name: 'Start a new order…' });
@@ -855,6 +856,75 @@ describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => 
     return { base, service, setPortions: (name: string, count: number) => void portions.set(id(name), count) };
   }
 
+  it.each([
+    ['succeeds', null],
+    ['is rejected because the status changed', new ApiProblemError(409, { type: 'about:blank', title: 'Conflict', status: 409, code: 'INVALID_STATUS_TRANSITION' })],
+    ['gets no clear answer', new NetworkError()],
+  ])('reads the menu again when a cancel from My open orders %s', async (_name, failure) => {
+    const waiter = { id: '00000000-0000-4000-8000-000000000201', username: 'waiter01', fullName: 'Demo Waiter' };
+    const [first] = figmaSampleOrders();
+    const orders = createMockOrdersService({ orders: [{ ...first!, status: 'PENDING', createdBy: waiter }] });
+    const cancel = {
+      canLateCancel: false,
+      service: {
+        updateOrderStatus: async () => {
+          if (failure) throw failure;
+          return { ...first!, status: 'CANCELLED' as const };
+        },
+      },
+    };
+    const { base, service } = changingMenu();
+    const user = userEvent.setup();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={controlledService().store}
+        menuService={service}
+        myOrders={{ service: orders, userId: waiter.id, cancel }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await user.click(await screen.findByRole('button', { name: `Cancel order #${first!.orderNumber}` }));
+    const reads = base.calls.length;
+
+    await user.click(screen.getByRole('button', { name: 'Cancel order' }));
+
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
+  });
+
+  it.each([
+    ['a send', false],
+    ['a successful Retry', true],
+  ])('reads My open orders again at once after %s', async (_name, retry) => {
+    const userId = '00000000-0000-4000-8000-000000000201';
+    const orders = createMockOrdersService({ orders: [] });
+    const { base, store, answer } = controlledService();
+    const user = userEvent.setup();
+    render(
+      <NewOrderPage
+        mode="http"
+        submissions={store}
+        menuService={createMockMenuService({ items: menu })}
+        myOrders={{ service: orders, userId }}
+      />,
+    );
+    await screen.findByRole('list', { name: 'Menu' });
+    await screen.findByText('You have no open orders.');
+    await user.click(screen.getByRole('button', { name: 'Add Menemen' }));
+    if (retry) base.failNextCreate('network');
+    await user.click(screen.getByRole('button', { name: 'Send to kitchen' }));
+    await answer();
+    if (retry) {
+      // An unclear result doesn't say there is an order.
+      expect(orders.calls.list).toHaveLength(2);
+      await user.click(screen.getByRole('button', { name: 'Retry' }));
+      await answer();
+    }
+
+    // Both lists are asked again, long before the next poll.
+    await waitFor(() => expect(orders.calls.list).toHaveLength(4));
+  });
+
   const problem = (status: number, code: string, extra: Record<string, unknown> = {}) =>
     new ApiProblemError(status, { type: 'about:blank', title: code, status, code, ...extra });
 
@@ -985,6 +1055,28 @@ describe('NewOrderPage, menu after an answer (F11) and the Retry unlock', () => 
     await user.click(sendButton()!);
     expect(sent.map((request) => request.key)).toEqual(['key-1', 'key-1', 'key-2']);
     await answer();
+  });
+
+  it('says an order exists after 422 IDEMPOTENCY_KEY_REUSED and offers no second send', async () => {
+    const { base: orders, store, sent, answer, rejectNext } = controlledService();
+    const { base, service } = changingMenu();
+    const { user, order, sendButton } = await renderPage(store, service);
+    orders.failNextCreate('network');
+    await user.click(sendButton()!);
+    await answer();
+    const reads = base.calls.length;
+
+    rejectNext(problem(422, 'IDEMPOTENCY_KEY_REUSED'));
+    await user.click(within(order()).getByRole('button', { name: 'Retry' }));
+    await answer();
+
+    const alert = within(order()).getByRole('alert');
+    expect(alert).toHaveTextContent('An order already exists for this send');
+    expect(within(alert).getByRole('link', { name: 'Open Orders' })).toHaveAttribute('href', '#/waiter/orders');
+    expect(within(order()).getByText('Add dishes from the menu.')).toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+    expect(sent).toHaveLength(2);
+    await waitFor(() => expect(base.calls.length).toBe(reads + 1));
   });
 
   it('keeps the draft locked and does not read the menu again when a Retry gets no clear answer', async () => {

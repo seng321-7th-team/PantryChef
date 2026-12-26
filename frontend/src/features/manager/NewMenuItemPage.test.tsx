@@ -200,7 +200,7 @@ describe('NewMenuItemPage', () => {
       updatedAt: '2026-12-10T09:00:00Z',
     });
     const heading = await screen.findByRole('heading', { level: 2, name: /Rice Bowl/ });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(heading).toHaveTextContent('Rice Bowl Active 90.00 TRY');
     expect(screen.getByText('Rice prepared to order.')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Initial recipe - v1' })).toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('NewMenuItemPage', () => {
 
     expect(await screen.findByText('price must be a multiple of 0.01')).toBeInTheDocument();
     expect(screen.getByText('quantity is too large')).toBeInTheDocument();
-    expect(priceField()).toHaveFocus();
+    await waitFor(() => expect(priceField()).toHaveFocus());
     expect(nameField()).toHaveValue(' Rice Bowl ');
     expect(screen.getByRole('button', { name: 'Create menu item' })).not.toHaveAttribute('aria-disabled');
   });

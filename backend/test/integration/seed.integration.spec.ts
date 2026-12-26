@@ -1,8 +1,10 @@
+import { Logger, type INestApplicationContext } from '@nestjs/common';
 import { AuditService } from '../../src/audit/audit.service';
+import { verifyPassword } from '../../src/auth/password-hash';
 import { DatabaseService } from '../../src/database/database.service';
 import { InventoryService } from '../../src/inventory/inventory.service';
 import { RecipesService } from '../../src/catalog/recipes/recipes.service';
-import { seedDemoData } from '../../src/seed/seed';
+import { seedDemoData, seedEmptyDatabase, seedOnFirstStart } from '../../src/seed/seed';
 import {
   createTestDatabase,
   describeWithDatabase,
@@ -138,6 +140,77 @@ describeWithDatabase('MVP demo seed on PostgreSQL', () => {
       .execute();
 
     expect(after).toEqual(before);
+  });
+
+  it('seeds an empty database on the first start and skips it afterwards', async () => {
+    const firstStart = await createTestDatabase('seed_first_start');
+
+    try {
+      const service = new DatabaseService(firstStart.db);
+      const audit = new AuditService();
+      const start = (): Promise<boolean> =>
+        seedEmptyDatabase(
+          firstStart.db,
+          new InventoryService(service, audit),
+          new RecipesService(service, audit),
+          password,
+        );
+
+      expect(await start()).toBe(true);
+      expect(await firstStart.db.selectFrom('users').selectAll().execute()).toHaveLength(4);
+
+      // A manager renames the demo ingredient. The next start must not create Tomato again.
+      await firstStart.db.updateTable('ingredients').set({ name: 'Cherry Tomato' }).execute();
+
+      expect(await start()).toBe(false);
+      expect(await firstStart.db.selectFrom('ingredients').select('name').execute()).toEqual([
+        { name: 'Cherry Tomato' },
+      ]);
+    } finally {
+      await firstStart.destroy();
+    }
+  });
+
+  it('seeds on the first API start with the password from the environment, and skips the next start', async () => {
+    const startDatabase = await createTestDatabase('seed_api_start');
+    const originalPassword = process.env.DEMO_SEED_PASSWORD;
+    const log = jest.spyOn(Logger, 'log').mockImplementation(() => undefined);
+
+    try {
+      const service = new DatabaseService(startDatabase.db);
+      const audit = new AuditService();
+      const providers = new Map<unknown, unknown>([
+        [DatabaseService, service],
+        [InventoryService, new InventoryService(service, audit)],
+        [RecipesService, new RecipesService(service, audit)],
+      ]);
+      const app = { get: (token: unknown) => providers.get(token) } as unknown as INestApplicationContext;
+      const accounts = () =>
+        startDatabase.db.selectFrom('users').select(['username', 'password_hash']).orderBy('username').execute();
+
+      process.env.DEMO_SEED_PASSWORD = 'first-start-test-only';
+      await seedOnFirstStart(app);
+
+      const created = await accounts();
+      expect(created).toHaveLength(4);
+      expect(await verifyPassword('first-start-test-only', created[0].password_hash)).toBe(true);
+      expect(log).toHaveBeenLastCalledWith(expect.stringContaining('demo data loaded'), 'Seed');
+
+      process.env.DEMO_SEED_PASSWORD = 'another-test-only';
+      await seedOnFirstStart(app);
+
+      expect(await accounts()).toEqual(created);
+      expect(log).toHaveBeenLastCalledWith(expect.stringContaining('demo seed skipped'), 'Seed');
+      expect(JSON.stringify(log.mock.calls)).not.toContain('test-only');
+    } finally {
+      log.mockRestore();
+      if (originalPassword === undefined) {
+        delete process.env.DEMO_SEED_PASSWORD;
+      } else {
+        process.env.DEMO_SEED_PASSWORD = originalPassword;
+      }
+      await startDatabase.destroy();
+    }
   });
 
   it('reuses an existing ingredient with a different name case', async () => {

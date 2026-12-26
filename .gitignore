@@ -15,9 +15,19 @@ build/
 target/
 out/
 coverage/
+coverage-unit/
+test-report/
 
 # Logs and local environment files
 *.log
 .env
 .env.*
 !.env.example
+
+# Database backups (docker compose run --rm backup)
+backups/
+
+# Playwright local evidence
+frontend/playwright-report/
+frontend/test-results/
+frontend/playwright/.cache/

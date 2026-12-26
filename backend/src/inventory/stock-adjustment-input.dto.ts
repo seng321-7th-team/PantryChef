@@ -9,6 +9,7 @@ import {
   ValidateIf,
   type ValidationArguments,
 } from 'class-validator';
+import { MaxCodePoints } from '../common/validation/character-length';
 import type { StockAdjustmentReason } from '../database/database.types';
 
 export const STOCK_ADJUSTMENT_REASONS: readonly StockAdjustmentReason[] = [
@@ -33,25 +34,6 @@ function PositiveForInitialStock(): PropertyDecorator {
           typeof value !== 'number' ||
           value > 0,
         defaultMessage: () => 'quantityDelta must be positive when reason is INITIAL_STOCK',
-      },
-    });
-  };
-}
-
-/**
- * At most `max` characters, counted as Unicode code points like PostgreSQL `varchar(n)`.
- * (class-validator's MaxLength counts some character sequences as one.)
- */
-export function MaxCodePoints(max: number): PropertyDecorator {
-  return (target, propertyName) => {
-    registerDecorator({
-      name: 'maxCodePoints',
-      target: target.constructor,
-      propertyName: propertyName as string,
-      constraints: [max],
-      validator: {
-        validate: (value: unknown) => typeof value !== 'string' || [...value].length <= max,
-        defaultMessage: (args?: ValidationArguments) => `${args?.property} must be at most ${max} characters`,
       },
     });
   };

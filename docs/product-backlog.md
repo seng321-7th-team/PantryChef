@@ -886,3 +886,239 @@ Purchase orders and goods receipt are included in the initial backlog for future
 **Deliverable:** `docs/product-backlog.md`  
 **Review Status:** Pending QA, API, scope, and team approval.  
 **Change Tracking:** [Issue #125](https://github.com/seng321-7th-team/PantryChef/issues/125); Sprint 3 review and merge pending.
+
+---
+
+
+## 14. Sprint 4 - Approved Final Product Backlog
+
+**Status:** APPROVED - Final requirements baseline authorized and independently approved on 21 December 2026.
+**Related issue:** #267
+**Approved scope:** #265 / PR #304 merged at c9472a1
+**Approved API contract:** 0.5.0 - PR #305 merged at 38d582c
+
+The existing Sprint 3 backlog and historical acceptance evidence
+remain unchanged.
+
+P0 represents MUST requirements in the approved Final scope.
+The Final story point estimates were confirmed by all six team
+members on 20 December 2026: US-17 = 8 SP, US-18 = 5 SP,
+and US-19 = 5 SP.
+
+The confirmed estimates do not change the existing Sprint 4 task
+allocation or individual workload points.
+
+Evidence: [Team reconciliation in #267](https://github.com/seng321-7th-team/PantryChef/issues/267#issuecomment-7891145691).
+
+### 14.1 Existing User Story Baseline
+
+| Story | Requirement | Priority | Story points |
+| --- | --- | --- | --- |
+| US-01 | FR-01 | P0 | 5 |
+| US-02 | FR-02 | P0 | 5 |
+| US-03 | FR-03 | P0 | 3 |
+| US-04 | FR-04 | P0 | 5 |
+| US-05 | FR-05 | P0 | 8 |
+| US-06 | FR-06 | P0 | 5 |
+| US-07 | FR-07 | P0 | 8 |
+| US-08 | FR-08 | P0 | 3 |
+| US-09 | FR-09 | P0 | 8 |
+| US-10 | FR-10 | P0 | 3 |
+| US-11 | FR-11 | P0 | 5 |
+| US-12 | FR-12 | P0 | 5 |
+| US-13 | FR-13 | P0 | 5 |
+| US-14 | FR-14 | P0 | 3 |
+
+Existing acceptance criteria remain applicable.
+US-15 and US-16 retain their historical identifiers and remain
+outside the approved Final scope.
+
+### 14.2 Final Refinement of Existing Stories
+
+| Story | Additional acceptance criterion | Related tasks |
+| --- | --- | --- |
+| US-01 | Given a protected operation, when authentication or authorization fails, then the operation is rejected without unauthorized data changes. | S4-15, S4-16, S4-18 |
+| US-02, US-04 | Given invalid Manager form input, when submitted, then accessible feedback is displayed and no invalid stock or ingredient change occurs. | S4-03 |
+| US-03 | Given multiple inventory pages, when retrieved without intervening data changes, then the reviewed deterministic ordering is applied consistently. | S4-15, S4-31 |
+| US-05 | Given recipe content matching the current version, when an identical replacement is accepted, then the current version is returned without a new version or audit entry. Concurrent identical requests create at most one new version; intervening updates are evaluated against the then-current version. | S4-15, S4-31 |
+| US-06, US-07 | Given a repeated submission of the same logical order, when safely retried, then at most one order and one reservation effect are recorded. | S4-17, S4-36 |
+| US-13 | Given stock movement history, when an authorized Manager retrieves it, then ingredient names and movement units are available according to the reviewed contract. | S4-31, S4-37 |
+| US-14 | Given low-stock ingredients on multiple inventory pages, when the Manager views the low-stock summary, then all applicable active low-stock ingredients are included. | S4-37 |
+
+### 14.3 EP-09 - Staff Administration
+
+#### US-17 - Manage Staff Status and Permissions
+
+**As a** Restaurant Manager,
+
+**I want** to view staff accounts and manage their active status
+and eligible permissions,
+
+**so that** access can be controlled without changing staff roles
+or creating new accounts.
+
+- **Requirement:** FR-15
+- **Priority:** P0 / MUST
+- **Story points (team-confirmed):** 8
+- **Decision:** S4-D02
+- **Dependencies:** US-01, US-12
+- **Related issues:** #269, #280, #283, #258
+
+**Acceptance Criteria**
+
+1. **Given** an authenticated Manager, **when** staff accounts
+   are requested, **then** the staff list and account details
+   are displayed with applicable filtering and pagination.
+
+2. **Given** a Waiter or Chef, **when** Staff administration
+   operations are attempted, **then** access is rejected
+   without data changes.
+
+3. **Given** an eligible staff account, **when** a Manager
+   changes its active status, **then** the new status is
+   recorded and auditable.
+
+4. **Given** a Manager's own account or the last active Manager,
+   **when** deactivation is attempted, **then** the operation
+   is rejected without changing account status, including concurrent attempts to deactivate the last active Manager.
+
+5. **Given** a Waiter account, **when** an authorized Manager
+   grants or removes ORDER_LATE_CANCEL, **then** the permission
+   change is recorded and auditable.
+
+6. **Given** an account with another role, **when**
+   ORDER_LATE_CANCEL is requested, **then** validation rejects
+   the operation.
+
+7. **Given** a successful status or permission change,
+   **when** the audit history is inspected, **then** the actor
+   and old and new values are available.
+
+8. **Given** an invalid Staff update, **when** it is submitted,
+   **then** appropriate error feedback is displayed without
+   an unintended data change.
+
+9. **Given** the reduced Final scope, **when** Staff functionality
+   is reviewed, **then** account creation, role changes, password
+   management and physical deletion are not included.
+
+10. **Given** a status or permission change, **when** a later
+    protected request is made, **then** enforcement follows
+    the approved API 0.5.0 contract, with changes effective on the next request.
+
+### 14.4 EP-10 - Waiter Operational Improvements
+
+#### US-18 - Track Orders in a Dedicated Waiter Interface
+
+**As a** Waiter,
+
+**I want** a dedicated interface for tracking orders,
+
+**so that** I can monitor preparation and perform authorized
+cancellation.
+
+- **Requirement:** FR-16
+- **Priority:** P0 / MUST
+- **Story points (team-confirmed):** 5
+- **Decision:** S4-D05
+- **Dependencies:** US-01, US-06, US-11, US-12
+- **Related issues:** #256, #259
+
+**Acceptance Criteria**
+
+1. **Given** an authenticated Waiter, **when** the Orders
+   interface is opened, **then** their own accessible order identifiers,
+   items and current statuses are displayed.
+
+2. **Given** an eligible Pending order, **when** cancellation
+   succeeds, **then** the order is shown as Cancelled and its
+   reservations are released exactly once.
+
+3. **Given** a Waiter without ORDER_LATE_CANCEL, **when**
+   late cancellation is attempted, **then** it is rejected
+   without modifying the order or stock.
+
+4. **Given** an authorized late cancellation, **when** it
+   succeeds with a valid reason, **then** the order status
+   changes without automatically restoring consumed stock.
+
+5. **Given** loading, empty or failed API results, **when**
+   the interface is displayed, **then** the correct operational
+   state and appropriate feedback are shown.
+
+#### US-19 - Recover Safely from Uncertain Order Submission
+
+**As a** Waiter,
+
+**I want** safe retry and recovery behavior after a failed
+or uncertain response,
+
+**so that** an order can be recovered without creating
+duplicate orders or reservations.
+
+- **Requirement:** FR-17
+- **Priority:** P0 / MUST
+- **Story points (team-confirmed):** 5
+- **Decision:** S4-D05
+- **Dependencies:** US-06, US-07
+- **Related issues:** #286, #256, #259
+
+**Acceptance Criteria**
+
+1. **Given** an uncertain response to an order submission,
+   **when** the same logical order is retried, **then** the
+   original idempotency key is reused.
+
+2. **Given** a successfully persisted order with a lost response,
+   **when** its request is safely retried, **then** no duplicate
+   order or reservation is created.
+
+3. **Given** a new logical order, **when** it is submitted,
+   **then** a new idempotency key is used.
+
+4. **Given** a confirmed rejection, **when** the response is
+   received, **then** the rejection is distinguished from
+   an uncertain outcome.
+
+5. **Given** an uncertain outcome, **when** recovery feedback
+   is displayed, **then** success is not claimed before the
+   order outcome is confirmed.
+
+6. **Given** repeated or concurrent order attempts,
+   **when** verification is performed, **then** existing
+   inventory invariants and atomic reservation rules are
+   preserved.
+
+### 14.5 Backlog Change Control
+
+- Preserve all existing story identifiers and historical estimates.
+- New story estimates were reconciled by all six team members on 20 December 2026.
+- Scope changes require a documented Product Owner decision.
+- Critical correctness and security defects cannot be deferred
+  solely as optional refactoring.
+- Procurement and goods receipt remain excluded.
+- Planned functionality must not be marked implemented or accepted
+  without supporting evidence.
+- The Final QA plan and acceptance matrix are approved and
+  integrated through PR #318.
+- Product Owner freeze authorization was recorded on 21 December 2026.
+- QA documentation reconciliation was merged through PR #325.
+- Final backlog freeze approved through PR #310 on 21 December 2026.
+- Subsequent changes require documented Product Owner authorization.
+
+### 14.6 Reservation Read Operation Scope Clarification
+
+The Technical Lead and QA confirmed on 21 December 2026
+that standalone reservation read endpoints are planned,
+unimplemented and outside the Final delivery scope.
+
+This clarification does not remove US-07, atomic reservation,
+stock consistency, cancellation, order retry or audit requirements.
+
+See the Final requirements freeze record and traceability
+matrix for the confirmed QA coverage disposition.
+
+### Final Candidate Supporting Documents
+
+- [Final requirements freeze candidate](sprint4-requirements-freeze.md)
+- [Final requirements traceability matrix](testing/sprint4-requirements-traceability.md)
