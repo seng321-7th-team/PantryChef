@@ -8,7 +8,7 @@
 | Project | PantryChef |
 | Team | Team 7 |
 | Sprint | Sprint 4 — Final Project Delivery |
-| Document version | 0.3 — Independent review reconciliation |
+| Document version | 0.4 — Independent review follow-up |
 | Last updated | December 26, 2026 |
 | Document status | Draft — NOT READY FOR SUBMISSION |
 | Owner | Bilgesu Nacak |
@@ -139,7 +139,7 @@ and preparation progress, not formal Final acceptance.
 | Formal performance evidence | Pending Final applicability reconciliation |
 | SonarQube and technical debt report | Export implementation merged; Final report reconciliation pending |
 | RC quality gate | QA HOLD; PR #344 at ecf11df |
-| Product Owner acceptance | PR #358 v0.3 at 8fd5f51; pending |
+| Product Owner acceptance | PR #358 v0.4 at d075d9d; independent acceptance pending |
 
 Sources:
 
@@ -317,7 +317,7 @@ must be reconciled before submission.
 | Exact release commit SHA | Pending |
 | Verified source archive | Pending |
 | Evidence archives and checksums | Pending |
-| S4-13 consistency audit | Updated at 8b9a788; independent approval pending |
+| S4-13 consistency audit | Pre-release audit approved and merged through PR #349; post-tag reconciliation pending |
 | S4-07 Product Owner authorization | Pending |
 
 The release integration candidate is tracked in PR #356.
@@ -357,7 +357,7 @@ must remain unchanged.
 
 | Field | Status |
 | --- | --- |
-| Final package | v0.3 preparation draft; not authorized for submission |
+| Final package | v0.4 preparation draft; not authorized for submission |
 | Product Owner authorization | Pending |
 | Submitted by | Pending |
 | Actual submission date and time | Pending |
@@ -460,6 +460,7 @@ release authorization or completed submission.
 | 0.1 | December 22, 2026 | Preliminary Final submission package and checklist |
 | 0.2 | December 25, 2026 | Reconcile rehearsal, contribution register, consistency audit, integrated evidence and submission dependencies |
 | 0.3 | December 26, 2026 | Reconcile independent review findings and all 16 submission controls |
+| 0.4 | December 26, 2026 | Incorporate PO acceptance v0.4, Q02 evidence, outstanding quantity-limit finding, approved runbook v0.10 and updated coordination records |
 
 ## 14. December 26 — Independent Submission Review Reconciliation
 
@@ -476,10 +477,10 @@ release authorization or completed submission.
 | AC-07 | Architecture and technical documentation | PRs #335 and #341 merged; exact Final reconciliation pending |
 | AC-08 | Individual contributions | All six members covered by merged PR #359 |
 | AC-09 | Issue, PR and review evidence | S4-13 evidence index updated; final link verification pending |
-| AC-10 | Agile coordination records | Updated in PRs #290 and #293; independent approvals pending |
-| AC-11 | Jury preparation and presentation status | Rehearsal completed; runbook v0.9 updated; actual jury not performed |
+| AC-10 | Agile coordination records | PR #290 merged; PR #293 independently approved, integration pending |
+| AC-11 | Jury preparation and presentation status | Runbook v0.10 independently approved; targeted recording verification 4/4 PASS; actual jury not performed |
 | AC-12 | Applicable running system links | Local startup documented; exact Final runtime verification pending |
-| AC-13 | Final consistency audit | PR #349 updated; independent approval pending |
+| AC-13 | Final consistency audit | Pre-release audit approved and merged through PR #349; post-tag reconciliation pending |
 | AC-14 | Submission files and evidence integrity | Final SHA, archive and checksum verification pending |
 | AC-15 | Product Owner package authorization | S4-07 (#289) pending |
 | AC-16 | Microsoft Teams submission | Not performed; actual confirmation pending |
@@ -492,25 +493,45 @@ from outstanding Final release and submission verification.
 | Record | PR | Revision | Status |
 | --- | --- | --- | --- |
 | RC quality gate | #344 | ecf11df | QA HOLD |
-| Product Owner acceptance v0.3 | #358 | 8fd5f51 | Independent acceptance pending |
-| Meeting and retrospective | #290 | 4b090ee | Updated; review pending |
-| Progress and review SLA | #293 | 7b07c4f | Updated; review pending |
-| Jury runbook v0.9 | #327 | 3b25f49 | Updated; review pending |
-| Final consistency audit | #349 | 8b9a788 | Updated; review pending |
+| Product Owner acceptance v0.4 | #358 | d075d9d | Updated Q02 evidence; independent acceptance pending |
+| Meeting and retrospective | #290 | d3105e0 | Independently approved and merged |
+| Progress and review SLA | #293 | 8968839 | Independent approval recorded; updated branch verification and integration pending |
+| Jury runbook v0.10 | #327 | b9511c2 | Independently approved at 70f87b1; updated branch verification and integration pending |
+| Final consistency audit | #349 | 17309f3 | Pre-release audit approved and merged; post-tag reconciliation pending |
 
-The latest QA assessment records conditional sign-out
-verification as resolved. Mandatory F-01/Q02 stable
-browser and keyboard-only critical journey evidence,
-review of the QA update and separate Product Owner
-acceptance remain outstanding.
+The Product Owner acceptance record v0.4 at d075d9d
+adds Chrome keyboard-only critical journey evidence,
+insufficient-stock rejection and stale-state recovery.
 
-The designated RC automation results do not establish
-Final release acceptance.
+Conditional sign-out verification was previously resolved.
+Mandatory stable Firefox and remaining applicable
+F-01/Q02 keyboard-only verification remain outstanding.
+
+An order-line quantity-limit discrepancy remains open:
+the frontend can permit quantities above the API limit
+of 50 when sufficient stock is available. The backend
+rejects the request without reserving inventory.
+
+The QA recommendation for a non-blocking disposition
+remains conditional on documenting the impact,
+workaround, responsible owner and acceptance rationale.
+No final disposition or formal acceptance is inferred.
+
+QA HOLD remains applicable. The designated RC automation
+results do not establish Final release acceptance.
 
 The December 25 rehearsal remains recorded as completed.
-Detailed actual stock measurements and dedicated fallback
-video verification remain pending. The actual jury
-presentation has not yet occurred.
+Detailed actual team rehearsal stock measurements
+remain pending supporting evidence.
+
+The separate December 26 dedicated demo recording
+was produced at revision fc4cb47. Burcu independently
+approved runbook v0.10 at 70f87b1, including 4/4
+targeted recording verification checks.
+
+This approval does not establish exact Final-tag
+verification, QA clearance or Product Owner authorization.
+The actual jury presentation has not yet occurred.
 
 ### 14.3 Final Release and Submission Controls
 
@@ -520,7 +541,7 @@ presentation has not yet occurred.
 | Exact Final CI and test artifacts | Pending |
 | Exact Final SonarQube evidence | Pending |
 | Source and evidence archive SHA-256 verification | Pending |
-| Independent consistency audit approval | Pending |
+| Independent consistency audit approval | Pre-release approval recorded; Final post-tag reconciliation pending |
 | S4-07 package authorization | Pending |
 | Actual Microsoft Teams receipt | Not yet available |
 
@@ -540,3 +561,13 @@ Supporting evidence:
 - https://github.com/seng321-7th-team/PantryChef/commit/3b25f49
 - https://github.com/seng321-7th-team/PantryChef/commit/8b9a788
 - https://github.com/seng321-7th-team/PantryChef/issues/289
+
+Additional December 26 review evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/350#pullrequestreview-6514837217
+- https://github.com/seng321-7th-team/PantryChef/commit/d075d9d
+- https://github.com/seng321-7th-team/PantryChef/pull/358#pullrequestreview-6514886949
+- https://github.com/seng321-7th-team/PantryChef/pull/327#pullrequestreview-6514832854
+- https://github.com/seng321-7th-team/PantryChef/issues/262#issuecomment-8093008791
+- https://github.com/seng321-7th-team/PantryChef/commit/d3105e0
+- https://github.com/seng321-7th-team/PantryChef/commit/17309f3
