@@ -1831,3 +1831,21 @@ Supporting audit evidence:
 - https://github.com/seng321-7th-team/PantryChef/commit/a112523
 
 No credentials or private meeting access links are recorded.
+
+### 32.13 Final Sprint Retrospective
+
+All six team members participated in the retrospective
+discussion and expressed a generally positive assessment
+of Sprint 4.
+
+The team acknowledged minor waiting periods during the
+sprint but agreed that substantial progress had been
+achieved overall.
+
+As Sprint 4 was the final project sprint, earlier
+dependency communication and review coordination are
+proposed as lessons learned for future projects.
+
+This record reflects the collective feedback reported
+by the meeting coordinator. Detailed individual feedback
+was not separately recorded.
