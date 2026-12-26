@@ -1,0 +1,21 @@
+{
+  "key": "1b4112dc-623d-426d-98af-00fe7aa23b17",
+  "date": "2026-12-16T11:03:55+0000",
+  "revision": "40b2a50ab831ac73bc40e987079de531555af217",
+  "measures": {
+    "bugs": "10",
+    "vulnerabilities": "11",
+    "code_smells": "30",
+    "security_hotspots": "0",
+    "reliability_rating": "4.0",
+    "security_rating": "5.0",
+    "sqale_rating": "1.0",
+    "sqale_index": "195",
+    "sqale_debt_ratio": "0.0",
+    "duplicated_lines_density": "0.6",
+    "coverage": "94.6",
+    "line_coverage": "97.5",
+    "branch_coverage": "90.9",
+    "ncloc": "21399"
+  }
+}
