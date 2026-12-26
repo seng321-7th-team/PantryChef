@@ -1,13 +1,14 @@
 // Tests for sonar-findings.mjs: node --test .github/scripts/sonar-findings.test.mjs (run in ci.yml, S4-33).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countProblem, listFindings, owner } from './sonar-findings.mjs';
+import { countProblem, differentFindings, listFindings, owner } from './sonar-findings.mjs';
 
 const BASELINE_TIME = Date.parse('2026-12-16T12:00:00+0000');
 const issue = (key, file, more = {}) => ({
   key,
   component: `seng321-7th-team_PantryChef:${file}`,
   line: 1,
+  rule: 'rule:S1',
   creationDate: '2026-12-10T12:00:00+0000',
   issueStatus: 'OPEN',
   ...more,
@@ -59,6 +60,24 @@ test('findings without a line come first and equal places are ordered by key', (
     listFindings(mixed, BASELINE_TIME).map(({ key }) => key),
     ['x', 'y', 'z'],
   );
+});
+
+test('two branches are compared by the place and decision of what is left', () => {
+  const findings = listFindings(sample, BASELINE_TIME);
+  // A branch that was first analyzed after the fix: other keys and no fixed finding
+  const branch = sample
+    .filter(({ issueStatus }) => issueStatus !== 'FIXED')
+    .map((one) => ({ ...one, key: `m${one.key}` }));
+  assert.deepEqual(differentFindings(findings, listFindings(branch, BASELINE_TIME)), []);
+
+  const reopened = branch.map((one) => (one.key === 'mf' ? { ...one, issueStatus: 'OPEN' } : one));
+  assert.deepEqual(differentFindings(findings, listFindings(reopened, BASELINE_TIME)), [
+    'Accepted: rule:S1 frontend/src/c.ts:1',
+    'Open: rule:S1 frontend/src/c.ts:1',
+  ]);
+  assert.deepEqual(differentFindings(findings, listFindings(branch.slice(1), BASELINE_TIME)), [
+    'Open: rule:S1 frontend/src/b.ts:1',
+  ]);
 });
 
 test('a list that does not match the measured counts is refused', () => {
