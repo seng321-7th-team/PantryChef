@@ -6,6 +6,7 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import type { EnvironmentVariables } from './config/environment';
 import { MigrationRunner } from './database/migrator';
+import { seedOnFirstStart } from './seed/seed';
 
 async function bootstrap(): Promise<void> {
   // An invalid environment (see config/environment.ts) stops the process here.
@@ -16,6 +17,10 @@ async function bootstrap(): Promise<void> {
     // Migrations run before the port opens, so the container health check
     // only reports ready on an up-to-date schema (sprint3-readiness §4).
     await app.get(MigrationRunner).migrateToLatest();
+    // docker compose turns this on, so one command gives a system with demo accounts (IR-01, IR-02).
+    if (process.env.SEED_DEMO_DATA === 'true') {
+      await seedOnFirstStart(app);
+    }
   } catch (error) {
     await app.close();
     throw error;

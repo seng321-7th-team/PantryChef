@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState, useEffect, useRef, type RefObject } from 'react';
 import type { InventoryService } from '../../api/inventoryService';
-import type { InventoryItem, StockMovement, StockMovementType } from '../../api/types';
+import type { StockMovement, StockMovementType } from '../../api/types';
 import { CellLabel } from '../../components/CellLabel';
 import { StateMessage } from '../../components/StateMessage';
 import { describeLoadError } from './loadErrors';
@@ -31,24 +31,33 @@ function reasonText(movement: StockMovement): string {
 interface StockHistoryProps {
   id: string;
   service: InventoryService;
-  /**
-   * The stock rows loaded on the Inventory screen. A movement has only an `ingredientId`, so names
-   * and units are taken from these rows; a movement of another ingredient shows "Other ingredient".
-   */
-  ingredients: readonly InventoryItem[];
+  /** True when the history was just opened: scroll to it once its first answer is shown. */
+  revealRef?: RefObject<boolean>;
 }
 
-/** History of scr-04a in http mode: `GET /inventory/movements` (managers only), newest first. */
-export function StockHistory({ id, service, ingredients }: StockHistoryProps) {
+/**
+ * History of scr-04a in http mode: `GET /inventory/movements` (managers only), newest first. Each movement
+ * carries the ingredient name (current) and the unit of its own quantities (contract 0.5.0), so a movement
+ * of an ingredient that is not on the stock table's current page reads the same.
+ */
+export function StockHistory({ id, service, revealRef }: StockHistoryProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const [page, setPage] = useState(1);
   const load = useCallback(
     (signal: AbortSignal) => service.listMovements({ page, size: HISTORY_PAGE_SIZE }, { signal }),
     [service, page],
   );
   const history = useLoadedPage(load);
-  const byId = useMemo(() => new Map(ingredients.map((item) => [item.ingredientId, item])), [ingredients]);
   const meta = history.data?.page;
   const error = history.error === null ? null : describeLoadError(history.error, 'stock history');
+
+  // Waits for the answer: before it the page is too short to bring the history to the top.
+  const answered = history.data !== null || error !== null;
+  useEffect(() => {
+    if (!answered || !revealRef?.current) return;
+    revealRef.current = false;
+    sectionRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [answered, revealRef]);
 
   let body;
   if (history.data === null && error !== null) {
@@ -104,8 +113,7 @@ export function StockHistory({ id, service, ingredients }: StockHistoryProps) {
         </thead>
         <tbody role="rowgroup">
           {history.data.items.map((movement) => {
-            const item = byId.get(movement.ingredientId);
-            const unit = item ? ` ${item.unit}` : '';
+            const unit = ` ${movement.unit}`;
             return (
               <tr key={movement.id} role="row">
                 <td role="cell">
@@ -113,7 +121,7 @@ export function StockHistory({ id, service, ingredients }: StockHistoryProps) {
                   <time dateTime={movement.createdAt}>{timeFormat.format(new Date(movement.createdAt))}</time>
                 </td>
                 <th scope="row" role="rowheader" className="table__plain">
-                  {item ? item.ingredientName : 'Other ingredient'}
+                  {movement.ingredientName}
                 </th>
                 <td role="cell">
                   <CellLabel>Type</CellLabel>
@@ -151,8 +159,8 @@ export function StockHistory({ id, service, ingredients }: StockHistoryProps) {
   }
 
   return (
-    <section id={id} className="panel panel--flush" aria-label="Stock history" aria-busy={history.loading}>
-      <h2 className="panel__title">Stock history</h2>
+    <section ref={sectionRef} id={id} className="panel panel--flush" aria-label="Stock history" aria-busy={history.loading}>
+      <h2 className="panel__title panel__title--padded">Stock history</h2>
       {history.data !== null && error !== null ? (
         <div className="alert-banner" role="alert">
           <strong>{error.title}</strong>

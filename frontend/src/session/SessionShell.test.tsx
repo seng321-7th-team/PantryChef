@@ -79,6 +79,8 @@ async function signIn(username: string, password = 'S3cure-Passw0rd') {
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
+const noAlerts = { items: [], generatedAt: '2026-12-17T10:00:00Z' };
+
 function unexpected(method: string, path: string): never {
   throw new Error(`unexpected request ${method} ${path}`);
 }
@@ -232,16 +234,17 @@ describe('restoring a stored token', () => {
   it('shows a checking state, then the page, using the stored token for GET /auth/me', async () => {
     storeToken('stored-token');
     let answer!: (response: Response) => void;
-    // The waiter's Orders screen isn't connected to the API, so the only request is the session check.
-    const { calls } = renderApp('#/waiter/orders', (method, path) =>
-      path === '/auth/me' ? new Promise<Response>((resolve) => (answer = resolve)) : unexpected(method, path),
-    );
+    const { calls } = renderApp('#/waiter/orders', (method, path) => {
+      if (path === '/auth/me') return new Promise<Response>((resolve) => (answer = resolve));
+      return path === '/orders' ? json(EMPTY_ORDER_PAGE) : unexpected(method, path);
+    });
 
     expect(screen.getByText('Checking your session…')).toBeInTheDocument();
     await waitFor(() => expect(calls).toHaveLength(1));
     answer(json(waiter));
 
-    expect(await screen.findByText('This screen is not connected to the API yet.')).toBeInTheDocument();
+    // The waiter's Orders screen reads the list only after the session check.
+    expect(await screen.findByText('You have no active orders, and none ready or cancelled today.')).toBeInTheDocument();
     expect(calls[0]).toMatchObject({ method: 'GET', path: '/auth/me', authorization: 'Bearer stored-token' });
   });
 
@@ -337,6 +340,7 @@ describe('while signed in', () => {
     renderApp('#/waiter/orders', (method, path) => {
       if (path === '/auth/me') return json(waiter);
       if (path === '/auth/login') return json(tokenFor(manager));
+      if (path === '/orders') return json(EMPTY_ORDER_PAGE);
       return unexpected(method, path);
     });
 
@@ -634,28 +638,36 @@ describe('a different user after sign-out', () => {
   });
 });
 
-describe('MVP scope in http mode (#124 option A)', () => {
-  it('leaves Staff permissions out of the manager menu and does not open its address', async () => {
-    storeToken('stored-token');
-    renderApp('#/manager/staff', (method, path) => (path === '/auth/me' ? json(manager) : unexpected(method, path)));
+describe('Staff permissions in http mode (#258)', () => {
+  const staffPage = { items: [waiter], page: { number: 1, size: 20, totalItems: 1, totalPages: 1 } };
 
-    expect(await screen.findByText("This screen isn't part of this version.")).toBeInTheDocument();
+  it('lists Staff permissions in the manager menu and reads GET /users with the session token', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/staff', (method, path) => {
+      if (path === '/auth/me') return json(manager);
+      if (path === '/users') return json(staffPage);
+      return unexpected(method, path);
+    });
+
+    expect(await screen.findByRole('rowheader', { name: waiter.fullName })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Manager menu' })).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Inventory',
       'Recipes',
       'Orders & audit',
+      'Staff permissions',
     ]);
-    expect(screen.queryByRole('switch', { name: /Allow late cancellation/ })).toBeNull();
-    expect(screen.queryByRole('heading', { level: 1, name: 'Staff permissions' })).toBeNull();
+    expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
+      ['GET', '/auth/me', 'Bearer stored-token'],
+      ['GET', '/users', 'Bearer stored-token'],
+    ]);
   });
 
-  it('opens the start page instead when the Staff permissions address was the target of sign-in', async () => {
-    renderApp('#/manager/staff', (method, path) => (path === '/auth/login' ? json(tokenFor(manager)) : unexpected(method, path)));
+  it('does not read the accounts for a waiter who opens the address', async () => {
+    storeToken('stored-token');
+    const { calls } = renderApp('#/manager/staff', (method, path) => (path === '/auth/me' ? json(waiter) : unexpected(method, path)));
 
-    await signIn('manager01');
-
-    await waitFor(() => expect(window.location.hash).toBe('#/manager/inventory'));
-    expect(screen.queryByText("This screen isn't part of this version.")).toBeNull();
+    expect(await screen.findByText('You are signed in as Waiter.', { exact: false })).toBeInTheDocument();
+    expect(calls.map((call) => call.path)).toEqual(['/auth/me']);
   });
 });
 
@@ -667,6 +679,7 @@ describe('Inventory in http mode (#135)', () => {
     const { calls } = renderApp('#/manager/inventory', (method, path) => {
       if (path === '/auth/me') return json(manager);
       if (path === '/inventory') return json(emptyPage);
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
 
@@ -674,6 +687,7 @@ describe('Inventory in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
   });
 
@@ -857,6 +871,7 @@ describe('New ingredient in http mode (#135)', () => {
         created = true;
         return json(createdBasil, 201);
       }
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
     const user = userEvent.setup();
@@ -869,8 +884,10 @@ describe('New ingredient in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
       ['POST', '/ingredients', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
     const post = fetchImpl.mock.calls.find(([, init]) => init?.method === 'POST')!;
     expect(JSON.parse(String(post[1]?.body))).toEqual({ name: ' Basil ', unit: 'g', lowStockThreshold: 50 });
@@ -1243,6 +1260,7 @@ describe('Edit ingredient and Deactivate in http mode (#135)', () => {
         saved = true;
         return json(ingredient({ lowStockThreshold: 800 }));
       }
+      if (path === '/inventory/low-stock-alerts') return json(noAlerts);
       return unexpected(method, path);
     });
     const user = userEvent.setup();
@@ -1255,8 +1273,10 @@ describe('Edit ingredient and Deactivate in http mode (#135)', () => {
     expect(calls.map((call) => [call.method, call.path, call.authorization])).toEqual([
       ['GET', '/auth/me', 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
       ['PUT', `/ingredients/${rice.ingredientId}`, 'Bearer stored-token'],
       ['GET', '/inventory', 'Bearer stored-token'],
+      ['GET', '/inventory/low-stock-alerts', 'Bearer stored-token'],
     ]);
     const put = fetchImpl.mock.calls.find(([, init]) => init?.method === 'PUT')!;
     expect(JSON.parse(String(put[1]?.body))).toEqual({ name: 'Rice', unit: 'g', lowStockThreshold: 800, active: true });

@@ -8,9 +8,10 @@ export const ROLES: readonly Role[] = ['WAITER', 'CHEF', 'MANAGER'];
 export const PERMISSIONS: readonly Permission[] = ['ORDER_LATE_CANCEL'];
 
 /**
- * The caller of a protected route, taken from a verified access token (ADR-006).
- * Read it with `@CurrentUser()`. Role and permissions are those at sign-in; a
- * change takes effect at the latest when the token expires.
+ * The caller of a protected route (ADR-006, ADR-013). The ID comes from a verified access
+ * token; role and permissions are read from the database on every request
+ * (AccountAccessService), so a change applies from the user's next request.
+ * Read it with `@CurrentUser()`.
  */
 export interface AuthenticatedUser {
   id: string;

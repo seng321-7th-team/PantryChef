@@ -17,6 +17,56 @@ PantryChef links customer orders to recipe-based ingredient reservations and sto
 
 Individual contributions are listed in [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
 
+## Final release
+
+The Final release is the complete product: the Sprint 3 MVP with staff administration, the separate Orders screen for waiters, low stock counted over all ingredients, a start with one command, and automated integration and browser tests. All Final issues and pull requests are in the [Final milestone](https://github.com/seng321-7th-team/PantryChef/milestone/4).
+
+| What | Where |
+|---|---|
+| Submitted version | Tag `final-v1.0.0`, [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/final-v1.0.0) with the source ZIP and the reports |
+| How to run it | `docker compose up -d`, see [Run everything with Docker](#run-everything-with-docker). It runs locally, there is no public deployment |
+| Architecture diagrams | [C4, UML, ER and deployment view](docs/architecture/README.md) |
+| Integration and E2E test reports | Attached to the GitHub Release. Every [CI run](https://github.com/seng321-7th-team/PantryChef/actions/workflows/ci.yml?query=branch%3Adevelop) also keeps `integration-test-report`, `e2e-report-chromium` and `e2e-report-firefox` as artifacts |
+| Coverage | Attached to the GitHub Release. CI fails below 50% line coverage for the frontend, the backend, and the backend unit tests alone |
+| SonarQube and technical debt | Export attached to the GitHub Release, [project on SonarQube Cloud](https://sonarcloud.io/project/overview?id=seng321-7th-team_PantryChef), [setup, quality gate and baseline](docs/devops/sonarqube.md) |
+
+| Deliverable | Owner | Location |
+|---|---|---|
+| Final scope and decision register | Burcu Ücük | [`sprint4-scope-decision-register.md`](docs/sprint4-scope-decision-register.md) |
+| Requirements freeze and requirements traceability | Burcu Ücük | [`sprint4-requirements-freeze.md`](docs/sprint4-requirements-freeze.md), [`sprint4-requirements-traceability.md`](docs/testing/sprint4-requirements-traceability.md) |
+| Manager and staff form quality | Burcu Ücük | [`sprint4-manager-staff-form-quality.md`](docs/ui-ux/sprint4-manager-staff-form-quality.md) |
+| Product demo and defense content | Burcu Ücük | [`sprint4-product-demo-defense.md`](docs/sprint4-product-demo-defense.md) |
+| UI and business rule acceptance | Burcu Ücük | [`sprint4-ui-business-rule-acceptance.md`](docs/ui-ux/sprint4-ui-business-rule-acceptance.md) |
+| Final product acceptance, package authorization | Burcu Ücük | [#285](https://github.com/seng321-7th-team/PantryChef/issues/285), [#289](https://github.com/seng321-7th-team/PantryChef/issues/289) |
+| Task register, RACI, dependency matrix and working agreement | Bilgesu Nacak | [`sprint4-task-register.md`](docs/sprint4-task-register.md), [`sprint4-raci.md`](docs/sprint4-raci.md), [`sprint4-dependency-matrix.md`](docs/sprint4-dependency-matrix.md), [`sprint4-working-agreement.md`](docs/sprint4-working-agreement.md) |
+| Final demo and test data | Bilgesu Nacak | [`sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md), [`backend/src/seed/`](backend/src/seed) |
+| Meeting notes, progress and blockers, jury demo runbook | Bilgesu Nacak | [#263](https://github.com/seng321-7th-team/PantryChef/issues/263), [#264](https://github.com/seng321-7th-team/PantryChef/issues/264), [#268](https://github.com/seng321-7th-team/PantryChef/issues/268) |
+| Consistency and contribution audit, submission package | Bilgesu Nacak | [#277](https://github.com/seng321-7th-team/PantryChef/issues/277), [#279](https://github.com/seng321-7th-team/PantryChef/issues/279) |
+| OpenAPI contract v0.5.1 | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml), [`api/README.md`](api/README.md) |
+| Staff administration API and account checks on every request | Ayşe Dural | [`backend/src/users/`](backend/src/users), [`backend/src/auth/`](backend/src/auth) |
+| API compatibility with the contract, shared validation and negative authorization tests | Ayşe Dural | [`backend/test/negative-authorization.spec.ts`](backend/test/negative-authorization.spec.ts), [`backend/src/common/`](backend/src/common) |
+| Order lifecycle and idempotency hardening | Ayşe Dural | [`backend/src/orders/`](backend/src/orders), [`idempotency-cleanup-module.md`](docs/architecture/idempotency-cleanup-module.md) |
+| C4, UML and ER diagrams, database schema and ADR-001 to ADR-014 | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md), [`database-schema.md`](docs/architecture/database-schema.md), [`architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| Backend debt decisions and architecture defense | Ayşe Dural | [`backend-debt-register.md`](docs/architecture/backend-debt-register.md), [`architecture-defense.md`](docs/architecture/architecture-defense.md) |
+| Final test plan and acceptance matrix | Beyzanur Alpay | [`final-test-plan.md`](docs/testing/final-test-plan.md), [`final-acceptance-matrix.md`](docs/testing/final-acceptance-matrix.md) |
+| PostgreSQL integration regression | Beyzanur Alpay | [`final-integration-regression.md`](docs/testing/final-integration-regression.md), [`backend/test/integration/`](backend/test/integration) |
+| Browser E2E tests with Playwright | Beyzanur Alpay | [`final-e2e-testing.md`](docs/testing/final-e2e-testing.md), [`frontend/e2e/`](frontend/e2e) |
+| Performance verification | Beyzanur Alpay | [`final-performance-verification.md`](docs/testing/final-performance-verification.md), [`tests/performance/`](tests/performance) |
+| Release candidate quality gate, final test reports, QA defense | Beyzanur Alpay | [#301](https://github.com/seng321-7th-team/PantryChef/issues/301), [#302](https://github.com/seng321-7th-team/PantryChef/issues/302), [#303](https://github.com/seng321-7th-team/PantryChef/issues/303) |
+| Start with one Docker Compose command | Emre Boz | [`docker-compose.yml`](docker-compose.yml), [Run everything with Docker](#run-everything-with-docker) |
+| SonarQube analysis and export | Emre Boz | [`sonarqube.md`](docs/devops/sonarqube.md), [`sonar-report.mjs`](.github/scripts/sonar-report.mjs) |
+| Ingredient name and unit in the stock history API, stable inventory order, recipe idempotency | Emre Boz | [`backend/src/inventory/`](backend/src/inventory), [`backend/src/catalog/recipes/`](backend/src/catalog/recipes) |
+| CI: E2E job, integration report and unit-only coverage gate | Emre Boz | [`ci.yml`](.github/workflows/ci.yml) |
+| Backup and restore, clean-machine and upgrade trials | Emre Boz | [`backup-restore.md`](docs/devops/backup-restore.md), [`scripts/trials/`](scripts/trials), results in [#276](https://github.com/seng321-7th-team/PantryChef/issues/276) |
+| Infrastructure requirements and DevOps defense walkthrough | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`defense-walkthrough.md`](docs/devops/defense-walkthrough.md) |
+| Final release, tag and evidence assets | Emre Boz | [GitHub Release](https://github.com/seng321-7th-team/PantryChef/releases/tag/final-v1.0.0), [#275](https://github.com/seng321-7th-team/PantryChef/issues/275) |
+| Waiter Orders screen and order retry | Tuğçe Çevik | [`frontend/src/features/waiter/`](frontend/src/features/waiter), [`frontend/src/features/orders/`](frontend/src/features/orders) |
+| Low stock over all ingredients, stock history and Staff permissions screens | Tuğçe Çevik | [`frontend/src/features/manager/`](frontend/src/features/manager) |
+| Real-stack integration, use over plain HTTP in the local network | Tuğçe Çevik | [`frontend/src/api/randomUuid.ts`](frontend/src/api/randomUuid.ts), [#259](https://github.com/seng321-7th-team/PantryChef/issues/259) |
+| Frontend debt decisions | Tuğçe Çevik | [`frontend-debt-register.md`](docs/architecture/frontend-debt-register.md) |
+| User guide and UI smoke record | Tuğçe Çevik | [`sprint4-user-guide-and-smoke-record.md`](docs/ui-ux/sprint4-user-guide-and-smoke-record.md) |
+| Integration defense notes | Tuğçe Çevik | [`integration-defense-notes.md`](docs/ui-ux/integration-defense-notes.md) |
+
 ## Sprint 1 deliverables
 
 | Deliverable | Owner | Location |
@@ -53,9 +103,9 @@ Sprint 2 covers the requirements and the architecture. The table below links to 
 | Frontend UI skeleton (React + TypeScript, mock data, stretch goal) | Tuğçe Çevik | [`frontend/README.md`](frontend/README.md) |
 | C4 (context, container, component), UML (use case, sequence, state, class) and ER diagrams | Ayşe Dural | [`docs/architecture/README.md`](docs/architecture/README.md) |
 | Database schema | Ayşe Dural | [`docs/architecture/database-schema.md`](docs/architecture/database-schema.md) |
-| Architecture decision records (ADR-001 to ADR-011 in Sprint 2, now up to ADR-013) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
+| Architecture decision records (ADR-001 to ADR-011 in Sprint 2, now up to ADR-014) | Ayşe Dural | [`docs/architecture/architecture-decisions.md`](docs/architecture/architecture-decisions.md) |
 | Architecture, SRS and OpenAPI consistency review | Ayşe Dural | [`docs/architecture/consistency-review.md`](docs/architecture/consistency-review.md) |
-| OpenAPI contract (v0.2.1 in Sprint 2, now v0.4.0) | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
+| OpenAPI contract (v0.2.1 in Sprint 2, now v0.5.1) | Ayşe Dural | [`api/openapi.yaml`](api/openapi.yaml) |
 | Infrastructure and deployment requirements, deployment view | Emre Boz | [`infrastructure-requirements.md`](docs/architecture/infrastructure-requirements.md), [`deployment-view.png`](docs/architecture/deployment-view.png) |
 | Sprint 3 CI/CD and Docker readiness | Emre Boz | [`docs/devops/sprint3-readiness.md`](docs/devops/sprint3-readiness.md) |
 | Repository setup for Sprint 2 and docs link check | Emre Boz | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -117,31 +167,67 @@ Sprint 3 builds the first working version of the MVP. All Sprint 3 issues and pu
 api/                OpenAPI contract (api/openapi.yaml)
 docs/               Project documents
 docs/diagrams/      Diagram files (Sprint 1 diagrams are in docs/system-vision.md)
-docs/architecture/  C4, UML, database schema, ADRs and infrastructure requirements (Sprint 2 and 3)
-docs/testing/       Test plan, test cases and quality metrics (Sprint 2 and 3)
-docs/ui-ux/         Figma links, user flows and screen exports (Sprint 2 and 3)
-docs/devops/        DevOps notes, e.g. Sprint 3 CI/CD and Docker readiness
-backend/            NestJS API (Sprint 3, see backend/README.md)
+docs/architecture/  C4, UML, database schema, ADRs, infrastructure requirements and debt registers
+docs/testing/       Test plans, test cases, quality metrics and performance evidence
+docs/ui-ux/         Figma links, user flows, user guide and screen exports
+docs/devops/        SonarQube, backup and restore, CI/CD notes
+backend/            NestJS API (see backend/README.md)
 frontend/           React + TypeScript frontend (see frontend/README.md)
-.github/            Issue and pull request templates, CI workflows
-docker-compose.yml  Starts web, api and db (Sprint 3, see Local development)
-.env.example        Environment variables with dummy values, copy to .env
+tests/performance/  k6 performance test
+scripts/            Database backup, clean-machine and upgrade trials
+.github/            Issue and pull request templates, CI workflows and report scripts
+docker-compose.yml  Starts web, api and db (see Local development)
+.env.example        Environment variables with dummy values, copy to .env (optional with Docker)
 ```
 
 ## Local development
 
 ### Run everything with Docker
 
-Only Docker Desktop is needed. `docker-compose.yml` starts three containers (ADR-011): `web` (nginx with the React build), `api` (NestJS) and `db` (PostgreSQL 18).
+Only Docker is needed. One command in the repository folder starts the whole system:
 
-1. Copy `.env.example` to `.env` and set your own `POSTGRES_PASSWORD` (letters and digits), `JWT_SECRET` (the command to make one is in the file) and `DEMO_SEED_PASSWORD` (8-128 characters). If port 80 is already used on your machine (IIS, Apache/XAMPP), also set `WEB_PORT`, for example `8081`, and open `http://localhost:8081/` in step 5.
-2. Build and start: `docker compose up -d --build`. The first build takes a few minutes. The API applies the database migrations when it starts.
-3. Check that all three are `healthy`: `docker compose ps`
-4. Load the demo data: `docker compose exec api npm run seed`. It is safe to run again; existing data is kept.
-5. Open `http://localhost/` (or `WEB_PORT` from `.env`) and sign in as `demo_manager`, `demo_chef` or `demo_waiter` with `DEMO_SEED_PASSWORD`. nginx forwards `/v1` to the API, so `http://localhost/v1/health` should return `"status": "UP"`.
-6. Stop with `docker compose down`. The data stays in the `pgdata` volume. `docker compose down -v` deletes it.
+```bash
+docker compose up -d
+```
 
-The seed adds the Tomato ingredient with no stock and the Tomato Soup menu item with its recipe. The opening stock is entered by the manager in the demo, see [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md). If you change `DEMO_SEED_PASSWORD` after the containers started, run `docker compose up -d` again so the `api` container gets the new value. The seed does not change the password of accounts that already exist. The web container calls the API (`VITE_ORDERS_MODE=http` in `.env`). For the sample-data demo without sign-in, set `VITE_ORDERS_MODE=mock` and run `docker compose up -d --build` again. An `.env` copied from an older `.env.example` may still say `VITE_ORDERS_MODE=mock`: change it to `http` (or delete the line) and run `docker compose up -d --build`.
+The first start builds the images, which takes a few minutes. It also generates the passwords and the signing key, applies the database migrations and loads the demo data. The three containers (ADR-011) are `web` (nginx with the React build), `api` (NestJS) and `db` (PostgreSQL 18). A fourth one, `setup`, only writes the passwords and exits.
+
+1. Check that all three are `healthy`: `docker compose ps`
+2. Show the password of the demo accounts: `docker compose exec api cat secrets/demo_seed_password`
+3. Open `http://localhost/` and sign in as `demo_manager`, `demo_chef`, `demo_waiter` or `demo_waiter_late_cancel`. nginx forwards `/v1` to the API, so `http://localhost/v1/health` should return `"status": "UP"`.
+4. Stop with `docker compose down`. The data stays in the `pgdata` volume and the passwords in the `secrets` volume. `docker compose down -v` deletes both, and the next start begins from zero.
+
+After a code change, start with `docker compose up -d --build`.
+
+**Backup.** `docker compose run --rm backup` saves the database to `backups/`. How to restore it: [`docs/devops/backup-restore.md`](docs/devops/backup-restore.md).
+
+**Platforms.** The command is the same everywhere:
+
+- Windows: Docker Desktop with the WSL 2 backend. If WSL is missing, run `wsl --install` in an administrator terminal and restart first. PowerShell, cmd and Git Bash all work. To run it inside a WSL distribution, turn on WSL integration for it in the Docker Desktop settings.
+- macOS: Docker Desktop, on Intel and Apple silicon.
+- Linux: Docker Engine with the Compose plugin (`docker compose`, not the old `docker-compose`). CI runs this start on Ubuntu for every pull request.
+
+**Own passwords and ports (optional).** Copy `.env.example` to `.env` before the first start and set `POSTGRES_PASSWORD` (letters and digits), `JWT_SECRET` and `DEMO_SEED_PASSWORD` (8-128 characters). An empty value is generated. If a port is already used on your machine, set `WEB_PORT` (80, for example IIS or Apache/XAMPP), `API_PORT` (8080) or `POSTGRES_PORT` (5432, a local PostgreSQL). With `WEB_PORT=8081` the address is `http://localhost:8081/`. PostgreSQL and the demo accounts keep the password of the first start, so to change those later, run `docker compose down -v` first (this deletes the data).
+
+**Demo data.** The seed adds the Tomato ingredient with no stock and the Tomato Soup menu item with its recipe. It runs by itself only when the database has no users yet, and `SEED_DEMO_DATA=false` in `.env` turns that off. `docker compose exec api npm run seed` runs it by hand and keeps existing data. The opening stock is entered by the manager in the demo, see [`docs/sprint3-demo-scenario.md`](docs/sprint3-demo-scenario.md).
+
+**Final demo and test data.** The jury demo, the E2E tests and the performance tests each use their own database with extra data: low-stock ingredients, Tomato opening stock and more staff accounts. The loader runs on your machine, so Node.js 26 is also needed. On Windows, use Git Bash.
+
+1. Before the first start, copy `.env.example` to `.env` and set `POSTGRES_DB=pantrychef_s4_jury_demo` (or `pantrychef_s4_e2e`, `pantrychef_s4_performance`). Leave it in `.env`: every start reads it, and without it the API looks for `pantrychef` and does not start. If the volumes already exist, run `docker compose down -v` first (this deletes the data).
+2. Start with `docker compose up -d --wait`.
+3. Load the data, with `FINAL_FIXTURE_ENV` set to `jury`, `e2e` or `performance` to match the database. If you changed `POSTGRES_PORT`, write it after `localhost:` instead of 5432. For `e2e` and `performance`, also set `FINAL_TOMATO_OPENING_STOCK` in grams (the QA values are 30000 and 540000), or the loader stops before it changes anything; `jury` uses 1000 g when it is not set.
+
+   ```bash
+   URL=$(docker compose exec -T api cat secrets/database_url | sed 's#@db:5432/#@localhost:5432/#')
+   PW=$(docker compose exec -T api cat secrets/demo_seed_password)
+   cd backend && npm ci && npm run build
+   FINAL_FIXTURE_ENV=jury DATABASE_URL="$URL" DEMO_SEED_PASSWORD="$PW" \
+     JWT_SECRET="$(openssl rand -hex 32)" node dist/seed/final-demo-seed.js
+   ```
+
+   It ends with `PASS | Final fixture preparation completed`. Running it again is fine while the data is unused. After a rehearsal or a test run (orders, stock changes) it stops with a conflict such as `Tomato opening stock conflict.`: for a clean start, run `docker compose down -v` (this deletes the data) and repeat steps 2 and 3. Opening stock, accounts and the performance data: [`docs/sprint4-demo-fixtures.md`](docs/sprint4-demo-fixtures.md).
+
+**Screens.** The web container calls the API (`VITE_ORDERS_MODE=http` in `.env`). For the sample-data demo without sign-in, set `VITE_ORDERS_MODE=mock` and run `docker compose up -d --build` again. An `.env` copied from an older `.env.example` may still say `VITE_ORDERS_MODE=mock`: change it to `http` (or delete the line) and run `docker compose up -d --build`.
 
 ### Run the API with npm
 
@@ -161,7 +247,7 @@ More about the API is in [`backend/README.md`](backend/README.md). The frontend 
 1. Start from an issue. Use one of the issue templates.
 2. Branch from `develop`: `feature/<issue-number>-<short-name>`.
 3. Open a pull request into `develop` and request a teammate's review. Use `Closes #<number>` when the PR completes the issue, and `Refs #<number>` when the issue stays open.
-4. Merge after one approval and passing checks. Direct pushes to `main` and `develop` are blocked.
+4. Merge after one approval and passing checks. If the branch is behind `develop`, press "Update branch" first and wait for the checks again. Direct pushes to `main` and `develop` are blocked.
 
 The full rules are in [`docs/git-workflow.md`](docs/git-workflow.md).
 

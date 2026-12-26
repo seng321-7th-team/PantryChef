@@ -40,7 +40,7 @@ export function normalizeSql(sqlText: string): string[] {
 }
 
 /**
- * The ```sql blocks of section 5 "Proposed DDL" in database-schema.md, in document order: the DDL
+ * The ```sql blocks of section 5 "DDL (migrations)" in database-schema.md, in document order: the DDL
  * of the initial migration first, then one block for each later migration.
  */
 export function documentedSqlBlocks(): string[] {
