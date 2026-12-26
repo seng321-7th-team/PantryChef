@@ -3,7 +3,7 @@
 **Task:** S4-05 (#285)
 **Owner:** Burcu Ucuk
 **Independent reviewer:** Beyzanur Alpay
-**Version:** 0.3
+**Version:** 0.4
 **Date:** 26 December 2026
 **Status:** Acceptance review candidate - independent QA approval pending
 
@@ -681,6 +681,212 @@ B03 and QA HOLD remain open.
 The PO requests independent review of this v0.3 evidence,
 including confirmation of which mandatory checks remain
 outstanding. No mandatory requirement is waived.
+
+No unconditional product acceptance, Final release merge,
+release tag or S4-07 package authorization is granted.
+
+## 14. Additional Q02 Verification and QA Review Response - 26 December 2026
+
+### 14.1 Verification Environment
+
+- Exact RC: 433090b5889fe8b30b52ea3088033ca9344c2582
+- Windows 11, native Chrome Stable 159.0.8154.113
+- Local application: http://localhost:18084
+- Isolated Compose environment: pantrychef-s405-285
+- Web, API and database containers healthy.
+- RC working tree clean before execution.
+- Manual verification window: approximately 16:10-16:31 TRT.
+
+### 14.2 Chrome Keyboard-only Critical Role Journeys
+
+| Role | Executed scenario | Result |
+| --- | --- | --- |
+| Waiter | Created order #10, table QA26-KB-CH, one Tomato Soup; Pending displayed | PASS |
+| Chef | Progressed order #10 through Preparing to Ready | PASS |
+| Manager | Confirmed order #10 Ready and inspected inventory balances | PASS |
+
+The operator confirmed that all three role journeys were
+completed using keyboard-only interaction.
+
+Visible focus indicators were observed in the Waiter and
+Chef screenshots. Manager order status was operator-confirmed.
+
+Tomato inventory readback:
+
+| Checkpoint | Physical (g) | Reserved (g) | Available (g) |
+| --- | --- | --- | --- |
+| Previously recorded balance | 29400 | 0 | 29400 |
+| After order #10 reached Ready | 29100 | 0 | 29100 |
+
+The observed balance is consistent with consumption of
+300 g for one Tomato Soup. This manual observation does
+not replace automated exactly-once and concurrency evidence.
+
+The global low-stock count remained 51 across inventory pages.
+
+### 14.3 Native Chrome Insufficient Stock and Stale-state Recovery
+
+A controlled stock adjustment was performed in the isolated
+RC database while a separate Waiter session retained an
+existing order draft.
+
+Test recipe: S405 PO Recipe 1798131971960, version 3.
+
+Ingredient: S405 PO Ingredient 1798131971842.
+
+- Required quantity per portion: 398 g.
+- Initial available quantity: 700 g.
+- Controlled adjustment: -400 g.
+- Available quantity after adjustment: 300 g.
+- Draft: one portion, table QA26-STALE-CH.
+
+At approximately 16:27 TRT, the application rejected the
+submission with INSUFFICIENT_STOCK.
+
+The error presentation explicitly identified:
+
+- Order not sent: not enough stock.
+- Stock changed while the user was ordering.
+- Nothing was reserved.
+- Required quantity: 398 g.
+- Available quantity: 300 g.
+
+The menu updated to Out of stock, the unavailable Add
+control was disabled, and the existing draft remained
+editable. A visible focus indicator surrounded the error.
+
+The operator removed the unavailable item, added one
+Tomato Soup and submitted the corrected order under
+table QA26-RECOVERY-CH.
+
+Order #11 was created successfully at approximately
+16:28 TRT and displayed Pending.
+
+The success message was visually distinct from the
+previous error and received visible focus.
+
+| Verification | Result |
+| --- | --- |
+| Native Chrome insufficient-stock rejection | PASS |
+| Required and available quantity presentation | PASS |
+| Stale availability reconciliation | PASS |
+| Draft correction and successful resubmission | PASS |
+| Visible error and success focus | PASS |
+| No residual reservation for rejected ingredient | PASS |
+
+Manager inventory readback confirmed that the rejected
+ingredient remained at 300 g physical, 0 g reserved
+and 300 g available.
+
+### 14.4 Test Data Cleanup
+
+The recovery order was submitted for cancellation while
+Pending. Subsequent inventory readback showed Tomato at
+28800 g physical, 0 g reserved and 28800 g available.
+
+The final Cancelled status was not separately captured.
+
+Temporary stock adjustments were reversed using
+Physical count correction.
+
+| Ingredient | Temporary balance (g) | Restoration (g) | Target balance (g) |
+| --- | --- | --- | --- |
+| Tomato | 28800 | +300 | 29100 |
+| S405 PO Ingredient | 300 | +400 | 700 |
+
+Completion of both restoration actions was confirmed
+by the operator. Final post-restoration screenshots
+were not collected.
+
+Historical order and stock-adjustment audit records
+were retained.
+
+### 14.5 New Finding - Quantity Limit Inconsistency
+
+A separate boundary observation identified a discrepancy
+between the frontend quantity selector and backend validation.
+
+With 29100 g of Tomato available, the frontend permitted
+selection of 97 Tomato Soup portions and disabled further
+increments at that stock-derived limit.
+
+The attempted submission of 97 portions was rejected with
+VALIDATION_FAILED and the following field-level message:
+
+items[0].quantity: quantity must not be greater than 50
+
+The application displayed Order not sent.
+
+This confirms that the backend quantity validation
+prevented the invalid submission. However, the frontend
+allowed selection of a quantity above the backend limit.
+
+This observation is not counted as an insufficient-stock
+test because quantity validation occurred first.
+
+Impact: avoidable submission rejection and additional
+user effort when selecting quantities above 50.
+
+Proposed follow-up: reconcile the frontend quantity limit
+with the approved API contract and provide clearer
+quantity-selection feedback.
+
+Direct numeric quantity entry was also identified as a
+potential usability improvement, separate from the
+quantity-limit inconsistency.
+
+No application code was changed during this verification.
+Severity, mandatory requirement impact and release
+disposition remain subject to independent QA and
+technical review. The PO does not waive this finding.
+
+### 14.6 Updated Q02 Evidence Reconciliation
+
+This section supersedes the applicable coverage limitations
+recorded at the earlier Section 13.5 checkpoint.
+
+| Required area | Current evidence | Disposition |
+| --- | --- | --- |
+| Native Chrome critical success journeys | Section 14.2 | PASS within executed scope |
+| Native Firefox critical success journeys | Section 13.2 | Targeted PASS |
+| Role denial | Exact-RC automated evidence and native Firefox direct-route denial | Native Chrome coverage reconciliation pending |
+| Native Chrome insufficient stock | Section 14.3 | PASS |
+| Native Chrome stale-state recovery | Section 14.3 | PASS |
+| Native Firefox insufficient stock and stale-state recovery | Exact-RC automated Firefox evidence; native manual execution outstanding | Pending QA scope reconciliation |
+| Keyboard-only critical role journeys | Section 14.2, Chrome | PASS within executed scope |
+| Firefox keyboard interaction | Section 13.2 | Partial native coverage |
+| Staff responsive 375 and 768 px | Section 13.3 | Scoped PASS; complete 768 px pagination not established |
+| Conditional sign-out | Section 13.4, 53/53 tests | Accepted by independent QA review |
+
+The manual Chrome observations are separate from the
+previously reported automated acceptance matrix totals.
+
+No unexecuted native-browser scenario is marked PASS.
+
+### 14.7 Updated Product Owner Disposition
+
+Independent QA accepted the conditional sign-out evidence
+in its review of v0.3 on 26 December 2026.
+
+Reference:
+[Independent QA review of v0.3](https://github.com/seng321-7th-team/PantryChef/pull/358#pullrequestreview-6514357244)
+
+The additional native Chrome evidence addresses critical
+keyboard-only role journeys, insufficient-stock presentation
+and stale-state recovery.
+
+Remaining native-browser coverage and the newly identified
+quantity-limit inconsistency require independent QA
+reconciliation.
+
+PO-AC-11 remains pending mandatory-scope reconciliation
+and disposition of the new finding.
+
+PO-AC-12 remains pending independent QA approval and
+the final dated Product Owner decision.
+
+B03 and QA HOLD remain open. No mandatory requirement
+is waived.
 
 No unconditional product acceptance, Final release merge,
 release tag or S4-07 package authorization is granted.
