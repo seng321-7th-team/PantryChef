@@ -706,3 +706,266 @@ reconciliation are verified at this checkpoint.
 
 Final consistency approval and submission readiness
 remain pending.
+
+
+## 14. December 26 — Independent QA Review Reconciliation
+
+### 14.1 Completed Task Closure and Review Index
+
+The following index reconciles the 28 closed tasks
+recorded in the December 25 audit checkpoint.
+
+GitHub review records were checked on December 26.
+All 48 listed pull requests contain formal approval
+records.
+
+| Task | Issue | Checked criteria | Merged PRs | Recorded approving reviewers |
+| --- | --- | --- | --- | --- |
+| S4-01 | [#265](https://github.com/seng321-7th-team/PantryChef/issues/265) | 6/6 | [#304](https://github.com/seng321-7th-team/PantryChef/pull/304) | ayseddurall |
+| S4-02 | [#267](https://github.com/seng321-7th-team/PantryChef/issues/267) | 6/6 | [#310](https://github.com/seng321-7th-team/PantryChef/pull/310), [#339](https://github.com/seng321-7th-team/PantryChef/pull/339) | BilgesuNacak |
+| S4-03 | [#269](https://github.com/seng321-7th-team/PantryChef/issues/269) | 6/6 | [#322](https://github.com/seng321-7th-team/PantryChef/pull/322) | tucevik |
+| S4-06 | [#287](https://github.com/seng321-7th-team/PantryChef/issues/287) | 6/6 | [#348](https://github.com/seng321-7th-team/PantryChef/pull/348) | BilgesuNacak |
+| S4-08 | [#255](https://github.com/seng321-7th-team/PantryChef/issues/255) | 15/15 | [#281](https://github.com/seng321-7th-team/PantryChef/pull/281) | burcucuk5 |
+| S4-11 | [#266](https://github.com/seng321-7th-team/PantryChef/issues/266) | 14/14 | [#296](https://github.com/seng321-7th-team/PantryChef/pull/296) | tucevik |
+| S4-15 | [#280](https://github.com/seng321-7th-team/PantryChef/issues/280) | 5/5 | [#305](https://github.com/seng321-7th-team/PantryChef/pull/305) | burcucuk5 |
+| S4-16 | [#283](https://github.com/seng321-7th-team/PantryChef/issues/283) | 5/5 | [#306](https://github.com/seng321-7th-team/PantryChef/pull/306) | beyzanuralpayy |
+| S4-17 | [#286](https://github.com/seng321-7th-team/PantryChef/issues/286) | 5/5 | [#311](https://github.com/seng321-7th-team/PantryChef/pull/311) | beyzanuralpayy |
+| S4-18 | [#288](https://github.com/seng321-7th-team/PantryChef/issues/288) | 5/5 | [#323](https://github.com/seng321-7th-team/PantryChef/pull/323) | tucevik |
+| S4-19 | [#291](https://github.com/seng321-7th-team/PantryChef/issues/291) | 5/5 | [#335](https://github.com/seng321-7th-team/PantryChef/pull/335) | emrboz |
+| S4-20 | [#292](https://github.com/seng321-7th-team/PantryChef/issues/292) | 5/5 | [#312](https://github.com/seng321-7th-team/PantryChef/pull/312), [#320](https://github.com/seng321-7th-team/PantryChef/pull/320) | emrboz |
+| S4-21 | [#294](https://github.com/seng321-7th-team/PantryChef/issues/294) | 4/4 | [#341](https://github.com/seng321-7th-team/PantryChef/pull/341) | burcucuk5 |
+| S4-22 | [#297](https://github.com/seng321-7th-team/PantryChef/issues/297) | 6/6 | [#318](https://github.com/seng321-7th-team/PantryChef/pull/318) | burcucuk5 |
+| S4-23 | [#298](https://github.com/seng321-7th-team/PantryChef/issues/298) | 6/6 | [#325](https://github.com/seng321-7th-team/PantryChef/pull/325) | ayseddurall |
+| S4-24 | [#299](https://github.com/seng321-7th-team/PantryChef/issues/299) | 6/6 | [#328](https://github.com/seng321-7th-team/PantryChef/pull/328), [#337](https://github.com/seng321-7th-team/PantryChef/pull/337) | tucevik |
+| S4-25 | [#300](https://github.com/seng321-7th-team/PantryChef/issues/300) | 6/6 | [#331](https://github.com/seng321-7th-team/PantryChef/pull/331) | emrboz |
+| S4-29 | [#270](https://github.com/seng321-7th-team/PantryChef/issues/270) | 6/6 | [#278](https://github.com/seng321-7th-team/PantryChef/pull/278) | ayseddurall, BilgesuNacak |
+| S4-30 | [#271](https://github.com/seng321-7th-team/PantryChef/issues/271) | 6/6 | [#284](https://github.com/seng321-7th-team/PantryChef/pull/284), [#308](https://github.com/seng321-7th-team/PantryChef/pull/308), [#316](https://github.com/seng321-7th-team/PantryChef/pull/316), [#329](https://github.com/seng321-7th-team/PantryChef/pull/329) | beyzanuralpayy, ayseddurall |
+| S4-31 | [#272](https://github.com/seng321-7th-team/PantryChef/issues/272) | 6/6 | [#313](https://github.com/seng321-7th-team/PantryChef/pull/313) | ayseddurall |
+| S4-32 | [#273](https://github.com/seng321-7th-team/PantryChef/issues/273) | 6/6 | [#295](https://github.com/seng321-7th-team/PantryChef/pull/295), [#315](https://github.com/seng321-7th-team/PantryChef/pull/315), [#330](https://github.com/seng321-7th-team/PantryChef/pull/330), [#333](https://github.com/seng321-7th-team/PantryChef/pull/333) | beyzanuralpayy |
+| S4-35 | [#276](https://github.com/seng321-7th-team/PantryChef/issues/276) | 6/6 | [#307](https://github.com/seng321-7th-team/PantryChef/pull/307), [#314](https://github.com/seng321-7th-team/PantryChef/pull/314), [#326](https://github.com/seng321-7th-team/PantryChef/pull/326), [#334](https://github.com/seng321-7th-team/PantryChef/pull/334), [#347](https://github.com/seng321-7th-team/PantryChef/pull/347), [#352](https://github.com/seng321-7th-team/PantryChef/pull/352), [#353](https://github.com/seng321-7th-team/PantryChef/pull/353), [#360](https://github.com/seng321-7th-team/PantryChef/pull/360) | tucevik, ayseddurall |
+| S4-36 | [#256](https://github.com/seng321-7th-team/PantryChef/issues/256) | 6/6 | [#317](https://github.com/seng321-7th-team/PantryChef/pull/317) | ayseddurall |
+| S4-37 | [#257](https://github.com/seng321-7th-team/PantryChef/issues/257) | 7/7 | [#319](https://github.com/seng321-7th-team/PantryChef/pull/319), [#324](https://github.com/seng321-7th-team/PantryChef/pull/324) | emrboz |
+| S4-38 | [#258](https://github.com/seng321-7th-team/PantryChef/issues/258) | 10/10 | [#321](https://github.com/seng321-7th-team/PantryChef/pull/321) | ayseddurall |
+| S4-39 | [#259](https://github.com/seng321-7th-team/PantryChef/issues/259) | 6/6 | [#332](https://github.com/seng321-7th-team/PantryChef/pull/332) | beyzanuralpayy |
+| S4-40 | [#260](https://github.com/seng321-7th-team/PantryChef/issues/260) | 5/5 | [#309](https://github.com/seng321-7th-team/PantryChef/pull/309), [#336](https://github.com/seng321-7th-team/PantryChef/pull/336) | emrboz |
+| S4-41 | [#261](https://github.com/seng321-7th-team/PantryChef/issues/261) | 6/6 | [#340](https://github.com/seng321-7th-team/PantryChef/pull/340), [#342](https://github.com/seng321-7th-team/PantryChef/pull/342), [#343](https://github.com/seng321-7th-team/PantryChef/pull/343) | BilgesuNacak, emrboz |
+
+Summary:
+
+- Closed tasks at the audited checkpoint: 28.
+- Checked acceptance criteria: 181/181.
+- Listed merged PRs with formal approval records: 48/48.
+
+The approving reviewers are recorded from actual GitHub
+review submissions, rather than inferred from assignments.
+
+For S4-35, PR #347 was approved by the Technical Lead.
+For S4-41, PR #343 was approved by the DevOps reviewer.
+Additional independent approvals are retained as evidence.
+
+These records establish historical task closure and
+review traceability, not exact Final release acceptance.
+
+The contribution register approval in PR #359 remains
+separate from the full S4-13 independent approval.
+
+Review reference:
+
+- https://github.com/seng321-7th-team/PantryChef/pull/349#issuecomment-8091874645
+
+
+### 14.2 Project Board Metadata Revalidation
+
+On December 26, the Final Project Board was inspected
+in filtered table view using:
+
+    milestone:"Final" is:issue label:task
+
+The observed task metadata was compared against
+the master Sprint 4 task register.
+
+| Control | Result |
+| --- | --- |
+| Registered tasks | 42/42 |
+| Assignee alignment | 42/42 PASS |
+| Planned reviewer alignment | 42/42 PASS |
+| Estimate alignment | 42/42 PASS |
+| Total workload | 126 points |
+| Priority populated | 42/42 |
+| Priority distribution | 38 High, 4 Medium |
+| Candidate due date alignment | 42/42 PASS |
+| Review due date alignment | 42/42 PASS |
+| Dependency field populated | 42/42 |
+| Final milestone assignment | 42/42 PASS |
+| Board status | 28 Done, 14 In Progress, 0 Todo |
+
+The four Medium-priority tasks are S4-20, S4-28,
+S4-39 and S4-40.
+
+Each member retains seven assigned tasks, seven planned
+reviews and 21 story points.
+
+The Planned Reviewer field is distinct from actual
+formal PR approval evidence recorded in Section 14.1.
+
+Long dependency descriptions are truncated in the table
+view. Field population is confirmed; full text equivalence
+is not asserted.
+
+The inspection used temporary view settings.
+No shared Board configuration or task metadata was changed.
+
+Evidence:
+
+- https://github.com/orgs/seng321-7th-team/projects/4/views/4
+- [Sprint 4 task register](sprint4-task-register.md)
+- December 26 Project Board table screenshots, 15:23–15:27 TRT.
+
+
+### 14.3 Requirements and Architecture Consistency
+
+The approved requirements freeze, merged implementation
+PRs and RC traceability records were reconciled.
+
+| Requirement or technical area | Implementation evidence |
+| --- | --- |
+| Approved scope and requirements freeze | PRs #304, #310, #339 |
+| API contract 0.5.0 and Final alignment to 0.5.1 | PRs #305, #335 |
+| Manager and Staff forms | PR #322 |
+| Staff administration and per-request authorization | PRs #306, #321 |
+| Order lifecycle, cancellation and idempotency | PRs #311, #317 |
+| Inventory, recipe versioning and movement history | PRs #313, #319, #324 |
+| API compatibility and negative authorization | PR #323 |
+| Real-stack browser integration | PR #332 |
+| Demo fixtures and repeatability | PR #296 |
+| Integration and E2E regression | PRs #325, #328, #337 |
+| Formal performance verification | PR #331 |
+| Final requirements-to-test traceability | PR #345 |
+
+The approved requirements freeze v1.0 is recorded
+in PR #339, merged at 5091adb.
+
+PR #335, merged at a202843, reconciles the Final
+architecture documentation, C4 diagrams, deployment
+view, architecture decisions and API contract 0.5.1.
+
+The architecture defense and technical handoff in
+PR #341 are aligned with that architecture baseline.
+
+The reduced Staff scope does not include user
+creation. Planned reservation-read operations are
+also explicitly distinguished from implemented scope.
+
+PR #345 provides a crosswalk of 43 acceptance case
+identifiers to requirements, implementation issues
+and RC verification evidence.
+
+Remaining variants and manual acceptance decisions
+are retained in the QA and Product Owner records.
+
+The reviewed records provide traceability between
+approved scope, merged implementation, architecture
+and available test evidence.
+
+This reconciliation does not constitute a new
+execution of the tests or exact Final release acceptance.
+
+
+### 14.4 Technical and Coordination Evidence Index
+
+| Evidence | Verified or recorded result |
+| --- | --- |
+| Designated RC | 433090b5889fe8b30b52ea3088033ca9344c2582 |
+| RC CI #1010 | 8/8 jobs passed |
+| PostgreSQL integration tests | 379/379 passed |
+| Chromium E2E | 11/11 passed |
+| Firefox E2E | 11/11 passed |
+| Backend unit-only coverage | 83.04%; minimum threshold 50% |
+| Backend combined coverage | 96.90% |
+| Frontend coverage | 97.35% |
+| RC SonarQube | Quality Gate PASS; zero open issues and 30 documented accepted findings |
+| Formal performance | NFR-01 and NFR-02 PASS on revision 313ae8e |
+| Docker and recovery | RC trial evidence recorded; S4-35 closed |
+| Requirements-to-test traceability | 43 mapped acceptance cases |
+| Contribution register | PR #359 merged at 26494fa |
+| Meeting and retrospective record | PR #290, revision 4b090ee |
+| Progress and review SLA record | PR #293, revision 7b07c4f |
+| Jury rehearsal runbook | PR #327, version 0.9, revision 3b25f49 |
+
+Technical evidence:
+
+- [Designated RC CI](https://github.com/seng321-7th-team/PantryChef/actions/runs/51394939571)
+- [Final test reports and traceability](https://github.com/seng321-7th-team/PantryChef/pull/345)
+- [Independent RC artifact verification](https://github.com/seng321-7th-team/PantryChef/pull/345#issuecomment-8045640963)
+- [RC SonarQube evidence](https://github.com/seng321-7th-team/PantryChef/issues/274#issuecomment-8002577650)
+- [Formal performance verification](https://github.com/seng321-7th-team/PantryChef/pull/331)
+- [Docker delivery](https://github.com/seng321-7th-team/PantryChef/pull/278)
+- [Recovery and RC trial](https://github.com/seng321-7th-team/PantryChef/pull/360)
+- [Final README](https://github.com/seng321-7th-team/PantryChef/pull/357)
+- [Architecture reconciliation](https://github.com/seng321-7th-team/PantryChef/pull/335)
+- [Contribution register](https://github.com/seng321-7th-team/PantryChef/pull/359)
+- [Meeting and retrospective update](https://github.com/seng321-7th-team/PantryChef/commit/4b090ee)
+- [Progress and SLA update](https://github.com/seng321-7th-team/PantryChef/commit/7b07c4f)
+- [Rehearsal runbook v0.9](https://github.com/seng321-7th-team/PantryChef/commit/3b25f49)
+
+The meeting, SLA and runbook revisions are
+available on their respective feature branches.
+Their formal approval and integration remain separate.
+
+RC measurements are not presented as Final-tag
+measurements. No new test execution is claimed.
+
+### 14.5 Remaining Dependencies and Resolution Criteria
+
+All 14 issues below remained open at the December 26
+review checkpoint.
+
+| Task / issue | Owner | Required resolution |
+| --- | --- | --- |
+| S4-04 #282 | Burcu | Complete remaining UI and business-rule verification and independent review |
+| S4-05 #285 | Burcu | Resolve mandatory PO checks and obtain independent QA approval |
+| S4-07 #289 | Burcu | Verify complete package and record explicit submission authorization |
+| S4-09 #263 | Bilgesu | Reconcile remaining retrospective action evidence and obtain reviewer approval |
+| S4-10 #264 | Bilgesu | Obtain independent approval of updated monitoring records |
+| S4-12 #268 | Bilgesu | Reconcile remaining demonstration evidence, fallback availability and reviewer approval |
+| S4-13 #277 | Bilgesu | Complete audit reconciliation and obtain independent QA approval |
+| S4-14 #279 | Bilgesu | Verify authorized Final package and record Teams submission confirmation |
+| S4-26 #301 | Beyzanur | Resolve mandatory QA evidence gaps and document formal release decision |
+| S4-27 #302 | Beyzanur | Reconcile exact Final SHA, CI and release artifacts |
+| S4-28 #303 | Beyzanur | Complete independent review of QA defense evidence |
+| S4-33 #274 | Emre | Reconcile Sonar baseline, exact Final analysis and reviewed PDF/JSON exports |
+| S4-34 #275 | Emre | Complete authorized release integration, tagging and evidence publication |
+| S4-42 #262 | Tugce | Publish fallback video and complete exact Final demo verification and independent approval |
+
+Open issue status does not automatically establish
+that every remaining item is release-blocking.
+
+Mandatory QA, PO and release evidence remains
+subject to its applicable acceptance conditions.
+
+### 14.6 Pre-release and Post-tag Audit Boundary
+
+Pre-release audit:
+
+- Task, Board and contribution reconciliation.
+- Existing RC technical and coordination evidence.
+- Outstanding verification and review dependencies.
+- QA HOLD and pending formal approval decisions.
+
+Post-tag reconciliation:
+
+- Verify the published Final tag and full commit SHA.
+- Match CI, test reports, coverage, Sonar and release assets.
+- Verify applicable Final Docker and demo evidence.
+- Obtain the required independent approvals.
+- Confirm explicit Product Owner submission authorization.
+- Record Microsoft Teams submission separately under S4-14.
+
+The pre-release audit does not authorize release
+or submission while mandatory evidence remains pending.
+
+Final consistency audit status: IN PROGRESS.
+
+Final release identity, exact Final test results,
+submission authorization and full independent audit
+approval remain pending verification.
