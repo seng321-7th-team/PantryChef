@@ -2,9 +2,9 @@
 
 ## 1. Document Control
 
-- Version: 0.8
-- Date: December 25, 2026
-- Status: Draft — rehearsal completed; runtime confirmed; remaining verification and review pending
+- Version: 0.9
+- Date: December 26, 2026
+- Status: Draft — reviewer findings reconciled; Final verification and formal approval pending
 - Owner: Bilgesu Nacak
 - Independent reviewer: Burcu Ucuk
 - Related issue: #268
@@ -628,6 +628,41 @@ Supporting audit evidence:
 
 No credentials or private meeting access links are recorded.
 
+
+#### 12.4.2 Observed Results and Stock Evidence Boundary
+
+The December 25 team rehearsal was executed against
+the presenter-confirmed Docker Compose jury environment
+at revision 9b2834b.
+
+| Evidence item | Reported observation | Verification boundary |
+| --- | --- | --- |
+| Opening Tomato stock | Physical 1000 g, reserved 0 g, available 1000 g | Presenter-confirmed opening fixture |
+| Scenario A | Order #1 reached READY at 16:58 TRT | Outcome reported; intermediate stock readings not independently recorded |
+| Scenario B | Order #2 received ORDER_CANCELLED at 17:01 TRT | Cancellation outcome reported; reservation-release quantity not independently recorded |
+| Scenario C | Order #3 received ORDER_LATE_CANCELLED at 17:03 TRT | Late-cancellation outcome reported; final stock reading not independently recorded |
+| Team rehearsal closing stock | Not independently established | Supporting measurement evidence pending |
+
+The numerical transitions in Sections 6 and 7 are
+expected scenario values, not independently measured
+results from every stage of the team rehearsal.
+
+The separate macOS individual dry run observed
+400/0/400 g after Manager-authorized late cancellation.
+That observation is documented in Section 12.3 and
+must not be attributed to the team rehearsal.
+
+The Teams recording was captured but has not been
+independently reconciled frame by frame with every
+inventory transition.
+
+Consequently, 3/3 reported successful scenarios
+does not imply that every expected stock value was
+independently measured.
+
+Formal exact-RC and Final release verification remain
+separate from the rehearsal outcomes.
+
 ### 12.5 Individual Presentation Rehearsal
 
 All six members completed their individual presentations.
@@ -659,6 +694,38 @@ not additional Final release requirements.
 
 The team reaffirmed individual staff accounts,
 role-based access and assigned permissions.
+
+
+### 12.6.1 Additional Features, Architecture and Fallback Status
+
+The December 25 rehearsal included six individual
+presentations and three reported successful core
+application scenarios.
+
+| Area | Recorded status | Remaining evidence |
+| --- | --- | --- |
+| Core scenarios A/B/C | 3/3 reported PASS | Detailed stock measurements pending |
+| Additional Final features | Prepared scope in Section 8 | Individual live execution evidence pending |
+| Architecture question bank | 18 questions prepared | Actual rehearsal coverage not separately recorded |
+| Architecture defense | PR #341 merged | Full live coverage not independently verified |
+| Individual presentations | 6/6 completed | Exact segment durations not recorded |
+| Teams meeting recording | Captured | Restricted internal rehearsal evidence |
+| Dedicated fallback video | Pending delivery by Tugce (S4-42, #262) | Video availability, recorded revision and playback verification pending |
+| Official jury duration | Not confirmed | Proposed speaking times remain provisional |
+
+The dedicated fallback demonstration video is
+coordinated by Tugce under S4-42 (#262).
+
+The Teams meeting recording is separate from the
+dedicated fallback video.
+
+Additional features without attributable execution
+evidence are not marked as live-demo PASS.
+
+The actual jury presentation has not yet occurred.
+
+Formal QA, Product Owner acceptance and exact Final
+release verification remain separate activities.
 
 ### 12.7 Rehearsal Activity Tracking
 
@@ -761,6 +828,46 @@ Formal QA and Product Owner acceptance remain separate.
 
 Actual jury presentation: NOT YET PERFORMED.
 
+
+### 15.1 December 26 — Acceptance Criteria Reconciliation
+
+The following reconciliation addresses all 13 acceptance
+criteria in issue #268 and the independent review
+of runbook v0.8 at revision 2ea49c5.
+
+| ID | Acceptance criterion | Assessment | Evidence and limitations |
+| --- | --- | --- | --- |
+| AC-01 | Structured jury demonstration runbook | Supported | Sections 2-11 document the demonstration sequence, preparation and recovery strategy. |
+| AC-02 | Responsibilities and speaking order for six members | Supported | Section 3 defines the proposed sequence. Official presentation duration remains provisional. |
+| AC-03 | Individual contribution demonstration plans | Supported | Section 4 and Section 12.5; all six individual presentations completed during rehearsal. |
+| AC-04 | Actual application, API and database | Supported | Sections 12.4 and 12.4.1; presenter-confirmed Docker Compose runtime and isolated jury database. |
+| AC-05 | Expected lifecycle and inventory results | Supported | Sections 6-7 document expected values. Actual detailed team stock measurements remain pending. |
+| AC-06 | Approved Final product scope coverage | Partially supported | Section 8 defines approved feature coverage. Core scenarios reported PASS; additional feature demonstration evidence remains pending. |
+| AC-07 | Architecture, testing, CI, Docker and SonarQube evidence | Supported for presentation planning | Sections 9-10 and 16 identify supporting evidence. Actual rehearsal coverage and exact Final evidence remain separate. |
+| AC-08 | Architectural defense question bank | Supported | Section 9 contains 18 questions; architecture defense PR #341 provides additional evidence. |
+| AC-09 | Local and recorded fallback plans | Supported for planning | Section 11 documents fallback strategies. Dedicated fallback recording availability remains unverified. |
+| AC-10 | December 25 rehearsal conducted and recorded | Supported | Sections 12.1-12.7; 90-minute Teams meeting, 6/6 attendance, recording captured and 3/3 core scenarios reported PASS. |
+| AC-11 | Findings, corrective actions and outstanding risks | Supported | Sections 13-14 record the audit refresh observation, team disposition and remaining dependencies. No technical correction is claimed. |
+| AC-12 | Actual jury status distinguished from rehearsal | Supported | Sections 12 and 15 distinguish completed internal rehearsal from the jury presentation, which has not yet occurred. |
+| AC-13 | Independent reviewer approval | Pending approval | Burcu's review findings require reconciliation and subsequent formal approval. |
+
+The assessments above describe the available evidence.
+They do not constitute independent reviewer approval
+or automatic completion of the issue checklist.
+
+Expected stock values are not substituted for missing
+actual team rehearsal measurements.
+
+The internal rehearsal, exact Final verification,
+formal QA acceptance and Product Owner acceptance
+remain distinct activities.
+
+Review evidence:
+
+- https://github.com/seng321-7th-team/PantryChef/issues/268
+- https://github.com/seng321-7th-team/PantryChef/pull/327#pullrequestreview-6514195724
+- https://github.com/seng321-7th-team/PantryChef/pull/341
+
 ## 16. Supporting Evidence
 
 - [S4-12 issue](https://github.com/seng321-7th-team/PantryChef/issues/268)
@@ -825,6 +932,18 @@ Internal evidence:
 
 Private recording links and credentials are not included.
 
+### December 26 Review Reconciliation Evidence
+
+- [S4-12 independent review findings](https://github.com/seng321-7th-team/PantryChef/pull/327#pullrequestreview-6514195724)
+- [Updated S4-09 meeting and retrospective record](https://github.com/seng321-7th-team/PantryChef/commit/4b090ee)
+- [Updated S4-10 progress, impediment and review-SLA record](https://github.com/seng321-7th-team/PantryChef/commit/7b07c4f)
+- [S4-42 fallback and Final demo dependency](https://github.com/seng321-7th-team/PantryChef/issues/262)
+- [S4-12 acceptance criteria](https://github.com/seng321-7th-team/PantryChef/issues/268)
+
+The December 26 reconciliation documents review
+findings without claiming completed Final release
+verification, playback validation or formal approval.
+
 ## 17. Revision History
 
 | Version | Date | Description |
@@ -837,3 +956,4 @@ Private recording links and credentials are not included.
 | 0.6 | December 23, 2026 | Record scheduled rehearsal time, meeting agenda and reviewed UI evidence |
 | 0.7 | December 25, 2026 | Record actual team rehearsal, individual dry run, findings and remaining verification dependencies |
 | 0.8 | December 25, 2026 | Reconcile presenter-confirmed runtime, fixture baseline, scenario outcomes and independent RC source comparison |
+| 0.9 | December 26, 2026 | Reconcile 13 acceptance criteria, observed stock evidence boundaries, additional demonstration coverage, architecture and fallback video ownership following independent review |
